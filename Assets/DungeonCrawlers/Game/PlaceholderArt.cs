@@ -74,15 +74,15 @@ namespace DungeonCrawlers.Game
 
         private Sprite Paint(int width, int height, float pixelsPerUnit, Func<int, int, Color> pixel)
         {
-            if (_x + width > AtlasSize)
+            if (_x + width + 2 > AtlasSize)
                 throw new InvalidOperationException("The placeholder atlas row is full.");
 
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                _atlas.SetPixel(_x + x, _y + y, pixel(x, y));
+            // A border of repeated edge pixels stops thin gaps showing where floor tiles meet.
+            for (int y = -1; y <= height; y++)
+            for (int x = -1; x <= width; x++)
+                _atlas.SetPixel(_x + 1 + x, _y + 1 + y, pixel(Mathf.Clamp(x, 0, width - 1), Mathf.Clamp(y, 0, height - 1)));
 
-            var rect = new Rect(_x, _y, width, height);
-            // The gap keeps neighbouring sprites from bleeding into each other.
+            var rect = new Rect(_x + 1, _y + 1, width, height);
             _x += width + 2;
             return Sprite.Create(_atlas, rect, new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }

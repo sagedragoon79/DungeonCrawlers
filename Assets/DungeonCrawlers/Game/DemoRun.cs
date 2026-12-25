@@ -25,6 +25,8 @@ namespace DungeonCrawlers.Game
         {
             _folder = folder;
             Directory.CreateDirectory(folder);
+            // Otherwise the demo pauses as soon as another window takes focus.
+            Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
