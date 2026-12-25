@@ -1,0 +1,115 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using UnityEngine.InputSystem.LowLevel;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+
+namespace DungeonCrawlers.Game
+{
+    /// <summary>Turns touch, gamepad, keyboard or mouse into one steering direction.</summary>
+    public sealed class PlayerInput : MonoBehaviour
+    {
+        private const float DeadZone = 0.15f;
+        private const int NoPointer = -1;
+        private const int MousePointer = -2;
+
+        private int _pointer = NoPointer;
+        private Vector2 _stickCentre;
+        private Vector2 _stickKnob;
+
+        /// <summary>Steering direction, at most 1 long.</summary>
+        public Vector2 Move { get; private set; }
+
+        public bool NextFormationPressed { get; private set; }
+        public bool ConfirmPressed { get; private set; }
+        public bool FillRoomPressed { get; private set; }
+
+        /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
+        public bool StickVisible => _pointer != NoPointer;
+        public Vector2 StickCentre => _stickCentre;
+        public Vector2 StickKnob => _stickKnob;
+        public static float StickRadius => Screen.height * 0.13f;
+
+        private void OnEnable() => EnhancedTouchSupport.Enable();
+
+        private void OnDisable()
+        {
+            EnhancedTouchSupport.Disable();
+            _pointer = NoPointer;
+            Move = Vector2.zero;
+        }
+
+        private void Update()
+        {
+            ReadPointers();
+
+            Gamepad pad = Gamepad.current;
+            Keyboard keys = Keyboard.current;
+            Vector2 move = StickVisible ? (_stickKnob - _stickCentre) / StickRadius : Vector2.zero;
+            if (pad != null) move += pad.leftStick.ReadValue() + pad.dpad.ReadValue();
+            if (keys != null) move += KeyboardDirection(keys);
+            Move = move.magnitude < DeadZone ? Vector2.zero : Vector2.ClampMagnitude(move, 1f);
+
+            NextFormationPressed = Pressed(pad, GamepadButton.RightShoulder) || Pressed(keys, Key.Tab);
+            ConfirmPressed = Pressed(pad, GamepadButton.South) || Pressed(pad, GamepadButton.Start) ||
+                             Pressed(keys, Key.Enter) || Pressed(keys, Key.Space);
+            FillRoomPressed = Pressed(pad, GamepadButton.Select) || Pressed(keys, Key.F);
+        }
+
+        /// <summary>A stick appears wherever a pointer lands on the left half of the screen.</summary>
+        private void ReadPointers()
+        {
+            bool stillHeld = false;
+            foreach (Touch touch in Touch.activeTouches)
+            {
+                if (_pointer == NoPointer && touch.began) TryStartStick(touch.touchId, touch.screenPosition);
+                if (_pointer != touch.touchId || touch.ended) continue;
+                stillHeld = true;
+                DragStick(touch.screenPosition);
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse != null)
+            {
+                Vector2 position = mouse.position.ReadValue();
+                if (_pointer == NoPointer && mouse.leftButton.wasPressedThisFrame) TryStartStick(MousePointer, position);
+                if (_pointer == MousePointer && mouse.leftButton.isPressed)
+                {
+                    stillHeld = true;
+                    DragStick(position);
+                }
+            }
+
+            if (!stillHeld) _pointer = NoPointer;
+        }
+
+        private void TryStartStick(int pointer, Vector2 position)
+        {
+            if (position.x > Screen.width * 0.5f) return;
+            _pointer = pointer;
+            _stickCentre = _stickKnob = position;
+        }
+
+        private void DragStick(Vector2 position)
+        {
+            // The base follows a thumb that slides too far, so reversing direction is always quick.
+            Vector2 offset = position - _stickCentre;
+            if (offset.magnitude > StickRadius) _stickCentre = position - offset.normalized * StickRadius;
+            _stickKnob = position;
+        }
+
+        private static Vector2 KeyboardDirection(Keyboard keys)
+        {
+            float x = Held(keys, Key.D, Key.RightArrow) - Held(keys, Key.A, Key.LeftArrow);
+            float y = Held(keys, Key.W, Key.UpArrow) - Held(keys, Key.S, Key.DownArrow);
+            return new Vector2(x, y);
+        }
+
+        private static float Held(Keyboard keys, Key a, Key b) => keys[a].isPressed || keys[b].isPressed ? 1f : 0f;
+
+        private static bool Pressed(Keyboard keys, Key key) => keys != null && keys[key].wasPressedThisFrame;
+
+        private static bool Pressed(Gamepad pad, GamepadButton button) =>
+            pad != null && pad[button].wasPressedThisFrame;
+    }
+}
