@@ -29,7 +29,7 @@ namespace DungeonCrawlers.Game
         {
             _folder = folder;
             Directory.CreateDirectory(folder);
-            for (int i = 0; i < Profile.Party.Length; i++) Profile.ProgressOf(Profile.Party[i]).Level = 12 - 3 * i;
+            for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.

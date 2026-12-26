@@ -17,16 +17,24 @@ namespace DungeonCrawlers.Sim
         public int DeepestDepth = 1;
 
         public int ChosenDepth = 1;
+
+        /// <summary>A class and number for each place, such as "Ranger 2".</summary>
         public List<string> Party = new List<string>();
         public List<HeroProgress> Heroes = new List<HeroProgress>();
         public List<Rank> Guild = new List<Rank>();
     }
 
-    /// <summary>What one class has earned. Two heroes of the same class in a party share it.</summary>
+    /// <summary>One hero and everything that hero has earned. Two heroes of the same class share nothing.</summary>
     [Serializable]
     public sealed class HeroProgress
     {
         public string Class;
+
+        /// <summary>Tells heroes of the same class apart, counting from 1.</summary>
+        public int Number = 1;
+
+        /// <summary><see cref="Class"/> as the game knows it. Filled in by <see cref="Profile"/>, not saved.</summary>
+        [NonSerialized] public HeroClass Type;
 
         /// <summary>Id of a <see cref="PrestigeClass"/>, or empty.</summary>
         public string Prestige = "";

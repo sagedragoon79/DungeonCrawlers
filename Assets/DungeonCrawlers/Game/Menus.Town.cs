@@ -12,6 +12,7 @@ namespace DungeonCrawlers.Game
     {
         private const int TalentRows = 4;
         private const int PrestigeCards = 3;
+        private const int HeroRows = 9;
         private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
         private static readonly Vector2 TopRight = Vector2.one;
         private static readonly Color CannotAfford = new Color(1f, 0.5f, 0.45f);
@@ -27,9 +28,10 @@ namespace DungeonCrawlers.Game
             public Text Cost;
         }
 
-        /// <summary>A class to pick, with a gold dot when something is waiting for it.</summary>
-        private sealed class ClassButton
+        /// <summary>A class or hero to pick, with a gold dot when something is waiting for it.</summary>
+        private sealed class HeroButton
         {
+            public Button Button;
             public Image Frame;
             public Image Portrait;
             public Text Name;
@@ -37,14 +39,14 @@ namespace DungeonCrawlers.Game
             public Image Dot;
         }
 
-        /// <summary>The list of classes and the chosen hero's name, shared by the blacksmith and the training hall.</summary>
+        /// <summary>The list of heroes and the chosen hero's name, shared by the blacksmith and the training hall.</summary>
         private sealed class HeroPanel
         {
             public GameObject Screen;
 
             /// <summary>Holds everything but the header, at a fixed width so it stays together on a wide phone.</summary>
             public RectTransform Body;
-            public ClassButton[] Classes;
+            public HeroButton[] Heroes;
             public Button First;
             public Text Gold;
             public Text Name;
@@ -68,7 +70,7 @@ namespace DungeonCrawlers.Game
         private GameObject _guildScreen;
         private HeroPanel _smith;
         private HeroPanel _training;
-        private ClassButton[] _gateClasses;
+        private HeroButton[] _gateClasses;
         private Text _townGold;
         private Text _guildGold;
         private Text _prestigeTitle;
@@ -78,7 +80,8 @@ namespace DungeonCrawlers.Game
         private Button _shallower;
         private Button _deeper;
         private Button _start;
-        private HeroClass _chosen;
+        private HeroProgress _chosen;
+        private int _page;
         private int _slot;
         private PrestigeClass _confirming;
 
@@ -115,6 +118,7 @@ namespace DungeonCrawlers.Game
         private void Show(GameObject screen, Button first)
         {
             _confirming = null;
+            _page = 0;
             Open(screen, first, 0f);
             RefreshTown();
         }
@@ -165,11 +169,11 @@ namespace DungeonCrawlers.Game
             SetPlace(0, "Choose four heroes and enter the dungeon.",
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
-            int forgeable = AllClasses.Count(CanForge);
-            SetPlace(1, "Forge better weapons, armour and charms for each class.",
+            int forgeable = _profile.Roster.Count(CanForge);
+            SetPlace(1, "Forge better weapons, armour and charms for each hero.",
                 forgeable == 0 ? "Earn more gold first" : "Something to buy", forgeable > 0);
 
-            int waiting = AllClasses.Count(_profile.CanTrain);
+            int waiting = _profile.Roster.Count(_profile.CanTrain);
             SetPlace(2, "Spend skill points and, from level 10, take a prestige class.",
                 waiting == 0 ? "Level up a hero first" : waiting == 1 ? "1 hero can train" : $"{waiting} heroes can train", waiting > 0);
 
@@ -201,7 +205,8 @@ namespace DungeonCrawlers.Game
                 UiKit.Place((RectTransform)_slots[i].Button.transform, Top, new Vector2(x, -100f), new Vector2(256f, 200f));
             }
 
-            _gateClasses = AddClasses(_gateScreen.transform, false, new Vector2(0f, -320f), new Vector2(116f, 112f), PickClass);
+            _gateClasses = AddHeroButtons(_gateScreen.transform, AllClasses.Length, false, new Vector2(0f, -320f), new Vector2(116f, 112f),
+                index => PickClass(AllClasses[index]));
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
             UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(1060f, 110f));
 
@@ -246,16 +251,23 @@ namespace DungeonCrawlers.Game
         {
             for (int i = 0; i < _slots.Length; i++)
             {
-                HeroClass heroClass = _profile.Party[i];
+                HeroProgress hero = _profile.Party[i];
                 _slotFrames[i].enabled = i == _slot;
-                _slots[i].Portrait.sprite = _kit.Art.Heroes[(int)heroClass];
-                _slots[i].Title.text = NameOf(heroClass);
-                _slots[i].Title.color = HeroInfo.For(heroClass).Color;
-                _slots[i].Subtitle.text = $"{Places[i]}, level {_profile.ProgressOf(heroClass).Level}";
+                _slots[i].Portrait.sprite = _kit.Art.Heroes[(int)hero.Type];
+                _slots[i].Title.text = _profile.NameOf(hero);
+                _slots[i].Title.color = HeroInfo.For(hero.Type).Color;
+                _slots[i].Subtitle.text = $"{Places[i]}, level {hero.Level}";
             }
 
-            RefreshClasses(_gateClasses, _profile.Party[_slot], _ => false);
-            Describe(_profile.Party[_slot]);
+            HeroProgress current = _profile.Party[_slot];
+            for (int i = 0; i < _gateClasses.Length; i++)
+            {
+                // Shows who would join, so a second Ranger is clearly not the first one.
+                bool isHere = AllClasses[i] == current.Type;
+                DrawHero(_gateClasses[i], isHere ? current : _profile.Candidate(_slot, AllClasses[i]), isHere, false);
+            }
+
+            Describe(current.Type);
 
             int depth = _profile.Data.ChosenDepth, deepest = _profile.Data.DeepestDepth;
             _depth.text = $"Depth {depth}";
@@ -268,7 +280,7 @@ namespace DungeonCrawlers.Game
 
         private void Describe(HeroClass heroClass)
         {
-            _gateSummary.text = $"{NameOf(heroClass)}: {HeroInfo.For(heroClass).Summary.Replace("\n\n", "\n")}";
+            _gateSummary.text = $"{heroClass}: {HeroInfo.For(heroClass).Summary.Replace("\n\n", "\n")}";
         }
 
         // Blacksmith
@@ -287,7 +299,7 @@ namespace DungeonCrawlers.Game
         private void RefreshSmith()
         {
             RefreshHeroPanel(_smith, CanForge);
-            _smith.Details.text = $"Level {_profile.ProgressOf(_chosen).Level}. Gear works for every {_chosen} in the party.";
+            _smith.Details.text = $"Level {_chosen.Level}. Gear belongs to this hero alone.";
             for (int i = 0; i < _gear.Length; i++)
             {
                 Gear gear = Gear.All[i];
@@ -298,7 +310,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        private bool CanForge(HeroClass heroClass) => Gear.All.Any(g => _profile.CanForge(heroClass, g));
+        private bool CanForge(HeroProgress hero) => Gear.All.Any(g => _profile.CanForge(hero, g));
 
         // Training hall
 
@@ -317,7 +329,7 @@ namespace DungeonCrawlers.Game
             {
                 int index = i;
                 _talents[i] = AddRow(body, new Vector2(696f, -200f - i * 86f), size, 22, 16,
-                    () => Try(_profile.LearnTalent(Profile.Talents(_chosen).ElementAt(index))));
+                    () => Try(_profile.LearnTalent(_chosen, Profile.Talents(_chosen.Type).ElementAt(index))));
             }
 
             _prestigeTitle = _kit.Label(body, 20, TextAnchor.UpperLeft);
@@ -327,7 +339,7 @@ namespace DungeonCrawlers.Game
             {
                 int index = i;
                 _prestiges[i] = AddRow(body, new Vector2(320f + i * 249f, -578f), new Vector2(242f, 128f), 20, 15,
-                    () => ClickPrestige(PrestigeClass.For(_chosen)[index]));
+                    () => ClickPrestige(PrestigeClass.For(_chosen.Type)[index]));
             }
 
             SmallButton(body, TopLeft, "Forget skills", new Vector2(890f, -108f), new Vector2(170f, 48f), () =>
@@ -340,9 +352,8 @@ namespace DungeonCrawlers.Game
         private void RefreshTraining()
         {
             RefreshHeroPanel(_training, _profile.CanTrain);
-            HeroProgress hero = _profile.ProgressOf(_chosen);
             int points = _profile.SkillPoints(_chosen);
-            _training.Details.text = $"Level {hero.Level}     " + (points == 1 ? "1 skill point" : $"{points} skill points");
+            _training.Details.text = $"Level {_chosen.Level}     " + (points == 1 ? "1 skill point" : $"{points} skill points");
 
             for (int i = 0; i < _skills.Length; i++)
             {
@@ -353,32 +364,32 @@ namespace DungeonCrawlers.Game
                 ShowPointCost(_skills[i].Cost, rank >= skill.MaxRank, 1, points);
             }
 
-            Upgrade[] talents = Profile.Talents(_chosen).ToArray();
+            Upgrade[] talents = Profile.Talents(_chosen.Type).ToArray();
             for (int i = 0; i < _talents.Length; i++)
             {
                 _talents[i].Button.gameObject.SetActive(i < talents.Length);
                 if (i >= talents.Length) continue;
                 _talents[i].Title.text = $"Start with {talents[i].Name}";
                 _talents[i].Body.text = talents[i].Description;
-                if (hero.Level < Skill.TalentLevel)
+                if (_chosen.Level < Skill.TalentLevel)
                 {
                     _talents[i].Cost.text = $"Level {Skill.TalentLevel}";
                     _talents[i].Cost.color = UiKit.Muted;
                 }
-                else ShowPointCost(_talents[i].Cost, _profile.KnowsTalent(talents[i]), Skill.TalentPoints, points);
+                else ShowPointCost(_talents[i].Cost, _profile.KnowsTalent(_chosen, talents[i]), Skill.TalentPoints, points);
             }
 
-            RefreshPrestige(hero);
+            RefreshPrestige();
         }
 
-        private void RefreshPrestige(HeroProgress hero)
+        private void RefreshPrestige()
         {
-            IReadOnlyList<PrestigeClass> choices = PrestigeClass.For(_chosen);
+            IReadOnlyList<PrestigeClass> choices = PrestigeClass.For(_chosen.Type);
             PrestigeClass taken = _profile.PrestigeOf(_chosen);
             _prestigeTitle.text = choices.Count == 0 ? ""
                 : taken != null ? "Prestige class"
                 : _confirming != null ? $"Press again to become a {_confirming.Name}. This is permanent."
-                : hero.Level >= HeroLevels.PrestigeLevel ? "Choose a prestige class. This is permanent."
+                : _chosen.Level >= HeroLevels.PrestigeLevel ? "Choose a prestige class. This is permanent."
                 : $"Prestige classes, from level {HeroLevels.PrestigeLevel}";
             for (int i = 0; i < _prestiges.Length; i++)
             {
@@ -398,7 +409,7 @@ namespace DungeonCrawlers.Game
             if (!_profile.CanPrestige(_chosen)) return;
             if (_confirming == choice)
             {
-                Try(_profile.ChoosePrestige(choice));
+                Try(_profile.ChoosePrestige(_chosen, choice));
                 return;
             }
 
@@ -437,8 +448,6 @@ namespace DungeonCrawlers.Game
 
         private string GoldText => $"{_profile.Gold:N0} gold";
 
-        private string NameOf(HeroClass heroClass) => _profile.PrestigeOf(heroClass)?.Name ?? heroClass.ToString();
-
         private void ShowGoldCost(Text label, bool isFinished, int cost) =>
             ShowCost(label, isFinished, $"{cost:N0} gold", _profile.Gold >= cost);
 
@@ -471,13 +480,8 @@ namespace DungeonCrawlers.Game
             UiKit.Place(body, Top, Vector2.zero, new Vector2(1080f, 720f));
 
             var panel = new HeroPanel { Screen = screen, Body = body, Gold = gold };
-            panel.Classes = AddClasses(body, true, new Vector2(-390f, -100f), new Vector2(284f, 62f), heroClass =>
-            {
-                _chosen = heroClass;
-                _confirming = null;
-                RefreshTown();
-            });
-            panel.First = panel.Classes[0].Frame.GetComponentInChildren<Button>();
+            panel.Heroes = AddHeroButtons(body, HeroRows, true, new Vector2(-390f, -100f), new Vector2(284f, 62f), ClickHero);
+            panel.First = panel.Heroes[0].Button;
 
             panel.Name = _kit.Label(body, 32, TextAnchor.UpperLeft);
             UiKit.Place(panel.Name.rectTransform, TopLeft, new Vector2(320f, -100f), new Vector2(540f, 40f));
@@ -493,34 +497,79 @@ namespace DungeonCrawlers.Game
             return panel;
         }
 
-        private void RefreshHeroPanel(HeroPanel panel, Func<HeroClass, bool> hasNews)
+        private void RefreshHeroPanel(HeroPanel panel, Func<HeroProgress, bool> hasNews)
         {
             panel.Gold.text = GoldText;
-            RefreshClasses(panel.Classes, _chosen, hasNews);
-            HeroProgress hero = _profile.ProgressOf(_chosen);
+            RefreshHeroes(panel.Heroes, hasNews);
             PrestigeClass prestige = _profile.PrestigeOf(_chosen);
-            panel.Name.text = prestige == null ? _chosen.ToString() : $"{prestige.Name} ({_chosen})";
-            panel.Name.color = HeroInfo.For(_chosen).Color;
-            float progress = hero.Level >= HeroLevels.Max ? 1f : (float)hero.Experience / HeroLevels.ExperienceForNext(hero.Level);
+            panel.Name.text = prestige == null ? _profile.NameOf(_chosen) : $"{_profile.NameOf(_chosen)} ({_chosen.Type})";
+            panel.Name.color = HeroInfo.For(_chosen.Type).Color;
+            float progress = _chosen.Level >= HeroLevels.Max ? 1f : (float)_chosen.Experience / HeroLevels.ExperienceForNext(_chosen.Level);
             panel.Experience.localScale = new Vector3(progress, 1f, 1f);
         }
 
-        /// <summary>Lists every class, in one column or one row.</summary>
-        private ClassButton[] AddClasses(Transform parent, bool isColumn, Vector2 offset, Vector2 cell, Action<HeroClass> onClick)
+        /// <summary>One page of the roster. When not everyone fits, the last row turns the page.</summary>
+        private void RefreshHeroes(HeroButton[] buttons, Func<HeroProgress, bool> hasNews)
         {
-            var buttons = new ClassButton[AllClasses.Length];
+            HeroProgress[] roster = _profile.Roster.ToArray();
+            int perPage = HeroesPerPage(roster.Length), pages = (roster.Length + perPage - 1) / perPage;
             for (int i = 0; i < buttons.Length; i++)
             {
-                HeroClass heroClass = AllClasses[i];
+                int index = _page * perPage + i;
+                bool turnsPage = i == perPage;
+                buttons[i].Frame.gameObject.SetActive(turnsPage || index < roster.Length);
+                buttons[i].Portrait.enabled = !turnsPage;
+                if (turnsPage)
+                {
+                    buttons[i].Frame.color = Color.clear;
+                    buttons[i].Name.text = "More heroes";
+                    buttons[i].Name.color = Color.white;
+                    buttons[i].Level.text = $"{_page + 1}/{pages}";
+                    buttons[i].Dot.enabled = roster.Where((_, h) => h / perPage != _page).Any(hasNews);
+                }
+                else if (index < roster.Length) DrawHero(buttons[i], roster[index], roster[index] == _chosen, hasNews(roster[index]));
+            }
+        }
+
+        private static int HeroesPerPage(int heroes) => heroes <= HeroRows ? HeroRows : HeroRows - 1;
+
+        private void ClickHero(int row)
+        {
+            HeroProgress[] roster = _profile.Roster.ToArray();
+            int perPage = HeroesPerPage(roster.Length);
+            if (row == perPage) _page = (_page + 1) * perPage < roster.Length ? _page + 1 : 0;
+            else _chosen = roster[_page * perPage + row];
+            _confirming = null;
+            RefreshTown();
+        }
+
+        private void DrawHero(HeroButton button, HeroProgress hero, bool isChosen, bool hasNews)
+        {
+            button.Frame.color = isChosen ? UiKit.Gold : Color.clear;
+            button.Portrait.sprite = _kit.Art.Heroes[(int)hero.Type];
+            button.Name.text = hero.Number == 1 ? hero.Class : $"{hero.Class} {hero.Number}";
+            button.Name.color = HeroInfo.For(hero.Type).Color;
+            button.Level.text = $"Lv {hero.Level}";
+            button.Dot.enabled = hasNews;
+        }
+
+        /// <summary>Buttons for heroes or classes, in one column or one row.</summary>
+        private HeroButton[] AddHeroButtons(Transform parent, int count, bool isColumn, Vector2 offset, Vector2 cell, Action<int> onClick)
+        {
+            var buttons = new HeroButton[count];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                int index = i;
                 Vector2 position = offset + (isColumn ? new Vector2(0f, -i * cell.y) : new Vector2((i - (buttons.Length - 1) * 0.5f) * cell.x, 0f));
                 Image frame = _kit.Box(parent, "Class", UiKit.Gold);
                 UiKit.Place(frame.rectTransform, Top, position, cell - new Vector2(4f, 4f));
-                Button button = _kit.MenuButton(frame.transform, Centre, Vector2.zero, cell - new Vector2(10f, 10f), () => onClick(heroClass));
+                Button button = _kit.MenuButton(frame.transform, Centre, Vector2.zero, cell - new Vector2(10f, 10f), () => onClick(index));
 
-                var item = new ClassButton
+                var item = new HeroButton
                 {
+                    Button = button,
                     Frame = frame,
-                    Portrait = _kit.Box(button.transform, "Portrait", Color.white, _kit.Art.Heroes[i]),
+                    Portrait = _kit.Box(button.transform, "Portrait", Color.white),
                     Name = _kit.Label(button.transform, isColumn ? 22 : 18, isColumn ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter),
                     Level = _kit.Label(button.transform, isColumn ? 18 : 15, isColumn ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter),
                     Dot = _kit.Box(button.transform, "News", UiKit.Gold, _kit.Art.Circle)
@@ -546,19 +595,6 @@ namespace DungeonCrawlers.Game
             }
 
             return buttons;
-        }
-
-        private void RefreshClasses(ClassButton[] buttons, HeroClass chosen, Func<HeroClass, bool> hasNews)
-        {
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                HeroClass heroClass = AllClasses[i];
-                buttons[i].Frame.color = heroClass == chosen ? UiKit.Gold : Color.clear;
-                buttons[i].Name.text = heroClass.ToString();
-                buttons[i].Name.color = HeroInfo.For(heroClass).Color;
-                buttons[i].Level.text = $"Lv {_profile.ProgressOf(heroClass).Level}";
-                buttons[i].Dot.enabled = hasNews(heroClass);
-            }
         }
 
         private Row AddRow(Transform parent, Vector2 offset, Vector2 size, int titleSize, int bodySize, Action onClick)

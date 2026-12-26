@@ -12,44 +12,71 @@ namespace DungeonCrawlers.Sim
     {
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
 
-        private readonly Dictionary<HeroClass, HeroProgress> _heroes = new Dictionary<HeroClass, HeroProgress>();
-        private CombatSim _keptRun;
+        private CombatSim _run;
+        private HeroProgress[] _runHeroes;
         private int _keptGold;
 
         public readonly SaveData Data;
 
-        /// <summary>The four classes that enter the dungeon next.</summary>
-        public readonly HeroClass[] Party = AllClasses.Take(CombatSim.PartySize).ToArray();
+        /// <summary>The four heroes who enter the dungeon next. Nobody is in it twice.</summary>
+        public readonly HeroProgress[] Party = new HeroProgress[CombatSim.PartySize];
 
         public Profile(SaveData data = null)
         {
             Data = data ?? new SaveData();
             Data.DeepestDepth = Math.Clamp(Data.DeepestDepth, 1, Depths.Max);
             Data.ChosenDepth = Math.Clamp(Data.ChosenDepth, 1, Data.DeepestDepth);
+            foreach (HeroProgress hero in Data.Heroes) Enum.TryParse(hero.Class, out hero.Type);
             foreach (HeroClass heroClass in AllClasses)
-            {
-                HeroProgress progress = Data.Heroes.Find(h => h.Class == heroClass.ToString());
-                if (progress == null)
-                {
-                    progress = new HeroProgress { Class = heroClass.ToString() };
-                    Data.Heroes.Add(progress);
-                }
-
-                _heroes[heroClass] = progress;
-            }
+                if (Find(heroClass, 1) == null) Data.Heroes.Add(NewHero(heroClass, 1));
 
             for (int i = 0; i < Party.Length && i < Data.Party.Count; i++)
-                if (Enum.TryParse(Data.Party[i], out HeroClass saved) && _heroes.ContainsKey(saved)) Party[i] = saved;
+            {
+                HeroProgress saved = Known.FirstOrDefault(h => KeyOf(h) == Data.Party[i]);
+                if (!Party.Contains(saved)) Party[i] = saved;
+            }
+
+            for (int i = 0; i < Party.Length; i++)
+                if (Party[i] == null) Join(i, AllClasses[i]);
             RememberParty();
         }
 
         public int Gold => Data.Gold;
 
-        public HeroProgress ProgressOf(HeroClass heroClass) => _heroes[heroClass];
+        /// <summary>Everyone who can be trained and equipped, with the party first.</summary>
+        public IEnumerable<HeroProgress> Roster =>
+            Party.Concat(Known.Except(Party).OrderBy(h => h.Type).ThenBy(h => h.Number));
+
+        public string NameOf(HeroProgress hero)
+        {
+            string name = PrestigeOf(hero)?.Name ?? hero.Class;
+            return hero.Number == 1 ? name : $"{name} {hero.Number}";
+        }
+
+        /// <summary>
+        /// Who joins when a class is picked for a place: the first hero of that class who is not already in
+        /// the party, or a new one. Picking the class that is there already moves on to its next hero.
+        /// </summary>
+        public HeroProgress Candidate(int slot, HeroClass heroClass)
+        {
+            HeroProgress current = Party[slot];
+            if (current != null && current.Type == heroClass)
+            {
+                HeroProgress[] free = Known.Where(h => h.Type == heroClass && (h == current || !Party.Contains(h)))
+                    .OrderBy(h => h.Number).ToArray();
+                return free[(Array.IndexOf(free, current) + 1) % free.Length];
+            }
+
+            int number = 1;
+            while (Party.Any(h => h != null && h.Type == heroClass && h.Number == number)) number++;
+            return Find(heroClass, number) ?? NewHero(heroClass, number);
+        }
 
         public void SetPartyMember(int slot, HeroClass heroClass)
         {
-            Party[slot] = heroClass;
+            Join(slot, heroClass);
+            // Trying out parties must not fill the roster with heroes who never did anything.
+            Data.Heroes.RemoveAll(h => h.Number > 1 && IsUntouched(h) && !Party.Contains(h));
             RememberParty();
         }
 
@@ -58,86 +85,85 @@ namespace DungeonCrawlers.Sim
 
         // Training hall
 
-        public int SkillPoints(HeroClass heroClass)
+        public int SkillPoints(HeroProgress hero)
         {
-            HeroProgress hero = ProgressOf(heroClass);
             // Only what still exists counts as spent, so removing a skill from the game refunds it.
-            return hero.Level - 1 - Skill.All.Sum(s => RankOf(hero.Skills, s.Id)) - Skill.TalentPoints * KnownTalents(heroClass).Count();
+            return hero.Level - 1 - Skill.All.Sum(s => RankOf(hero.Skills, s.Id)) - Skill.TalentPoints * KnownTalents(hero).Count();
         }
 
-        public int SkillRank(HeroClass heroClass, Skill skill) => RankOf(ProgressOf(heroClass).Skills, skill.Id);
+        public int SkillRank(HeroProgress hero, Skill skill) => RankOf(hero.Skills, skill.Id);
 
-        public bool CanLearn(HeroClass heroClass, Skill skill) =>
-            SkillPoints(heroClass) >= 1 && SkillRank(heroClass, skill) < skill.MaxRank;
+        public bool CanLearn(HeroProgress hero, Skill skill) =>
+            SkillPoints(hero) >= 1 && SkillRank(hero, skill) < skill.MaxRank;
 
-        public bool Learn(HeroClass heroClass, Skill skill)
+        public bool Learn(HeroProgress hero, Skill skill)
         {
-            if (!CanLearn(heroClass, skill)) return false;
-            Raise(ProgressOf(heroClass).Skills, skill.Id);
+            if (!CanLearn(hero, skill)) return false;
+            Raise(hero.Skills, skill.Id);
             return true;
         }
 
         /// <summary>The run upgrades a class can learn to start every run with.</summary>
         public static IEnumerable<Upgrade> Talents(HeroClass heroClass) => Upgrade.All.Where(u => u.Class == heroClass);
 
-        public bool KnowsTalent(Upgrade talent) => ProgressOf(talent.Class).Talents.Contains(talent.Name);
+        public bool KnowsTalent(HeroProgress hero, Upgrade talent) => hero.Talents.Contains(talent.Name);
 
-        public bool CanLearnTalent(Upgrade talent) =>
-            !KnowsTalent(talent) && ProgressOf(talent.Class).Level >= Skill.TalentLevel &&
-            SkillPoints(talent.Class) >= Skill.TalentPoints;
+        public bool CanLearnTalent(HeroProgress hero, Upgrade talent) =>
+            talent.Class == hero.Type && !KnowsTalent(hero, talent) && hero.Level >= Skill.TalentLevel &&
+            SkillPoints(hero) >= Skill.TalentPoints;
 
-        public bool LearnTalent(Upgrade talent)
+        public bool LearnTalent(HeroProgress hero, Upgrade talent)
         {
-            if (!CanLearnTalent(talent)) return false;
-            ProgressOf(talent.Class).Talents.Add(talent.Name);
+            if (!CanLearnTalent(hero, talent)) return false;
+            hero.Talents.Add(talent.Name);
             return true;
         }
 
         /// <summary>Gives back every skill point, for free, so trying something out is never a mistake.</summary>
-        public void ForgetSkills(HeroClass heroClass)
+        public void ForgetSkills(HeroProgress hero)
         {
-            ProgressOf(heroClass).Skills.Clear();
-            ProgressOf(heroClass).Talents.Clear();
+            hero.Skills.Clear();
+            hero.Talents.Clear();
         }
 
         /// <returns>Null until the hero has chosen one.</returns>
-        public PrestigeClass PrestigeOf(HeroClass heroClass)
+        public PrestigeClass PrestigeOf(HeroProgress hero)
         {
-            PrestigeClass prestige = PrestigeClass.Find(ProgressOf(heroClass).Prestige);
-            return prestige != null && prestige.Class == heroClass ? prestige : null;
+            PrestigeClass prestige = PrestigeClass.Find(hero.Prestige);
+            return prestige != null && prestige.Class == hero.Type ? prestige : null;
         }
 
-        public bool CanPrestige(HeroClass heroClass) =>
-            ProgressOf(heroClass).Level >= HeroLevels.PrestigeLevel && PrestigeOf(heroClass) == null &&
-            PrestigeClass.For(heroClass).Count > 0;
+        public bool CanPrestige(HeroProgress hero) =>
+            hero.Level >= HeroLevels.PrestigeLevel && PrestigeOf(hero) == null &&
+            PrestigeClass.For(hero.Type).Count > 0;
 
         /// <summary>There is no way back from this choice.</summary>
-        public bool ChoosePrestige(PrestigeClass prestige)
+        public bool ChoosePrestige(HeroProgress hero, PrestigeClass prestige)
         {
-            if (!CanPrestige(prestige.Class)) return false;
-            ProgressOf(prestige.Class).Prestige = prestige.Id;
+            if (prestige.Class != hero.Type || !CanPrestige(hero)) return false;
+            hero.Prestige = prestige.Id;
             return true;
         }
 
         /// <summary>True when the training hall has something new to offer this hero.</summary>
-        public bool CanTrain(HeroClass heroClass) =>
-            CanPrestige(heroClass) || Skill.All.Any(s => CanLearn(heroClass, s)) || Talents(heroClass).Any(CanLearnTalent);
+        public bool CanTrain(HeroProgress hero) =>
+            CanPrestige(hero) || Skill.All.Any(s => CanLearn(hero, s)) || Talents(hero.Type).Any(t => CanLearnTalent(hero, t));
 
         // Blacksmith
 
-        public int GearRank(HeroClass heroClass, Gear gear) => RankOf(ProgressOf(heroClass).Gear, gear.Id);
+        public int GearRank(HeroProgress hero, Gear gear) => RankOf(hero.Gear, gear.Id);
 
-        public bool CanForge(HeroClass heroClass, Gear gear)
+        public bool CanForge(HeroProgress hero, Gear gear)
         {
-            int rank = GearRank(heroClass, gear);
+            int rank = GearRank(hero, gear);
             return rank < gear.MaxRank && Gold >= Gear.CostAfter(rank);
         }
 
-        public bool Forge(HeroClass heroClass, Gear gear)
+        public bool Forge(HeroProgress hero, Gear gear)
         {
-            if (!CanForge(heroClass, gear)) return false;
-            Data.Gold -= Gear.CostAfter(GearRank(heroClass, gear));
-            Raise(ProgressOf(heroClass).Gear, gear.Id);
+            if (!CanForge(hero, gear)) return false;
+            Data.Gold -= Gear.CostAfter(GearRank(hero, gear));
+            Raise(hero.Gear, gear.Id);
             return true;
         }
 
@@ -167,21 +193,22 @@ namespace DungeonCrawlers.Sim
         {
             Depths.ApplyTo(config, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
-            return new CombatSim(config, seed, Party.Select(c => Prepare(c, config)).ToArray());
+            _runHeroes = Party.ToArray();
+            _keptGold = 0;
+            return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
         }
 
-        public HeroSetup Prepare(HeroClass heroClass, SimConfig config)
+        public HeroSetup Prepare(HeroProgress hero, SimConfig config)
         {
-            HeroProgress hero = ProgressOf(heroClass);
-            HeroStats stats = config.StatsFor(heroClass).Clone();
-            PrestigeClass prestige = PrestigeOf(heroClass);
+            HeroStats stats = config.StatsFor(hero.Type).Clone();
+            PrestigeClass prestige = PrestigeOf(hero);
             prestige?.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
-            foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(heroClass, skill));
-            foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(heroClass, gear));
+            foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
+            foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(hero, gear));
 
-            var setup = new HeroSetup(heroClass, stats, prestige) { Level = hero.Level, Experience = hero.Experience };
-            foreach (Upgrade talent in KnownTalents(heroClass))
+            var setup = new HeroSetup(hero.Type, stats, prestige) { Level = hero.Level, Experience = hero.Experience };
+            foreach (Upgrade talent in KnownTalents(hero))
             {
                 talent.ApplyTo(stats);
                 setup.KnownUpgrades.Add(talent);
@@ -194,36 +221,51 @@ namespace DungeonCrawlers.Sim
         /// Keeps what a run has earned so far. Safe to call at any time and as often as needed, because
         /// each call only adds what is new.
         /// </summary>
+        /// <param name="run">The latest run this profile started.</param>
         public void Keep(CombatSim run)
         {
+            if (run != _run) throw new ArgumentException("Only the latest run can be kept.", nameof(run));
             if (run.IsPractice) return;
-            if (run != _keptRun)
-            {
-                _keptRun = run;
-                _keptGold = 0;
-            }
 
             int gold = (int)run.Gold;
             Data.Gold += gold - _keptGold;
             _keptGold = gold;
 
-            foreach (Hero hero in run.Heroes)
+            for (int i = 0; i < _runHeroes.Length; i++)
             {
-                HeroProgress progress = ProgressOf(hero.Class);
-                progress.Level = hero.Level;
-                progress.Experience = (int)hero.Experience;
+                _runHeroes[i].Level = run.Heroes[i].Level;
+                _runHeroes[i].Experience = (int)run.Heroes[i].Experience;
             }
 
             if (run.Outcome == RunOutcome.Won)
                 Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);
         }
 
-        private IEnumerable<Upgrade> KnownTalents(HeroClass heroClass) => Talents(heroClass).Where(KnowsTalent);
+        private void Join(int slot, HeroClass heroClass)
+        {
+            Party[slot] = Candidate(slot, heroClass);
+            if (!Data.Heroes.Contains(Party[slot])) Data.Heroes.Add(Party[slot]);
+        }
+
+        private IEnumerable<Upgrade> KnownTalents(HeroProgress hero) => Talents(hero.Type).Where(t => KnowsTalent(hero, t));
+
+        /// <summary>Leaves out heroes of a class this version of the game does not have. Their save data stays.</summary>
+        private IEnumerable<HeroProgress> Known => Data.Heroes.Where(h => h.Class == h.Type.ToString());
+
+        private HeroProgress Find(HeroClass heroClass, int number) =>
+            Known.FirstOrDefault(h => h.Type == heroClass && h.Number == number);
+
+        private static HeroProgress NewHero(HeroClass heroClass, int number) =>
+            new HeroProgress { Class = heroClass.ToString(), Type = heroClass, Number = number };
+
+        private static bool IsUntouched(HeroProgress hero) => hero.Level == 1 && hero.Experience == 0 && hero.Gear.Count == 0;
+
+        private static string KeyOf(HeroProgress hero) => $"{hero.Class} {hero.Number}";
 
         private void RememberParty()
         {
             Data.Party.Clear();
-            Data.Party.AddRange(Party.Select(c => c.ToString()));
+            Data.Party.AddRange(Party.Select(KeyOf));
         }
 
         private static int RankOf(List<Rank> ranks, string id) => ranks.Find(r => r.Id == id)?.Value ?? 0;
