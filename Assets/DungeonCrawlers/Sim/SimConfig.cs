@@ -27,15 +27,66 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Health restored to each hero inside the Cleric's pulse.</summary>
         public float Heal;
+
+        /// <summary>Projectiles per shot, fanned out around the target.</summary>
+        public int Shots = 1;
+
+        public float SignatureCooldown;
+        public float SignatureRadius;
+        public float SignatureDuration;
+
+        /// <summary>Damage of the Frost Nova, or of each wave of arrows in a Volley.</summary>
+        public float SignatureDamage;
+
+        /// <summary>Health per second for each hero standing in a Sanctuary.</summary>
+        public float SignatureHeal;
+
+        /// <summary>Upgrades change one hero's own copy, never the shared starting numbers.</summary>
+        public HeroStats Clone() => (HeroStats)MemberwiseClone();
     }
 
-    /// <summary>Every tunable number in the combat prototype.</summary>
+    public sealed class EnemyStats
+    {
+        public float Health;
+        public float Speed;
+        public float Damage;
+        public float Radius;
+        public float AttackCooldown = 1f;
+
+        /// <summary>Above zero, the enemy stops at this distance and shoots instead of biting.</summary>
+        public float ShootRange;
+
+        /// <summary>Share of any push the enemy feels.</summary>
+        public float KnockbackTaken = 1f;
+
+        public int Experience;
+        public bool IsUndead;
+    }
+
+    public readonly struct SpawnRule
+    {
+        public readonly EnemyType Type;
+        public readonly int FromWave;
+        public readonly float Weight;
+
+        public SpawnRule(EnemyType type, int fromWave, float weight)
+        {
+            Type = type;
+            FromWave = fromWave;
+            Weight = weight;
+        }
+    }
+
+    /// <summary>Every tunable number in the game's combat, except the upgrades in <see cref="Upgrade"/>.</summary>
     public sealed class SimConfig
     {
         /// <summary>The room is centred on the origin.</summary>
         public Vector2 RoomHalfSize = new Vector2(20f, 13f);
 
         public float PartySpeed = 4.2f;
+
+        /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
+        public float SnakeSpeedBonus = 1.15f;
         public float HeroSpeed = 6.5f;
         public float HeroRadius = 0.35f;
 
@@ -72,11 +123,12 @@ namespace DungeonCrawlers.Sim
         public float ReviveHealthFraction = 0.5f;
 
         public int MaxEnemies = 200;
-        public float EnemyHealth = 20f;
-        public float EnemySpeed = 1.9f;
-        public float EnemyRadius = 0.32f;
-        public float EnemyDamage = 6f;
-        public float EnemyAttackCooldown = 1f;
+
+        /// <summary>Multiplies every enemy's health. 1 is the intended difficulty.</summary>
+        public float EnemyHealthScale = 1f;
+
+        /// <summary>Multiplies all damage heroes take. 1 is the intended difficulty.</summary>
+        public float EnemyDamageScale = 1f;
 
         /// <summary>Enemies never appear closer to the party than this.</summary>
         public float MinSpawnDistance = 9f;
@@ -84,31 +136,98 @@ namespace DungeonCrawlers.Sim
         public float WaveSeconds = 20f;
         public float FirstWaveSpawnsPerSecond = 1.6f;
         public float SpawnsPerSecondPerWave = 0.55f;
-        public float EnemyHealthGrowthPerWave = 0.09f;
-        public float EnemyDamageGrowthPerWave = 0.06f;
+        public float EnemyHealthGrowthPerWave = 0.07f;
+        public float EnemyDamageGrowthPerWave = 0.05f;
         public float EnemySpeedGrowthPerWave = 0.03f;
 
         /// <summary>Enemies never get faster than this, so the party can always outrun them.</summary>
         public float MaxEnemySpeed = 3.8f;
 
+        /// <summary>The boss arrives at this time. Defeating it wins the run.</summary>
+        public float BossSeconds = 180f;
+
+        /// <summary>Other enemies keep coming during the boss fight, at this share of the usual rate.</summary>
+        public float SpawnShareDuringBoss = 0.4f;
+
+        public float BossActionSeconds = 3f;
+        public float BossWarningSeconds = 0.9f;
+        public float BossChargeSpeed = 10f;
+        public float BossChargeSeconds = 0.7f;
+        public float BossChargeDamage = 30f;
+        public int BossBurstShots = 16;
+        public float BossShotDamage = 10f;
+        public int BossSummons = 8;
+
+        public float EnemyShotSpeed = 5f;
+
+        /// <summary>Which enemies appear, from which wave, and how often relative to each other.</summary>
+        public SpawnRule[] Spawns =
+        {
+            new SpawnRule(EnemyType.Skeleton, 1, 10f),
+            new SpawnRule(EnemyType.Bat, 2, 4f),
+            new SpawnRule(EnemyType.Archer, 3, 2f),
+            new SpawnRule(EnemyType.Slime, 4, 3f),
+            new SpawnRule(EnemyType.Brute, 5, 1.5f)
+        };
+
+        public EnemyStats Skeleton = new EnemyStats { Health = 20f, Speed = 1.9f, Damage = 6f, Radius = 0.32f, Experience = 1, IsUndead = true };
+        public EnemyStats Bat = new EnemyStats { Health = 9f, Speed = 3.1f, Damage = 4f, Radius = 0.25f, Experience = 1 };
+        public EnemyStats Archer = new EnemyStats { Health = 16f, Speed = 1.7f, Damage = 8f, Radius = 0.32f, Experience = 2, IsUndead = true, ShootRange = 6f, AttackCooldown = 2.4f };
+        public EnemyStats Slime = new EnemyStats { Health = 36f, Speed = 1.4f, Damage = 7f, Radius = 0.42f, Experience = 1 };
+        public EnemyStats Slimelet = new EnemyStats { Health = 12f, Speed = 2.2f, Damage = 4f, Radius = 0.24f, Experience = 1 };
+        public EnemyStats Brute = new EnemyStats { Health = 120f, Speed = 1.3f, Damage = 16f, Radius = 0.55f, Experience = 5, KnockbackTaken = 0.25f, AttackCooldown = 1.4f };
+        public EnemyStats Boss = new EnemyStats { Health = 2600f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
+
+        /// <summary>Freezing the boss works, but only for this share of the usual time.</summary>
+        public float BossFreezeShare = 0.35f;
+
+        public float PickupRadius = 2.6f;
+        public int MaxGems = 200;
+        public int FirstLevelExperience = 8;
+        public int ExtraExperiencePerLevel = 7;
+        public int ChoicesPerLevel = 3;
+
+        /// <summary>Damage taken by enemies marked by a Volley.</summary>
+        public float MarkedDamage = 1.3f;
+        public float MarkSeconds = 4f;
+
+        /// <summary>The Cleric's bonus against undead enemies.</summary>
+        public float HolyDamage = 1.5f;
+
+        public float BurnSeconds = 3f;
+        public float BurnDamagePerSecond = 5f;
+
+        /// <summary>Health each living hero gains when a burning enemy dies inside a Sanctuary.</summary>
+        public float HolyFireHeal = 3f;
+
+        public float ShatterDamage = 18f;
+        public float ShatterRadius = 1.4f;
+
+        /// <summary>Damage the Knight still takes while taunting.</summary>
+        public float TauntDamageTaken = 0.4f;
+
         public HeroStats Knight = new HeroStats
         {
-            MaxHealth = 170f, Damage = 15f, Cooldown = 0.8f, Range = 1.9f, ArcDegrees = 130f, Knockback = 0.7f
+            MaxHealth = 170f, Damage = 15f, Cooldown = 0.8f, Range = 1.9f, ArcDegrees = 130f, Knockback = 0.7f,
+            SignatureCooldown = 14f, SignatureRadius = 5f, SignatureDuration = 3.5f
         };
 
         public HeroStats Ranger = new HeroStats
         {
-            MaxHealth = 95f, Damage = 12f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f
+            MaxHealth = 95f, Damage = 12f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
+            SignatureCooldown = 12f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f
         };
 
         public HeroStats Wizard = new HeroStats
         {
-            MaxHealth = 80f, Damage = 22f, Cooldown = 1.6f, Range = 7f, ProjectileSpeed = 7f, Radius = 1.6f
+            MaxHealth = 80f, Damage = 22f, Cooldown = 1.6f, Range = 7f, ProjectileSpeed = 7f, Radius = 1.6f,
+            SignatureCooldown = 14f, SignatureRadius = 3.6f, SignatureDuration = 2.5f, SignatureDamage = 10f
         };
 
         public HeroStats Cleric = new HeroStats
         {
-            MaxHealth = 110f, Damage = 8f, Cooldown = 1.5f, Range = 2.4f, Radius = 2.4f, Heal = 3f
+            MaxHealth = 110f, Damage = 8f, Cooldown = 1.5f, Range = 2.4f, Radius = 2.4f, Heal = 3f,
+            SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 7f
         };
 
         public HeroStats StatsFor(HeroClass heroClass)
@@ -119,6 +238,20 @@ namespace DungeonCrawlers.Sim
                 case HeroClass.Ranger: return Ranger;
                 case HeroClass.Wizard: return Wizard;
                 default: return Cleric;
+            }
+        }
+
+        public EnemyStats StatsFor(EnemyType type)
+        {
+            switch (type)
+            {
+                case EnemyType.Skeleton: return Skeleton;
+                case EnemyType.Bat: return Bat;
+                case EnemyType.Archer: return Archer;
+                case EnemyType.Slime: return Slime;
+                case EnemyType.Slimelet: return Slimelet;
+                case EnemyType.Brute: return Brute;
+                default: return Boss;
             }
         }
     }

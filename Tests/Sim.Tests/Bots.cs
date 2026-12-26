@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using DungeonCrawlers.Sim;
 
@@ -9,40 +10,62 @@ namespace DungeonCrawlers.Tests
     {
         public static Vector2 StandStill(CombatSim sim) => Vector2.Zero;
 
-        /// <summary>Backs away from nearby enemies, drifts to the middle and goes back for downed heroes.</summary>
+        /// <summary>Backs away from danger, picks up gems and goes back for downed heroes.</summary>
         public static Vector2 Kite(CombatSim sim)
         {
+            Vector2 party = sim.PartyPosition;
             Vector2 move = Vector2.Zero;
+            // A party with only short attacks has to let enemies come close, or it never hits anything.
+            bool canShoot = Array.Exists(sim.Heroes, h => !h.IsDown && h.Stats.ProjectileSpeed > 0f);
+            float comfort = canShoot ? 4.5f : 1.6f;
             foreach (Enemy enemy in sim.Enemies)
             {
-                Vector2 offset = sim.PartyPosition - enemy.Position;
-                float distance = offset.Length();
-                if (distance < 4.5f && distance > 0.01f) move += offset / (distance * distance);
+                Vector2 offset = party - enemy.Position;
+                float distance = MathF.Max(0.1f, offset.Length() - enemy.Radius);
+                float weight = enemy.Type == EnemyType.Boss ? 5f : 1f;
+                if (distance < comfort) move += Vector2.Normalize(offset + new Vector2(0.001f)) * weight / distance;
             }
 
             Vector2 half = sim.Config.RoomHalfSize;
-            Vector2 fromCentre = sim.PartyPosition / half;
+            Vector2 fromCentre = party / half;
             move -= fromCentre * fromCentre.LengthSquared() * 3f;
             // Circling stops the bot from pinning itself against a wall.
             move += new Vector2(-fromCentre.Y, fromCentre.X) * 1.5f;
 
+            float nearest = 8f;
+            Vector2 toGem = Vector2.Zero;
+            foreach (Gem gem in sim.Gems)
+            {
+                float distance = Vector2.Distance(gem.Position, party);
+                if (gem.IsPulled || distance >= nearest) continue;
+                nearest = distance;
+                toGem = (gem.Position - party) / distance;
+            }
+
+            move += toGem * 1.2f;
+
             foreach (Hero hero in sim.Heroes)
             {
                 if (!hero.IsDown) continue;
-                Vector2 toHero = hero.Position - sim.PartyPosition;
+                Vector2 toHero = hero.Position - party;
                 if (toHero.Length() > 1f) move += Vector2.Normalize(toHero) * 2.5f;
             }
 
             return move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;
         }
 
-        /// <summary>Plays until the party falls or the time runs out, and returns the seconds survived.</summary>
-        public static float Survive(Func<CombatSim, Vector2> bot, int seed, float maxSeconds,
-            Formation formation = Formation.Diamond)
+        /// <summary>Plays a whole run with automatic abilities, always taking the first card.</summary>
+        public static CombatSim Play(Func<CombatSim, Vector2> bot, int seed, Formation formation = Formation.Diamond,
+            IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f)
         {
-            var sim = new CombatSim(new SimConfig(), seed) { Formation = formation };
-            while (!sim.IsOver && sim.Time < maxSeconds) sim.Step(bot(sim));
-            return sim.Time;
+            var sim = new CombatSim(config ?? new SimConfig(), seed, party) { Formation = formation, AutoCast = true };
+            while (!sim.IsOver && sim.Time < maxSeconds)
+            {
+                if (sim.IsChoosing) sim.Choose(0);
+                sim.Step(bot(sim));
+            }
+
+            return sim;
         }
     }
 }

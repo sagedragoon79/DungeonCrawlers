@@ -1,11 +1,23 @@
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace DungeonCrawlers.Sim
 {
+    public enum RunOutcome
+    {
+        Playing,
+        Won,
+        Lost
+    }
+
     public sealed class Hero
     {
         public readonly HeroClass Class;
+
+        /// <summary>This hero's own numbers, including upgrades.</summary>
         public readonly HeroStats Stats;
+
+        public readonly Dictionary<Upgrade, int> Upgrades = new Dictionary<Upgrade, int>();
 
         public Vector2 Position;
         public Vector2 PreviousPosition;
@@ -16,29 +28,45 @@ namespace DungeonCrawlers.Sim
         /// <summary>0 when nobody is helping, 1 when the hero stands back up.</summary>
         public float ReviveProgress;
 
-        public Hero(HeroClass heroClass, HeroStats stats)
+        /// <summary>Seconds until the signature ability is ready again.</summary>
+        public float SignatureWait;
+
+        /// <summary>Seconds left of a Knight's Taunt.</summary>
+        public float TauntTime;
+
+        public Hero(HeroClass heroClass, HeroStats startingStats)
         {
             Class = heroClass;
-            Stats = stats;
-            Health = stats.MaxHealth;
+            Stats = startingStats.Clone();
+            Health = Stats.MaxHealth;
         }
+
+        public bool SignatureReady => !IsDown && SignatureWait <= 0f;
     }
 
     public struct Enemy
     {
         /// <summary>Unique for the whole run, so a view can tell a new enemy from the one it replaced.</summary>
         public int Id;
+        public EnemyType Type;
         public Vector2 Position;
         public Vector2 PreviousPosition;
+        public float Radius;
         public float Health;
+        public float MaxHealth;
         public float Speed;
         public float Damage;
         public float AttackCooldown;
+
+        public float FreezeTime;
+        public float BurnTime;
+        public float MarkTime;
     }
 
     public struct Projectile
     {
         public int Id;
+        public int HeroIndex;
         public HeroClass Source;
         public Vector2 Position;
         public Vector2 PreviousPosition;
@@ -52,6 +80,52 @@ namespace DungeonCrawlers.Sim
         public int HitB;
     }
 
+    /// <summary>An arrow or bolt that hurts heroes.</summary>
+    public struct EnemyShot
+    {
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public Vector2 Velocity;
+        public float Damage;
+        public float Life;
+    }
+
+    /// <summary>Experience dropped by an enemy.</summary>
+    public struct Gem
+    {
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public int Value;
+
+        /// <summary>Once a gem starts flying to the party it never lets go.</summary>
+        public bool IsPulled;
+    }
+
+    public enum ZoneType
+    {
+        Volley,
+        Sanctuary
+    }
+
+    /// <summary>An area on the floor that keeps working after the ability is cast.</summary>
+    public struct Zone
+    {
+        public ZoneType Type;
+        public int HeroIndex;
+        public Vector2 Position;
+        public float Radius;
+        public float Life;
+        public float NextTick;
+    }
+
+    public enum BossAction
+    {
+        Chase,
+        WarnBurst,
+        WarnCharge,
+        Charge
+    }
+
     public enum SimEventType
     {
         KnightSweep,
@@ -61,7 +135,16 @@ namespace DungeonCrawlers.Sim
         EnemyDied,
         HeroHurt,
         HeroDowned,
-        HeroRevived
+        HeroRevived,
+        Taunt,
+        VolleyHit,
+        FrostNova,
+        Sanctuary,
+        Shatter,
+        LevelUp,
+        BossArrived,
+        BossWarnBurst,
+        BossWarnCharge
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

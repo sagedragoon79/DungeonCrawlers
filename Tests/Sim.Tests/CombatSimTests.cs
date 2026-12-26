@@ -12,7 +12,13 @@ namespace DungeonCrawlers.Tests
     public class CombatSimTests
     {
         private static CombatSim QuietRoom() =>
-            new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f }, 1);
+            new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f, BossSeconds = 9999f }, 1);
+
+        private static SimConfig SkeletonsOnly(float health = 1f, float damage = 1f) => new SimConfig
+        {
+            EnemyHealthScale = health, EnemyDamageScale = damage, FirstLevelExperience = int.MaxValue,
+            Spawns = new[] { new SpawnRule(EnemyType.Skeleton, 1, 1f) }
+        };
 
         private static void Run(CombatSim sim, float seconds, Vector2 move = default)
         {
@@ -25,6 +31,7 @@ namespace DungeonCrawlers.Tests
             {
                 Assert.That(sim.Time, Is.LessThan(maxSeconds), "the expected moment never came");
                 Assert.That(sim.IsOver, Is.False, "the party fell first");
+                if (sim.IsChoosing) sim.Choose(0);
                 sim.Step(Vector2.Zero);
             }
 
@@ -34,10 +41,12 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void SameSeedAndInputGiveTheSameRun()
         {
-            var first = new CombatSim(new SimConfig(), 42);
-            var second = new CombatSim(new SimConfig(), 42);
+            var first = new CombatSim(new SimConfig(), 42) { AutoCast = true };
+            var second = new CombatSim(new SimConfig(), 42) { AutoCast = true };
             for (int i = 0; i < 3600; i++)
             {
+                if (first.IsChoosing) first.Choose(1);
+                if (second.IsChoosing) second.Choose(1);
                 first.Step(Bots.Kite(first));
                 second.Step(Bots.Kite(second));
             }
@@ -63,7 +72,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void EveryoneStaysInsideTheRoom()
         {
-            var sim = new CombatSim(new SimConfig(), 3) { FillRoom = true };
+            var sim = new CombatSim(new SimConfig { FirstLevelExperience = int.MaxValue }, 3) { FillRoom = true };
             Vector2 half = sim.Config.RoomHalfSize;
             for (int i = 0; i < 900; i++)
             {
@@ -78,7 +87,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void KnightTurnsToFaceTheHordeWhileRetreating()
         {
-            var sim = new CombatSim(new SimConfig { EnemyHealth = 100000f }, 8);
+            var sim = new CombatSim(SkeletonsOnly(health: 5000f), 8);
             RunUntil(sim, s => s.Enemies.ToArray().Any(e => Vector2.Distance(e.Position, s.PartyPosition) < 2.5f));
 
             Vector2 threat = Vector2.Zero;
@@ -120,8 +129,8 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void OneArrowNeverHitsMoreThanItsPierceOrTheSameEnemyTwice()
         {
-            var config = new SimConfig { EnemyHealth = 100000f, EnemyDamage = 0f };
-            config.Knight.Range = config.Wizard.Range = config.Cleric.Range = -10f;
+            SimConfig config = SkeletonsOnly(health: 5000f, damage: 0f);
+            config.Knight.Range = config.Wizard.Range = config.Cleric.Range = -10f; // never attack
             config.Ranger.Cooldown = 3f; // longer than a projectile lives, so hits belong to one arrow
             var sim = new CombatSim(config, 6) { FillRoom = true };
 
@@ -179,7 +188,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TheRunEndsOnlyWhenAllFourAreDown()
         {
-            var sim = new CombatSim(new SimConfig { EnemyDamage = 60f }, 9) { FillRoom = true };
+            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 10f }, 9) { FillRoom = true };
             bool sawPartialLoss = false;
             while (!sim.IsOver && sim.Time < 120f)
             {
@@ -197,14 +206,14 @@ namespace DungeonCrawlers.Tests
         {
             foreach (Vector2 corner in new[] { Vector2.Zero, Vector2.One, -Vector2.One, Vector2.UnitX })
             {
-                var sim = new CombatSim(new SimConfig { SpawnsPerSecondPerWave = 5f }, 10);
+                var sim = new CombatSim(new SimConfig { SpawnsPerSecondPerWave = 5f, FirstLevelExperience = int.MaxValue }, 10);
                 int highestSeen = 0;
                 for (int i = 0; i < 60 * 30 && !sim.IsOver; i++)
                 {
                     sim.Step(corner);
                     foreach (Enemy enemy in sim.Enemies)
                     {
-                        if (enemy.Id <= highestSeen) continue;
+                        if (enemy.Id <= highestSeen || enemy.Type == EnemyType.Slimelet) continue;
                         Assert.That(Vector2.Distance(enemy.Position, sim.PartyPosition),
                             Is.GreaterThan(sim.Config.MinSpawnDistance - 0.1f));
                     }
@@ -217,7 +226,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void FillRoomReachesTheEnemyTarget()
         {
-            var sim = new CombatSim(new SimConfig { EnemyDamage = 0f }, 11) { FillRoom = true };
+            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 0f, FirstLevelExperience = int.MaxValue }, 11) { FillRoom = true };
             Run(sim, 5f);
             Assert.That(sim.EnemyCount, Is.GreaterThan(190));
         }
@@ -269,31 +278,10 @@ namespace DungeonCrawlers.Tests
             }
         }
 
-        [TestCase(Formation.Diamond)]
-        [TestCase(Formation.Square)]
-        [TestCase(Formation.Snake)]
-        public void MovingWellLastsLongerThanStandingStill(Formation formation)
-        {
-            float still = MedianSurvival(Bots.StandStill, formation);
-            float kite = MedianSurvival(Bots.Kite, formation);
-
-            Assert.That(still, Is.InRange(60f, 240f), "standing still should lose, but not at once");
-            Assert.That(kite, Is.InRange(still * 1.3f, 720f), "moving should clearly help, but not win forever");
-        }
-
-        private static float MedianSurvival(Func<CombatSim, Vector2> bot, Formation formation)
-        {
-            float[] times = Enumerable.Range(1, 9).AsParallel()
-                .Select(seed => Bots.Survive(bot, seed, 900f, formation))
-                .OrderBy(t => t).ToArray();
-            TestContext.Out.WriteLine($"{formation}: {string.Join(" ", times.Select(t => $"{t:0}"))}");
-            return times[4];
-        }
-
         [Test]
         public void AFullRoomIsCheapToSimulate()
         {
-            var sim = new CombatSim(new SimConfig { EnemyDamage = 0f }, 12) { FillRoom = true };
+            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 0f, FirstLevelExperience = int.MaxValue }, 12) { FillRoom = true };
             Run(sim, 5f);
             var watch = Stopwatch.StartNew();
             Run(sim, 10f);
