@@ -132,10 +132,31 @@ namespace DungeonCrawlers.Game
                     case SimEventType.Taunt:
                         AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius, 0.6f);
                         break;
+                    case SimEventType.Encore:
+                        foreach (Hero ally in sim.Heroes)
+                        {
+                            if (ally.IsDown) continue;
+                            AddEffect(_art.Note, ally.Position.ToUnity() + new Vector2(0f, 0.9f), 0f, HeroColor(sim, simEvent, 1f), 0.8f, 1f, 2f);
+                        }
+
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius);
+                        break;
+                    case SimEventType.LayOnHands:
+                        AddBeam(position, simEvent.Direction.ToUnity(), new Color(1f, 0.9f, 0.5f, 0.9f), 0.35f, 0.18f);
+                        AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, new Color(1f, 0.9f, 0.5f, 1f), 0.5f, 0.9f, 0.3f);
+                        break;
                     case SimEventType.Rally:
                         AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius * 0.6f);
                         break;
                     case SimEventType.Lightning:
+                        if (sim.Heroes[simEvent.Subject].Class == HeroClass.Bard)
+                        {
+                            AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.5f), 0.25f, 0.07f);
+                            AddEffect(_art.Note, position + simEvent.Direction.ToUnity() + new Vector2(0f, 0.4f), 0f,
+                                HeroColor(sim, simEvent, 1f), 0.4f, 1f, 1.5f);
+                            break;
+                        }
+
                         AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.65f, 0.9f, 1f, 1f), 0.2f, 0.16f);
                         break;
                     case SimEventType.ShadowStrike:

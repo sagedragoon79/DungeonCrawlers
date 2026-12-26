@@ -22,12 +22,17 @@ namespace DungeonCrawlers.Game
         private int _pointer = NoPointer;
         private Vector2 _stickCentre;
         private Vector2 _stickKnob;
+        private bool _changesAutoCast;
+        private bool _shoulderUsed;
 
         /// <summary>Steering direction, at most 1 long.</summary>
         public Vector2 Move { get; private set; }
 
         public bool NextFormationPressed { get; private set; }
+
+        /// <summary>Changes auto-cast for everyone.</summary>
         public bool AutoCastPressed { get; private set; }
+
         public bool FillRoomPressed { get; private set; }
 
         /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
@@ -57,12 +62,28 @@ namespace DungeonCrawlers.Game
             Move = move.magnitude < DeadZone ? Vector2.zero : Vector2.ClampMagnitude(move, 1f);
 
             NextFormationPressed = Pressed(pad, GamepadButton.RightShoulder) || Pressed(keys, Key.Tab);
-            AutoCastPressed = Pressed(pad, GamepadButton.LeftShoulder) || Pressed(keys, Key.C);
+            ReadAutoCast(pad, keys);
             FillRoomPressed = Pressed(pad, GamepadButton.Select) || Pressed(keys, Key.F);
         }
 
-        public bool CastPressed(int heroIndex) =>
+        public bool CastPressed(int heroIndex) => !_changesAutoCast && AbilityPressed(heroIndex);
+
+        /// <summary>Changes auto-cast for one hero: their ability button together with the left shoulder or Shift.</summary>
+        public bool HeroAutoCastPressed(int heroIndex) => _changesAutoCast && AbilityPressed(heroIndex);
+
+        private static bool AbilityPressed(int heroIndex) =>
             Pressed(Gamepad.current, CastButtons[heroIndex]) || Pressed(Keyboard.current, CastKeys[heroIndex]);
+
+        /// <summary>The left shoulder changes everyone when it is let go, unless it was held to change one hero.</summary>
+        private void ReadAutoCast(Gamepad pad, Keyboard keys)
+        {
+            bool shoulder = pad != null && pad[GamepadButton.LeftShoulder].isPressed;
+            _changesAutoCast = shoulder || (keys != null && keys.shiftKey.isPressed);
+            if (Pressed(pad, GamepadButton.LeftShoulder)) _shoulderUsed = false;
+            foreach (GamepadButton button in CastButtons) _shoulderUsed |= shoulder && Pressed(pad, button);
+            bool released = pad != null && pad[GamepadButton.LeftShoulder].wasReleasedThisFrame;
+            AutoCastPressed = (released && !_shoulderUsed) || Pressed(keys, Key.C);
+        }
 
         /// <summary>A stick appears wherever a pointer lands on the left half of the screen.</summary>
         private void ReadPointers()

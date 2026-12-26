@@ -20,12 +20,18 @@ namespace DungeonCrawlers.Game
 
         private static readonly PickupType[] LastingBoosts = { PickupType.Might, PickupType.Haste, PickupType.Shield };
 
+        // The free corners around the ability buttons, measured from the middle of all four.
+        private static readonly Vector2[] AutoOffsets =
+            { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
+
         private sealed class AbilityButton
         {
             public Image Ring;
             public Image Portrait;
             public Image Shade;
             public Text Name;
+            public Image AutoPortrait;
+            public Text Auto;
         }
 
         /// <summary>Floats above a hero after their ability, saying what it did.</summary>
@@ -64,6 +70,7 @@ namespace DungeonCrawlers.Game
 
         public event Action FormationClicked;
         public event Action AutoCastClicked;
+        public event Action<int> HeroAutoCastClicked;
         public event Action FillRoomClicked;
         public event Action<int> AbilityClicked;
 
@@ -108,7 +115,7 @@ namespace DungeonCrawlers.Game
             {
                 HeroClass heroClass = sim.Heroes[i].Class;
                 HeroInfo info = HeroInfo.For(heroClass);
-                _portraits[i].sprite = _abilities[i].Portrait.sprite = _kit.Art.Heroes[(int)heroClass];
+                _portraits[i].sprite = _abilities[i].Portrait.sprite = _abilities[i].AutoPortrait.sprite = _kit.Art.Heroes[(int)heroClass];
                 _heroBars[i].color = info.Color;
                 _abilities[i].Name.text = info.Signature;
                 _callouts[i].Label.color = info.Color;
@@ -198,7 +205,8 @@ namespace DungeonCrawlers.Game
                                 $"{sim.EnemyCount} enemies";
             _fillRoom.text = sim.FillRoom ? "Stress test: on" : "Stress test: off";
             _formation.text = $"Formation\n{sim.Formation}";
-            _autoCast.text = sim.AutoCast ? "Auto-cast: on" : "Auto-cast: off";
+            _autoCast.text = sim.AutoCast ? "Auto-cast: all"
+                : Array.Exists(sim.Heroes, h => h.AutoCast) ? "Auto-cast: some" : "Auto-cast: off";
         }
 
         private static void DrawAbility(AbilityButton button, Hero hero)
@@ -212,6 +220,9 @@ namespace DungeonCrawlers.Game
             button.Ring.transform.localScale = Vector3.one * (hero.SignatureUseful ? 1.08f : 1f);
             button.Shade.fillAmount = hero.IsDown ? 1f : Mathf.Clamp01(hero.SignatureWait / hero.Stats.SignatureCooldown);
             button.Name.color = ready ? Color.white : UiKit.Muted;
+            button.Auto.text = hero.AutoCast ? "Auto\non" : "Auto\noff";
+            button.Auto.color = hero.AutoCast ? UiKit.Gold : UiKit.Muted;
+            button.AutoPortrait.color = hero.AutoCast ? Color.white : new Color(1f, 1f, 1f, 0.45f);
         }
 
         private void DrawCallout(Callout callout)
@@ -351,7 +362,18 @@ namespace DungeonCrawlers.Game
                 Text label = _kit.Label(ring.transform, 16, TextAnchor.MiddleCenter);
                 UiKit.Place(label.rectTransform, middle, new Vector2(0f, -21f), new Vector2(AbilitySize, 24f));
 
-                _abilities[i] = new AbilityButton { Ring = ring, Portrait = portrait, Shade = shade, Name = label };
+                var autoSize = new Vector2(88f, 52f);
+                Vector2 centre = new Vector2(-edge - AbilitySize * 0.5f, edge + AbilitySize * 0.5f) + AutoOffsets[i];
+                Text auto = _kit.FightButton(_fight.transform, bottomRight, centre + new Vector2(autoSize.x, -autoSize.y) * 0.5f,
+                    autoSize, 18, () => HeroAutoCastClicked?.Invoke(index));
+                auto.rectTransform.offsetMin = new Vector2(36f, 0f);
+                Image autoPortrait = _kit.Box(auto.transform.parent, "Portrait", Color.white);
+                UiKit.Place(autoPortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(5f, 0f), Vector2.one * 32f);
+
+                _abilities[i] = new AbilityButton
+                {
+                    Ring = ring, Portrait = portrait, Shade = shade, Name = label, AutoPortrait = autoPortrait, Auto = auto
+                };
             }
 
             _formation = _kit.FightButton(_fight.transform, bottomRight, new Vector2(-360f, 20f), new Vector2(170f, 84f), 24,

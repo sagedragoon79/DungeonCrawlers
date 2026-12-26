@@ -53,11 +53,15 @@ namespace DungeonCrawlers.Sim
 
         public float Knockback;
 
-        /// <summary>Health restored to each hero inside a pulse, or to the most wounded hero by a sweep that hits.</summary>
+        /// <summary>Health restored to each hero inside a pulse.</summary>
         public float Heal;
 
         /// <summary>Projectiles per shot, fanned out around the target.</summary>
         public int Shots = 1;
+
+        /// <summary>Health given every so often to the most wounded hero, once someone is hurt badly enough.</summary>
+        public float LayOnHands;
+        public float LayOnHandsCooldown;
 
         /// <summary>Damage multiplier against undead enemies.</summary>
         public float HolyDamage = 1f;
@@ -91,6 +95,9 @@ namespace DungeonCrawlers.Sim
         public float PartyDamage = 1f;
         public float PartyDamageTaken = 1f;
 
+        /// <summary>How much faster every hero attacks: 0.1 is 10% faster. Adds to a Rally.</summary>
+        public float PartyHaste;
+
         /// <summary>How fast fallen heroes are revived. A fallen healer does not help.</summary>
         public float PartyReviveSpeed = 1f;
 
@@ -117,11 +124,14 @@ namespace DungeonCrawlers.Sim
         /// <summary>Health per second in a Sanctuary, or health per enemy hit by a Leap.</summary>
         public float SignatureHeal;
 
-        /// <summary>Number of hits in a Shadow Strike.</summary>
+        /// <summary>Number of hits in a Shadow Strike. Its radius is the furthest it can go from one hit to the next.</summary>
         public int Strikes;
 
         /// <summary>How much faster the party attacks during a Rally: 0.4 is 40% faster.</summary>
         public float RallyHaste;
+
+        /// <summary>How many seconds sooner an Encore brings back the other heroes' signature abilities.</summary>
+        public float EncoreSeconds;
 
         /// <summary>Share of incoming damage heroes take inside a Sanctuary.</summary>
         public float SanctuaryDamageTaken = 1f;
@@ -141,6 +151,7 @@ namespace DungeonCrawlers.Sim
         {
             Damage *= factor;
             Heal *= factor;
+            LayOnHands *= factor;
             SignatureDamage *= factor;
             SignatureHeal *= factor;
             CurseDamage *= factor;
@@ -351,6 +362,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Damage taken by enemies marked by a Volley.</summary>
         public float MarkedDamage = 1.3f;
+        /// <summary>A Paladin lays on hands when someone has less than this share of their health.</summary>
+        public float LayOnHandsBelow = 0.7f;
+
         public float MarkSeconds = 4f;
 
         public float BurnSeconds = 3f;
@@ -383,7 +397,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
             MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            HolyDamage = 1.3f, Heal = 0.5f, PartyReviveSpeed = 1.25f,
+            HolyDamage = 1.3f, LayOnHands = 15f, LayOnHandsCooldown = 15f, PartyReviveSpeed = 1.25f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 
@@ -414,7 +428,7 @@ namespace DungeonCrawlers.Sim
             Attack = AttackStyle.Shoot, Signature = Signature.ShadowStrike, Shot = ShotStyle.Dagger,
             MaxHealth = 90f, Damage = 15f, Cooldown = 0.4f, Range = 6f, ProjectileSpeed = 16f, Pierce = 1, Radius = 0.12f,
             CritChance = 0.25f, CritDamage = 2.5f, ChestHelp = ChestHelp.Lockpick, ChestPower = 1f,
-            SignatureCooldown = 11f, SignatureReach = 8f, SignatureRadius = 8f, SignatureDamage = 60f, Strikes = 6
+            SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.2f, SignatureDamage = 60f, Strikes = 6
         };
 
         public HeroStats Druid = new HeroStats
@@ -452,6 +466,14 @@ namespace DungeonCrawlers.Sim
             SignatureCooldown = 14f, SignatureRadius = 8f, SignatureDuration = 5f, RallyHaste = 0.45f
         };
 
+        public HeroStats Bard = new HeroStats
+        {
+            Attack = AttackStyle.Lightning, Signature = Signature.Encore,
+            MaxHealth = 100f, Damage = 18f, Cooldown = 0.75f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyHaste = 0.1f,
+            ChestHelp = ChestHelp.Lockpick, ChestPower = 0.75f,
+            SignatureCooldown = 16f, EncoreSeconds = 5f
+        };
+
         public HeroStats StatsFor(HeroClass heroClass)
         {
             switch (heroClass)
@@ -464,7 +486,8 @@ namespace DungeonCrawlers.Sim
                 case HeroClass.Druid: return Druid;
                 case HeroClass.Warlock: return Warlock;
                 case HeroClass.Barbarian: return Barbarian;
-                default: return Fighter;
+                case HeroClass.Fighter: return Fighter;
+                default: return Bard;
             }
         }
 

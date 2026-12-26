@@ -27,8 +27,18 @@ namespace DungeonCrawlers.Sim
         private int _zoneCount;
         private int _autoCastTurn;
 
-        /// <summary>Uses signature abilities by itself, for one-handed play.</summary>
-        public bool AutoCast { get; set; }
+        /// <summary>
+        /// Heroes use their signature abilities by themselves, for one-handed play. True when everyone does.
+        /// Setting it changes all four; use <see cref="Hero.AutoCast"/> for one.
+        /// </summary>
+        public bool AutoCast
+        {
+            get => Array.TrueForAll(Heroes, h => h.AutoCast);
+            set
+            {
+                foreach (Hero hero in Heroes) hero.AutoCast = value;
+            }
+        }
 
         public int ProjectileCount => _projectileCount;
         public ReadOnlySpan<Projectile> Projectiles => new ReadOnlySpan<Projectile>(_projectiles, 0, _projectileCount);
@@ -57,7 +67,7 @@ namespace DungeonCrawlers.Sim
             _autoCastTurn = (_autoCastTurn + 1) % PartySize;
             Hero considered = Heroes[_autoCastTurn];
             considered.SignatureUseful = considered.SignatureReady && WorthCasting(considered);
-            if (AutoCast && considered.SignatureUseful) _castRequests[_autoCastTurn] = true;
+            if (considered.AutoCast && considered.SignatureUseful) _castRequests[_autoCastTurn] = true;
 
             for (int i = 0; i < PartySize; i++)
             {
@@ -75,8 +85,9 @@ namespace DungeonCrawlers.Sim
 
                 hero.SignatureUseful = false;
                 hero.SignatureWait = hero.Stats.SignatureCooldown;
-                // These two do all their work at once; the others keep going.
-                bool instant = hero.Stats.Signature == Signature.FrostNova || hero.Stats.Signature == Signature.ShadowStrike;
+                // These do all their work at once; the others keep going.
+                bool instant = hero.Stats.Signature == Signature.FrostNova || hero.Stats.Signature == Signature.ShadowStrike ||
+                               hero.Stats.Signature == Signature.Encore;
                 hero.SignatureTime = instant ? StepSeconds : hero.Stats.SignatureDuration;
             }
         }
@@ -88,7 +99,6 @@ namespace DungeonCrawlers.Sim
             {
                 case Signature.Taunt:
                 case Signature.Rally:
-                case Signature.ShadowStrike:
                     return CrowdAt(hero.Position, stats.SignatureRadius) >= AutoCastCrowd;
                 case Signature.Sanctuary:
                     float health = 0f, most = 0f;
@@ -100,6 +110,9 @@ namespace DungeonCrawlers.Sim
                     }
 
                     return health < most * 0.7f;
+                case Signature.Encore:
+                    // Worth about two abilities brought back in full.
+                    return EncoreGain(stats) >= stats.EncoreSeconds * 2f;
                 case Signature.Leap:
                     // Jumping into a crowd while badly hurt is a choice for the player to make.
                     return hero.Health > stats.MaxHealth * 0.4f && FindCrowd(hero, out _) >= AutoCastCrowd;
@@ -136,8 +149,8 @@ namespace DungeonCrawlers.Sim
                     Emit(SimEventType.Rally, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
                     return true;
 
-                case Signature.ShadowStrike:
-                    return ShadowStrike(heroIndex);
+                case Signature.Encore:
+                    return Encore(heroIndex);
             }
 
             // The rest land on the biggest crowd in reach.
@@ -152,6 +165,10 @@ namespace DungeonCrawlers.Sim
                     Emit(SimEventType.FrostNova, target, Vector2.Zero, stats.SignatureRadius, heroIndex);
                     Freeze(hero, target);
                     DamageArea(target, stats.SignatureRadius, stats.SignatureDamage, heroIndex);
+                    break;
+
+                case Signature.ShadowStrike:
+                    ShadowStrike(heroIndex, target);
                     break;
 
                 case Signature.Entangle:
@@ -174,28 +191,54 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
-        /// <summary>Strikes the healthiest enemy in reach again and again, so a lone boss takes every hit.</summary>
-        private bool ShadowStrike(int heroIndex)
+        /// <summary>
+        /// Starts in the thickest crowd and always hits the healthiest enemy close to the last one, so a tight
+        /// group or a lone boss takes every hit, while a loose group ends the chain early.
+        /// </summary>
+        private void ShadowStrike(int heroIndex, Vector2 at)
         {
             Hero hero = Heroes[heroIndex];
+            HeroStats stats = hero.Stats;
             Vector2 from = hero.Position;
-            _grid.Query(hero.Position, hero.Stats.SignatureReach + MaxEnemyRadius, _nearby);
-            for (int strike = 0; strike < hero.Stats.Strikes; strike++)
+            for (int strike = 0; strike < stats.Strikes; strike++)
             {
                 int target = -1;
+                _grid.Query(at, stats.SignatureRadius + MaxEnemyRadius, _nearby);
                 foreach (int i in _nearby)
                 {
-                    if (_enemies[i].Health <= 0f || !Touches(_enemies[i], hero.Position, hero.Stats.SignatureReach)) continue;
+                    if (_enemies[i].Health <= 0f || !Touches(_enemies[i], at, stats.SignatureRadius)) continue;
+                    // Without this, a dense horde would lead the chain across the whole room.
+                    if (!Touches(_enemies[i], hero.Position, stats.SignatureReach)) continue;
                     if (target < 0 || _enemies[i].Health > _enemies[target].Health) target = i;
                 }
 
-                if (target < 0) return strike > 0;
-                Vector2 to = _enemies[target].Position;
-                Emit(SimEventType.ShadowStrike, from, to - from, 0f, heroIndex);
-                hero.SignatureTotal += DamageEnemy(target, hero.Stats.SignatureDamage, heroIndex);
-                from = to;
+                if (target < 0) return;
+                at = _enemies[target].Position;
+                Emit(SimEventType.ShadowStrike, from, at - from, 0f, heroIndex);
+                hero.SignatureTotal += DamageEnemy(target, stats.SignatureDamage, heroIndex);
+                from = at;
             }
+        }
 
+        /// <summary>The seconds an Encore would save right now. Bards cannot bring back each other's.</summary>
+        private float EncoreGain(HeroStats stats)
+        {
+            float saved = 0f;
+            foreach (Hero ally in Heroes)
+                if (!ally.IsDown && ally.Stats.Signature != Signature.Encore) saved += MathF.Min(ally.SignatureWait, stats.EncoreSeconds);
+            return saved;
+        }
+
+        private bool Encore(int heroIndex)
+        {
+            Hero hero = Heroes[heroIndex];
+            float saved = EncoreGain(hero.Stats);
+            if (saved < 1f) return false;
+            foreach (Hero ally in Heroes)
+                if (!ally.IsDown && ally.Stats.Signature != Signature.Encore)
+                    ally.SignatureWait = MathF.Max(0f, ally.SignatureWait - hero.Stats.EncoreSeconds);
+            hero.SignatureTotal = saved;
+            Emit(SimEventType.Encore, hero.Position, Vector2.Zero, 4f, heroIndex);
             return true;
         }
 
@@ -281,12 +324,13 @@ namespace DungeonCrawlers.Sim
 
         private void HeroAttacks()
         {
+            float partyHaste = PartyHaste;
             for (int h = 0; h < PartySize; h++)
             {
                 Hero hero = Heroes[h];
                 if (hero.IsDown || hero.LeapTime > 0f) continue;
                 float haste = HasBoost(PickupType.Haste) ? Config.HasteAttack : 1f;
-                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero));
+                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + partyHaste);
                 if (hero.Cooldown > 0f) continue;
 
                 int target = NearestEnemy(hero.Position, hero.Stats.Range);
@@ -379,7 +423,6 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.Sweep, hero.Position, direction, range, heroIndex);
             float minDot = MathF.Cos(hero.Stats.ArcDegrees * 0.5f * MathF.PI / 180f);
 
-            bool hit = false;
             _shatters.Clear();
             _grid.Query(hero.Position, range + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)
@@ -389,7 +432,6 @@ namespace DungeonCrawlers.Sim
                 Vector2 away = DirectionTo(hero.Position, enemy.Position);
                 if (Vector2.Dot(away, direction) < minDot) continue;
 
-                hit = true;
                 Push(ref enemy, hero.Position, hero.Stats.Knockback);
                 if (enemy.FreezeTime > 0f)
                 {
@@ -400,13 +442,29 @@ namespace DungeonCrawlers.Sim
                 Strike(i, hero.Stats.Damage, heroIndex);
             }
 
-            if (hit && hero.Stats.Heal > 0f) Heal(MostWounded(), hero.Stats.Heal, hero);
 
             // Shattering waits until the sweep is finished, so ice always breaks from the blade itself.
             foreach (Vector2 position in _shatters)
             {
                 Emit(SimEventType.Shatter, position, Vector2.Zero, Config.ShatterRadius, 0);
                 DamageArea(position, Config.ShatterRadius, Config.ShatterDamage, heroIndex);
+            }
+        }
+
+        /// <summary>Paladins heal whoever needs it most, whatever else they are doing.</summary>
+        private void LayOnHands()
+        {
+            for (int i = 0; i < PartySize; i++)
+            {
+                Hero hero = Heroes[i];
+                hero.LayOnHandsWait = MathF.Max(0f, hero.LayOnHandsWait - StepSeconds);
+                if (hero.IsDown || hero.Stats.LayOnHands <= 0f || hero.LayOnHandsWait > 0f) continue;
+                Hero wounded = MostWounded();
+                if (wounded.Health >= wounded.Stats.MaxHealth * Config.LayOnHandsBelow) continue;
+
+                hero.LayOnHandsWait = hero.Stats.LayOnHandsCooldown;
+                Heal(wounded, hero.Stats.LayOnHands, hero);
+                Emit(SimEventType.LayOnHands, hero.Position, wounded.Position - hero.Position, 0f, i);
             }
         }
 
@@ -589,7 +647,7 @@ namespace DungeonCrawlers.Sim
             hero.DamageDealt += dealt;
             if (stats.LifeSteal > 0f) Heal(hero, dealt * stats.LifeSteal, hero);
             float haste = RallyHaste(hero);
-            if (haste > 0f) Heroes[hero.RalliedBy].SignatureTotal += dealt * haste / (1f + haste);
+            if (haste > 0f) Heroes[hero.RalliedBy].SignatureTotal += dealt * haste / (1f + haste + PartyHaste);
 
             enemy.Health -= damage;
             if (enemy.Health > 0f) Emit(SimEventType.EnemyHit, enemy.Position, Vector2.Zero, 0f, enemy.Id);

@@ -97,6 +97,82 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void ShadowStrikeOnlyMovesBetweenEnemiesThatStandClose()
+        {
+            CombatSim sim = Crowd(HeroClass.Rogue);
+            Hero rogue = sim.Heroes[0];
+            sim.RequestCast(0);
+            sim.Step(Vector2.Zero);
+            SimEvent[] strikes = sim.Events.Where(e => e.Type == SimEventType.ShadowStrike).ToArray();
+            Assert.That(strikes.Length, Is.EqualTo(rogue.Stats.Strikes));
+            // The first strike crosses the gap to the crowd. Both ends can be an enemy's width further apart.
+            Assert.That(strikes.Skip(1).Max(e => e.Direction.Length()), Is.LessThan(rogue.Stats.SignatureRadius + 0.6f));
+            Assert.That(strikes.Max(e => Vector2.Distance(e.Position + e.Direction, rogue.Position)), Is.LessThan(rogue.Stats.SignatureReach + 0.6f));
+        }
+
+        [Test]
+        public void OnlyHeroesWithAutoCastUseTheirAbilityUnasked()
+        {
+            CombatSim sim = Crowd(HeroClass.Paladin, change: c => c.Wizard.SignatureReach = c.Ranger.SignatureReach = 9f);
+            sim.Heroes[2].AutoCast = true;
+            Assert.That(sim.AutoCast, Is.False);
+            HashSet<SimEventType> seen = Run(sim, 2f);
+            Assert.That(seen, Does.Contain(SimEventType.FrostNova));
+            Assert.That(seen, Does.Not.Contain(SimEventType.Taunt));
+            Assert.That(seen, Does.Not.Contain(SimEventType.VolleyHit));
+        }
+
+        [Test]
+        public void APaladinLaysOnHandsOnlyWhenSomeoneIsBadlyHurt()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Paladin), Fresh(HeroClass.Ranger), Fresh(HeroClass.Wizard), Fresh(HeroClass.Rogue));
+            HeroStats paladin = sim.Heroes[0].Stats;
+            sim.Heroes[2].Health *= 0.8f;
+            Assert.That(Run(sim, 1f), Does.Not.Contain(SimEventType.LayOnHands));
+
+            sim.Heroes[2].Health = 20f;
+            Run(sim, 1f);
+            Assert.That(sim.Heroes[2].Health, Is.EqualTo(20f + paladin.LayOnHands).Within(0.01f));
+            Run(sim, paladin.LayOnHandsCooldown);
+            Assert.That(sim.Heroes[2].Health, Is.EqualTo(20f + 2f * paladin.LayOnHands).Within(0.01f));
+        }
+
+        [Test]
+        public void EncoreBringsBackEveryoneElsesAbilities()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Bard), Fresh(HeroClass.Bard), Fresh(HeroClass.Wizard), Fresh(HeroClass.Rogue));
+            sim.RequestCast(0);
+            sim.Step(Vector2.Zero);
+            Assert.That(sim.Heroes[0].SignatureReady, "an Encore with nothing to bring back is not wasted");
+
+            sim.Heroes[1].SignatureWait = sim.Heroes[2].SignatureWait = 10f;
+            sim.Heroes[3].SignatureWait = 2f;
+            sim.RequestCast(0);
+            sim.Step(Vector2.Zero);
+            float saved = sim.Heroes[0].Stats.EncoreSeconds;
+            Assert.That(sim.Heroes[1].SignatureWait, Is.EqualTo(10f).Within(0.05f), "Bards do not bring back each other's");
+            Assert.That(sim.Heroes[2].SignatureWait, Is.EqualTo(10f - saved).Within(0.05f));
+            Assert.That(sim.Heroes[3].SignatureReady);
+            Assert.That(sim.Heroes[0].SignatureTotal, Is.EqualTo(saved + 2f).Within(0.05f));
+        }
+
+        [Test]
+        public void ABardMakesTheWholePartyAttackFaster()
+        {
+            float cooldownAfterOneSecond(HeroClass fourth)
+            {
+                CombatSim sim = EmptyRoom(Fresh(HeroClass.Paladin), Fresh(HeroClass.Ranger), Fresh(HeroClass.Wizard), Fresh(fourth));
+                sim.Heroes[2].Cooldown = 5f;
+                Run(sim, 1f);
+                return sim.Heroes[2].Cooldown;
+            }
+
+            float haste = new SimConfig().Bard.PartyHaste;
+            Assert.That(cooldownAfterOneSecond(HeroClass.Rogue), Is.EqualTo(4f).Within(0.03f));
+            Assert.That(cooldownAfterOneSecond(HeroClass.Bard), Is.EqualTo(4f - haste).Within(0.03f));
+        }
+
+        [Test]
         public void ALeapLandsInTheCrowdAndTheBarbarianWalksBack()
         {
             CombatSim sim = Crowd(HeroClass.Barbarian);
@@ -221,7 +297,7 @@ namespace DungeonCrawlers.Tests
                 CombatSim sim = Crowd(HeroClass.Paladin, prestige, change: c =>
                 {
                     c.EnemyDamageScale = 0.05f;
-                    c.Paladin.Heal = 0f;
+                    c.Paladin.LayOnHands = 0f;
                 });
                 return sim.Heroes.Skip(1).Sum(h => h.Stats.MaxHealth - h.Health);
             }

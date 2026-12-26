@@ -80,12 +80,16 @@ namespace DungeonCrawlers.Tests
         {
             float alone = SecondsToOpen();
             Assert.That(alone, Is.EqualTo(6f).Within(0.1f));
-            foreach (HeroClass helper in new[] { HeroClass.Rogue, HeroClass.Wizard, HeroClass.Barbarian })
+            foreach (HeroClass helper in new[] { HeroClass.Rogue, HeroClass.Bard, HeroClass.Wizard, HeroClass.Barbarian })
                 Assert.That(SecondsToOpen(helper), Is.InRange(2.8f, 3.6f), helper.ToString());
             foreach (HeroClass helper in new[] { HeroClass.Fighter, HeroClass.Druid, HeroClass.Warlock })
                 Assert.That(SecondsToOpen(helper), Is.InRange(4f, 5f), helper.ToString());
             Assert.That(SecondsToOpen(HeroClass.Rogue, HeroClass.Wizard, HeroClass.Barbarian), Is.LessThan(1.6f));
         }
+
+        [Test]
+        public void ARogueAndABardPickALockTogether() =>
+            Assert.That(SecondsToOpen(HeroClass.Rogue, HeroClass.Bard), Is.LessThan(SecondsToOpen(HeroClass.Rogue) - 0.5f));
 
         [TestCase(HeroClass.Rogue)]
         [TestCase(HeroClass.Wizard)]
