@@ -25,6 +25,12 @@ namespace DungeonCrawlers.Game
         /// <summary>What a Druid looks like as a Shapeshifter.</summary>
         public readonly Sprite Bear;
 
+        /// <summary>Indexed by <see cref="Sim.PickupType"/>.</summary>
+        public readonly Sprite[] Pickups;
+
+        public readonly Sprite Chest;
+        public readonly Sprite GoldenChest;
+        public readonly Sprite OpenChest;
         public readonly Sprite Square;
         public readonly Sprite Circle;
         public readonly Sprite Ring;
@@ -69,6 +75,14 @@ namespace DungeonCrawlers.Game
             };
             Companions = new[] { Character(Wolf), Character(Servant) };
             Bear = Character(BearShape);
+            Pickups = new[]
+            {
+                Character(CoinsShape), Character(PotionShape), Character(MightShape), Character(HasteShape),
+                Character(ShieldShape), Character(MagnetShape), Character(HourglassShape)
+            };
+            Chest = Character(ChestShape);
+            GoldenChest = Character(GoldenChestShape);
+            OpenChest = Character(OpenChestShape);
             Square = Paint(4, 4, 4f, (x, y) => Color.white);
             Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
             Note = Paint(5, 7, 14f, (x, y) =>
@@ -448,6 +462,166 @@ namespace DungeonCrawlers.Game
             "kppppyyppppk",
             "kopppyypppok",
             ".kppppppppk.",
+            ".kkkkkkkkkk."
+        };
+
+        private static readonly string[] ChestShape =
+        {
+            "............",
+            "............",
+            ".kkkkkkkkkk.",
+            "knnnnnnnnnnk",
+            "knnnnnnnnnnk",
+            "kddddyyddddk",
+            "knnnnykynnnk",
+            "knnnnyyynnnk",
+            "knnnnnnnnnnk",
+            "knnnnnnnnnnk",
+            "kkkkkkkkkkkk",
+            "............"
+        };
+
+        private static readonly string[] GoldenChestShape =
+        {
+            "............",
+            "............",
+            ".kkkkkkkkkk.",
+            "kywyyyyyyyyk",
+            "kyyyyyyyyyyk",
+            "knnnnmmnnnnk",
+            "kyyyymkmyyyk",
+            "kyyyymmmyyyk",
+            "kyyyyyyyyyyk",
+            "kyyyyyyyyyyk",
+            "kkkkkkkkkkkk",
+            "............"
+        };
+
+        private static readonly string[] OpenChestShape =
+        {
+            ".kkkkkkkkkk.",
+            "knnnnnnnnnnk",
+            "knkkkkkkkknk",
+            "kkkkkkkkkkkk",
+            "kakkkkkkkkak",
+            "kddddddddddk",
+            "knnnnnnnnnnk",
+            "knnnnnnnnnnk",
+            "knnnnnnnnnnk",
+            "knnnnnnnnnnk",
+            "kkkkkkkkkkkk",
+            "............"
+        };
+
+        private static readonly string[] CoinsShape =
+        {
+            "............",
+            "............",
+            "............",
+            ".....kkk....",
+            "....kywyk...",
+            "....kyyyk...",
+            "..kkkyyykk..",
+            ".kywykkkywk.",
+            ".kyyykkyyyk.",
+            ".kyyykkyyyk.",
+            "..kkk..kkk..",
+            "............"
+        };
+
+        private static readonly string[] PotionShape =
+        {
+            "....kkkk....",
+            "....knnk....",
+            "....kmmk....",
+            "....kmmk....",
+            "...kmmmmk...",
+            "..khlllllk..",
+            ".khlllllllk.",
+            ".khlllllllk.",
+            ".klllllllgk.",
+            "..klllllgk..",
+            "...kkkkkk...",
+            "............"
+        };
+
+        private static readonly string[] MightShape =
+        {
+            ".........kk.",
+            "........kmmk",
+            ".......kmmk.",
+            "......kmmk..",
+            ".....kmmk...",
+            "....kmmk....",
+            ".kkkmmk.....",
+            ".krrmk......",
+            "..krrk......",
+            ".knkrrk.....",
+            "knk.kkk.....",
+            ".k.........."
+        };
+
+        private static readonly string[] HasteShape =
+        {
+            "......kkkk..",
+            ".....kyyyk..",
+            "....kyyyk...",
+            "...kyyyk....",
+            "..kyyykkkk..",
+            ".kyyyyyyyk..",
+            ".kkkkyyyk...",
+            "...kyyyk....",
+            "..kyyyk.....",
+            "..kyyk......",
+            ".kyyk.......",
+            ".kkk........"
+        };
+
+        private static readonly string[] ShieldShape =
+        {
+            "............",
+            ".kkkkkkkkkk.",
+            ".kmmmmmmmmk.",
+            ".kmbbbwbbmk.",
+            ".kmbbbwbbmk.",
+            ".kmwwwwwwmk.",
+            ".kmbbbwbbmk.",
+            ".kmbbbwbbmk.",
+            "..kmbbwbmk..",
+            "...kmbbmk...",
+            "....kmmk....",
+            ".....kk....."
+        };
+
+        private static readonly string[] MagnetShape =
+        {
+            "............",
+            ".kkkk..kkkk.",
+            ".kmmk..kmmk.",
+            ".kmmk..kmmk.",
+            ".krrk..krrk.",
+            ".krrk..krrk.",
+            ".krrk..krrk.",
+            ".krrrkkrrrk.",
+            ".krrrrrrrrk.",
+            "..krrrrrrk..",
+            "...kkkkkk...",
+            "............"
+        };
+
+        private static readonly string[] HourglassShape =
+        {
+            ".kkkkkkkkkk.",
+            ".knnnnnnnnk.",
+            "..kmmmmmmk..",
+            "..kmppppmk..",
+            "...kmppmk...",
+            "....kppk....",
+            "....kmpk....",
+            "...kmpmmk...",
+            "..kmmppmmk..",
+            "..kmppppmk..",
+            ".knnnnnnnnk.",
             ".kkkkkkkkkk."
         };
     }

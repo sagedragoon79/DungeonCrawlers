@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>Runs the game: visits the town, feeds input to the simulation and hands its state to the view.</summary>
+    /// <summary>Runs the game: opens the menus, visits the town, feeds input to the simulation and hands its state to the view.</summary>
     public sealed class CombatGame : MonoBehaviour
     {
         /// <summary>After a long hitch the game slows down briefly instead of trying to catch up.</summary>
@@ -21,6 +21,7 @@ namespace DungeonCrawlers.Game
         private DemoRun _demo;
         private bool _inTown;
         private bool _runFinished;
+        private bool _paused;
         private float _unspentTime;
         private int _menuClosedFrame = -1;
 
@@ -48,28 +49,37 @@ namespace DungeonCrawlers.Game
             _hud.AutoCastClicked += ToggleAutoCast;
             _hud.HeroAutoCastClicked += ToggleAutoCast;
             _hud.FillRoomClicked += ToggleFillRoom;
+            _hud.PauseClicked += Pause;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
             _hud.Menus.PartyChanged += NewSim;
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
             _hud.Menus.UpgradeChosen += ChooseUpgrade;
             _hud.Menus.TownClicked += EnterTown;
+            _hud.Menus.MainMenuClicked += EnterMainMenu;
+            _hud.Menus.PauseClicked += Pause;
+            _hud.Menus.ResumeClicked += Resume;
+            _hud.Menus.LeaveClicked += LeaveRun;
+            _hud.Menus.QuitClicked += Quit;
         }
 
         public Menus Menus => _hud.Menus;
 
+        private bool InRun => !_inTown && !_runFinished;
+
         private void Start()
         {
-            EnterTown();
+            EnterMainMenu();
             if (_demo != null) StartCoroutine(_demo.Play(this));
         }
 
         private void Update()
         {
+            ReadMenuButtons();
             // The press that closes a menu must not also cast an ability.
             if (!_hud.Menus.IsOpen && Time.frameCount != _menuClosedFrame) ReadFightButtons();
 
-            if (!_inTown)
+            if (!_inTown && !_paused)
             {
                 Vector2 move = _demo?.Move ?? _input.Move;
                 _unspentTime = Mathf.Min(_unspentTime + Time.deltaTime, MaxStepsPerFrame * CombatSim.StepSeconds);
@@ -103,11 +113,50 @@ namespace DungeonCrawlers.Game
             if (!Sim.IsChoosing) CloseMenu();
         }
 
-        private void EnterTown()
+        public void EnterTown()
         {
             _inTown = true;
             NewSim();
             _hud.Menus.ShowTown(_profile);
+        }
+
+        private void EnterMainMenu()
+        {
+            _inTown = true;
+            NewSim();
+            _hud.Menus.ShowMain(_profile);
+        }
+
+        public void Pause()
+        {
+            if (!InRun || _paused) return;
+            _paused = true;
+            _hud.Menus.ShowPause(Sim);
+        }
+
+        public void Resume()
+        {
+            _paused = false;
+            // Upgrade cards that were waiting come back by themselves.
+            CloseMenu();
+        }
+
+        /// <summary>Gives up the run but keeps what it earned, the same as losing it.</summary>
+        private void LeaveRun()
+        {
+            Record();
+            KeepAndSave();
+            EnterTown();
+        }
+
+        /// <summary>Progress is saved in <see cref="OnApplicationQuit"/>, however the game is closed.</summary>
+        private static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         /// <summary>Banks the run's gold and experience, and moves on to a depth it has just opened.</summary>
@@ -128,12 +177,15 @@ namespace DungeonCrawlers.Game
         // A phone may close the game without warning once it is in the background.
         private void OnApplicationPause(bool isPaused)
         {
-            if (isPaused) KeepAndSave();
+            if (!isPaused) return;
+            KeepAndSave();
+            // Nobody should come back from a phone call to a fight that is already running.
+            if (Sim != null && _demo == null) Pause();
         }
 
         private void OnApplicationQuit()
         {
-            if (Sim != null && !_inTown && !_runFinished) Record();
+            if (Sim != null && InRun) Record();
             KeepAndSave();
         }
 
@@ -153,6 +205,7 @@ namespace DungeonCrawlers.Game
             Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
             Sim.Formation = formation;
             _runFinished = false;
+            _paused = false;
             _unspentTime = 0f;
             _view.Begin(Sim);
             _hud.Begin(Sim);
@@ -162,6 +215,15 @@ namespace DungeonCrawlers.Game
         {
             _hud.Menus.Close();
             _menuClosedFrame = Time.frameCount;
+        }
+
+        private void ReadMenuButtons()
+        {
+            if (InRun && !_paused)
+            {
+                if (_input.PausePressed) Pause();
+            }
+            else if (_input.BackPressed || (_paused && _input.PausePressed)) _hud.Menus.GoBack();
         }
 
         private void ReadFightButtons()

@@ -34,6 +34,8 @@ namespace DungeonCrawlers.Game
         public bool AutoCastPressed { get; private set; }
 
         public bool FillRoomPressed { get; private set; }
+        public bool PausePressed { get; private set; }
+        public bool BackPressed { get; private set; }
 
         /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
         public bool StickVisible => _pointer != NoPointer;
@@ -64,6 +66,10 @@ namespace DungeonCrawlers.Game
             NextFormationPressed = Pressed(pad, GamepadButton.RightShoulder) || Pressed(keys, Key.Tab);
             ReadAutoCast(pad, keys);
             FillRoomPressed = Pressed(pad, GamepadButton.Select) || Pressed(keys, Key.F);
+            // The back button or gesture of an Android phone arrives as Escape.
+            bool escape = Pressed(keys, Key.Escape);
+            PausePressed = escape || Pressed(pad, GamepadButton.Start);
+            BackPressed = escape || Pressed(pad, GamepadButton.East);
         }
 
         public bool CastPressed(int heroIndex) => !_changesAutoCast && AbilityPressed(heroIndex);

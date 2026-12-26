@@ -6,7 +6,7 @@ using UnityEngine;
 namespace DungeonCrawlers.Game
 {
     /// <summary>Draws the state of a <see cref="CombatSim"/>. It never changes the simulation.</summary>
-    public sealed class CombatView : MonoBehaviour
+    public sealed partial class CombatView : MonoBehaviour
     {
         /// <summary>Drawn size of each enemy, indexed by <see cref="EnemyType"/>.</summary>
         private static readonly float[] EnemyScales = { 1f, 0.85f, 1f, 1.1f, 0.65f, 1.6f, 2.8f };
@@ -71,6 +71,7 @@ namespace DungeonCrawlers.Game
             _camera = viewCamera;
             BuildRoom(config);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
+            BuildTreasure();
 
             for (int i = 0; i < _heroes.Length; i++)
             {
@@ -213,6 +214,9 @@ namespace DungeonCrawlers.Game
                     case SimEventType.HeroRevived:
                         AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
                         break;
+                    default:
+                        ReadTreasureEvent(sim, simEvent);
+                        break;
                 }
             }
         }
@@ -223,6 +227,7 @@ namespace DungeonCrawlers.Game
             DrawZones(sim);
             DrawBossWarning(sim);
             DrawGems(sim, blend);
+            DrawTreasure(sim, blend);
             DrawHeroes(sim, blend);
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);

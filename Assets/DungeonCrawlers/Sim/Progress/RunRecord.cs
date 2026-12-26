@@ -18,6 +18,8 @@ namespace DungeonCrawlers.Sim
         public int RunLevel;
         public int Kills;
         public int Gold;
+        public int ChestsOpened;
+        public int BoostsTaken;
 
         /// <summary>Share of the boss's health left, or -1 if it never arrived.</summary>
         public float BossHealth;
@@ -42,6 +44,8 @@ namespace DungeonCrawlers.Sim
                 RunLevel = run.Level,
                 Kills = run.Kills,
                 Gold = (int)run.Gold,
+                ChestsOpened = run.ChestsOpened,
+                BoostsTaken = run.BoostsTaken,
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice

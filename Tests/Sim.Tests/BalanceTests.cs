@@ -47,14 +47,18 @@ namespace DungeonCrawlers.Tests
             Assert.That(best / runs.Sum(r => r.Heroes.Sum(h => h.DamageDealt)), Is.LessThan(0.55f));
         }
 
+        private static readonly System.Lazy<int> MixedPartyWins = new System.Lazy<int>(() => HardWins(null));
+
         [Test]
-        public void AMixedPartyBeatsFourOfTheSame([Values] HeroClass heroClass)
-        {
-            // Harder than intended, because at the usual difficulty a sharp player wins with nearly anything.
-            int wins(IReadOnlyList<HeroClass> party) => Enumerable.Range(1, 20).AsParallel()
-                .Count(seed => Bots.Play(Bots.Kite, seed, Formation.Diamond, party, Harder(1.4f)).Outcome == RunOutcome.Won);
-            Assert.That(wins(null), Is.GreaterThan(wins(Enumerable.Repeat(heroClass, 4).ToArray())));
-        }
+        public void AMixedPartyBeatsFourOfTheSame([Values] HeroClass heroClass) =>
+            Assert.That(MixedPartyWins.Value, Is.GreaterThan(HardWins(Enumerable.Repeat(heroClass, 4).ToArray())));
+
+        /// <summary>
+        /// Harder than intended, because at the usual difficulty a sharp player wins with nearly anything.
+        /// Many runs, because the best parties are close to each other.
+        /// </summary>
+        private static int HardWins(IReadOnlyList<HeroClass> party) => Enumerable.Range(1, 60).AsParallel()
+            .Count(seed => Bots.Play(Bots.Kite, seed, Formation.Diamond, party, Harder(1.4f)).Outcome == RunOutcome.Won);
 
         /// <summary>Everyone plays at a distance here, which once left melee heroes with nothing to do.</summary>
         [Test]

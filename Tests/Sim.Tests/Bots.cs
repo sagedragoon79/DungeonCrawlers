@@ -10,7 +10,7 @@ namespace DungeonCrawlers.Tests
     {
         public static Vector2 StandStill(CombatSim sim) => Vector2.Zero;
 
-        /// <summary>Backs away from danger, picks up gems and goes back for downed heroes.</summary>
+        /// <summary>Backs away from danger, picks up gems, opens chests and goes back for downed heroes.</summary>
         public static Vector2 Kite(CombatSim sim)
         {
             // A party with only short attacks has to let enemies come close, or it never hits anything.
@@ -50,6 +50,23 @@ namespace DungeonCrawlers.Tests
             }
 
             move += toGem * 1.2f;
+
+            foreach (Pickup pickup in sim.Pickups)
+                if (Vector2.Distance(pickup.Position, party) is > 0.5f and < 8f) move += Vector2.Normalize(pickup.Position - party) * 1.2f;
+
+            // Opening a chest means standing still, so this waits until the party is healthy.
+            float health = 0f, full = 0f;
+            foreach (Hero hero in sim.Heroes)
+            {
+                health += hero.Health;
+                full += hero.Stats.MaxHealth;
+            }
+
+            foreach (Chest chest in sim.Chests)
+            {
+                Vector2 toChest = chest.Position - party;
+                if (!chest.IsOpen && health > full * 0.6f && toChest.Length() > sim.Config.ChestRadius * 0.6f) move += Vector2.Normalize(toChest) * 1.5f;
+            }
 
             foreach (Hero hero in sim.Heroes)
             {
