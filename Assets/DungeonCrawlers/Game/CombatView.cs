@@ -14,6 +14,11 @@ namespace DungeonCrawlers.Game
         private const int FloorOrder = -30000;
         private const int GroundOrder = -20000;
         private const int EffectOrder = 20000;
+        private const float BossPointerDistance = 3.6f;
+
+        /// <summary>World units covered by the ability buttons on the right and the bars at the top.</summary>
+        private const float ButtonsWidth = 5.5f;
+        private const float BarsHeight = 2f;
         private const float HitFlashSeconds = 0.08f;
         private const float BossRadius = 1.1f;
 
@@ -85,6 +90,8 @@ namespace DungeonCrawlers.Game
         private Camera _camera;
         private SpriteRenderer _floor;
         private SpriteRenderer _bossWarning;
+        private SpriteRenderer _bossPointer;
+        private SpriteRenderer _bossPointerIcon;
         private SimEvent _bossAttack;
 
         public void Build(PlaceholderArt art, Material material, Camera viewCamera)
@@ -95,6 +102,10 @@ namespace DungeonCrawlers.Game
             _floor = NewRenderer(null, "Floor", FloorOrder);
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(art.Square, "Wall", FloorOrder + 1);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
+            _bossPointer = NewRenderer(art.Arrow, "Boss pointer", EffectOrder + 13);
+            _bossPointer.color = Danger;
+            _bossPointer.transform.localScale = Vector3.one * 1.6f;
+            _bossPointerIcon = NewRenderer(null, "Boss pointer icon", EffectOrder + 13);
             BuildTreasure();
 
             for (int i = 0; i < _heroes.Length; i++)
@@ -272,6 +283,7 @@ namespace DungeonCrawlers.Game
             DrawHeroes(sim, blend);
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
+            DrawBossPointer(sim, blend);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
             DrawEffects();
@@ -553,17 +565,39 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>Points from the party to a boss that is off screen, so its attacks never come from nowhere.</summary>
+        private void DrawBossPointer(CombatSim sim, float blend)
+        {
+            ReadOnlySpan<Enemy> enemies = sim.Enemies;
+            int boss = -1;
+            for (int i = 0; i < enemies.Length && boss < 0; i++)
+                if (enemies[i].Type == EnemyType.Boss) boss = i;
+
+            bool show = boss >= 0 && !sim.IsOver && !IsOnScreen(enemies[boss].Position.ToUnity());
+            _bossPointer.enabled = _bossPointerIcon.enabled = show;
+            if (!show) return;
+            Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
+            Vector2 direction = (enemies[boss].Position.ToUnity() - party).normalized;
+            _bossPointerIcon.sprite = _enemies[boss].sprite;
+            // Further out than the chest pointer, so both can be read at once.
+            _bossPointerIcon.transform.position = party + direction * BossPointerDistance;
+            _bossPointer.transform.SetPositionAndRotation(party + direction * (BossPointerDistance + 1f),
+                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+        }
+
         private void MoveCamera(CombatSim sim, float blend)
         {
             Vector2 target = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
-            // Stop at the walls so the screen is not filled with empty space.
+            // Stop at the walls so the screen is not filled with empty space, but go on far enough above and
+            // to the right that heroes and chests in a corner stay clear of the bars and buttons there.
             Vector2 half = sim.Config.RoomHalfSize.ToUnity() + Vector2.one;
             float viewHalfHeight = _camera.orthographicSize;
             float viewHalfWidth = viewHalfHeight * _camera.aspect;
             float limitX = Mathf.Max(0f, half.x - viewHalfWidth);
             float limitY = Mathf.Max(0f, half.y - viewHalfHeight);
             _camera.transform.position = new Vector3(
-                Mathf.Clamp(target.x, -limitX, limitX), Mathf.Clamp(target.y, -limitY, limitY), -10f);
+                Mathf.Clamp(target.x, -limitX, Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth)),
+                Mathf.Clamp(target.y, -limitY, Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight)), -10f);
         }
 
         /// <summary>Every dungeon has its own size and colours, and pillars move from run to run.</summary>
