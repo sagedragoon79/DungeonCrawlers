@@ -93,11 +93,11 @@ namespace DungeonCrawlers.Sim
                     s.SignatureCooldown *= 0.75f;
                 }),
             new PrestigeClass("high-priest", HeroClass.Cleric, "High Priest",
-                "Heals 60% more and revives fallen heroes twice as fast.", s =>
+                "Heals 60% more and revives fallen heroes 2.5 times as fast.", s =>
                 {
                     s.Heal *= 1.6f;
                     s.SignatureHeal *= 1.6f;
-                    s.PartyReviveSpeed = 2f;
+                    s.PartyReviveSpeed = 2.5f;
                 }),
             new PrestigeClass("war-priest", HeroClass.Cleric, "War Priest",
                 "The pulse hits 70% harder, reaches further and pushes enemies back.", s =>
@@ -156,9 +156,10 @@ namespace DungeonCrawlers.Sim
                     s.OnHit = Ailments.None;
                 }),
             new PrestigeClass("grove-keeper", HeroClass.Druid, "Grove Keeper",
-                "Heroes slowly regain health all the time. Thorns spread wider.", s =>
+                "Heroes slowly regain health and revive 25% faster. Thorns spread wider.", s =>
                 {
                     s.PartyRegeneration = 1.2f;
+                    s.PartyReviveSpeed = 1.25f;
                     s.Radius *= 1.25f;
                 }),
             new PrestigeClass("necromancer", HeroClass.Warlock, "Necromancer",

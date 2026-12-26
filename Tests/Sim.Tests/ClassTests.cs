@@ -229,18 +229,54 @@ namespace DungeonCrawlers.Tests
             Assert.That(lost("guardian"), Is.EqualTo(lost(null) * 0.85f).Within(0.5f));
         }
 
-        [Test]
-        public void AHighPriestRevivesTwiceAsFast()
-        {
-            float seconds(string prestige)
-            {
-                CombatSim sim = Party(new SimConfig { FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f }, HeroClass.Cleric, prestige);
-                sim.Heroes[1].IsDown = true;
-                while (sim.Heroes[1].IsDown) sim.Step(Vector2.Zero);
-                return sim.Time;
-            }
+        private static CombatSim EmptyRoom(params HeroSetup[] party) =>
+            new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f }, 4, party);
 
-            Assert.That(seconds("high-priest"), Is.EqualTo(seconds(null) / 2f).Within(0.05f));
+        private static HeroSetup Fresh(HeroClass heroClass, string prestige = null)
+        {
+            HeroStats stats = new SimConfig().StatsFor(heroClass).Clone();
+            PrestigeClass chosen = PrestigeClass.Find(prestige);
+            chosen?.ApplyTo(stats);
+            return new HeroSetup(heroClass, stats, chosen);
+        }
+
+        [TestCase(HeroClass.Ranger, null, 1f)]
+        [TestCase(HeroClass.Paladin, null, 1.25f)]
+        [TestCase(HeroClass.Druid, "grove-keeper", 1.25f)]
+        [TestCase(HeroClass.Cleric, null, 1.5f)]
+        [TestCase(HeroClass.Cleric, "high-priest", 2.5f)]
+        public void AStandingHealerSpeedsUpRevives(HeroClass heroClass, string prestige, float speed)
+        {
+            CombatSim sim = EmptyRoom(Fresh(heroClass, prestige), Fresh(HeroClass.Ranger), Fresh(HeroClass.Ranger), Fresh(HeroClass.Ranger));
+            sim.Heroes[1].IsDown = true;
+            while (sim.Heroes[1].IsDown) sim.Step(Vector2.Zero);
+            Assert.That(sim.Time, Is.EqualTo(sim.Config.ReviveSeconds / speed).Within(0.05f));
+        }
+
+        [Test]
+        public void AFallenHealerDoesNotHelpAndTwoDoNotAddUp()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Cleric), Fresh(HeroClass.Cleric), Fresh(HeroClass.Ranger), Fresh(HeroClass.Ranger));
+            sim.Heroes[2].IsDown = true;
+            sim.Step(Vector2.Zero);
+            float both = sim.Heroes[2].ReviveProgress;
+            Assert.That(both, Is.EqualTo(1.5f * CombatSim.StepSeconds / sim.Config.ReviveSeconds).Within(0.0001f));
+
+            sim.Heroes[0].IsDown = sim.Heroes[1].IsDown = true;
+            sim.Step(Vector2.Zero);
+            Assert.That(sim.Heroes[2].ReviveProgress - both, Is.EqualTo(both / 1.5f).Within(0.0001f));
+        }
+
+        [Test]
+        public void AHealerDoesNotMakeReviveProgressDrainFaster()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Cleric), Fresh(HeroClass.Ranger), Fresh(HeroClass.Ranger), Fresh(HeroClass.Ranger));
+            Hero fallen = sim.Heroes[1];
+            fallen.IsDown = true;
+            fallen.ReviveProgress = 0.9f;
+            fallen.Position = new Vector2(15f, 0f);
+            Run(sim, 1f);
+            Assert.That(fallen.ReviveProgress, Is.EqualTo(0.9f - 1f / sim.Config.ReviveSeconds).Within(0.02f));
         }
     }
 }

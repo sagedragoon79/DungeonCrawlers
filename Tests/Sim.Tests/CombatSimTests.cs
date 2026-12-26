@@ -159,6 +159,7 @@ namespace DungeonCrawlers.Tests
         public void StandingBesideADownedHeroRevivesThem()
         {
             CombatSim sim = QuietRoom();
+            foreach (Hero hero in sim.Heroes) hero.Stats.PartyReviveSpeed = 1f;
             Hero wizard = sim.Heroes[2];
             wizard.IsDown = true;
             wizard.Health = 0f;
@@ -174,6 +175,7 @@ namespace DungeonCrawlers.Tests
         public void WalkingAwayLosesReviveProgressAndLeavesTheHeroBehind()
         {
             CombatSim sim = QuietRoom();
+            foreach (Hero hero in sim.Heroes) hero.Stats.PartyReviveSpeed = 1f;
             Hero wizard = sim.Heroes[2];
             wizard.IsDown = true;
             Vector2 fell = wizard.Position;

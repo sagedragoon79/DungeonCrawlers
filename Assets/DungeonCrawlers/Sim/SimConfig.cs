@@ -90,6 +90,8 @@ namespace DungeonCrawlers.Sim
         // Benefits for the whole party while this hero stands. Only the best of each kind counts.
         public float PartyDamage = 1f;
         public float PartyDamageTaken = 1f;
+
+        /// <summary>How fast fallen heroes are revived. A fallen healer does not help.</summary>
         public float PartyReviveSpeed = 1f;
 
         /// <summary>Health every hero regains per second.</summary>
@@ -335,7 +337,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
             MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            HolyDamage = 1.3f, Heal = 0.5f,
+            HolyDamage = 1.3f, Heal = 0.5f, PartyReviveSpeed = 1.25f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 
@@ -356,7 +358,7 @@ namespace DungeonCrawlers.Sim
         public HeroStats Cleric = new HeroStats
         {
             Attack = AttackStyle.Pulse, Signature = Signature.Sanctuary,
-            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3.5f, HolyDamage = 1.5f,
+            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3f, HolyDamage = 1.5f, PartyReviveSpeed = 1.5f,
             SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 7f
         };
 

@@ -195,7 +195,8 @@ namespace DungeonCrawlers.Sim
                 if (!hero.IsDown) continue;
 
                 bool helped = Vector2.Distance(PartyPosition, hero.Position) <= Config.ReviveRadius;
-                float change = StepSeconds / Config.ReviveSeconds * PartyReviveSpeed;
+                // A healer speeds up the revive, but progress is never lost faster because of one.
+                float change = StepSeconds / Config.ReviveSeconds * (helped ? PartyReviveSpeed : 1f);
                 hero.ReviveProgress = Math.Clamp(hero.ReviveProgress + (helped ? change : -change), 0f, 1f);
                 if (hero.ReviveProgress < 1f) continue;
 

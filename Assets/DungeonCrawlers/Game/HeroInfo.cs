@@ -21,13 +21,13 @@ namespace DungeonCrawlers.Game
         private static readonly HeroInfo[] All =
         {
             new HeroInfo(new Color(0.35f, 0.6f, 1f), "Taunt",
-                "Holy sword sweeps that mend the most wounded hero.\n\nTaunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies."),
+                "Holy sword sweeps that mend the wounded. Revives 25% faster.\n\nTaunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies."),
             new HeroInfo(new Color(0.4f, 0.9f, 0.45f), "Volley",
                 "Shoots piercing arrows from afar.\n\nVolley rains arrows and marks enemies to take more damage."),
             new HeroInfo(new Color(0.8f, 0.5f, 1f), "Frost Nova",
                 "Throws firebolts that explode and burn.\n\nFrost Nova freezes the biggest group in range."),
             new HeroInfo(new Color(1f, 0.85f, 0.4f), "Sanctuary",
-                "Heals the party and burns the undead.\n\nSanctuary heals inside it. Burning enemies that die there heal more."),
+                "Heals the party, burns the undead and revives 50% faster.\n\nSanctuary heals inside it. Burning enemies that die there heal more."),
             new HeroInfo(new Color(0.75f, 0.78f, 0.88f), "Shadow Strike",
                 "Throws fast daggers that often hit critically.\n\nShadow Strike hits the toughest enemies nearby six times."),
             new HeroInfo(new Color(0.7f, 0.8f, 0.25f), "Entangle",

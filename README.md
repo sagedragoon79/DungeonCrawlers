@@ -39,7 +39,7 @@ At hero level 10 each class can take one of three prestige classes, listed in `P
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule.
 
-When a hero falls, hold the party beside them for three seconds to revive them.
+When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
 
 ## Between runs
 
