@@ -145,16 +145,16 @@ namespace DungeonCrawlers.Game
         /// <summary>The list of techniques, the way to learn one, and then every one of them in a full room.</summary>
         private IEnumerator TourTechniques()
         {
-            HeroClass[] party = Array.ConvertAll(Profile.Party, h => h.Type);
+            var party = (HeroProgress[])Profile.Party.Clone();
             _game.Menus.OpenPlace(0);
-            _game.Menus.ShowTechniques(party, null, () => { });
+            _game.Menus.ShowTechniques(Array.ConvertAll(party, h => h.Type), null, () => { });
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Techniques");
 
             foreach (Technique technique in Technique.All)
             {
-                Profile.SetPartyMember(1, technique.First.Class);
-                Profile.SetPartyMember(2, technique.Second.Class);
+                Invite(technique.First.Class, technique.Second.Class);
+                Invite(technique.Second.Class, technique.First.Class);
                 _game.StartRun();
                 CombatSim sim = _game.Sim;
                 sim.FillRoom = true;
@@ -172,15 +172,22 @@ namespace DungeonCrawlers.Game
                 yield return Capture("Technique" + technique.Kind);
             }
 
-            for (int i = 0; i < party.Length; i++) Profile.SetPartyMember(i, party[i]);
+            party.CopyTo(Profile.Party, 0);
+        }
+
+        /// <summary>Makes room for a class that is not in the party yet, without sending its partner home.</summary>
+        private void Invite(HeroClass heroClass, HeroClass partner)
+        {
+            if (Array.Exists(Profile.Party, h => h.Type == heroClass)) return;
+            Profile.SetPartyMember(Array.FindIndex(Profile.Party, h => h.Type != partner), heroClass);
         }
 
         /// <summary>Both heroes are one card short, so the first cards on offer complete the technique.</summary>
         private IEnumerator LearnFromCards(Technique technique)
         {
             CombatSim sim = _game.Sim;
-            sim.Heroes[1].Upgrades[technique.First] = Technique.Mastery;
-            sim.Heroes[2].Upgrades[technique.Second] = Technique.Mastery - 1;
+            Array.Find(sim.Heroes, h => h.Class == technique.First.Class).Upgrades[technique.First] = Technique.Mastery;
+            Array.Find(sim.Heroes, h => h.Class == technique.Second.Class).Upgrades[technique.Second] = Technique.Mastery - 1;
             _takesCards = false;
             yield return PlayUntil(() => sim.IsChoosing);
             yield return new WaitForSecondsRealtime(1f);
