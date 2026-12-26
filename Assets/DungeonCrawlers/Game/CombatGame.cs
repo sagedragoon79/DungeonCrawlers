@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>Runs the game: picks the party, feeds input to the simulation and hands its state to the view.</summary>
+    /// <summary>Runs the game: visits the town, feeds input to the simulation and hands its state to the view.</summary>
     public sealed class CombatGame : MonoBehaviour
     {
         /// <summary>After a long hitch the game slows down briefly instead of trying to catch up.</summary>
@@ -12,12 +12,14 @@ namespace DungeonCrawlers.Game
         [SerializeField] private Material _spriteMaterial;
         [SerializeField] private Camera _camera;
 
-        private readonly HeroClass[] _party = { HeroClass.Knight, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+        private Profile _profile;
+        private ProfileStore _store;
         private PlayerInput _input;
         private CombatView _view;
         private Hud _hud;
         private DemoRun _demo;
-        private bool _pickingParty;
+        private bool _inTown;
+        private bool _runFinished;
         private float _unspentTime;
         private int _menuClosedFrame = -1;
 
@@ -27,6 +29,11 @@ namespace DungeonCrawlers.Game
         {
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+            // The demo brings its own progress and must never touch the player's.
+            _demo = DemoRun.FromCommandLine();
+            _store = _demo == null ? new ProfileStore(Application.persistentDataPath) : null;
+            _profile = _demo?.Profile ?? _store.Load();
 
             var config = new SimConfig();
             var art = new PlaceholderArt(config.Knight.ArcDegrees);
@@ -39,16 +46,18 @@ namespace DungeonCrawlers.Game
             _hud.AutoCastClicked += ToggleAutoCast;
             _hud.FillRoomClicked += ToggleFillRoom;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
-            _hud.Menus.SlotClicked += ChangeClass;
+            _hud.Menus.PartyChanged += NewSim;
+            _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
             _hud.Menus.UpgradeChosen += ChooseUpgrade;
-            _hud.Menus.ChangePartyClicked += PickParty;
+            _hud.Menus.TownClicked += EnterTown;
         }
+
+        public Menus Menus => _hud.Menus;
 
         private void Start()
         {
-            _demo = DemoRun.FromCommandLine();
-            PickParty();
+            EnterTown();
             if (_demo != null) StartCoroutine(_demo.Play(this));
         }
 
@@ -57,7 +66,7 @@ namespace DungeonCrawlers.Game
             // The press that closes a menu must not also cast an ability.
             if (!_hud.Menus.IsOpen && Time.frameCount != _menuClosedFrame) ReadFightButtons();
 
-            if (!_pickingParty)
+            if (!_inTown)
             {
                 Vector2 move = _demo?.Move ?? _input.Move;
                 _unspentTime = Mathf.Min(_unspentTime + Time.deltaTime, MaxStepsPerFrame * CombatSim.StepSeconds);
@@ -69,17 +78,17 @@ namespace DungeonCrawlers.Game
                     _hud.ReadEvents(Sim);
                 }
 
-                if (Sim.IsOver) _hud.Menus.ShowEnd(Sim);
+                if (Sim.IsOver && !_runFinished) FinishRun();
                 else if (Sim.IsChoosing) _hud.Menus.ShowUpgrades(Sim);
             }
 
             _view.Draw(Sim, _unspentTime / CombatSim.StepSeconds);
-            _hud.Refresh(Sim, _input, !_pickingParty);
+            _hud.Refresh(Sim, _input, !_inTown);
         }
 
         public void StartRun()
         {
-            _pickingParty = false;
+            _inTown = false;
             NewSim();
             CloseMenu();
         }
@@ -91,18 +100,40 @@ namespace DungeonCrawlers.Game
             if (!Sim.IsChoosing) CloseMenu();
         }
 
-        private void PickParty()
+        private void EnterTown()
         {
-            _pickingParty = true;
+            _inTown = true;
             NewSim();
-            _hud.Menus.ShowParty(_party);
+            _hud.Menus.ShowTown(_profile);
         }
 
-        private void ChangeClass(int slot)
+        /// <summary>Banks the run's gold and experience, and moves on to a depth it has just opened.</summary>
+        private void FinishRun()
         {
-            _party[slot] = (HeroClass)(((int)_party[slot] + 1) % 4);
-            NewSim();
-            _hud.Menus.ShowParty(_party);
+            _runFinished = true;
+            int deepest = _profile.Data.DeepestDepth;
+            _profile.Keep(Sim);
+            bool openedDepth = _profile.Data.DeepestDepth > deepest;
+            if (openedDepth) _profile.ChangeDepth(1);
+            Save();
+            _hud.Menus.ShowEnd(Sim, _profile, openedDepth);
+        }
+
+        private void Save() => _store?.Save(_profile);
+
+        // A phone may close the game without warning once it is in the background.
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (isPaused) KeepAndSave();
+        }
+
+        private void OnApplicationQuit() => KeepAndSave();
+
+        private void KeepAndSave()
+        {
+            if (Sim == null) return;
+            if (!_inTown) _profile.Keep(Sim);
+            Save();
         }
 
         /// <summary>Formation and auto-cast carry over from the run before.</summary>
@@ -110,10 +141,10 @@ namespace DungeonCrawlers.Game
         {
             Formation formation = Sim?.Formation ?? Formation.Diamond;
             bool autoCast = Sim?.AutoCast ?? true;
-            Sim = new CombatSim(_demo?.Config ?? new SimConfig(), System.Environment.TickCount, _party)
-            {
-                Formation = formation, AutoCast = autoCast
-            };
+            Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
+            Sim.Formation = formation;
+            Sim.AutoCast = autoCast;
+            _runFinished = false;
             _unspentTime = 0f;
             _view.Begin(Sim);
             _hud.Begin(Sim);

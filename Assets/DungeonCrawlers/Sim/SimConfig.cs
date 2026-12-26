@@ -275,6 +275,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Freezing the boss works, but only for this share of the usual time.</summary>
         public float BossFreezeShare = 0.35f;
 
+        /// <summary>Which dungeon this is. <see cref="Depths"/> sets the scales that go with it.</summary>
+        public int Depth = 1;
+
         /// <summary>Multiplies the gold enemies drop.</summary>
         public float GoldScale = 1f;
 

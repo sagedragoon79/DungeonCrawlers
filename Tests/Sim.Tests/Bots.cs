@@ -76,9 +76,11 @@ namespace DungeonCrawlers.Tests
         }
 
         /// <summary>Plays like someone still learning: slow to react, picks cards at random and rarely uses abilities.</summary>
-        public static CombatSim PlayCasually(int seed, IReadOnlyList<HeroClass> party = null)
+        public static CombatSim PlayCasually(int seed, IReadOnlyList<HeroClass> party = null) =>
+            PlayCasually(new CombatSim(new SimConfig(), seed, party), seed);
+
+        public static CombatSim PlayCasually(CombatSim sim, int seed)
         {
-            var sim = new CombatSim(new SimConfig(), seed, party);
             var random = new Random(seed);
             Vector2 move = Vector2.Zero;
             float nextDecision = 0f;
