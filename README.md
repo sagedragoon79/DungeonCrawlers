@@ -76,6 +76,30 @@ Different classes add up, but two of the same class do not. Fallen heroes cannot
 
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
+## Team techniques
+
+When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which technique they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
+
+Any four different classes share at least one. The pause menu and the dungeon gate list the ones a party can learn.
+
+| Technique | Upgrades | What it does |
+| --- | --- | --- |
+| **Meteor Volley** | Wizard's Big Blast, Ranger's Split Shot | Burning meteors crash down on enemies all around. |
+| **Sunfire Blade** | Wizard's Hot Flames, Paladin's Heavy Blade | Three rings of holy fire spread out from the party. |
+| **Dawn Aegis** | Cleric's Mending, Paladin's Iron Skin | When the party is hurt, a shield of light heals it and blocks most damage for 3 seconds. |
+| **Sunlance** | Paladin's Long Reach, Ranger's Sharp Arrows | Three beams of light pierce everything in a long line. |
+| **Blessed Barrage** | Cleric's Wide Grace, Ranger's Quick Draw | Holy arrows rain all around the party and mark enemies to take 30% more damage. |
+| **Judgement** | Cleric's Holy Might, Wizard's Quick Casting | Pillars of light strike the strongest enemies nearby. |
+| **Dagger Dance** | Rogue's Quick Hands, Bard's Quick Fingers | Daggers circle the party to the music and cut anyone who comes close. |
+| **Kiss of Death** | Warlock's Dark Power, Rogue's Weak Spots | One terrible blow to the strongest enemy nearby, and a curse on everyone beside it. |
+| **Funeral Song** | Warlock's Fast Whispers, Bard's Echo | Three waves of dark music curse and slow every enemy they reach. |
+| **Stampede** | Barbarian's Great Axe, Druid's Wild Power | Spirit beasts charge past the party and trample the biggest crowd. |
+| **Thornwall** | Druid's Spreading Reach, Fighter's Long Arm | Spears of thorn burst from the floor, and hold and hurt everyone around the party. |
+| **Whirlwind** | Barbarian's Wild Swings, Fighter's Footwork | A whirlwind of blades chases enemies and pulls them in. |
+| **Thousand Cuts** | Rogue's Keen Edge, Fighter's Weapon Drill | Twenty lightning-fast cuts jump from enemy to enemy. |
+| **War Drums** | Barbarian's Thick Hide, Bard's Sharp Notes | Three thundering beats throw enemies back and stop them in their tracks. |
+| **Blighted Grove** | Warlock's Spite, Druid's Deep Roots | Cursed roots hold a whole crowd and feed its life to the party. |
+
 ## Between runs
 
 Every run earns gold and hero experience, won or lost. Heroes level up in the middle of a fight and keep their levels, but a fallen hero earns no experience until revived.
@@ -93,7 +117,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, and the team techniques are in `Technique.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
@@ -105,6 +129,8 @@ dotnet test Tests/Sim.Tests
 ```
 
 To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
+
+`TechniqueReport` compares the team techniques, and `LearningReport` shows how soon a run gets one.
 
 To see how a player's first 25 runs go with the current prices and depths:
 

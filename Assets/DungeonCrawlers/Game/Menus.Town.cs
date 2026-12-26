@@ -75,6 +75,7 @@ namespace DungeonCrawlers.Game
         private Text _guildGold;
         private Text _prestigeTitle;
         private Text _gateSummary;
+        private Text _techniqueCount;
         private Text _depth;
         private Text _depthDetails;
         private Text _dungeon;
@@ -225,8 +226,11 @@ namespace DungeonCrawlers.Game
             _dungeon = _kit.Label(_gateScreen.transform, 22, TextAnchor.MiddleCenter);
             _dungeon.color = UiKit.Gold;
             UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
-            _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(190f, 32f), 480f,
+            _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(130f, 32f), 440f,
                 () => StartClicked?.Invoke());
+            _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(446f, 32f), new Vector2(172f, 84f),
+                    () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start)))
+                .GetComponentInChildren<Text>();
         }
 
         private void ChooseSlot(int slot)
@@ -274,6 +278,7 @@ namespace DungeonCrawlers.Game
             }
 
             Describe(current.Type);
+            _techniqueCount.text = $"Team\ntechniques: {Technique.For(_profile.Party.Select(h => h.Type).ToArray()).Count}";
 
             int depth = _profile.Data.ChosenDepth, deepest = _profile.Data.DeepestDepth;
             _depth.text = $"Depth {depth}";

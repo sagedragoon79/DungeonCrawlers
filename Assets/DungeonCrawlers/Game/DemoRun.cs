@@ -28,6 +28,7 @@ namespace DungeonCrawlers.Game
         private CombatGame _game;
         private bool _shownCards;
         private bool _touring;
+        private bool _takesCards = true;
 
         /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
         private Vector2? _heading;
@@ -84,6 +85,7 @@ namespace DungeonCrawlers.Game
                 yield return Capture(places[i]);
             }
 
+            yield return TourTechniques();
             yield return TourDungeons();
             game.StartRun();
             CombatSim sim = game.Sim;
@@ -130,7 +132,7 @@ namespace DungeonCrawlers.Game
             Move = Vector2.zero;
             while (!sim.IsOver)
             {
-                if (sim.IsChoosing) game.ChooseUpgrade(0);
+                if (sim.IsChoosing) TakeFirstCard();
                 foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, 1f);
                 yield return null;
             }
@@ -138,6 +140,62 @@ namespace DungeonCrawlers.Game
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Capture("Defeat");
             Application.Quit();
+        }
+
+        /// <summary>The list of techniques, the way to learn one, and then every one of them in a full room.</summary>
+        private IEnumerator TourTechniques()
+        {
+            HeroClass[] party = Array.ConvertAll(Profile.Party, h => h.Type);
+            _game.Menus.OpenPlace(0);
+            _game.Menus.ShowTechniques(party, null, () => { });
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Techniques");
+
+            foreach (Technique technique in Technique.All)
+            {
+                Profile.SetPartyMember(1, technique.First.Class);
+                Profile.SetPartyMember(2, technique.Second.Class);
+                _game.StartRun();
+                CombatSim sim = _game.Sim;
+                sim.FillRoom = true;
+                if (technique == Technique.All[0]) yield return LearnFromCards(technique);
+                else
+                {
+                    yield return PlayUntil(() => sim.Time >= 3f);
+                    sim.Learn(technique);
+                }
+
+                // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
+                foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
+                TeamTechnique team = sim.Techniques[0];
+                yield return PlayUntil(() => team.IsActive && team.BeatsLeft <= (technique.Beats + 1) / 2);
+                yield return Capture("Technique" + technique.Kind);
+            }
+
+            for (int i = 0; i < party.Length; i++) Profile.SetPartyMember(i, party[i]);
+        }
+
+        /// <summary>Both heroes are one card short, so the first cards on offer complete the technique.</summary>
+        private IEnumerator LearnFromCards(Technique technique)
+        {
+            CombatSim sim = _game.Sim;
+            sim.Heroes[1].Upgrades[technique.First] = Technique.Mastery;
+            sim.Heroes[2].Upgrades[technique.Second] = Technique.Mastery - 1;
+            _takesCards = false;
+            yield return PlayUntil(() => sim.IsChoosing);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("TechniqueCard");
+            for (int i = 0; i < sim.Choices.Count; i++)
+            {
+                if (sim.Choices[i].Upgrade != technique.Second) continue;
+                _game.ChooseUpgrade(i);
+                break;
+            }
+
+            _takesCards = true;
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("TechniqueLearned");
+            _game.StopCelebrating();
         }
 
         /// <summary>Every dungeon with its boss, and then what its corners look like.</summary>
@@ -248,7 +306,7 @@ namespace DungeonCrawlers.Game
                 foreach (Hero hero in sim.Heroes)
                     if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * 0.6f);
 
-                if (sim.IsChoosing)
+                if (sim.IsChoosing && _takesCards)
                 {
                     if (!_shownCards)
                     {
@@ -257,11 +315,18 @@ namespace DungeonCrawlers.Game
                         yield return Capture("Upgrades");
                     }
 
-                    _game.ChooseUpgrade(0);
+                    TakeFirstCard();
                 }
 
                 yield return null;
             }
+        }
+
+        private void TakeFirstCard()
+        {
+            _game.ChooseUpgrade(0);
+            // Nobody is here to read about a new technique.
+            _game.StopCelebrating();
         }
 
         /// <summary>The screenshot is taken at the end of the frame, so nothing may change until the next one.</summary>
