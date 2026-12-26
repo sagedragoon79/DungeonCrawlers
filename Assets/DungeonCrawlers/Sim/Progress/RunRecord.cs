@@ -33,6 +33,9 @@ namespace DungeonCrawlers.Sim
 
         public List<HeroRecord> Heroes = new List<HeroRecord>();
 
+        /// <summary>The team techniques learned during the run.</summary>
+        public List<TechniqueRecord> Techniques = new List<TechniqueRecord>();
+
         /// <param name="profile">The profile that started the run, before its next depth is chosen.</param>
         public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt)
         {
@@ -72,8 +75,26 @@ namespace DungeonCrawlers.Sim
                 });
             }
 
+            foreach (TeamTechnique team in run.Techniques)
+                record.Techniques.Add(new TechniqueRecord
+                {
+                    Name = team.Technique.Name, LearnedAt = team.LearnedAt, Total = team.RunTotal
+                });
+
             return record;
         }
+    }
+
+    [Serializable]
+    public sealed class TechniqueRecord
+    {
+        public string Name;
+
+        /// <summary>Seconds into the run.</summary>
+        public float LearnedAt;
+
+        /// <summary>Damage dealt, or for a Dawn Aegis health restored and damage blocked.</summary>
+        public float Total;
     }
 
     [Serializable]

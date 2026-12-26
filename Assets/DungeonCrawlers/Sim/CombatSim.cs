@@ -47,6 +47,7 @@ namespace DungeonCrawlers.Sim
             Config = config;
             _random = new SimRandom(seed);
             _treasureRandom = new SimRandom(~seed);
+            _techniqueRandom = new SimRandom(seed ^ 0x5EA3);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -105,6 +106,7 @@ namespace DungeonCrawlers.Sim
             HeroAttacks();
             LayOnHands();
             UpdateCompanions();
+            UpdateTechniques();
             MoveProjectiles();
             UpdateZones();
             UpdateAilments();
@@ -291,6 +293,7 @@ namespace DungeonCrawlers.Sim
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
             damage = ShieldFromParty(damage);
+            damage = ShieldFromAegis(damage);
             if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);
             if (hero.TauntTime > 0f)
             {

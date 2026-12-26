@@ -101,15 +101,7 @@ namespace DungeonCrawlers.Sim
                 case Signature.Rally:
                     return CrowdAt(hero.Position, stats.SignatureRadius) >= AutoCastCrowd;
                 case Signature.Sanctuary:
-                    float health = 0f, most = 0f;
-                    foreach (Hero ally in Heroes)
-                    {
-                        if (ally.IsDown) continue;
-                        health += ally.Health;
-                        most += ally.Stats.MaxHealth;
-                    }
-
-                    return health < most * 0.7f;
+                    return PartyHealth < 0.7f;
                 case Signature.Encore:
                     // Worth about two abilities brought back in full.
                     return EncoreGain(stats) >= stats.EncoreSeconds * 2f;
@@ -118,6 +110,23 @@ namespace DungeonCrawlers.Sim
                     return hero.Health > stats.MaxHealth * 0.4f && FindCrowd(hero, out _) >= AutoCastCrowd;
                 default:
                     return FindCrowd(hero, out _) >= AutoCastCrowd;
+            }
+        }
+
+        /// <summary>The share of their health that the standing heroes have left, all together.</summary>
+        private float PartyHealth
+        {
+            get
+            {
+                float health = 0f, most = 0f;
+                foreach (Hero ally in Heroes)
+                {
+                    if (ally.IsDown) continue;
+                    health += ally.Health;
+                    most += ally.Stats.MaxHealth;
+                }
+
+                return health / most;
             }
         }
 
@@ -304,16 +313,18 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Finds the enemy in range with the most others around it.</summary>
-        private int FindCrowd(Hero hero, out Vector2 target)
+        private int FindCrowd(Hero hero, out Vector2 target) =>
+            FindCrowd(hero.Position, hero.Stats.SignatureReach, hero.Stats.SignatureRadius, out target);
+
+        private int FindCrowd(Vector2 from, float reach, float radius, out Vector2 target)
         {
             target = default;
             int best = 0;
-            float reach = hero.Stats.SignatureReach;
-            _grid.Query(hero.Position, reach + MaxEnemyRadius, _nearby);
+            _grid.Query(from, reach + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)
             {
-                if (!Touches(_enemies[i], hero.Position, reach)) continue;
-                int crowd = CrowdAt(_enemies[i].Position, hero.Stats.SignatureRadius);
+                if (!Touches(_enemies[i], from, reach)) continue;
+                int crowd = CrowdAt(_enemies[i].Position, radius);
                 if (crowd <= best) continue;
                 best = crowd;
                 target = _enemies[i].Position;

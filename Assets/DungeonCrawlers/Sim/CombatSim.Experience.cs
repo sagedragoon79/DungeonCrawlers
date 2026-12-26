@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Sim
             choice.Upgrade.ApplyTo(hero.Stats);
             hero.Upgrades[choice.Upgrade] = choice.NextLevel;
             Heal(hero, hero.Stats.MaxHealth - healthBefore);
+            LearnFrom(choice.Upgrade);
 
             _choices.Clear();
             LevelUpIfReady();
@@ -122,6 +123,8 @@ namespace DungeonCrawlers.Sim
                 _choices.Add(_available[pick]);
                 _available.RemoveAt(pick);
             }
+
+            OfferTechniqueCard();
         }
     }
 }
