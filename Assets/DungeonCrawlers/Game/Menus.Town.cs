@@ -147,6 +147,8 @@ namespace DungeonCrawlers.Game
         {
             _townScreen = Screen("Town screen", 1f);
             Heading(_townScreen, 44, -40f).text = "Town";
+            SmallButton(_townScreen.transform, TopLeft, "Main menu", new Vector2(24f, -20f), new Vector2(170f, 60f),
+                () => MainMenuClicked?.Invoke());
             _townGold = Heading(_townScreen, 28, -100f);
             _townGold.color = UiKit.Gold;
             AddPlace(0, _townArt.Gate, "Dungeon gate", () => Show(_gateScreen, _start));

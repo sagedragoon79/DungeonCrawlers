@@ -17,7 +17,9 @@ This is milestone 2: a full run in one room, and a town to grow stronger in betw
 | Signature abilities | Four round buttons | A, B, X, Y | 1, 2, 3, 4 |
 | Auto-cast on or off | Auto-cast button | Left shoulder | C |
 | Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
-| Stress test (200 enemies) | Top right button | Select | F |
+| Pause | Pause button, or the phone's back button | Start | Escape |
+| Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
+| Stress test (200 enemies) | Button at the top right | Select | F |
 
 Pick four of nine classes. Each fights on its own and has one signature ability:
 
@@ -38,6 +40,8 @@ Some of them work together. Sweeps shatter frozen enemies, and burning enemies t
 At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer.
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule.
+
+The game opens on a main menu with Play and Quit. Pausing a run offers Resume, Leave the run and Quit game. Leaving or quitting ends the run but keeps the gold and experience it earned. The game also pauses by itself when it goes to the background.
 
 When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
 

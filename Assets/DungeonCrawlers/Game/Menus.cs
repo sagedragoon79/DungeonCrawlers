@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>The town, the upgrade cards and the end of a run. At most one screen is open.</summary>
+    /// <summary>The main menu, the town, the upgrade cards, the pause menu and the end of a run. At most one screen is open.</summary>
     public sealed partial class Menus : MonoBehaviour
     {
         /// <summary>A menu that pops up mid-fight ignores input this long, so a stray press cannot choose.</summary>
@@ -55,6 +55,7 @@ namespace DungeonCrawlers.Game
         {
             _kit = kit;
             _group = gameObject.AddComponent<CanvasGroup>();
+            BuildSystemScreens();
             BuildTown();
             BuildUpgradeScreen();
             BuildEndScreen();
@@ -150,6 +151,8 @@ namespace DungeonCrawlers.Game
             _upgradeScreen = Screen("Upgrade screen", 0.6f);
             _upgradeTitle = Heading(_upgradeScreen, 40, -70f);
             _upgradeTitle.color = UiKit.Gold;
+            SmallButton(_upgradeScreen.transform, TopRight, "Pause", new Vector2(-20f, -24f), new Vector2(120f, 60f),
+                () => PauseClicked?.Invoke());
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 int index = i;
