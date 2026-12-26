@@ -19,12 +19,23 @@ This is milestone 2: a full run in one room, and a town to grow stronger in betw
 | Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
 | Stress test (200 enemies) | Top right button | Select | F |
 
-The four abilities work together:
+Pick four of nine classes. Each fights on its own and has one signature ability:
 
-- **Knight, Taunt:** enemies rush the Knight, who takes much less damage. Knight hits shatter frozen enemies.
-- **Ranger, Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage.
-- **Wizard, Frost Nova:** freezes the biggest group in range. Firebolts set enemies burning.
-- **Cleric, Sanctuary:** heals heroes who stay inside. Burning enemies that die inside heal the party too.
+| Class | On its own | Signature ability |
+| --- | --- | --- |
+| Paladin | Holy sword sweeps that mend the most wounded hero | **Taunt:** enemies rush in, and most of their damage is blocked |
+| Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage |
+| Wizard | Firebolts that explode and burn | **Frost Nova:** freezes the biggest group in range |
+| Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
+| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits on the toughest enemies nearby |
+| Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot |
+| Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing |
+| Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
+| Fighter | Quick sword up close, spears at a distance | **Rally:** the whole party attacks faster |
+
+Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
+
+At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer.
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule.
 
