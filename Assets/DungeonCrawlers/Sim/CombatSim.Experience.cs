@@ -18,6 +18,9 @@ namespace DungeonCrawlers.Sim
         public int Experience { get; private set; }
         public int ExperienceForNextLevel => Config.FirstLevelExperience + Config.ExtraExperiencePerLevel * (Level - 1);
 
+        /// <summary>Gold earned so far. The party keeps it whether it wins or loses.</summary>
+        public float Gold { get; private set; }
+
         public int GemCount { get; private set; }
         public ReadOnlySpan<Gem> Gems => new ReadOnlySpan<Gem>(_gems, 0, GemCount);
 
@@ -62,10 +65,33 @@ namespace DungeonCrawlers.Sim
                 gem.Position = MoveTowards(gem.Position, PartyPosition, GemSpeed * StepSeconds);
                 if (distance > GemCollectDistance) continue;
                 Experience += gem.Value;
+                TeachHeroes(gem.Value);
                 _gems[i] = _gems[--GemCount];
             }
 
             LevelUpIfReady();
+        }
+
+        /// <summary>Every hero learns the same, even while down, so nobody falls behind for being in front.</summary>
+        private void TeachHeroes(int experience)
+        {
+            for (int i = 0; i < PartySize; i++)
+            {
+                Hero hero = Heroes[i];
+                if (hero.Level >= HeroLevels.Max) continue;
+                hero.Experience += experience * Config.HeroExperienceScale;
+                while (hero.Level < HeroLevels.Max && hero.Experience >= HeroLevels.ExperienceForNext(hero.Level))
+                {
+                    hero.Experience -= HeroLevels.ExperienceForNext(hero.Level);
+                    float healthBefore = hero.Stats.MaxHealth;
+                    HeroLevels.Grow(hero.Stats, hero.Level, hero.Level + 1);
+                    hero.Level++;
+                    Heal(hero, hero.Stats.MaxHealth - healthBefore);
+                    Emit(SimEventType.HeroLevelUp, hero.Position, Vector2.Zero, 1f, i);
+                }
+
+                if (hero.Level >= HeroLevels.Max) hero.Experience = 0f;
+            }
         }
 
         private void LevelUpIfReady()

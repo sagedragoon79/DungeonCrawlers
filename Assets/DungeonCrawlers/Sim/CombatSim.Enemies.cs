@@ -74,10 +74,14 @@ namespace DungeonCrawlers.Sim
             if (dead.Type == EnemyType.Boss)
             {
                 Outcome = RunOutcome.Won;
+                Gold += Config.BossGold * Config.GoldScale;
+                TeachHeroes(Config.BossHeroExperience);
                 return;
             }
 
-            DropGem(dead.Position, Config.StatsFor(dead.Type).Experience);
+            int value = Config.StatsFor(dead.Type).Experience;
+            Gold += value * Config.GoldScale;
+            DropGem(dead.Position, value);
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 

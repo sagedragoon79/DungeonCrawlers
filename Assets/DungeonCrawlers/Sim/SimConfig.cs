@@ -41,6 +41,17 @@ namespace DungeonCrawlers.Sim
         /// <summary>Health per second for each hero standing in a Sanctuary.</summary>
         public float SignatureHeal;
 
+        /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
+        public void ScalePower(float factor)
+        {
+            Damage *= factor;
+            Heal *= factor;
+            SignatureDamage *= factor;
+            SignatureHeal *= factor;
+        }
+
+        public void ScaleHealth(float factor) => MaxHealth *= factor;
+
         /// <summary>Upgrades change one hero's own copy, never the shared starting numbers.</summary>
         public HeroStats Clone() => (HeroStats)MemberwiseClone();
     }
@@ -180,6 +191,17 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Freezing the boss works, but only for this share of the usual time.</summary>
         public float BossFreezeShare = 0.35f;
+
+        /// <summary>Multiplies the gold enemies drop.</summary>
+        public float GoldScale = 1f;
+
+        /// <summary>Multiplies the experience heroes keep. It does not make upgrade cards come faster.</summary>
+        public float HeroExperienceScale = 1f;
+
+        public int BossGold = 100;
+
+        /// <summary>Experience every hero keeps for beating the boss.</summary>
+        public int BossHeroExperience = 150;
 
         public float PickupRadius = 2.6f;
         public int MaxGems = 200;
