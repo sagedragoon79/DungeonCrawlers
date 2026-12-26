@@ -16,9 +16,10 @@ namespace DungeonCrawlers.Game
         private const int EffectOrder = 20000;
         private const float BossPointerDistance = 3.6f;
 
-        /// <summary>World units covered by the ability buttons on the right and the bars at the top.</summary>
+        /// <summary>World units covered by the ability buttons, the bars at the top and the Formation button.</summary>
         private const float ButtonsWidth = 5.5f;
         private const float BarsHeight = 2f;
+        private const float FormationHeight = 1.7f;
         private const float HitFlashSeconds = 0.08f;
         private const float BossRadius = 1.1f;
 
@@ -573,7 +574,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < enemies.Length && boss < 0; i++)
                 if (enemies[i].Type == EnemyType.Boss) boss = i;
 
-            bool show = boss >= 0 && !sim.IsOver && !IsOnScreen(enemies[boss].Position.ToUnity());
+            bool show = boss >= 0 && !sim.IsOver && !IsInClearView(enemies[boss].Position.ToUnity());
             _bossPointer.enabled = _bossPointerIcon.enabled = show;
             if (!show) return;
             Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
@@ -585,11 +586,19 @@ namespace DungeonCrawlers.Game
                 Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
         }
 
+        /// <summary>On screen and not behind the timer and boss health bar at the top.</summary>
+        private bool IsInClearView(Vector2 position)
+        {
+            Vector3 point = _camera.WorldToViewportPoint(position);
+            bool behindBars = point.y > 0.83f && point.x > 0.3f && point.x < 0.7f;
+            return IsOnScreen(position) && !behindBars;
+        }
+
         private void MoveCamera(CombatSim sim, float blend)
         {
             Vector2 target = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
-            // Stop at the walls so the screen is not filled with empty space, but go on far enough above and
-            // to the right that heroes and chests in a corner stay clear of the bars and buttons there.
+            // Stop at the walls so the screen is not filled with empty space, but go on far enough above, below
+            // and to the right that heroes and chests in a corner stay clear of the bars and buttons there.
             Vector2 half = sim.Config.RoomHalfSize.ToUnity() + Vector2.one;
             float viewHalfHeight = _camera.orthographicSize;
             float viewHalfWidth = viewHalfHeight * _camera.aspect;
@@ -597,7 +606,8 @@ namespace DungeonCrawlers.Game
             float limitY = Mathf.Max(0f, half.y - viewHalfHeight);
             _camera.transform.position = new Vector3(
                 Mathf.Clamp(target.x, -limitX, Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth)),
-                Mathf.Clamp(target.y, -limitY, Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight)), -10f);
+                Mathf.Clamp(target.y, -Mathf.Max(limitY, half.y - viewHalfHeight + FormationHeight),
+                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight)), -10f);
         }
 
         /// <summary>Every dungeon has its own size and colours, and pillars move from run to run.</summary>
