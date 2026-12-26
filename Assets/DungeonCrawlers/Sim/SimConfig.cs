@@ -381,9 +381,9 @@ namespace DungeonCrawlers.Sim
         public HeroStats Barbarian = new HeroStats
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Leap,
-            MaxHealth = 160f, Damage = 32f, Cooldown = 1.1f, Range = 2.5f, ArcDegrees = 360f, Knockback = 0.5f, Rage = 0.6f,
+            MaxHealth = 150f, Damage = 31f, Cooldown = 1.1f, Range = 2.5f, ArcDegrees = 360f, Knockback = 0.5f, Rage = 0.6f,
             SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.7f, SignatureDuration = 0.35f,
-            SignatureDamage = 60f, SignatureHeal = 2.5f
+            SignatureDamage = 60f, SignatureHeal = 1.5f
         };
 
         public HeroStats Fighter = new HeroStats
