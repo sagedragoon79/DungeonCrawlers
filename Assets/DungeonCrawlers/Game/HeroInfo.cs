@@ -33,7 +33,7 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(0.7f, 0.8f, 0.25f), "Entangle",
                 "Grows thorn patches that slow and hurt.\n\nEntangle roots a whole crowd to the spot."),
             new HeroInfo(new Color(0.95f, 0.35f, 0.75f), "Soul Drain",
-                "Shadow bolts curse enemies, who burst when they die.\n\nSoul Drain turns a crowd's life into healing."),
+                "Curses enemies, who burst when they die. Strong against brutes and bosses.\n\nSoul Drain turns a crowd's life into healing."),
             new HeroInfo(new Color(1f, 0.42f, 0.3f), "Leap",
                 "Spins a great axe and hits harder when wounded.\n\nLeap crashes into the biggest crowd and heals for each hit."),
             new HeroInfo(new Color(1f, 0.65f, 0.3f), "Rally",

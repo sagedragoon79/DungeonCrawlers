@@ -166,7 +166,7 @@ namespace DungeonCrawlers.Sim
                 {
                     s.Companions = 2;
                     s.Companion = CompanionType.Skeleton;
-                    s.CompanionDamage = 0.75f;
+                    s.CompanionDamage = 0.6f;
                 }),
             new PrestigeClass("demonologist", HeroClass.Warlock, "Demonologist",
                 "Shadow bolts explode and set enemies on fire.", s =>

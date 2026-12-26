@@ -379,9 +379,9 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Shoot, Signature = Signature.SoulDrain, Shot = ShotStyle.ShadowBolt, OnHit = Ailments.Curse,
             MaxHealth = 90f, Damage = 20f, Cooldown = 0.9f, Range = 7.5f, ProjectileSpeed = 11f, Pierce = 2, Radius = 0.2f,
-            CurseDamage = 20f, CurseRadius = 1.7f,
+            CurseDamage = 20f, CurseRadius = 1.7f, BigEnemyDamage = 1.4f,
             SignatureCooldown = 14f, SignatureReach = 7.5f, SignatureRadius = 2.7f, SignatureDuration = 3f,
-            SignatureDamage = 13f, DrainShare = 0.035f
+            SignatureDamage = 13f, DrainShare = 0.02f
         };
 
         public HeroStats Barbarian = new HeroStats
