@@ -2,7 +2,7 @@
 
 A fantasy survivor game for phones and handhelds. You build a party of four heroes and steer them together through a dungeon while they fight on their own.
 
-This is milestone 2: a full run in one room, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
+This is milestone 2: full runs in five dungeons, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
 
 ## Play it
 
@@ -47,6 +47,20 @@ The game opens on a main menu with Play and Quit. Pausing a run offers Resume, L
 
 When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
 
+## Dungeons
+
+The depths take turns through five dungeons, each with its own room, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
+
+| Depths | Dungeon | New enemies | Boss |
+| --- | --- | --- | --- |
+| 1, 6, 11, 16 | The Crypt | The original five | **The Bone King:** bursts, charges, calls skeletons |
+| 2, 7, 12, 17 | Spider Caverns | Spiderling packs; Webspinners, whose webs slow the party | **The Broodmother:** fans of webs, double charges, hatches spiderlings |
+| 3, 8, 13, 18 | The Ember Forge | Imps throw fire at your feet; Embers blow themselves up; Shieldbearers shrug off plain shots | **The Cinder Golem:** the floor erupts under every hero |
+| 4, 9, 14, 19 | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
+| 5, 10, 15, 20 | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
+
+From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
+
 ## Treasure
 
 Four chests appear during a run, and the last one is golden. An arrow beside the party points to a chest that is off screen. Stay inside its ring to work on the lock, which takes six seconds, or nine for the golden one. Progress stays if you have to leave. Some heroes make it faster:
@@ -79,7 +93,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
@@ -89,6 +103,8 @@ The tests need the .NET 10 SDK but not Unity:
 ```
 dotnet test Tests/Sim.Tests
 ```
+
+To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
 
 To see how a player's first 25 runs go with the current prices and depths:
 

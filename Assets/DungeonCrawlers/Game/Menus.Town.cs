@@ -77,6 +77,7 @@ namespace DungeonCrawlers.Game
         private Text _gateSummary;
         private Text _depth;
         private Text _depthDetails;
+        private Text _dungeon;
         private Button _shallower;
         private Button _deeper;
         private Button _start;
@@ -221,6 +222,9 @@ namespace DungeonCrawlers.Game
             _depthDetails = _kit.Label(_gateScreen.transform, 17, TextAnchor.UpperCenter);
             _depthDetails.color = UiKit.Muted;
             UiKit.Place(_depthDetails.rectTransform, Bottom, new Vector2(-352f, 24f), new Vector2(220f, 48f));
+            _dungeon = _kit.Label(_gateScreen.transform, 22, TextAnchor.MiddleCenter);
+            _dungeon.color = UiKit.Gold;
+            UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
             _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(190f, 32f), 480f,
                 () => StartClicked?.Invoke());
         }
@@ -273,6 +277,8 @@ namespace DungeonCrawlers.Game
 
             int depth = _profile.Data.ChosenDepth, deepest = _profile.Data.DeepestDepth;
             _depth.text = $"Depth {depth}";
+            Dungeon dungeon = Depths.DungeonAt(depth);
+            _dungeon.text = $"{dungeon.Name}: {dungeon.Hint}";
             _depthDetails.text = depth == 1
                 ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest dungeon"
                 : $"Enemy health x{Depths.HealthAt(depth):0.0}\nRewards x{Depths.RewardAt(depth):0.0}";

@@ -57,6 +57,7 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
+            PlacePillars();
         }
 
         private static HeroSetup[] FreshHeroes(SimConfig config, IReadOnlyList<HeroClass> classes)
@@ -113,6 +114,7 @@ namespace DungeonCrawlers.Sim
 
             UpdateEnemies();
             MoveEnemyShots();
+            UpdateHazards();
             if (IsOver) return;
 
             SpawnEnemies();
@@ -136,6 +138,7 @@ namespace DungeonCrawlers.Sim
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
             float speed = Config.PartySpeed * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            if (WebTime > 0f) speed *= Config.WebbedSpeed;
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
             PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
             _trail.Record(PartyPosition);
@@ -317,7 +320,10 @@ namespace DungeonCrawlers.Sim
             return gained;
         }
 
-        private Vector2 ClampToRoom(Vector2 point, float margin)
+        /// <summary>The nearest place inside the walls and outside the pillars.</summary>
+        private Vector2 ClampToRoom(Vector2 point, float margin) => PushOutOfPillars(ClampToWalls(point, margin), margin);
+
+        private Vector2 ClampToWalls(Vector2 point, float margin)
         {
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
             return Vector2.Clamp(point, -limit, limit);

@@ -95,11 +95,21 @@ namespace DungeonCrawlers.Sim
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
     }
 
+    public enum EnemyAction
+    {
+        Walk,
+
+        /// <summary>Standing still before a dash or an explosion.</summary>
+        WindUp,
+        Dash
+    }
+
     public struct Enemy
     {
         /// <summary>Unique for the whole run, so a view can tell a new enemy from the one it replaced.</summary>
         public int Id;
         public EnemyType Type;
+        public ChampionTrait Trait;
         public Vector2 Position;
         public Vector2 PreviousPosition;
         public float Radius;
@@ -108,6 +118,12 @@ namespace DungeonCrawlers.Sim
         public float Speed;
         public float Damage;
         public float AttackCooldown;
+
+        public EnemyAction Action;
+
+        /// <summary>Seconds left of a wind-up or a dash.</summary>
+        public float ActionTime;
+        public Vector2 DashDirection;
 
         public float FreezeTime;
         public float BurnTime;
@@ -121,6 +137,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Index of the hero whose curse this is.</summary>
         public int CursedBy;
+
+        /// <summary>Some classes do extra damage to these.</summary>
+        public bool IsBig => Type == EnemyType.Brute || Type == EnemyType.Boss || Trait == ChampionTrait.Giant;
     }
 
     public struct Projectile
@@ -158,6 +177,46 @@ namespace DungeonCrawlers.Sim
         public Vector2 Velocity;
         public float Damage;
         public float Life;
+
+        /// <summary>Above zero, this is a web that slows the party for so many seconds.</summary>
+        public float Slow;
+    }
+
+    /// <summary>A round obstacle.</summary>
+    public readonly struct Pillar
+    {
+        public readonly Vector2 Position;
+        public readonly float Radius;
+
+        public Pillar(Vector2 position, float radius)
+        {
+            Position = position;
+            Radius = radius;
+        }
+    }
+
+    public enum HazardType
+    {
+        /// <summary>Hurts once.</summary>
+        Eruption,
+
+        /// <summary>Hurts for as long as heroes stand in it.</summary>
+        Pool
+    }
+
+    /// <summary>A patch of floor that hurts heroes, always after a warning.</summary>
+    public struct Hazard
+    {
+        public HazardType Type;
+        public Vector2 Position;
+        public float Radius;
+        public float Damage;
+
+        /// <summary>Seconds until it starts to hurt, out of <see cref="WarningSeconds"/>.</summary>
+        public float Warning;
+        public float WarningSeconds;
+        public float Life;
+        public float NextTick;
     }
 
     /// <summary>Experience dropped by an enemy.</summary>
@@ -196,7 +255,9 @@ namespace DungeonCrawlers.Sim
         Chase,
         WarnBurst,
         WarnCharge,
-        Charge
+        Charge,
+        WarnFan,
+        Spiral
     }
 
     public enum SimEventType
@@ -236,6 +297,15 @@ namespace DungeonCrawlers.Sim
         BossArrived,
         BossWarnBurst,
         BossWarnCharge,
+
+        /// <summary>Direction points along the middle of the cone.</summary>
+        BossWarnFan,
+
+        /// <summary>Direction leads to where the boss reappears.</summary>
+        BossBlinked,
+        BossEnraged,
+        Eruption,
+        EnemiesHealed,
 
         /// <summary>Subject is the index of the chest.</summary>
         ChestAppeared,

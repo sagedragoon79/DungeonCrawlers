@@ -128,7 +128,8 @@ namespace DungeonCrawlers.Sim
                 if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
             }
 
-            return point;
+            // Every try may have failed, and the last one may be inside a pillar.
+            return ClampToRoom(point, 1.5f);
         }
 
         /// <summary>Tougher enemies are worth more experience and drop something more often.</summary>

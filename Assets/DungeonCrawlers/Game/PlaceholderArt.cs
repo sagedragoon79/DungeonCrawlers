@@ -19,6 +19,12 @@ namespace DungeonCrawlers.Game
         /// <summary>Indexed by <see cref="Sim.EnemyType"/>.</summary>
         public readonly Sprite[] Enemies;
 
+        /// <summary>Indexed by <see cref="Sim.DungeonKind"/>.</summary>
+        public readonly Sprite[] Bosses;
+
+        /// <summary>Indexed by <see cref="Sim.DungeonKind"/>.</summary>
+        public readonly Sprite[] Floors;
+
         /// <summary>Indexed by <see cref="Sim.CompanionType"/>.</summary>
         public readonly Sprite[] Companions;
 
@@ -35,16 +41,18 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Circle;
         public readonly Sprite Ring;
         public readonly Sprite Sweep;
+
+        /// <summary>A cone one unit long, as wide as the fan of shots it warns about.</summary>
+        public readonly Sprite Cone;
         public readonly Sprite Arrow;
         public readonly Sprite Note;
-        public readonly Sprite Floor;
 
         private readonly Texture2D _atlas;
         private int _x;
         private int _y;
         private int _rowHeight;
 
-        public PlaceholderArt(float sweepDegrees)
+        public PlaceholderArt(float sweepDegrees, float coneDegrees)
         {
             _atlas = new Texture2D(AtlasSize, AtlasSize, TextureFormat.RGBA32, false)
             {
@@ -63,6 +71,8 @@ namespace DungeonCrawlers.Game
                 float distance = x * x + y * y;
                 return distance <= 1f && distance >= 0.3f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfSweep;
             });
+            float halfCone = coneDegrees * 0.5f * Mathf.Deg2Rad;
+            Cone = Shape((x, y) => x * x + y * y <= 1f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfCone);
             Heroes = new[]
             {
                 Character(Paladin), Character(Ranger), Character(Wizard), Character(Cleric), Character(Rogue),
@@ -71,7 +81,13 @@ namespace DungeonCrawlers.Game
             Sprite slime = Character(Slime);
             Enemies = new[]
             {
-                Character(Bones), Character(Bat), Character(Archer), slime, slime, Character(Brute), Character(Boss)
+                Character(Bones), Character(Bat), Character(Archer), slime, slime, Character(Brute),
+                Character(Spiderling), Character(Webspinner), Character(Imp), Character(Ember), Character(Boar),
+                Character(Sporecap), Character(Shaman), Character(Shieldbearer), Character(Wraith), Character(Necromancer)
+            };
+            Bosses = new[]
+            {
+                Character(BoneKing), Character(Broodmother), Character(CinderGolem), Character(MireQueen), Character(PaleLich)
             };
             Companions = new[] { Character(Wolf), Character(Servant) };
             Bear = Character(BearShape);
@@ -87,11 +103,18 @@ namespace DungeonCrawlers.Game
             Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
             Note = Paint(5, 7, 14f, (x, y) =>
                 (x == 2 && y >= 1) || (y <= 1 && x <= 2) || (y >= 5 && x >= 2) ? Color.white : Color.clear);
-            Floor = Paint(16, 16, 8f, (x, y) =>
+            Floors = new[]
             {
-                bool seam = x == 0 || y == 0 || (y < 8 ? x == 8 : x == 4) || y == 8;
-                return seam ? new Color(0.13f, 0.12f, 0.17f) : new Color(0.17f, 0.16f, 0.21f);
-            });
+                // Bricks, rough rock, metal plates, puddles and a chessboard.
+                Tile(new Color(0.17f, 0.16f, 0.21f), new Color(0.13f, 0.12f, 0.17f),
+                    (x, y) => x == 0 || y == 0 || (y < 8 ? x == 8 : x == 4) || y == 8),
+                Tile(new Color(0.16f, 0.17f, 0.16f), new Color(0.12f, 0.13f, 0.13f), (x, y) => (x * 7 + y * 11 + x * y) % 13 < 3),
+                Tile(new Color(0.2f, 0.15f, 0.14f), new Color(0.14f, 0.1f, 0.1f),
+                    (x, y) => x == 0 || y == 0 || ((x == 2 || x == 14) && (y == 2 || y == 14))),
+                Tile(new Color(0.14f, 0.18f, 0.13f), new Color(0.1f, 0.14f, 0.13f),
+                    (x, y) => (x - 5) * (x - 5) + (y - 6) * (y - 6) * 3 < 16 || (x - 12) * (x - 12) + (y - 12) * (y - 12) * 2 < 6),
+                Tile(new Color(0.2f, 0.2f, 0.26f), new Color(0.15f, 0.15f, 0.21f), (x, y) => x < 8 == y < 8)
+            };
 
             _atlas.Apply(false, true);
         }
@@ -103,6 +126,10 @@ namespace DungeonCrawlers.Game
                 float half = ShapeSize * 0.5f;
                 return inside((x + 0.5f - half) / half, (y + 0.5f - half) / half) ? Color.white : Color.clear;
             });
+
+        /// <summary>A piece of floor two units wide that repeats.</summary>
+        private Sprite Tile(Color main, Color mark, Func<int, int, bool> isMarked) =>
+            Paint(16, 16, 8f, (x, y) => isMarked(x, y) ? mark : main);
 
         private Sprite Character(string[] rows) =>
             Paint(CharacterSize, CharacterSize, 12f, (x, y) => PaletteColor(rows[CharacterSize - 1 - y][x]));
@@ -449,7 +476,7 @@ namespace DungeonCrawlers.Game
             "..kkkkkkkk.."
         };
 
-        private static readonly string[] Boss =
+        private static readonly string[] BoneKing =
         {
             "..y..yy..y..",
             "..yyyyyyyy..",
@@ -463,6 +490,230 @@ namespace DungeonCrawlers.Game
             "kopppyypppok",
             ".kppppppppk.",
             ".kkkkkkkkkk."
+        };
+
+        private static readonly string[] Spiderling =
+        {
+            "............",
+            "............",
+            "............",
+            ".k..k..k..k.",
+            "..k.kkkk.k..",
+            ".k.kaaaak.k.",
+            "k.kaaaaaak.k",
+            ".kkarraraak.",
+            "k.kaaaaaak.k",
+            ".k.kkkkkk.k.",
+            "k..k....k..k",
+            "............"
+        };
+
+        private static readonly string[] Webspinner =
+        {
+            "...kkkkkk...",
+            "..kvvvvvvk..",
+            ".kvvwvvwvvk.",
+            "kkvvvwwvvvkk",
+            "k.kvwvvwvk.k",
+            "kkkvvvvvvkkk",
+            "k.kkvvvvkk.k",
+            ".kkrvrrvrkk.",
+            "kk.kvvvvk.kk",
+            "k.k.kwwk.k.k",
+            "k.k..kk..k.k",
+            "..k......k.."
+        };
+
+        private static readonly string[] Imp =
+        {
+            ".k........k.",
+            ".kk.kkkk.kk.",
+            ".kikrrrrkik.",
+            "..krrrrrrk..",
+            "..krykkyrk..",
+            "..krrrrrrk..",
+            "...kywwyk...",
+            ".kkkrrrrkkk.",
+            "krkrriirrkrk",
+            ".k.krrrrk.ky",
+            "...krkkrk.yj",
+            "...kk..kk..j"
+        };
+
+        private static readonly string[] Ember =
+        {
+            ".....y......",
+            "....yjy..y..",
+            "..y.jijy....",
+            "...yjiijy...",
+            "..kjiiiijk..",
+            ".kjiyyyyijk.",
+            ".kiyykkyyik.",
+            ".kiykyykyik.",
+            ".kjiyyyyijk.",
+            "..kjiiiijk..",
+            "...kkjjkk...",
+            ".....kk....."
+        };
+
+        private static readonly string[] Boar =
+        {
+            "............",
+            "............",
+            "..kk....kk..",
+            ".knnkkkknnk.",
+            ".knnnnnnnnk.",
+            "knnnnnnnnnnk",
+            "knkrnnnnrknk",
+            "knnnnssnnnnk",
+            ".kwnskksnwk.",
+            ".kwknssnkwk.",
+            "..kknkknkk..",
+            "...kk..kk..."
+        };
+
+        private static readonly string[] Sporecap =
+        {
+            "....kkkk....",
+            "..kkccccckk.",
+            ".kccwwcccwck",
+            "kcccwwcccccc",
+            "kwccccccwwck",
+            "kccccwcccwck",
+            ".kkkkkkkkkk.",
+            "...kooook...",
+            "..kokookok..",
+            "..koooooek..",
+            "..kkooeekk..",
+            "....kkkk...."
+        };
+
+        private static readonly string[] Shaman =
+        {
+            "..k..kk..k..",
+            ".kykkeekkyk.",
+            "..kkeeeekk..",
+            "..kettttek..",
+            "..ktrttrtk.l",
+            "...kttttk.lh",
+            "..kkeeeekkkl",
+            ".ktkeyyektnk",
+            ".kk.keeek.n.",
+            "...keeeek.n.",
+            "...kekkek.n.",
+            "...kk..kk..."
+        };
+
+        private static readonly string[] Shieldbearer =
+        {
+            "...kkkkkk...",
+            "..kddddddk..",
+            "..kdkkkkdk..",
+            "..krkookrk..",
+            "..kooooook..",
+            ".kkkkkkkkk..",
+            "kmmmmdmmmmk.",
+            "kmyymdmyymk.",
+            "kmmmydymmmkm",
+            ".kmmydymmk.m",
+            "..kmmdmmk.n.",
+            "...kkkkk...."
+        };
+
+        private static readonly string[] Wraith =
+        {
+            "....kkkk....",
+            "...kqqqqk...",
+            "..kqqqqqqk..",
+            "..kqkkkkqk..",
+            ".kqkfkkfkqk.",
+            ".kqkkkkkkqk.",
+            "kqqqkkkkqqqk",
+            "kqqqqqqqqqqk",
+            ".kqqqqqqqqk.",
+            "..kqqqqqqk..",
+            "..kqk.kqk...",
+            "...k...k...."
+        };
+
+        private static readonly string[] Necromancer =
+        {
+            "...kkkkkk...",
+            "..kaaaaaak.l",
+            ".kaaooooaakh",
+            ".kaokookoakl",
+            ".kaoooooak.n",
+            "..kaokokak.n",
+            ".kkaakkaakkn",
+            "kaaaapaaaaon",
+            "kakaappaakkn",
+            ".k.kapak..kn",
+            "..kaaaaaak.n",
+            "..kkkkkkkk.."
+        };
+
+        private static readonly string[] Broodmother =
+        {
+            "k...kkkk...k",
+            ".k.kvvvvk.k.",
+            ".kkvvrrvvkk.",
+            "..kvrvvrvk..",
+            "kkkvvrrvvkkk",
+            "k.kvvvvvvk.k",
+            ".kkkvvvvkkk.",
+            "k.kvyvvyvk.k",
+            "kkkrvyyvrkkk",
+            ".k.kvvvvk.k.",
+            ".k.kwkkwk.k.",
+            "k...k..k...k"
+        };
+
+        private static readonly string[] CinderGolem =
+        {
+            "...kkkkkk...",
+            "..kddddddk..",
+            "..kyjddjyk..",
+            ".kkddddddkk.",
+            "kddkdjjdkddk",
+            "kdjddyyddjdk",
+            "kddkjyyjkddk",
+            "kdjkdjjdkjdk",
+            "kjykddddkyjk",
+            ".kkkdjjdkkk.",
+            "..kdjkkjdk..",
+            "..kkkkkkkk.."
+        };
+
+        private static readonly string[] MireQueen =
+        {
+            "...y.yy.y...",
+            "..kyyyyyyk..",
+            ".kwkeeeekwk.",
+            ".kkkeeeekkk.",
+            ".keeeeeeeek.",
+            "keeeeeeeeeek",
+            "kekkkkkkkkek",
+            "kelcccccclek",
+            "kellllllllek",
+            ".kellllllek.",
+            "kekkllllkkek",
+            "kkkkkkkkkkkk"
+        };
+
+        private static readonly string[] PaleLich =
+        {
+            "...y.yy.y...",
+            "...yffffy...",
+            "..kooooook..",
+            "..kfkookfk..",
+            "..kooooook..",
+            "...kokokk..f",
+            "..kwwkkwwkkf",
+            ".kwwwffwwwon",
+            "kowwwffwwwkn",
+            ".kkwwwwwwk.n",
+            "..kwwqqwwk.n",
+            "..kkkkkkkk.."
         };
 
         private static readonly string[] ChestShape =

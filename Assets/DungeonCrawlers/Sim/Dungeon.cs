@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace DungeonCrawlers.Sim
+{
+    public enum DungeonKind
+    {
+        Crypt,
+        Caverns,
+        Forge,
+        Marsh,
+        Sanctum
+    }
+
+    /// <summary>A place with its own room, enemies and boss. <see cref="Depths"/> decides which depth is where.</summary>
+    public sealed class Dungeon
+    {
+        public readonly DungeonKind Kind;
+        public readonly string Name;
+        public readonly string BossName;
+
+        /// <summary>One line for the player about what to watch out for.</summary>
+        public readonly string Hint;
+
+        private readonly Action<SimConfig> _change;
+
+        private Dungeon(DungeonKind kind, string name, string bossName, string hint, Action<SimConfig> change)
+        {
+            Kind = kind;
+            Name = name;
+            BossName = bossName;
+            Hint = hint;
+            _change = change;
+        }
+
+        /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it changes nothing.</summary>
+        public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt", "The Bone King",
+            "An open hall full of undead", config => { });
+
+        /// <summary>Indexed by <see cref="DungeonKind"/>.</summary>
+        public static readonly IReadOnlyList<Dungeon> All = new[]
+        {
+            Crypt,
+            new Dungeon(DungeonKind.Caverns, "Spider Caverns", "The Broodmother", "Swarms, and webs that slow you", config =>
+            {
+                config.RoomHalfSize = new Vector2(18f, 15f);
+                config.PillarCount = 9;
+                config.Spawns = new[]
+                {
+                    new SpawnRule(EnemyType.Spiderling, 1, 4f, 4),
+                    new SpawnRule(EnemyType.Bat, 1, 4f),
+                    new SpawnRule(EnemyType.Webspinner, 2, 2.5f),
+                    new SpawnRule(EnemyType.Slime, 3, 3f),
+                    new SpawnRule(EnemyType.Brute, 5, 2f)
+                };
+                config.BossMoves = new[] { BossMove.Fan, BossMove.Charge, BossMove.Charge, BossMove.Summon };
+                config.BossSummon = EnemyType.Spiderling;
+                config.BossSummons = 12;
+                config.BossShotSlow = 1.5f;
+                config.Boss.Speed *= 1.25f;
+                config.Boss.Health *= 1.15f;
+                config.Boss.IsUndead = false;
+            }),
+            new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving", config =>
+            {
+                config.RoomHalfSize = new Vector2(16f, 16f);
+                config.PillarCount = 4;
+                config.EruptionSeconds = 3f;
+                config.Spawns = new[]
+                {
+                    new SpawnRule(EnemyType.Skeleton, 1, 7f),
+                    new SpawnRule(EnemyType.Ember, 1, 2f),
+                    new SpawnRule(EnemyType.Imp, 2, 2f),
+                    new SpawnRule(EnemyType.Shieldbearer, 4, 2f),
+                    new SpawnRule(EnemyType.Brute, 5, 1.2f)
+                };
+                config.BossMoves = new[] { BossMove.Eruptions, BossMove.Burst, BossMove.Eruptions, BossMove.Summon };
+                config.BossSummon = EnemyType.Ember;
+                config.BossSummons = 6;
+                config.Boss.Speed *= 0.8f;
+                config.Boss.Health *= 0.9f;
+                config.Boss.Radius = 1.25f;
+                config.Boss.IsUndead = false;
+            }),
+            new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "The Mire Queen", "Poison pools and charging boars", config =>
+            {
+                config.RoomHalfSize = new Vector2(24f, 14f);
+                config.PillarCount = 6;
+                config.Spawns = new[]
+                {
+                    new SpawnRule(EnemyType.Sporecap, 1, 6f),
+                    new SpawnRule(EnemyType.Slime, 2, 2.5f),
+                    new SpawnRule(EnemyType.Bat, 2, 4f),
+                    new SpawnRule(EnemyType.Boar, 3, 1.7f),
+                    new SpawnRule(EnemyType.Shaman, 4, 0.8f)
+                };
+                config.BossMoves = new[] { BossMove.Pools, BossMove.Charge, BossMove.Summon };
+                config.BossSummon = EnemyType.Sporecap;
+                config.Boss.IsUndead = false;
+            }),
+            new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "The Pale Lich", "Necromancers raise the dead", config =>
+            {
+                config.RoomHalfSize = new Vector2(25f, 10f);
+                config.PillarCount = 8;
+                config.Spawns = new[]
+                {
+                    new SpawnRule(EnemyType.Skeleton, 1, 8f),
+                    new SpawnRule(EnemyType.Wraith, 2, 3f),
+                    new SpawnRule(EnemyType.Shieldbearer, 3, 3f),
+                    new SpawnRule(EnemyType.Archer, 3, 1.5f),
+                    new SpawnRule(EnemyType.Necromancer, 4, 1.2f)
+                };
+                config.BossMoves = new[] { BossMove.Spiral, BossMove.Blink, BossMove.Summon };
+                config.BossSummon = EnemyType.Wraith;
+                config.BossSummons = 5;
+            })
+        };
+
+        public void ApplyTo(SimConfig config)
+        {
+            config.Dungeon = this;
+            _change(config);
+        }
+    }
+}

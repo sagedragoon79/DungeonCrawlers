@@ -33,6 +33,12 @@ namespace DungeonCrawlers.Tests
                 if (distance < comfort) move += Vector2.Normalize(offset + new Vector2(0.001f)) * weight / distance;
             }
 
+            foreach (Hazard hazard in sim.Hazards)
+            {
+                Vector2 offset = party - hazard.Position;
+                if (offset.Length() < hazard.Radius + 1f) move += Vector2.Normalize(offset + new Vector2(0.001f)) * 1.5f;
+            }
+
             Vector2 half = sim.Config.RoomHalfSize;
             Vector2 fromCentre = party / half;
             move -= fromCentre * fromCentre.LengthSquared() * 3f;

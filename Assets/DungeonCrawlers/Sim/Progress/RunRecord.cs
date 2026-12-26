@@ -14,6 +14,7 @@ namespace DungeonCrawlers.Sim
         public string Result;
 
         public int Depth;
+        public string Dungeon;
         public float Seconds;
         public int RunLevel;
         public int Kills;
@@ -40,6 +41,7 @@ namespace DungeonCrawlers.Sim
                 EndedAt = endedAt.ToString("s"),
                 Result = run.IsOver ? run.Outcome.ToString() : "Quit",
                 Depth = profile.Data.ChosenDepth,
+                Dungeon = run.Config.Dungeon.Name,
                 Seconds = run.Time,
                 RunLevel = run.Level,
                 Kills = run.Kills,

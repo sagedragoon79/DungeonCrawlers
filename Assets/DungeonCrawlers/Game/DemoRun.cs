@@ -14,16 +14,24 @@ namespace DungeonCrawlers.Game
     public sealed class DemoRun
     {
         private const float SecondsPerFormation = 12f;
+
+        /// <summary>How long the demo looks at each dungeon before its boss comes.</summary>
+        private const float TourSeconds = 14f;
         private const float StressWarmupSeconds = 5f;
         private const float StressSeconds = 10f;
 
         /// <summary>A player who is some way in, so the town has something to show.</summary>
-        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 3, ChosenDepth = 2 });
+        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 10, ChosenDepth = 1 });
 
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
+        private bool _touring;
+
+        /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
+        private Vector2? _heading;
+        private bool _meetsBoss;
 
         /// <summary>The chest to walk to, or null to walk in circles.</summary>
         private Chest _goal;
@@ -45,7 +53,7 @@ namespace DungeonCrawlers.Game
         /// <summary>The boss comes early and never dies, so the demo is short and always sees the same things.</summary>
         public SimConfig NewConfig()
         {
-            var config = new SimConfig { BossSeconds = 3f * SecondsPerFormation + 2f };
+            var config = new SimConfig { BossSeconds = _touring ? TourSeconds : 3f * SecondsPerFormation + 2f };
             config.Boss.Health = 1000000f;
             // One that is still locked when the boss has shown its attacks.
             config.Chests[1].AppearsAt = config.BossSeconds + 8f;
@@ -76,6 +84,7 @@ namespace DungeonCrawlers.Game
                 yield return Capture(places[i]);
             }
 
+            yield return TourDungeons();
             game.StartRun();
             CombatSim sim = game.Sim;
             sim.AutoCast = true;
@@ -131,12 +140,66 @@ namespace DungeonCrawlers.Game
             Application.Quit();
         }
 
+        /// <summary>Every dungeon with its boss, and then what its corners look like.</summary>
+        private IEnumerator TourDungeons()
+        {
+            _touring = true;
+            int start = Profile.Data.ChosenDepth;
+            for (int i = 0; i < Dungeon.All.Count; i++)
+            {
+                Profile.ChangeDepth(Dungeon.All.Count + 1 + i - Profile.Data.ChosenDepth);
+                _game.StartRun();
+                CombatSim sim = _game.Sim;
+                sim.AutoCast = true;
+                // Champions are rare in play, but the demo has to show them.
+                sim.Config.ChampionChance = 0.4f;
+                float captureAt = TourSeconds + 8f;
+                yield return PlayUntil(() => sim.Time >= captureAt && (HasWarning(sim) || sim.Time >= captureAt + 8f));
+                yield return Capture("Dungeon" + sim.Config.Dungeon.Kind);
+
+                yield return CaptureCorner(Vector2.one, "Corner" + sim.Config.Dungeon.Kind);
+                // The Formation button covers this corner. Seeing it once is enough.
+                if (i == 0) yield return CaptureCorner(new Vector2(1f, -1f), "CornerBottom");
+            }
+
+            Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
+            _touring = false;
+        }
+
+        /// <summary>The corners on the right are the ones behind buttons.</summary>
+        private IEnumerator CaptureCorner(Vector2 heading, string label)
+        {
+            _heading = heading;
+            float arrived = _game.Sim.Time + 9f;
+            yield return PlayUntil(() => _game.Sim.Time >= arrived);
+            yield return Capture(label);
+            _heading = null;
+        }
+
+        /// <summary>True while a patch of floor is about halfway through its warning.</summary>
+        private static bool HasWarning(CombatSim sim)
+        {
+            foreach (Hazard hazard in sim.Hazards)
+                if (hazard.Warning > 0f && hazard.Warning < hazard.WarningSeconds * 0.6f) return true;
+            return false;
+        }
+
         private IEnumerator CaptureBoss(BossAction warning)
         {
-            yield return PlayUntil(() => _game.Sim.BossAction == warning);
+            _meetsBoss = true;
+            yield return PlayUntil(() => _game.Sim.BossAction == warning && ToBoss(_game.Sim).magnitude < 4.5f);
             float middle = _game.Sim.Time + _game.Sim.Config.BossWarningSeconds * 0.5f;
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
+            _meetsBoss = false;
+        }
+
+        /// <summary>From the party to the boss, or zero before it arrives.</summary>
+        private static Vector2 ToBoss(CombatSim sim)
+        {
+            foreach (Enemy enemy in sim.Enemies)
+                if (enemy.Type == EnemyType.Boss) return enemy.Position.ToUnity() - sim.PartyPosition.ToUnity();
+            return Vector2.zero;
         }
 
         /// <summary>Walks to a chest that is still locked and shows it half unlocked, then what was inside.</summary>
@@ -169,6 +232,13 @@ namespace DungeonCrawlers.Game
             {
                 CombatSim sim = _game.Sim;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
+                if (_heading.HasValue) Move = _heading.Value;
+                if (_meetsBoss)
+                {
+                    Vector2 toBoss = ToBoss(sim);
+                    Move = toBoss.magnitude > 3f ? toBoss.normalized : Vector2.zero;
+                }
+
                 if (_goal != null)
                 {
                     Vector2 toGoal = _goal.Position.ToUnity() - sim.PartyPosition.ToUnity();
