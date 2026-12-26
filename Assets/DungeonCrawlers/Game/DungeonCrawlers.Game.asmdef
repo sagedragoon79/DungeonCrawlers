@@ -1,0 +1,18 @@
+{
+    "name": "DungeonCrawlers.Game",
+    "rootNamespace": "DungeonCrawlers.Game",
+    "references": [
+        "DungeonCrawlers.Sim",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

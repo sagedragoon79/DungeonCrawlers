@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace DungeonCrawlers.Sim
+{
+    public enum RunOutcome
+    {
+        Playing,
+        Won,
+        Lost
+    }
+
+    public sealed class Hero
+    {
+        public readonly HeroClass Class;
+
+        /// <summary>This hero's own numbers, including upgrades.</summary>
+        public readonly HeroStats Stats;
+
+        public readonly Dictionary<Upgrade, int> Upgrades = new Dictionary<Upgrade, int>();
+
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public float Health;
+        public float Cooldown;
+        public bool IsDown;
+
+        /// <summary>0 when nobody is helping, 1 when the hero stands back up.</summary>
+        public float ReviveProgress;
+
+        /// <summary>Seconds until the signature ability is ready again.</summary>
+        public float SignatureWait;
+
+        /// <summary>Seconds left of a Knight's Taunt.</summary>
+        public float TauntTime;
+
+        /// <summary>True while the ability is ready and this is a good moment for it.</summary>
+        public bool SignatureUseful;
+
+        /// <summary>Seconds left of the latest signature ability.</summary>
+        public float SignatureTime;
+
+        /// <summary>
+        /// What the latest signature ability has achieved: damage blocked by a Taunt, damage dealt by a
+        /// Volley, enemies frozen by a Frost Nova or health restored by a Sanctuary.
+        /// </summary>
+        public float SignatureTotal;
+
+        // Totals for the whole run.
+        public float DamageDealt;
+        public float HealthRestored;
+        public float DamageBlocked;
+        public int EnemiesFrozen;
+
+        public Hero(HeroClass heroClass, HeroStats startingStats)
+        {
+            Class = heroClass;
+            Stats = startingStats.Clone();
+            Health = Stats.MaxHealth;
+        }
+
+        public bool SignatureReady => !IsDown && SignatureWait <= 0f;
+    }
+
+    public struct Enemy
+    {
+        /// <summary>Unique for the whole run, so a view can tell a new enemy from the one it replaced.</summary>
+        public int Id;
+        public EnemyType Type;
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public float Radius;
+        public float Health;
+        public float MaxHealth;
+        public float Speed;
+        public float Damage;
+        public float AttackCooldown;
+
+        public float FreezeTime;
+        public float BurnTime;
+
+        /// <summary>Index of the hero who set this enemy on fire.</summary>
+        public int BurnedBy;
+        public float MarkTime;
+    }
+
+    public struct Projectile
+    {
+        public int Id;
+        public int HeroIndex;
+        public HeroClass Source;
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public Vector2 Velocity;
+        public float Damage;
+        public float Life;
+        public int HitsLeft;
+
+        /// <summary>Ids of enemies already hit, so a piercing arrow hurts each one once.</summary>
+        public int HitA;
+        public int HitB;
+    }
+
+    /// <summary>An arrow or bolt that hurts heroes.</summary>
+    public struct EnemyShot
+    {
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public Vector2 Velocity;
+        public float Damage;
+        public float Life;
+    }
+
+    /// <summary>Experience dropped by an enemy.</summary>
+    public struct Gem
+    {
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public int Value;
+
+        /// <summary>Once a gem starts flying to the party it never lets go.</summary>
+        public bool IsPulled;
+    }
+
+    public enum ZoneType
+    {
+        Volley,
+        Sanctuary
+    }
+
+    /// <summary>An area on the floor that keeps working after the ability is cast.</summary>
+    public struct Zone
+    {
+        public ZoneType Type;
+        public int HeroIndex;
+        public Vector2 Position;
+        public float Radius;
+        public float Life;
+        public float NextTick;
+    }
+
+    public enum BossAction
+    {
+        Chase,
+        WarnBurst,
+        WarnCharge,
+        Charge
+    }
+
+    public enum SimEventType
+    {
+        KnightSweep,
+        WizardExplosion,
+        ClericPulse,
+        EnemyHit,
+        EnemyDied,
+        HeroHurt,
+        HeroDowned,
+        HeroRevived,
+        Taunt,
+        VolleyHit,
+        FrostNova,
+        Sanctuary,
+        Shatter,
+        SignatureEnded,
+        LevelUp,
+        BossArrived,
+        BossWarnBurst,
+        BossWarnCharge
+    }
+
+    /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>
+    public readonly struct SimEvent
+    {
+        public readonly SimEventType Type;
+        public readonly Vector2 Position;
+        public readonly Vector2 Direction;
+        public readonly float Radius;
+
+        /// <summary>Hero index or enemy id, depending on the type.</summary>
+        public readonly int Subject;
+
+        public SimEvent(SimEventType type, Vector2 position, Vector2 direction, float radius, int subject)
+        {
+            Type = type;
+            Position = position;
+            Direction = direction;
+            Radius = radius;
+            Subject = subject;
+        }
+    }
+}

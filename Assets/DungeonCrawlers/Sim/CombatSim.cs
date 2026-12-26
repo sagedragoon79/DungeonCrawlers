@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace DungeonCrawlers.Sim
+{
+    /// <summary>
+    /// The rules of one run. Knows nothing about Unity: the game feeds it a movement direction and calls
+    /// <see cref="Step"/> at a fixed rate, then draws whatever state it finds here. This file holds the
+    /// party; the other parts hold hero attacks, enemies and experience.
+    /// </summary>
+    public sealed partial class CombatSim
+    {
+        public const float StepSeconds = 1f / 60f;
+        public const int PartySize = 4;
+
+        private const float GridCellSize = 1.5f;
+
+        public readonly SimConfig Config;
+        public readonly Hero[] Heroes;
+
+        private readonly SimRandom _random;
+        private readonly SpatialGrid _grid;
+        private readonly PathTrail _trail;
+        private readonly List<SimEvent> _events = new List<SimEvent>(64);
+
+        // Two lists because damaging an area can happen while walking through the results of another query.
+        private readonly List<int> _nearby = new List<int>(64);
+        private readonly List<int> _inArea = new List<int>(64);
+
+        private int _nextId = 1;
+
+        public CombatSim(SimConfig config, int seed, IReadOnlyList<HeroClass> party = null)
+        {
+            party ??= new[] { HeroClass.Knight, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+            if (party.Count != PartySize) throw new ArgumentException("A party has exactly four heroes.", nameof(party));
+
+            Config = config;
+            _random = new SimRandom(seed);
+            _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
+            _enemies = new Enemy[config.MaxEnemies];
+            _gems = new Gem[config.MaxGems];
+
+            _trail = new PathTrail(PartyPosition, -Vector2.UnitX, config.SnakeSpacing * PartySize);
+            Heroes = new Hero[PartySize];
+            for (int i = 0; i < PartySize; i++) Heroes[i] = new Hero(party[i], config.StatsFor(party[i]));
+            for (int i = 0; i < PartySize; i++)
+                Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
+        }
+
+        public Vector2 PartyPosition { get; private set; }
+        public Vector2 PreviousPartyPosition { get; private set; }
+
+        /// <summary>Can change at any moment; heroes walk to their new places.</summary>
+        public Formation Formation { get; set; }
+
+        /// <summary>Direction the front of the formation points, in radians.</summary>
+        public float Facing { get; private set; }
+
+        public float Time { get; private set; }
+        public int Kills { get; private set; }
+        public RunOutcome Outcome { get; private set; }
+        public bool IsOver => Outcome != RunOutcome.Playing;
+
+        /// <summary>What happened during the latest step.</summary>
+        public IReadOnlyList<SimEvent> Events => _events;
+
+        /// <summary>
+        /// Advances the run by <see cref="StepSeconds"/>. Does nothing once the run is over or while a
+        /// level-up choice is waiting.
+        /// </summary>
+        /// <param name="move">Stick direction. Length is clamped to 1.</param>
+        public void Step(Vector2 move)
+        {
+            _events.Clear();
+            RememberPositions();
+            if (IsOver || IsChoosing) return;
+
+            Time += StepSeconds;
+            _grid.Rebuild(_enemies, EnemyCount);
+
+            MoveParty(move);
+            MoveHeroes();
+            UpdateRevives();
+            CastSignatures();
+            HeroAttacks();
+            MoveProjectiles();
+            UpdateZones();
+            UpdateAilments();
+            RemoveDeadEnemies();
+            if (IsOver) return;
+
+            UpdateEnemies();
+            MoveEnemyShots();
+            if (IsOver) return;
+
+            SpawnEnemies();
+            CollectGems();
+        }
+
+        private void RememberPositions()
+        {
+            PreviousPartyPosition = PartyPosition;
+            foreach (Hero hero in Heroes) hero.PreviousPosition = hero.Position;
+            for (int i = 0; i < EnemyCount; i++) _enemies[i].PreviousPosition = _enemies[i].Position;
+            for (int i = 0; i < ProjectileCount; i++) _projectiles[i].PreviousPosition = _projectiles[i].Position;
+            for (int i = 0; i < EnemyShotCount; i++) _enemyShots[i].PreviousPosition = _enemyShots[i].Position;
+            for (int i = 0; i < GemCount; i++) _gems[i].PreviousPosition = _gems[i].Position;
+        }
+
+        private void MoveParty(Vector2 move)
+        {
+            if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
+            float speed = Config.PartySpeed * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
+            _trail.Record(PartyPosition);
+
+            // The front row turns toward the horde rather than the stick, so retreating keeps the
+            // Knight between the enemies and the casters.
+            Vector2 threat = Vector2.Zero;
+            _grid.Query(PartyPosition, Config.ThreatRadius, _nearby);
+            foreach (int i in _nearby)
+            {
+                Vector2 offset = _enemies[i].Position - PartyPosition;
+                float distance = offset.Length();
+                if (distance > Config.ThreatRadius || distance < 0.01f) continue;
+                threat += offset / distance * (1f - distance / Config.ThreatRadius);
+            }
+
+            Vector2 wanted = threat.LengthSquared() > 0.04f ? threat : _nearby.Count == 0 ? move : Vector2.Zero;
+            if (wanted.LengthSquared() < 0.01f) return;
+
+            float turn = MathF.IEEERemainder(MathF.Atan2(wanted.Y, wanted.X) - Facing, MathF.PI * 2f);
+            float maxTurn = Config.TurnSpeed * StepSeconds;
+            Facing += Math.Clamp(turn, -maxTurn, maxTurn);
+        }
+
+        private Vector2 SlotPosition(int heroIndex)
+        {
+            if (Formation == Formation.Snake) return _trail.Sample(PartyPosition, PlaceInLine(heroIndex) * Config.SnakeSpacing);
+
+            Vector2 slot = (Formation == Formation.Square ? Config.SquareSlots : Config.DiamondSlots)[heroIndex];
+            float cos = MathF.Cos(Facing), sin = MathF.Sin(Facing);
+            return PartyPosition + new Vector2(slot.X * cos - slot.Y * sin, slot.X * sin + slot.Y * cos);
+        }
+
+        /// <summary>Downed heroes are skipped, so the next one steps up to lead.</summary>
+        private int PlaceInLine(int heroIndex)
+        {
+            int place = 0;
+            for (int i = 0; i < heroIndex; i++)
+                if (!Heroes[i].IsDown) place++;
+            return place;
+        }
+
+        private void MoveHeroes()
+        {
+            for (int i = 0; i < Heroes.Length; i++)
+            {
+                Hero hero = Heroes[i];
+                if (hero.IsDown) continue;
+                Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
+                hero.Position = MoveTowards(hero.Position, target, Config.HeroSpeed * StepSeconds);
+            }
+        }
+
+        private void UpdateRevives()
+        {
+            for (int i = 0; i < Heroes.Length; i++)
+            {
+                Hero hero = Heroes[i];
+                if (!hero.IsDown) continue;
+
+                bool helped = Vector2.Distance(PartyPosition, hero.Position) <= Config.ReviveRadius;
+                float change = StepSeconds / Config.ReviveSeconds;
+                hero.ReviveProgress = Math.Clamp(hero.ReviveProgress + (helped ? change : -change), 0f, 1f);
+                if (hero.ReviveProgress < 1f) continue;
+
+                hero.IsDown = false;
+                hero.ReviveProgress = 0f;
+                hero.Health = hero.Stats.MaxHealth * Config.ReviveHealthFraction;
+                hero.Cooldown = 0f;
+                Emit(SimEventType.HeroRevived, hero.Position, Vector2.Zero, 1f, i);
+            }
+        }
+
+        private void HurtHero(int index, float damage)
+        {
+            Hero hero = Heroes[index];
+            if (hero.IsDown) return;
+            damage *= Config.EnemyDamageScale;
+            if (hero.TauntTime > 0f)
+            {
+                float blocked = damage * (1f - Config.TauntDamageTaken);
+                damage -= blocked;
+                hero.DamageBlocked += blocked;
+                hero.SignatureTotal += blocked;
+            }
+
+            hero.Health -= damage;
+            Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
+            if (hero.Health > 0f) return;
+
+            hero.Health = 0f;
+            hero.IsDown = true;
+            hero.ReviveProgress = 0f;
+            hero.TauntTime = 0f;
+            Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
+            if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
+        }
+
+        /// <returns>The health actually gained.</returns>
+        private static float Heal(Hero hero, float amount, Hero healer = null)
+        {
+            if (hero.IsDown) return 0f;
+            float gained = MathF.Min(amount, hero.Stats.MaxHealth - hero.Health);
+            hero.Health += gained;
+            if (healer != null) healer.HealthRestored += gained;
+            return gained;
+        }
+
+        private Vector2 ClampToRoom(Vector2 point, float margin)
+        {
+            Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
+            return Vector2.Clamp(point, -limit, limit);
+        }
+
+        private static Vector2 DirectionTo(Vector2 from, Vector2 to)
+        {
+            Vector2 offset = to - from;
+            float length = offset.Length();
+            return length > 0.0001f ? offset / length : Vector2.UnitX;
+        }
+
+        private static Vector2 MoveTowards(Vector2 from, Vector2 to, float maxDistance)
+        {
+            Vector2 offset = to - from;
+            float length = offset.Length();
+            return length <= maxDistance ? to : from + offset / length * maxDistance;
+        }
+
+        /// <summary>Adds an item to a list that grows as needed.</summary>
+        private static void Add<T>(ref T[] items, ref int count, T item)
+        {
+            if (count == items.Length) Array.Resize(ref items, items.Length * 2);
+            items[count++] = item;
+        }
+
+        private void Emit(SimEventType type, Vector2 position, Vector2 direction, float radius, int subject) =>
+            _events.Add(new SimEvent(type, position, direction, radius, subject));
+    }
+}

@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using DungeonCrawlers.Sim;
+
+namespace DungeonCrawlers.Tests
+{
+    /// <summary>Simple stand-ins for a player, used to check difficulty without playing.</summary>
+    internal static class Bots
+    {
+        public static Vector2 StandStill(CombatSim sim) => Vector2.Zero;
+
+        /// <summary>Backs away from danger, picks up gems and goes back for downed heroes.</summary>
+        public static Vector2 Kite(CombatSim sim)
+        {
+            // A party with only short attacks has to let enemies come close, or it never hits anything.
+            bool canShoot = Array.Exists(sim.Heroes, h => !h.IsDown && h.Stats.ProjectileSpeed > 0f);
+            return Steer(sim, canShoot ? 4.5f : 1.6f);
+        }
+
+        /// <summary>Stays as far away as possible, the way a careful player does.</summary>
+        public static Vector2 KeepAway(CombatSim sim) => Steer(sim, 9f);
+
+        private static Vector2 Steer(CombatSim sim, float comfort)
+        {
+            Vector2 party = sim.PartyPosition;
+            Vector2 move = Vector2.Zero;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                Vector2 offset = party - enemy.Position;
+                float distance = MathF.Max(0.1f, offset.Length() - enemy.Radius);
+                float weight = enemy.Type == EnemyType.Boss ? 5f : 1f;
+                if (distance < comfort) move += Vector2.Normalize(offset + new Vector2(0.001f)) * weight / distance;
+            }
+
+            Vector2 half = sim.Config.RoomHalfSize;
+            Vector2 fromCentre = party / half;
+            move -= fromCentre * fromCentre.LengthSquared() * 3f;
+            // Circling stops the bot from pinning itself against a wall.
+            move += new Vector2(-fromCentre.Y, fromCentre.X) * 1.5f;
+
+            float nearest = 8f;
+            Vector2 toGem = Vector2.Zero;
+            foreach (Gem gem in sim.Gems)
+            {
+                float distance = Vector2.Distance(gem.Position, party);
+                if (gem.IsPulled || distance >= nearest) continue;
+                nearest = distance;
+                toGem = (gem.Position - party) / distance;
+            }
+
+            move += toGem * 1.2f;
+
+            foreach (Hero hero in sim.Heroes)
+            {
+                if (!hero.IsDown) continue;
+                Vector2 toHero = hero.Position - party;
+                if (toHero.Length() > 1f) move += Vector2.Normalize(toHero) * 2.5f;
+            }
+
+            return move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;
+        }
+
+        /// <summary>Plays a whole run with automatic abilities, always taking the first card.</summary>
+        public static CombatSim Play(Func<CombatSim, Vector2> bot, int seed, Formation formation = Formation.Diamond,
+            IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f)
+        {
+            var sim = new CombatSim(config ?? new SimConfig(), seed, party) { Formation = formation, AutoCast = true };
+            while (!sim.IsOver && sim.Time < maxSeconds)
+            {
+                if (sim.IsChoosing) sim.Choose(0);
+                sim.Step(bot(sim));
+            }
+
+            return sim;
+        }
+
+        /// <summary>Plays like someone still learning: slow to react, picks cards at random and rarely uses abilities.</summary>
+        public static CombatSim PlayCasually(int seed, IReadOnlyList<HeroClass> party = null)
+        {
+            var sim = new CombatSim(new SimConfig(), seed, party);
+            var random = new Random(seed);
+            Vector2 move = Vector2.Zero;
+            float nextDecision = 0f;
+            while (!sim.IsOver && sim.Time < 400f)
+            {
+                if (sim.IsChoosing) sim.Choose(random.Next(sim.Choices.Count));
+                if (sim.Time >= nextDecision)
+                {
+                    move = Kite(sim);
+                    nextDecision = sim.Time + 0.2f;
+                }
+
+                // About one attempt every ten seconds, for whichever hero comes to mind.
+                if (random.Next(600) == 0) sim.RequestCast(random.Next(CombatSim.PartySize));
+                sim.Step(move);
+            }
+
+            return sim;
+        }
+    }
+}

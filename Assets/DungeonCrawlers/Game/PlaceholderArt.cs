@@ -1,0 +1,282 @@
+using System;
+using UnityEngine;
+
+namespace DungeonCrawlers.Game
+{
+    /// <summary>
+    /// Every sprite the prototype needs, painted in code into one texture so the whole room draws in
+    /// few batches. Real art replaces this in milestone 3.
+    /// </summary>
+    public sealed class PlaceholderArt
+    {
+        private const int AtlasSize = 256;
+        private const int CharacterSize = 12;
+        private const int ShapeSize = 64;
+
+        /// <summary>Indexed by <see cref="Sim.HeroClass"/>.</summary>
+        public readonly Sprite[] Heroes;
+
+        /// <summary>Indexed by <see cref="Sim.EnemyType"/>.</summary>
+        public readonly Sprite[] Enemies;
+
+        public readonly Sprite Square;
+        public readonly Sprite Circle;
+        public readonly Sprite Ring;
+        public readonly Sprite Sweep;
+        public readonly Sprite Arrow;
+        public readonly Sprite Floor;
+
+        private readonly Texture2D _atlas;
+        private int _x;
+        private int _y;
+
+        public PlaceholderArt(float sweepDegrees)
+        {
+            _atlas = new Texture2D(AtlasSize, AtlasSize, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "Placeholder atlas"
+            };
+            _atlas.SetPixels32(new Color32[AtlasSize * AtlasSize]);
+
+            // Shapes come first because they are tallest; each row is as high as its first sprite.
+            Circle = Shape((x, y) => x * x + y * y <= 1f);
+            Ring = Shape((x, y) => x * x + y * y <= 1f && x * x + y * y >= 0.8f);
+            float halfSweep = sweepDegrees * 0.5f * Mathf.Deg2Rad;
+            Sweep = Shape((x, y) =>
+            {
+                float distance = x * x + y * y;
+                return distance <= 1f && distance >= 0.3f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfSweep;
+            });
+            _x = 0;
+            _y = ShapeSize + 2;
+
+            Heroes = new[] { Character(Knight), Character(Ranger), Character(Wizard), Character(Cleric) };
+            Sprite slime = Character(Slime);
+            Enemies = new[]
+            {
+                Character(Bones), Character(Bat), Character(Archer), slime, slime, Character(Brute), Character(Boss)
+            };
+            Square = Paint(4, 4, 4f, (x, y) => Color.white);
+            Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
+            Floor = Paint(16, 16, 8f, (x, y) =>
+            {
+                bool seam = x == 0 || y == 0 || (y < 8 ? x == 8 : x == 4) || y == 8;
+                return seam ? new Color(0.13f, 0.12f, 0.17f) : new Color(0.17f, 0.16f, 0.21f);
+            });
+
+            _atlas.Apply(false, true);
+        }
+
+        /// <summary>A shape one unit in radius, tested on coordinates from -1 to 1.</summary>
+        private Sprite Shape(Func<float, float, bool> inside) =>
+            Paint(ShapeSize, ShapeSize, ShapeSize * 0.5f, (x, y) =>
+            {
+                float half = ShapeSize * 0.5f;
+                return inside((x + 0.5f - half) / half, (y + 0.5f - half) / half) ? Color.white : Color.clear;
+            });
+
+        private Sprite Character(string[] rows) =>
+            Paint(CharacterSize, CharacterSize, 12f, (x, y) => PaletteColor(rows[CharacterSize - 1 - y][x]));
+
+        private Sprite Paint(int width, int height, float pixelsPerUnit, Func<int, int, Color> pixel)
+        {
+            if (_x + width + 2 > AtlasSize)
+                throw new InvalidOperationException("The placeholder atlas row is full.");
+
+            // A border of repeated edge pixels stops thin gaps showing where floor tiles meet.
+            for (int y = -1; y <= height; y++)
+            for (int x = -1; x <= width; x++)
+                _atlas.SetPixel(_x + 1 + x, _y + 1 + y, pixel(Mathf.Clamp(x, 0, width - 1), Mathf.Clamp(y, 0, height - 1)));
+
+            var rect = new Rect(_x + 1, _y + 1, width, height);
+            _x += width + 2;
+            return Sprite.Create(_atlas, rect, new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+
+        private static Color PaletteColor(char key)
+        {
+            switch (key)
+            {
+                case 'k': return new Color(0.09f, 0.08f, 0.12f); // outline
+                case 's': return new Color(0.96f, 0.78f, 0.62f); // skin
+                case 'm': return new Color(0.72f, 0.77f, 0.85f); // metal
+                case 'd': return new Color(0.45f, 0.5f, 0.6f); // dark metal
+                case 'b': return new Color(0.25f, 0.5f, 0.95f); // knight blue
+                case 'g': return new Color(0.3f, 0.75f, 0.35f); // ranger green
+                case 'n': return new Color(0.5f, 0.33f, 0.2f); // leather
+                case 'p': return new Color(0.65f, 0.35f, 0.9f); // wizard purple
+                case 'y': return new Color(1f, 0.82f, 0.3f); // gold
+                case 'w': return new Color(0.97f, 0.95f, 0.9f); // cleric white
+                case 'o': return new Color(0.72f, 0.69f, 0.62f); // bone
+                case 'r': return new Color(0.75f, 0.2f, 0.2f); // glowing eyes
+                case 'v': return new Color(0.45f, 0.3f, 0.55f); // bat wing
+                case 'l': return new Color(0.45f, 0.85f, 0.4f); // slime
+                case 'h': return new Color(0.75f, 1f, 0.65f); // slime shine
+                case 't': return new Color(0.5f, 0.6f, 0.35f); // brute hide
+                default: return Color.clear;
+            }
+        }
+
+        private static readonly string[] Knight =
+        {
+            "....kkkk....",
+            "...kmmmmk...",
+            "..kmmmmmmk..",
+            "..kmkkkkmk..",
+            "..kmmmmmmk..",
+            "...kmmmmk...",
+            ".kkkbbbbkkk.",
+            "kmmkbyybkmmk",
+            "kddkbyybkddk",
+            ".kkkbbbbkkk.",
+            "...kddkddk..",
+            "...kkkkkkk.."
+        };
+
+        private static readonly string[] Ranger =
+        {
+            "....kkkk....",
+            "...kggggk...",
+            "..kggggggk..",
+            "..kgssssgk..",
+            "..kgksskgk..",
+            "...kssssk...",
+            "..kkggggkkn.",
+            ".kgkggggksn.",
+            ".kskgnngk.n.",
+            "..kkggggk.n.",
+            "...knkknk...",
+            "...kkkkkk..."
+        };
+
+        private static readonly string[] Wizard =
+        {
+            ".....kk.....",
+            "....kppk....",
+            "...kppppk...",
+            "..kpyppypk..",
+            ".kkkkkkkkkk.",
+            "...kssssk...",
+            "...kksskkyk.",
+            "..kppppppnk.",
+            ".kspppppksk.",
+            "..kpyyppknk.",
+            "..kppppppnk.",
+            "..kkkkkkkkk."
+        };
+
+        private static readonly string[] Cleric =
+        {
+            "....yyyy....",
+            "............",
+            "....kkkk....",
+            "...kwwwwk...",
+            "..kwsssswk..",
+            "..kwksskwk..",
+            "...kssssk...",
+            "..kwwyywwk..",
+            ".kswyyyywsk.",
+            "..kwwyywwk..",
+            "..kwwwwwwk..",
+            "..kkkkkkkk.."
+        };
+
+        private static readonly string[] Bones =
+        {
+            "...kkkkkk...",
+            "..kooooook..",
+            "..kooooook..",
+            "..krkookrk..",
+            "..kooooook..",
+            "...kokokk...",
+            "..kkooookk..",
+            ".kokkookkok.",
+            ".kk.kook.kk.",
+            "...kooook...",
+            "...kokkok...",
+            "...kk..kk..."
+        };
+
+        private static readonly string[] Bat =
+        {
+            "............",
+            "............",
+            ".k........k.",
+            "kvk......kvk",
+            "kvvkkkkkkvvk",
+            "kvvvkvvkvvvk",
+            "kvvvvvvvvvvk",
+            "kvkvrvvrvkvk",
+            ".k.kvvvvk.k.",
+            "...kvwwvk...",
+            "....kkkk....",
+            "............"
+        };
+
+        private static readonly string[] Archer =
+        {
+            "...kkkkkk...",
+            "..kggggggk..",
+            ".kggooooggk.",
+            ".kgkrookrgk.",
+            "..kgooooggk.",
+            "...kokokk...",
+            "..kkooookkn.",
+            ".kokkookkon.",
+            ".kk.kook.kn.",
+            "...kooook.n.",
+            "...kokkokn..",
+            "...kk..kk..."
+        };
+
+        private static readonly string[] Slime =
+        {
+            "............",
+            "............",
+            "............",
+            "....kkkk....",
+            "..kkllllkk..",
+            ".kllhhllllk.",
+            ".klhhlllllk.",
+            "kllllllllllk",
+            "kllkkllkkllk",
+            "kllkkllkkllk",
+            "kllllllllllk",
+            ".kkkkkkkkkk."
+        };
+
+        private static readonly string[] Brute =
+        {
+            "...kkkkkk...",
+            "..kttttttk..",
+            "..krttttrk..",
+            "..kttttttk..",
+            ".kkwtkktwkk.",
+            "ktttkkkktttk",
+            "kttttttttttk",
+            "kttkttttkttk",
+            "kttknnnnkttk",
+            ".kkknnnnkkk.",
+            "..ktttkttk..",
+            "..kkkkkkkk.."
+        };
+
+        private static readonly string[] Boss =
+        {
+            "..y..yy..y..",
+            "..yyyyyyyy..",
+            "..kooooook..",
+            ".kooooooook.",
+            ".korrkkrrok.",
+            ".kooooooook.",
+            "..kkokokkk..",
+            ".kppkkkkppk.",
+            "kppppyyppppk",
+            "kopppyypppok",
+            ".kppppppppk.",
+            ".kkkkkkkkkk."
+        };
+    }
+}
