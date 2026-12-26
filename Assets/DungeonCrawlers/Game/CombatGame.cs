@@ -22,6 +22,9 @@ namespace DungeonCrawlers.Game
         private bool _inTown;
         private bool _runFinished;
         private bool _paused;
+
+        /// <summary>The run waits while the player reads about a new technique.</summary>
+        private bool _celebrating;
         private float _unspentTime;
         private int _menuClosedFrame = -1;
 
@@ -55,6 +58,7 @@ namespace DungeonCrawlers.Game
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
             _hud.Menus.UpgradeChosen += ChooseUpgrade;
+            _hud.Menus.TechniqueSeen += StopCelebrating;
             _hud.Menus.TownClicked += EnterTown;
             _hud.Menus.MainMenuClicked += EnterMainMenu;
             _hud.Menus.PauseClicked += Pause;
@@ -79,7 +83,7 @@ namespace DungeonCrawlers.Game
             // The press that closes a menu must not also cast an ability.
             if (!_hud.Menus.IsOpen && Time.frameCount != _menuClosedFrame) ReadFightButtons();
 
-            if (!_inTown && !_paused)
+            if (!_inTown && !_paused && !_celebrating)
             {
                 Vector2 move = _demo?.Move ?? _input.Move;
                 _unspentTime = Mathf.Min(_unspentTime + Time.deltaTime, MaxStepsPerFrame * CombatSim.StepSeconds);
@@ -108,10 +112,27 @@ namespace DungeonCrawlers.Game
 
         public void ChooseUpgrade(int index)
         {
+            int known = Sim.Techniques.Count;
             Sim.Choose(index);
+            if (Sim.Techniques.Count > known)
+            {
+                _celebrating = true;
+                ShowLearned();
+                return;
+            }
+
             // One big gem can be worth two levels, and then the next cards are already waiting.
             if (!Sim.IsChoosing) CloseMenu();
         }
+
+        /// <summary>Closes the screen about a new technique.</summary>
+        public void StopCelebrating()
+        {
+            _celebrating = false;
+            if (!Sim.IsChoosing) CloseMenu();
+        }
+
+        private void ShowLearned() => _hud.Menus.ShowLearned(Sim.Techniques[Sim.Techniques.Count - 1]);
 
         public void EnterTown()
         {
@@ -138,7 +159,8 @@ namespace DungeonCrawlers.Game
         {
             _paused = false;
             // Upgrade cards that were waiting come back by themselves.
-            CloseMenu();
+            if (_celebrating) ShowLearned();
+            else CloseMenu();
         }
 
         /// <summary>Gives up the run but keeps what it earned, the same as losing it.</summary>
@@ -206,6 +228,7 @@ namespace DungeonCrawlers.Game
             Sim.Formation = formation;
             _runFinished = false;
             _paused = false;
+            _celebrating = false;
             _unspentTime = 0f;
             _view.Begin(Sim);
             _hud.Begin(Sim);
@@ -219,11 +242,11 @@ namespace DungeonCrawlers.Game
 
         private void ReadMenuButtons()
         {
-            if (InRun && !_paused)
+            if (InRun && !_paused && !_celebrating)
             {
                 if (_input.PausePressed) Pause();
             }
-            else if (_input.BackPressed || (_paused && _input.PausePressed)) _hud.Menus.GoBack();
+            else if (_input.BackPressed || ((_paused || _celebrating) && _input.PausePressed)) _hud.Menus.GoBack();
         }
 
         private void ReadFightButtons()

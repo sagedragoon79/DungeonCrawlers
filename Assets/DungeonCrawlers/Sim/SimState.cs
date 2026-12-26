@@ -296,6 +296,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Direction leads to the hero who was healed.</summary>
         LayOnHands,
         SignatureEnded,
+
+        /// <summary>For all three, Subject is the index in <see cref="CombatSim.Techniques"/>.</summary>
+        TechniqueStarted,
+
+        /// <summary>One beat. With a direction it is a beam that ends there, otherwise a circle.</summary>
+        TechniqueHit,
+        TechniqueEnded,
         LevelUp,
         HeroLevelUp,
         BossArrived,

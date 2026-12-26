@@ -14,6 +14,7 @@ namespace DungeonCrawlers.Game
         private const float AbilitySpread = 104f;
         private const float CalloutSeconds = 1.6f;
         private const float BossBarWidth = 460f;
+        private const int TechniqueRows = 4;
 
         // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
         private static readonly Vector2[] AbilityOffsets = { Vector2.down, Vector2.right, Vector2.left, Vector2.up };
@@ -48,6 +49,12 @@ namespace DungeonCrawlers.Game
         private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
         private readonly Callout[] _callouts = new Callout[CombatSim.PartySize];
+        private readonly Image[] _techniqueBars = new Image[TechniqueRows];
+        private readonly Text[] _techniqueNames = new Text[TechniqueRows];
+
+        /// <summary>Names a team technique as it starts, and then says what it did.</summary>
+        private readonly Callout _techniqueCallout = new Callout();
+
         /// <summary>Says what the party just picked up.</summary>
         private readonly Callout _pickupCallout = new Callout();
 
@@ -129,7 +136,7 @@ namespace DungeonCrawlers.Game
             }
 
             _bossName.text = sim.Config.Dungeon.BossName;
-            _pickupCallout.ShownAt = _captiveCallout.ShownAt = float.NegativeInfinity;
+            _pickupCallout.ShownAt = _captiveCallout.ShownAt = _techniqueCallout.ShownAt = float.NegativeInfinity;
             _nextTextUpdate = 0f;
         }
 
@@ -157,6 +164,18 @@ namespace DungeonCrawlers.Game
                     Vector2 position = isFree ? sim.Cage.Position.ToUnity() : sim.PartyPosition.ToUnity() + Vector2.up;
                     Show(_captiveCallout, isFree ? $"{HeroInfo.Introduce(captive)} joins you!"
                         : $"A captive {captive.Race.Name} {captive.Class} calls for help!", position);
+                    continue;
+                }
+
+                bool starts = simEvent.Type == SimEventType.TechniqueStarted;
+                if (starts || simEvent.Type == SimEventType.TechniqueEnded)
+                {
+                    TeamTechnique team = sim.Techniques[simEvent.Subject];
+                    if (!starts && team.Total < 1f) continue;
+                    _techniqueCallout.Label.color = TechniqueInfo.ColorOf(team.Technique.Kind);
+                    // Higher than the callouts of the heroes, which it would otherwise cover.
+                    Show(_techniqueCallout, starts ? $"{team.Technique.Name}!" : TechniqueInfo.Result(team),
+                        sim.PartyPosition.ToUnity() + new Vector2(0f, 1.4f));
                     continue;
                 }
 
@@ -208,6 +227,8 @@ namespace DungeonCrawlers.Game
                 DrawCallout(_callouts[i]);
             }
 
+            DrawTechniques(sim);
+            DrawCallout(_techniqueCallout);
             DrawCallout(_pickupCallout);
             DrawCallout(_captiveCallout);
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
@@ -243,6 +264,26 @@ namespace DungeonCrawlers.Game
             button.Auto.text = hero.AutoCast ? "Auto\non" : "Auto\noff";
             button.Auto.color = hero.AutoCast ? UiKit.Gold : UiKit.Muted;
             button.AutoPortrait.color = hero.AutoCast ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+        }
+
+        /// <summary>One bar for each technique learned. It fills up until the technique is ready again.</summary>
+        private void DrawTechniques(CombatSim sim)
+        {
+            for (int i = 0; i < _techniqueBars.Length; i++)
+            {
+                bool known = i < sim.Techniques.Count;
+                _techniqueNames[i].transform.parent.gameObject.SetActive(known);
+                if (!known) continue;
+                TeamTechnique team = sim.Techniques[i];
+                bool standing = !sim.Heroes[team.First].IsDown && !sim.Heroes[team.Second].IsDown;
+                Color color = TechniqueInfo.ColorOf(team.Technique.Kind);
+                color.a = !standing ? 0.15f : team.IsActive ? 0.95f : 0.5f;
+                _techniqueBars[i].color = color;
+                float filled = team.IsActive ? 1f : 1f - Mathf.Clamp01(team.Wait / team.Technique.Cooldown);
+                _techniqueBars[i].rectTransform.localScale = new Vector3(filled, 1f, 1f);
+                _techniqueNames[i].text = team.Technique.Name;
+                _techniqueNames[i].color = standing ? Color.white : UiKit.Muted;
+            }
         }
 
         private void DrawCallout(Callout callout)
@@ -283,6 +324,8 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _callouts.Length; i++) _callouts[i] = new Callout { Label = NewCalloutLabel() };
             _pickupCallout.Label = NewCalloutLabel();
             _captiveCallout.Label = NewCalloutLabel();
+            _techniqueCallout.Label = NewCalloutLabel();
+            _techniqueCallout.Label.fontSize = 30;
         }
 
         private Text NewCalloutLabel()
@@ -311,6 +354,17 @@ namespace DungeonCrawlers.Game
                 _heroLevels[i] = _kit.Label(back.transform, 18, TextAnchor.MiddleCenter);
                 _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_heroLevels[i].rectTransform);
+            }
+
+            for (int i = 0; i < TechniqueRows; i++)
+            {
+                Image row = _kit.Box(_fight.transform, "Technique row", UiKit.Panel);
+                UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -214f - i * 36f), new Vector2(220f, 32f));
+                _techniqueBars[i] = _kit.Box(row.transform, "Ready", Color.white);
+                UiKit.Place(_techniqueBars[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(212f, 24f));
+                _techniqueNames[i] = _kit.Label(row.transform, 19, TextAnchor.MiddleCenter);
+                _techniqueNames[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
+                UiKit.Fill(_techniqueNames[i].rectTransform);
             }
         }
 

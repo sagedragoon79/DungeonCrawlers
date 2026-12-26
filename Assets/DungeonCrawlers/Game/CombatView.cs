@@ -267,7 +267,7 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
                         break;
                     default:
-                        ReadTreasureEvent(sim, simEvent);
+                        if (!ReadTechniqueEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }

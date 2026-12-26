@@ -14,6 +14,9 @@ namespace DungeonCrawlers.Sim
 
         public float MaxHealth;
         public float Damage;
+
+        /// <summary>How much level, skills and gear add to everything the hero does. Team techniques use it.</summary>
+        public float Power = 1f;
         public float Cooldown;
 
         /// <summary>How far away an enemy can be for this hero to start an attack.</summary>
@@ -152,6 +155,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
         public void ScalePower(float factor)
         {
+            Power *= factor;
             Damage *= factor;
             Heal *= factor;
             LayOnHands *= factor;
@@ -231,7 +235,8 @@ namespace DungeonCrawlers.Sim
         }
     }
 
-    /// <summary>Every tunable number in the game's combat, except the upgrades in <see cref="Upgrade"/>.</summary>
+    /// <summary>Every tunable number in the game's combat, except the upgrades in <see cref="Upgrade"/>
+    /// and the team techniques in <see cref="Technique"/>.</summary>
     public sealed class SimConfig
     {
         /// <summary>
@@ -507,6 +512,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Share of damage a taunting hero still takes.</summary>
         public float TauntDamageTaken = 0.25f;
+
+        /// <summary>Share of damage the party still takes during a Dawn Aegis.</summary>
+        public float AegisDamageTaken = 0.3f;
 
         /// <summary>How much faster enemies run at a taunting hero.</summary>
         public float TauntRush = 2.5f;
