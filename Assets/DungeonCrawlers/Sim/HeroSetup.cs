@@ -13,6 +13,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Null until the hero has chosen one.</summary>
         public readonly PrestigeClass Prestige;
 
+        /// <summary>Whether the hero starts out using their signature ability without being told.</summary>
+        public bool AutoCast;
+
         public int Level = 1;
 
         /// <summary>Progress towards the next hero level.</summary>

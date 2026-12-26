@@ -133,16 +133,18 @@ namespace DungeonCrawlers.Sim
                 EnemyStats stats = Config.StatsFor(enemy.Type);
                 float gap = Vector2.Distance(enemy.Position, target.Position);
                 float reach = stats.ShootRange > 0f ? stats.ShootRange : enemy.Radius + Config.HeroRadius + 0.08f;
-                Vector2 chase = gap > reach ? DirectionTo(enemy.Position, target.Position) : Vector2.Zero;
-                // Taunted enemies rush in, which bunches them up around the Knight.
+                Vector2 chase = gap > reach && enemy.HoldTime <= 0f ? DirectionTo(enemy.Position, target.Position) : Vector2.Zero;
+                // Taunted enemies rush in, which bunches them up around the hero.
                 float hurry = target.TauntTime > 0f && enemy.Type != EnemyType.Boss ? Config.TauntRush : 1f;
-                Vector2 velocity = chase * (enemy.Speed * hurry) + PushFromNeighbours(i) * 3f;
+                if (enemy.SlowTime > 0f) hurry *= Config.SlowedSpeed;
+                Vector2 velocity = chase * (enemy.Speed * hurry);
+                if (enemy.HoldTime <= 0f) velocity += PushFromNeighbours(i) * 3f;
                 enemy.Position = ClampToRoom(enemy.Position + velocity * StepSeconds, enemy.Radius);
 
                 if (gap > reach + 0.05f || enemy.AttackCooldown > 0f) continue;
                 enemy.AttackCooldown = stats.AttackCooldown;
                 if (stats.ShootRange > 0f) FireAt(enemy.Position, DirectionTo(enemy.Position, target.Position), enemy.Damage);
-                else HurtHero(targetIndex, enemy.Damage);
+                else HurtHero(targetIndex, enemy.Damage, i);
             }
         }
 
@@ -352,7 +354,7 @@ namespace DungeonCrawlers.Sim
                 new Vector2(side * Config.RoomHalfSize.X, _random.Range(-1f, 1f) * Config.RoomHalfSize.Y), margin);
         }
 
-        /// <summary>A taunting Knight nearby comes first, then whoever is closest.</summary>
+        /// <summary>A taunting hero nearby comes first, then whoever is closest.</summary>
         private int ChooseTarget(Vector2 from)
         {
             int nearest = 0;

@@ -14,6 +14,7 @@ namespace DungeonCrawlers.Game
 
         private Profile _profile;
         private ProfileStore _store;
+        private RunHistory _history;
         private PlayerInput _input;
         private CombatView _view;
         private Hud _hud;
@@ -33,10 +34,11 @@ namespace DungeonCrawlers.Game
             // The demo brings its own progress and must never touch the player's.
             _demo = DemoRun.FromCommandLine();
             _store = _demo == null ? new ProfileStore(Application.persistentDataPath) : null;
+            _history = _demo == null ? new RunHistory(Application.persistentDataPath) : null;
             _profile = _demo?.Profile ?? _store.Load();
 
             var config = new SimConfig();
-            var art = new PlaceholderArt(config.Knight.ArcDegrees);
+            var art = new PlaceholderArt(config.Paladin.ArcDegrees);
             _input = gameObject.AddComponent<PlayerInput>();
             _view = NewChild("View").AddComponent<CombatView>();
             _view.Build(art, _spriteMaterial, _camera, config);
@@ -44,6 +46,7 @@ namespace DungeonCrawlers.Game
             _hud.Build(art, _camera);
             _hud.FormationClicked += NextFormation;
             _hud.AutoCastClicked += ToggleAutoCast;
+            _hud.HeroAutoCastClicked += ToggleAutoCast;
             _hud.FillRoomClicked += ToggleFillRoom;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
             _hud.Menus.PartyChanged += NewSim;
@@ -111,6 +114,7 @@ namespace DungeonCrawlers.Game
         private void FinishRun()
         {
             _runFinished = true;
+            Record();
             int deepest = _profile.Data.DeepestDepth;
             _profile.Keep(Sim);
             bool openedDepth = _profile.Data.DeepestDepth > deepest;
@@ -127,7 +131,13 @@ namespace DungeonCrawlers.Game
             if (isPaused) KeepAndSave();
         }
 
-        private void OnApplicationQuit() => KeepAndSave();
+        private void OnApplicationQuit()
+        {
+            if (Sim != null && !_inTown && !_runFinished) Record();
+            KeepAndSave();
+        }
+
+        private void Record() => _history?.Add(RunRecord.Of(Sim, _profile, System.DateTime.Now));
 
         private void KeepAndSave()
         {
@@ -136,14 +146,12 @@ namespace DungeonCrawlers.Game
             Save();
         }
 
-        /// <summary>Formation and auto-cast carry over from the run before.</summary>
+        /// <summary>The formation carries over from the run before. Each hero remembers their own auto-cast.</summary>
         private void NewSim()
         {
             Formation formation = Sim?.Formation ?? Formation.Diamond;
-            bool autoCast = Sim?.AutoCast ?? true;
             Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
             Sim.Formation = formation;
-            Sim.AutoCast = autoCast;
             _runFinished = false;
             _unspentTime = 0f;
             _view.Begin(Sim);
@@ -162,12 +170,22 @@ namespace DungeonCrawlers.Game
             if (_input.AutoCastPressed) ToggleAutoCast();
             if (_input.FillRoomPressed) ToggleFillRoom();
             for (int i = 0; i < CombatSim.PartySize; i++)
+            {
                 if (_input.CastPressed(i)) Sim.RequestCast(i);
+                if (_input.HeroAutoCastPressed(i)) ToggleAutoCast(i);
+            }
         }
 
         private void NextFormation() => Sim.Formation = (Formation)(((int)Sim.Formation + 1) % 3);
 
-        private void ToggleAutoCast() => Sim.AutoCast = !Sim.AutoCast;
+        /// <summary>Turns auto-cast on for everyone, or off if everyone already uses it.</summary>
+        private void ToggleAutoCast()
+        {
+            bool isOn = !Sim.AutoCast;
+            for (int i = 0; i < CombatSim.PartySize; i++) _profile.SetAutoCast(Sim, i, isOn);
+        }
+
+        private void ToggleAutoCast(int heroIndex) => _profile.SetAutoCast(Sim, heroIndex, !Sim.Heroes[heroIndex].AutoCast);
 
         private void ToggleFillRoom() => Sim.FillRoom = !Sim.FillRoom;
 

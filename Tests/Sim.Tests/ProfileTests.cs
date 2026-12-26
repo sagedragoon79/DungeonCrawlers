@@ -41,6 +41,42 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void ARunIsRecordedWithItsPartyDepthAndResult()
+        {
+            var profile = new Profile(new SaveData { DeepestDepth = 3, ChosenDepth = 2 });
+            CombatSim run = Win(profile);
+            RunRecord record = RunRecord.Of(run, profile, new System.DateTime(2026, 12, 26, 13, 5, 0));
+
+            Assert.That(record.EndedAt, Is.EqualTo("2026-12-26T13:05:00"));
+            Assert.That(record.Result, Is.EqualTo("Won"));
+            Assert.That(record.Depth, Is.EqualTo(2));
+            Assert.That(record.BossHealth, Is.Zero);
+            Assert.That(record.Heroes.Select(h => h.Class), Is.EqualTo(run.Heroes.Select(h => h.Class.ToString())));
+            Assert.That(record.Heroes.Select(h => h.Damage), Is.EqualTo(run.Heroes.Select(h => h.DamageDealt)));
+        }
+
+        [Test]
+        public void LeavingInTheMiddleIsRecordedAsQuit()
+        {
+            var profile = new Profile();
+            CombatSim run = profile.StartRun(new SimConfig(), 1);
+            Assert.That(RunRecord.Of(run, profile, System.DateTime.Now).Result, Is.EqualTo("Quit"));
+        }
+
+        [Test]
+        public void EachHeroRemembersTheirOwnAutoCast()
+        {
+            var profile = new Profile();
+            CombatSim first = profile.StartRun(new SimConfig(), 1);
+            Assert.That(first.AutoCast, "auto-cast starts on for everyone");
+
+            profile.SetAutoCast(first, 0, false);
+            Assert.That(first.Heroes[0].AutoCast, Is.False);
+            CombatSim next = profile.StartRun(new SimConfig(), 2);
+            Assert.That(next.Heroes.Select(h => h.AutoCast), Is.EqualTo(new[] { false, true, true, true }));
+        }
+
+        [Test]
         public void ANewProfilePlaysLikeAFreshParty()
         {
             var profile = new Profile();
