@@ -39,6 +39,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Id of a <see cref="PrestigeClass"/>, or empty.</summary>
         public string Prestige = "";
 
+        /// <summary>The player uses this hero's signature ability, instead of leaving it to auto-cast.</summary>
+        public bool ManualCast;
+
         public int Level = 1;
         public int Experience;
         public List<Rank> Skills = new List<Rank>();

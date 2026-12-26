@@ -46,6 +46,7 @@ namespace DungeonCrawlers.Game
             _hud.Build(art, _camera);
             _hud.FormationClicked += NextFormation;
             _hud.AutoCastClicked += ToggleAutoCast;
+            _hud.HeroAutoCastClicked += ToggleAutoCast;
             _hud.FillRoomClicked += ToggleFillRoom;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
             _hud.Menus.PartyChanged += NewSim;
@@ -145,14 +146,12 @@ namespace DungeonCrawlers.Game
             Save();
         }
 
-        /// <summary>Formation and auto-cast carry over from the run before.</summary>
+        /// <summary>The formation carries over from the run before. Each hero remembers their own auto-cast.</summary>
         private void NewSim()
         {
             Formation formation = Sim?.Formation ?? Formation.Diamond;
-            bool autoCast = Sim?.AutoCast ?? true;
             Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
             Sim.Formation = formation;
-            Sim.AutoCast = autoCast;
             _runFinished = false;
             _unspentTime = 0f;
             _view.Begin(Sim);
@@ -171,12 +170,22 @@ namespace DungeonCrawlers.Game
             if (_input.AutoCastPressed) ToggleAutoCast();
             if (_input.FillRoomPressed) ToggleFillRoom();
             for (int i = 0; i < CombatSim.PartySize; i++)
+            {
                 if (_input.CastPressed(i)) Sim.RequestCast(i);
+                if (_input.HeroAutoCastPressed(i)) ToggleAutoCast(i);
+            }
         }
 
         private void NextFormation() => Sim.Formation = (Formation)(((int)Sim.Formation + 1) % 3);
 
-        private void ToggleAutoCast() => Sim.AutoCast = !Sim.AutoCast;
+        /// <summary>Turns auto-cast on for everyone, or off if everyone already uses it.</summary>
+        private void ToggleAutoCast()
+        {
+            bool isOn = !Sim.AutoCast;
+            for (int i = 0; i < CombatSim.PartySize; i++) _profile.SetAutoCast(Sim, i, isOn);
+        }
+
+        private void ToggleAutoCast(int heroIndex) => _profile.SetAutoCast(Sim, heroIndex, !Sim.Heroes[heroIndex].AutoCast);
 
         private void ToggleFillRoom() => Sim.FillRoom = !Sim.FillRoom;
 

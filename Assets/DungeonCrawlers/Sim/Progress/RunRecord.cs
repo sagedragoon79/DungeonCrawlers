@@ -22,9 +22,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of the boss's health left, or -1 if it never arrived.</summary>
         public float BossHealth;
 
-        // As they were when the run ended.
+        /// <summary>As it was when the run ended.</summary>
         public string Formation;
-        public bool AutoCast;
 
         /// <summary>Stress tests are kept apart from normal play.</summary>
         public bool Practice;
@@ -45,7 +44,6 @@ namespace DungeonCrawlers.Sim
                 Gold = (int)run.Gold,
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
-                AutoCast = run.AutoCast,
                 Practice = run.IsPractice
             };
             for (int i = 0; i < run.Heroes.Length; i++)
@@ -63,6 +61,7 @@ namespace DungeonCrawlers.Sim
                     Healed = hero.HealthRestored,
                     Blocked = hero.DamageBlocked,
                     Frozen = hero.EnemiesFrozen,
+                    AutoCast = hero.AutoCast,
                     DownAtEnd = hero.IsDown
                 });
             }
@@ -86,6 +85,10 @@ namespace DungeonCrawlers.Sim
         public float Healed;
         public float Blocked;
         public int Frozen;
+
+        /// <summary>As it was when the run ended.</summary>
+        public bool AutoCast;
+
         public bool DownAtEnd;
     }
 }

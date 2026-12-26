@@ -207,7 +207,10 @@ namespace DungeonCrawlers.Sim
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
             foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(hero, gear));
 
-            var setup = new HeroSetup(hero.Type, stats, prestige) { Level = hero.Level, Experience = hero.Experience };
+            var setup = new HeroSetup(hero.Type, stats, prestige)
+            {
+                AutoCast = !hero.ManualCast, Level = hero.Level, Experience = hero.Experience
+            };
             foreach (Upgrade talent in KnownTalents(hero))
             {
                 talent.ApplyTo(stats);
@@ -215,6 +218,15 @@ namespace DungeonCrawlers.Sim
             }
 
             return setup;
+        }
+
+        /// <summary>Turns auto-cast on or off for one hero, in the run and in every run after it.</summary>
+        /// <param name="run">The latest run this profile started.</param>
+        public void SetAutoCast(CombatSim run, int heroIndex, bool isOn)
+        {
+            if (run != _run) throw new ArgumentException("Only the latest run can be changed.", nameof(run));
+            run.Heroes[heroIndex].AutoCast = isOn;
+            _runHeroes[heroIndex].ManualCast = !isOn;
         }
 
         /// <summary>

@@ -30,6 +30,7 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Ring;
         public readonly Sprite Sweep;
         public readonly Sprite Arrow;
+        public readonly Sprite Note;
         public readonly Sprite Floor;
 
         private readonly Texture2D _atlas;
@@ -59,7 +60,7 @@ namespace DungeonCrawlers.Game
             Heroes = new[]
             {
                 Character(Paladin), Character(Ranger), Character(Wizard), Character(Cleric), Character(Rogue),
-                Character(Druid), Character(Warlock), Character(Barbarian), Character(Fighter)
+                Character(Druid), Character(Warlock), Character(Barbarian), Character(Fighter), Character(Bard)
             };
             Sprite slime = Character(Slime);
             Enemies = new[]
@@ -70,6 +71,8 @@ namespace DungeonCrawlers.Game
             Bear = Character(BearShape);
             Square = Paint(4, 4, 4f, (x, y) => Color.white);
             Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
+            Note = Paint(5, 7, 14f, (x, y) =>
+                (x == 2 && y >= 1) || (y <= 1 && x <= 2) || (y >= 5 && x >= 2) ? Color.white : Color.clear);
             Floor = Paint(16, 16, 8f, (x, y) =>
             {
                 bool seam = x == 0 || y == 0 || (y < 8 ? x == 8 : x == 4) || y == 8;
@@ -139,6 +142,7 @@ namespace DungeonCrawlers.Game
                 case 'i': return new Color(0.85f, 0.4f, 0.15f); // red hair
                 case 'j': return new Color(0.9f, 0.55f, 0.2f); // fighter orange
                 case 'q': return new Color(0.55f, 0.57f, 0.62f); // wolf fur
+                case 'z': return new Color(0.2f, 0.65f, 0.65f); // bard teal
                 default: return Color.clear;
             }
         }
@@ -284,6 +288,22 @@ namespace DungeonCrawlers.Game
             ".kdkjjjjksn.",
             "..kkjddjk...",
             "...kddkdk...",
+            "...kkkkkk..."
+        };
+
+        private static readonly string[] Bard =
+        {
+            "..r.........",
+            ".rrkkkkkkk..",
+            "..kzzzzzzzk.",
+            ".kkkkkkkkk..",
+            "..knsssnk...",
+            "..kksksks...",
+            "...kssssk...",
+            "..kkzyyzkk..",
+            ".kzkzzzknnk.",
+            ".kskmmmnynk.",
+            "..kkzzkknnk.",
             "...kkkkkk..."
         };
 

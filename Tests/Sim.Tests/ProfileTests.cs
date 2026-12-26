@@ -64,6 +64,19 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void EachHeroRemembersTheirOwnAutoCast()
+        {
+            var profile = new Profile();
+            CombatSim first = profile.StartRun(new SimConfig(), 1);
+            Assert.That(first.AutoCast, "auto-cast starts on for everyone");
+
+            profile.SetAutoCast(first, 0, false);
+            Assert.That(first.Heroes[0].AutoCast, Is.False);
+            CombatSim next = profile.StartRun(new SimConfig(), 2);
+            Assert.That(next.Heroes.Select(h => h.AutoCast), Is.EqualTo(new[] { false, true, true, true }));
+        }
+
+        [Test]
         public void ANewProfilePlaysLikeAFreshParty()
         {
             var profile = new Profile();

@@ -223,6 +223,23 @@ namespace DungeonCrawlers.Sim
                     s.ThrowRange += 1.5f;
                     s.Pierce += 2;
                     s.Damage *= 1.15f;
+                }),
+            new PrestigeClass("skald", HeroClass.Bard, "Skald",
+                "War songs make the whole party attack 25% faster instead of 10%.",
+                s => s.PartyHaste = 0.25f),
+            new PrestigeClass("virtuoso", HeroClass.Bard, "Virtuoso",
+                "Encore saves four more seconds and returns 30% sooner. Music hits 20% harder.", s =>
+                {
+                    s.EncoreSeconds += 4f;
+                    s.SignatureCooldown *= 0.7f;
+                    s.Damage *= 1.2f;
+                }),
+            new PrestigeClass("siren", HeroClass.Bard, "Siren",
+                "Music slows enemies, hits 20% harder and reaches one more of them.", s =>
+                {
+                    s.OnHit |= Ailments.Slow;
+                    s.Damage *= 1.2f;
+                    s.Jumps++;
                 })
         };
 

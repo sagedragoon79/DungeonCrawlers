@@ -21,7 +21,7 @@ namespace DungeonCrawlers.Game
         private static readonly HeroInfo[] All =
         {
             new HeroInfo(new Color(0.35f, 0.6f, 1f), "Taunt",
-                "Holy sword sweeps that mend the wounded. Revives 25% faster.\n\nTaunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies."),
+                "Holy sword sweeps. Lays on hands to heal badly hurt heroes, and revives 25% faster.\n\nTaunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies."),
             new HeroInfo(new Color(0.4f, 0.9f, 0.45f), "Volley",
                 "Shoots piercing arrows from afar.\n\nVolley rains arrows and marks enemies to take more damage."),
             new HeroInfo(new Color(0.8f, 0.5f, 1f), "Frost Nova",
@@ -29,7 +29,7 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(1f, 0.85f, 0.4f), "Sanctuary",
                 "Heals the party, burns the undead and revives 50% faster.\n\nSanctuary heals inside it. Burning enemies that die there heal more."),
             new HeroInfo(new Color(0.75f, 0.78f, 0.88f), "Shadow Strike",
-                "Throws fast daggers that often hit critically.\n\nShadow Strike hits the toughest enemies nearby six times."),
+                "Throws fast daggers that often hit critically.\n\nShadow Strike chains six heavy hits through a tight group or a single boss."),
             new HeroInfo(new Color(0.7f, 0.8f, 0.25f), "Entangle",
                 "Grows thorn patches that slow and hurt.\n\nEntangle roots a whole crowd to the spot."),
             new HeroInfo(new Color(0.95f, 0.35f, 0.75f), "Soul Drain",
@@ -37,7 +37,9 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(1f, 0.42f, 0.3f), "Leap",
                 "Spins a great axe and hits harder when wounded.\n\nLeap crashes into the biggest crowd and heals for each hit."),
             new HeroInfo(new Color(1f, 0.65f, 0.3f), "Rally",
-                "Quick sword up close, spears for the rest.\n\nRally makes the whole party attack faster.")
+                "Quick sword up close, spears for the rest.\n\nRally makes the whole party attack faster."),
+            new HeroInfo(new Color(0.3f, 0.9f, 0.85f), "Encore",
+                "Music that jumps between enemies. The party attacks 10% faster.\n\nEncore brings everyone else's abilities back 5 seconds sooner.")
         };
 
         /// <summary>Tells the player what a signature ability just achieved.</summary>
@@ -51,6 +53,7 @@ namespace DungeonCrawlers.Game
                 case Sim.Signature.FrostNova: return $"{name} froze {total}";
                 case Sim.Signature.Sanctuary: return $"{name} healed {total}";
                 case Sim.Signature.Rally: return $"{name} added {total}";
+                case Sim.Signature.Encore: return $"{name} saved {total} seconds";
                 default: return $"{name} dealt {total}";
             }
         }
