@@ -21,6 +21,9 @@ namespace DungeonCrawlers.Sim
         public readonly Hero[] Heroes;
 
         private readonly SimRandom _random;
+
+        /// <summary>Separate, so changing the treasure does not change which enemies come.</summary>
+        private readonly SimRandom _treasureRandom;
         private readonly SpatialGrid _grid;
         private readonly PathTrail _trail;
         private readonly List<SimEvent> _events = new List<SimEvent>(64);
@@ -43,6 +46,7 @@ namespace DungeonCrawlers.Sim
 
             Config = config;
             _random = new SimRandom(seed);
+            _treasureRandom = new SimRandom(~seed);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -95,6 +99,7 @@ namespace DungeonCrawlers.Sim
             MoveParty(move);
             MoveHeroes();
             UpdateRevives();
+            UpdateChests();
             CastSignatures();
             HeroAttacks();
             UpdateCompanions();
@@ -110,6 +115,7 @@ namespace DungeonCrawlers.Sim
             if (IsOver) return;
 
             SpawnEnemies();
+            CollectPickups();
             CollectGems();
         }
 
@@ -121,6 +127,7 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < EnemyCount; i++) _enemies[i].PreviousPosition = _enemies[i].Position;
             for (int i = 0; i < ProjectileCount; i++) _projectiles[i].PreviousPosition = _projectiles[i].Position;
             for (int i = 0; i < EnemyShotCount; i++) _enemyShots[i].PreviousPosition = _enemyShots[i].Position;
+            for (int i = 0; i < _pickupCount; i++) _pickups[i].PreviousPosition = _pickups[i].Position;
             for (int i = 0; i < GemCount; i++) _gems[i].PreviousPosition = _gems[i].Position;
         }
 
@@ -128,6 +135,7 @@ namespace DungeonCrawlers.Sim
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
             float speed = Config.PartySpeed * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
             PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
             _trail.Record(PartyPosition);
 
@@ -264,6 +272,7 @@ namespace DungeonCrawlers.Sim
             if (hero.IsDown || hero.LeapTime > 0f) return;
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             damage *= Config.EnemyDamageScale;
+            if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
             damage = ShieldFromParty(damage);

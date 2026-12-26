@@ -18,6 +18,8 @@ namespace DungeonCrawlers.Game
         // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
         private static readonly Vector2[] AbilityOffsets = { Vector2.down, Vector2.right, Vector2.left, Vector2.up };
 
+        private static readonly PickupType[] LastingBoosts = { PickupType.Might, PickupType.Haste, PickupType.Shield };
+
         private sealed class AbilityButton
         {
             public Image Ring;
@@ -39,6 +41,8 @@ namespace DungeonCrawlers.Game
         private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
         private readonly Callout[] _callouts = new Callout[CombatSim.PartySize];
+        /// <summary>Says what the party just picked up.</summary>
+        private readonly Callout _pickupCallout = new Callout();
         private readonly FrameStats _frames = new FrameStats();
         private UiKit _kit;
         private Camera _camera;
@@ -46,6 +50,7 @@ namespace DungeonCrawlers.Game
         private Rect _appliedSafeArea;
         private GameObject _fight;
         private Text _status;
+        private Text _boosts;
         private Text _performance;
         private Text _formation;
         private Text _autoCast;
@@ -110,6 +115,7 @@ namespace DungeonCrawlers.Game
                 _callouts[i].ShownAt = float.NegativeInfinity;
             }
 
+            _pickupCallout.ShownAt = float.NegativeInfinity;
             _nextTextUpdate = 0f;
         }
 
@@ -118,15 +124,44 @@ namespace DungeonCrawlers.Game
         {
             foreach (SimEvent simEvent in sim.Events)
             {
+                if (simEvent.Type == SimEventType.PickupTaken)
+                {
+                    var type = (PickupType)simEvent.Subject;
+                    // Several piles of coins arrive together and must not hide what a boost does.
+                    if (type == PickupType.Coins && Time.time - _pickupCallout.ShownAt < CalloutSeconds) continue;
+                    _pickupCallout.Label.color = TreasureInfo.ColorOf(type);
+                    Show(_pickupCallout, TreasureInfo.Describe(type, sim.Config), simEvent.Position.ToUnity() + Vector2.up);
+                    continue;
+                }
+
+                if (simEvent.Type == SimEventType.ChestHelped)
+                {
+                    Hero helper = sim.Heroes[simEvent.Subject];
+                    Show(_callouts[simEvent.Subject], TreasureInfo.Describe(helper.Stats.ChestHelp), helper.Position.ToUnity());
+                    continue;
+                }
+
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
                 Hero hero = sim.Heroes[simEvent.Subject];
                 if (!isLevel && hero.SignatureTotal < 1f) continue;
-                Callout callout = _callouts[simEvent.Subject];
-                callout.Label.text = isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero);
-                callout.Position = hero.Position.ToUnity();
-                callout.ShownAt = Time.time;
+                Show(_callouts[simEvent.Subject], isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero), hero.Position.ToUnity());
             }
+        }
+
+        private static void Show(Callout callout, string text, Vector2 position)
+        {
+            callout.Label.text = text;
+            callout.Position = position;
+            callout.ShownAt = Time.time;
+        }
+
+        private static string BoostText(CombatSim sim)
+        {
+            string text = "";
+            foreach (PickupType boost in LastingBoosts)
+                if (sim.BoostTime(boost) > 0f) text += $"{boost} {Mathf.CeilToInt(sim.BoostTime(boost))}s   ";
+            return text.TrimEnd();
         }
 
         public void Refresh(CombatSim sim, PlayerInput input, bool inFight)
@@ -147,6 +182,7 @@ namespace DungeonCrawlers.Game
                 DrawCallout(_callouts[i]);
             }
 
+            DrawCallout(_pickupCallout);
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
             _bossBar.SetActive(sim.BossHealth >= 0f);
             if (sim.BossHealth >= 0f) _bossFill.localScale = new Vector3(sim.BossHealth, 1f, 1f);
@@ -156,6 +192,7 @@ namespace DungeonCrawlers.Game
             _nextTextUpdate = Time.unscaledTime + 0.25f;
             _frames.Refresh();
             _status.text = $"{UiKit.Clock(sim.Time)}   {sim.Kills} kills   {(int)sim.Gold:N0} gold";
+            _boosts.text = BoostText(sim);
             for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
@@ -212,14 +249,17 @@ namespace DungeonCrawlers.Game
 
         private void BuildCallouts()
         {
-            for (int i = 0; i < _callouts.Length; i++)
-            {
-                Text label = _kit.Label(_fight.transform, 24, TextAnchor.MiddleCenter);
-                UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320f, 32f));
-                label.gameObject.AddComponent<Outline>().effectColor = Color.black;
-                label.enabled = false;
-                _callouts[i] = new Callout { Label = label };
-            }
+            for (int i = 0; i < _callouts.Length; i++) _callouts[i] = new Callout { Label = NewCalloutLabel() };
+            _pickupCallout.Label = NewCalloutLabel();
+        }
+
+        private Text NewCalloutLabel()
+        {
+            Text label = _kit.Label(_fight.transform, 24, TextAnchor.MiddleCenter);
+            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320f, 32f));
+            label.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            label.enabled = false;
+            return label;
         }
 
         private void BuildHeroBars()
@@ -270,6 +310,12 @@ namespace DungeonCrawlers.Game
             bossName.text = "The Bone King";
             _bossFill = _kit.Box(bossBack.transform, "Boss health", new Color(0.9f, 0.25f, 0.25f)).rectTransform;
             UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
+
+            // Just below the boss bar.
+            _boosts = _kit.Label(_fight.transform, 24, TextAnchor.UpperCenter);
+            _boosts.color = UiKit.Gold;
+            _boosts.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
             _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;

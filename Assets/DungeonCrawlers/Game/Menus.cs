@@ -93,7 +93,7 @@ namespace DungeonCrawlers.Game
             string story = won ? openedDepth ? $"The Bone King is defeated. Depth {profile.Data.DeepestDepth} is open!" : "The Bone King is defeated."
                 : sim.BossHealth >= 0f ? $"The Bone King had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"The Bone King arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";
-            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold earned");
+            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {sim.ChestsOpened} of {sim.Chests.Count} chests     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold earned");
             _againLabel.text = $"Enter depth {profile.Data.ChosenDepth}";
             for (int i = 0; i < sim.Heroes.Length; i++)
             {
