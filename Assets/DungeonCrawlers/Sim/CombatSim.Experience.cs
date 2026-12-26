@@ -72,13 +72,13 @@ namespace DungeonCrawlers.Sim
             LevelUpIfReady();
         }
 
-        /// <summary>Every hero learns the same, even while down, so nobody falls behind for being in front.</summary>
+        /// <summary>Every standing hero learns the same. A fallen hero learns nothing until revived.</summary>
         private void TeachHeroes(int experience)
         {
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
-                if (hero.Level >= HeroLevels.Max) continue;
+                if (hero.IsDown || hero.Level >= HeroLevels.Max) continue;
                 hero.Experience += experience * Config.HeroExperienceScale;
                 while (hero.Level < HeroLevels.Max && hero.Experience >= HeroLevels.ExperienceForNext(hero.Level))
                 {

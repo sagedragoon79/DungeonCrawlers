@@ -294,7 +294,7 @@ namespace DungeonCrawlers.Sim
 
         public int BossGold = 100;
 
-        /// <summary>Experience every hero keeps for beating the boss.</summary>
+        /// <summary>Experience every standing hero keeps for beating the boss.</summary>
         public int BossHeroExperience = 150;
 
         public float PickupRadius = 2.6f;

@@ -43,10 +43,12 @@ When a hero falls, hold the party beside them for three seconds to revive them. 
 
 ## Between runs
 
-Every run earns gold and hero experience, won or lost. Heroes level up in the middle of a fight and keep their levels. Progress belongs to a class, so two Rangers in one party share it.
+Every run earns gold and hero experience, won or lost. Heroes level up in the middle of a fight and keep their levels, but a fallen hero earns no experience until revived.
+
+Every hero has their own level, skills, prestige class and gear. A second Ranger in the party is a new hero, called Ranger 2, who starts from nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
 
 - **Dungeon gate:** choose the party and the depth. Beating the boss opens the next depth, where enemies are tougher and rewards are better.
-- **Blacksmith:** gold buys a better weapon, armour and charm for each class.
+- **Blacksmith:** gold buys a better weapon, armour and charm for each hero.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
 - **Guild hall:** gold buys improvements that help every party.
 
