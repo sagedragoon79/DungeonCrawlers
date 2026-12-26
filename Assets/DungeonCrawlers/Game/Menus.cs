@@ -161,6 +161,9 @@ namespace DungeonCrawlers.Game
         private void BuildEndScreen()
         {
             _endScreen = Screen("End screen", 0.9f);
+            // The fight stays visible around the results, but not behind the numbers.
+            Image panel = _kit.Box(_endScreen.transform, "Results", new Color(0.08f, 0.07f, 0.12f, 0.92f));
+            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 460f));
             _endTitle = Heading(_endScreen, 56, -60f);
             _endDetails = Heading(_endScreen, 28, -140f);
             for (int row = 0; row < _totals.GetLength(0); row++)

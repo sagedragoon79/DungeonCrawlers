@@ -233,10 +233,10 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(36f, 36f));
 
                 Image back = _kit.Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f));
-                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(162f, 18f));
+                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(162f, 24f));
                 _heroBars[i] = _kit.Box(back.transform, "Health", Color.white);
-                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(162f, 18f));
-                _heroLevels[i] = _kit.Label(back.transform, 15, TextAnchor.MiddleCenter);
+                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(162f, 24f));
+                _heroLevels[i] = _kit.Label(back.transform, 18, TextAnchor.MiddleCenter);
                 _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_heroLevels[i].rectTransform);
             }
@@ -256,6 +256,8 @@ namespace DungeonCrawlers.Game
             UiKit.Fill(_experience);
             _experience.pivot = new Vector2(0f, 0.5f);
 
+            Image statusBack = _kit.Box(_fight.transform, "Status back", UiKit.Panel);
+            UiKit.Place(statusBack.rectTransform, top, new Vector2(0f, -18f), new Vector2(520f, 46f));
             _status = _kit.Label(_fight.transform, 32, TextAnchor.UpperCenter);
             _status.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_status.rectTransform, top, new Vector2(0f, -22f), new Vector2(500f, 44f));
