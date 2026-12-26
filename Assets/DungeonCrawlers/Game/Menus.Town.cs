@@ -318,27 +318,27 @@ namespace DungeonCrawlers.Game
         {
             _training = AddHeroPanel("Training hall");
             Transform body = _training.Body;
-            var size = new Vector2(364f, 80f);
+            var size = new Vector2(364f, 84f);
             for (int i = 0; i < _skills.Length; i++)
             {
                 Skill skill = Skill.All[i];
-                _skills[i] = AddRow(body, new Vector2(320f, -200f - i * 86f), size, 22, 16, () => Try(_profile.Learn(_chosen, skill)));
+                _skills[i] = AddRow(body, new Vector2(320f, -192f - i * 88f), size, 22, 18, () => Try(_profile.Learn(_chosen, skill)));
             }
 
             for (int i = 0; i < _talents.Length; i++)
             {
                 int index = i;
-                _talents[i] = AddRow(body, new Vector2(696f, -200f - i * 86f), size, 22, 16,
+                _talents[i] = AddRow(body, new Vector2(696f, -192f - i * 88f), size, 22, 18,
                     () => Try(_profile.LearnTalent(_chosen, Profile.Talents(_chosen.Type).ElementAt(index))));
             }
 
             _prestigeTitle = _kit.Label(body, 20, TextAnchor.UpperLeft);
             _prestigeTitle.color = UiKit.Gold;
-            UiKit.Place(_prestigeTitle.rectTransform, TopLeft, new Vector2(320f, -548f), new Vector2(740f, 28f));
+            UiKit.Place(_prestigeTitle.rectTransform, TopLeft, new Vector2(320f, -546f), new Vector2(740f, 28f));
             for (int i = 0; i < _prestiges.Length; i++)
             {
                 int index = i;
-                _prestiges[i] = AddRow(body, new Vector2(320f + i * 249f, -578f), new Vector2(242f, 128f), 20, 15,
+                _prestiges[i] = AddRow(body, new Vector2(320f + i * 249f, -574f), new Vector2(242f, 138f), 20, 18,
                     () => ClickPrestige(PrestigeClass.For(_chosen.Type)[index]));
             }
 
@@ -488,8 +488,8 @@ namespace DungeonCrawlers.Game
             panel.Details = _kit.Label(body, 22, TextAnchor.UpperLeft);
             panel.Details.color = UiKit.Muted;
             UiKit.Place(panel.Details.rectTransform, TopLeft, new Vector2(320f, -140f), new Vector2(560f, 30f));
-            Image back = _kit.Box(body, "Experience back", UiKit.Panel);
-            UiKit.Place(back.rectTransform, TopLeft, new Vector2(320f, -174f), new Vector2(740f, 10f));
+            Image back = _kit.Box(body, "Experience back", new Color(0.3f, 0.28f, 0.4f));
+            UiKit.Place(back.rectTransform, TopLeft, new Vector2(320f, -172f), new Vector2(740f, 12f));
             Image fill = _kit.Box(back.transform, "Experience", new Color(0.35f, 0.85f, 1f));
             UiKit.Fill(fill.rectTransform);
             fill.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -548,7 +548,8 @@ namespace DungeonCrawlers.Game
             button.Frame.color = isChosen ? UiKit.Gold : Color.clear;
             button.Portrait.sprite = _kit.Art.Heroes[(int)hero.Type];
             button.Name.text = hero.Number == 1 ? hero.Class : $"{hero.Class} {hero.Number}";
-            button.Name.color = HeroInfo.For(hero.Type).Color;
+            // White, because some class colours disappear on the highlight. The portrait shows the class.
+            button.Name.color = Color.white;
             button.Level.text = $"Lv {hero.Level}";
             button.Dot.enabled = hasNews;
         }
@@ -607,7 +608,7 @@ namespace DungeonCrawlers.Game
                 Body = _kit.Label(button.transform, bodySize, TextAnchor.UpperLeft, true),
                 Cost = _kit.Label(button.transform, titleSize - 4, TextAnchor.UpperRight)
             };
-            float margin = size.y * 0.13f, width = size.x - 28f, titleHeight = titleSize * 1.3f;
+            float margin = size.y * 0.1f, width = size.x - 28f, titleHeight = titleSize * 1.3f;
             UiKit.Place(row.Title.rectTransform, TopLeft, new Vector2(14f, -margin), new Vector2(width, titleHeight));
             UiKit.Place(row.Body.rectTransform, TopLeft, new Vector2(14f, -margin - titleHeight - 4f),
                 new Vector2(width, size.y - margin - titleHeight - 6f));
