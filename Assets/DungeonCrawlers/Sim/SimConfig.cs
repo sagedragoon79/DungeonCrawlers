@@ -5,6 +5,13 @@ namespace DungeonCrawlers.Sim
     /// <summary>Stats for one hero class. Distances are world units, times are seconds.</summary>
     public sealed class HeroStats
     {
+        public AttackStyle Attack;
+        public Signature Signature;
+        public ShotStyle Shot;
+
+        /// <summary>What automatic attacks leave on enemies.</summary>
+        public Ailments OnHit;
+
         public float MaxHealth;
         public float Damage;
         public float Cooldown;
@@ -12,7 +19,10 @@ namespace DungeonCrawlers.Sim
         /// <summary>How far away an enemy can be for this hero to start an attack.</summary>
         public float Range;
 
-        /// <summary>Blast radius for the Wizard, pulse radius for the Cleric.</summary>
+        /// <summary>
+        /// Size of a pulse, a patch of thorns, a firebolt's blast or a plain projectile. For lightning, how far
+        /// it can jump.
+        /// </summary>
         public float Radius;
 
         public float ProjectileSpeed;
@@ -20,26 +30,102 @@ namespace DungeonCrawlers.Sim
         /// <summary>How many enemies one projectile can hit before it disappears.</summary>
         public int Pierce = 1;
 
-        /// <summary>Full width of the Knight's sweep, in degrees.</summary>
+        /// <summary>Above zero, a projectile explodes on its first hit and shares its damage around.</summary>
+        public float BlastRadius;
+
+        /// <summary>
+        /// Above zero, a hero with a sweep attacks enemies between the two ranges with a projectile, or with
+        /// thorns if they have any.
+        /// </summary>
+        public float ThrowRange;
+
+        /// <summary>How many more enemies lightning reaches after the first.</summary>
+        public int Jumps;
+
+        /// <summary>How long a patch of thorns lasts.</summary>
+        public float PatchSeconds;
+
+        /// <summary>Damage of each tick in a patch of thorns, as a share of this hero's damage.</summary>
+        public float PatchDamage = 1f;
+
+        /// <summary>Full width of a sweep, in degrees.</summary>
         public float ArcDegrees;
 
         public float Knockback;
 
-        /// <summary>Health restored to each hero inside the Cleric's pulse.</summary>
+        /// <summary>Health restored to each hero inside a pulse, or to the most wounded hero by a sweep that hits.</summary>
         public float Heal;
 
         /// <summary>Projectiles per shot, fanned out around the target.</summary>
         public int Shots = 1;
 
+        /// <summary>Damage multiplier against undead enemies.</summary>
+        public float HolyDamage = 1f;
+
+        /// <summary>Damage multiplier against brutes and the boss.</summary>
+        public float BigEnemyDamage = 1f;
+
+        public float CritChance;
+        public float CritDamage = 2f;
+
+        /// <summary>Extra damage as health runs out: 0.6 is up to 60% more.</summary>
+        public float Rage;
+
+        /// <summary>Share of dealt damage that comes back as health.</summary>
+        public float LifeSteal;
+
+        /// <summary>Share of incoming damage this hero takes.</summary>
+        public float DamageTaken = 1f;
+
+        /// <summary>Share of this hero's damage dealt back to enemies that bite them.</summary>
+        public float Thorns;
+
+        public float BurnPower = 1f;
+        public float CurseDamage;
+        public float CurseRadius;
+
+        /// <summary>Bursting curses pass the curse on.</summary>
+        public bool CurseSpreads;
+
+        // Benefits for the whole party while this hero stands. Only the best of each kind counts.
+        public float PartyDamage = 1f;
+        public float PartyDamageTaken = 1f;
+        public float PartyReviveSpeed = 1f;
+
+        /// <summary>Health every hero regains per second.</summary>
+        public float PartyRegeneration;
+
+        /// <summary>Animals or servants that fight beside this hero.</summary>
+        public int Companions;
+        public CompanionType Companion;
+
+        /// <summary>Damage of a companion's bite, as a share of this hero's damage.</summary>
+        public float CompanionDamage;
+
         public float SignatureCooldown;
+
+        /// <summary>How far away the signature ability can land.</summary>
+        public float SignatureReach;
         public float SignatureRadius;
         public float SignatureDuration;
 
-        /// <summary>Damage of the Frost Nova, or of each wave of arrows in a Volley.</summary>
+        /// <summary>Damage of one hit, or of each tick for abilities that last.</summary>
         public float SignatureDamage;
 
-        /// <summary>Health per second for each hero standing in a Sanctuary.</summary>
+        /// <summary>Health per second in a Sanctuary, or health per enemy hit by a Leap.</summary>
         public float SignatureHeal;
+
+        /// <summary>Number of hits in a Shadow Strike.</summary>
+        public int Strikes;
+
+        /// <summary>How much faster the party attacks during a Rally: 0.4 is 40% faster.</summary>
+        public float RallyHaste;
+
+        /// <summary>Share of incoming damage heroes take inside a Sanctuary.</summary>
+        public float SanctuaryDamageTaken = 1f;
+
+        /// <summary>Share of a Soul Drain's damage that each hero gains as health.</summary>
+        public float DrainShare;
 
         /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
         public void ScalePower(float factor)
@@ -48,6 +134,9 @@ namespace DungeonCrawlers.Sim
             Heal *= factor;
             SignatureDamage *= factor;
             SignatureHeal *= factor;
+            CurseDamage *= factor;
+            BurnPower *= factor;
+            PartyRegeneration *= factor;
         }
 
         public void ScaleHealth(float factor) => MaxHealth *= factor;
@@ -102,7 +191,7 @@ namespace DungeonCrawlers.Sim
         public float HeroRadius = 0.35f;
 
         /// <summary>
-        /// Slot offsets with the party facing +X, indexed by hero: Knight, Ranger, Wizard, Cleric.
+        /// Slot offsets with the party facing +X, indexed by place: front, left, back, right.
         /// </summary>
         public Vector2[] DiamondSlots =
         {
@@ -216,56 +305,114 @@ namespace DungeonCrawlers.Sim
         public float MarkedDamage = 1.3f;
         public float MarkSeconds = 4f;
 
-        /// <summary>The Cleric's bonus against undead enemies.</summary>
-        public float HolyDamage = 1.5f;
-
         public float BurnSeconds = 3f;
         public float BurnDamagePerSecond = 8f;
 
         /// <summary>Health each living hero gains when a burning enemy dies inside a Sanctuary.</summary>
         public float HolyFireHeal = 3f;
 
+        /// <summary>How fast slowed enemies walk, compared with normal.</summary>
+        public float SlowedSpeed = 0.55f;
+        public float SlowSeconds = 2f;
+        public float CurseSeconds = 5f;
+
+        public float CompanionSpeed = 6f;
+        public float CompanionCooldown = 0.7f;
+
+        /// <summary>Companions chase enemies this close to them and stay this close to their hero.</summary>
+        public float CompanionLeash = 6.5f;
+
         public float ShatterDamage = 18f;
         public float ShatterRadius = 1.4f;
 
-        /// <summary>Damage the Knight still takes while taunting.</summary>
+        /// <summary>Share of damage a taunting hero still takes.</summary>
         public float TauntDamageTaken = 0.25f;
 
-        /// <summary>How much faster enemies run at a taunting Knight.</summary>
+        /// <summary>How much faster enemies run at a taunting hero.</summary>
         public float TauntRush = 2.5f;
 
-        public HeroStats Knight = new HeroStats
+        public HeroStats Paladin = new HeroStats
         {
-            MaxHealth = 180f, Damage = 24f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
+            Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
+            MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
+            HolyDamage = 1.3f, Heal = 0.5f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 
         public HeroStats Ranger = new HeroStats
         {
+            Attack = AttackStyle.Shoot, Signature = Signature.Volley, Shot = ShotStyle.Arrow,
             MaxHealth = 95f, Damage = 13f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
-            SignatureCooldown = 12f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f
+            SignatureCooldown = 12f, SignatureReach = 8f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f
         };
 
         public HeroStats Wizard = new HeroStats
         {
+            Attack = AttackStyle.Shoot, Signature = Signature.FrostNova, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
             MaxHealth = 90f, Damage = 30f, Cooldown = 1.4f, Range = 7.5f, ProjectileSpeed = 10f, Radius = 1.8f,
-            SignatureCooldown = 12f, SignatureRadius = 3f, SignatureDuration = 2.5f, SignatureDamage = 25f
+            SignatureCooldown = 12f, SignatureReach = 7.5f, SignatureRadius = 3f, SignatureDuration = 2.5f, SignatureDamage = 25f
         };
 
         public HeroStats Cleric = new HeroStats
         {
-            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3.5f,
+            Attack = AttackStyle.Pulse, Signature = Signature.Sanctuary,
+            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3.5f, HolyDamage = 1.5f,
             SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 7f
+        };
+
+        public HeroStats Rogue = new HeroStats
+        {
+            Attack = AttackStyle.Shoot, Signature = Signature.ShadowStrike, Shot = ShotStyle.Dagger,
+            MaxHealth = 90f, Damage = 15f, Cooldown = 0.4f, Range = 6f, ProjectileSpeed = 16f, Pierce = 1, Radius = 0.12f,
+            CritChance = 0.25f, CritDamage = 2.5f,
+            SignatureCooldown = 11f, SignatureReach = 8f, SignatureRadius = 8f, SignatureDamage = 60f, Strikes = 6
+        };
+
+        public HeroStats Druid = new HeroStats
+        {
+            Attack = AttackStyle.Thorns, Signature = Signature.Entangle, OnHit = Ailments.Slow,
+            MaxHealth = 105f, Damage = 7f, Cooldown = 1.3f, Range = 7f, Radius = 1.5f, PatchSeconds = 3f,
+            SignatureCooldown = 13f, SignatureReach = 8f, SignatureRadius = 3f, SignatureDuration = 3.5f, SignatureDamage = 10f
+        };
+
+        public HeroStats Warlock = new HeroStats
+        {
+            Attack = AttackStyle.Shoot, Signature = Signature.SoulDrain, Shot = ShotStyle.ShadowBolt, OnHit = Ailments.Curse,
+            MaxHealth = 90f, Damage = 20f, Cooldown = 0.9f, Range = 7.5f, ProjectileSpeed = 11f, Pierce = 2, Radius = 0.2f,
+            CurseDamage = 20f, CurseRadius = 1.7f,
+            SignatureCooldown = 14f, SignatureReach = 7.5f, SignatureRadius = 2.7f, SignatureDuration = 3f,
+            SignatureDamage = 13f, DrainShare = 0.035f
+        };
+
+        public HeroStats Barbarian = new HeroStats
+        {
+            Attack = AttackStyle.Sweep, Signature = Signature.Leap,
+            MaxHealth = 150f, Damage = 31f, Cooldown = 1.1f, Range = 2.5f, ArcDegrees = 360f, Knockback = 0.5f, Rage = 0.6f,
+            SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.7f, SignatureDuration = 0.35f,
+            SignatureDamage = 60f, SignatureHeal = 1.5f
+        };
+
+        public HeroStats Fighter = new HeroStats
+        {
+            Attack = AttackStyle.Sweep, Signature = Signature.Rally, Shot = ShotStyle.Spear,
+            MaxHealth = 165f, Damage = 24f, Cooldown = 0.65f, Range = 2.4f, ArcDegrees = 140f, Knockback = 0.4f,
+            ThrowRange = 6.5f, ProjectileSpeed = 13f, Pierce = 2, Radius = 0.15f,
+            SignatureCooldown = 14f, SignatureRadius = 8f, SignatureDuration = 5f, RallyHaste = 0.45f
         };
 
         public HeroStats StatsFor(HeroClass heroClass)
         {
             switch (heroClass)
             {
-                case HeroClass.Knight: return Knight;
+                case HeroClass.Paladin: return Paladin;
                 case HeroClass.Ranger: return Ranger;
                 case HeroClass.Wizard: return Wizard;
-                default: return Cleric;
+                case HeroClass.Cleric: return Cleric;
+                case HeroClass.Rogue: return Rogue;
+                case HeroClass.Druid: return Druid;
+                case HeroClass.Warlock: return Warlock;
+                case HeroClass.Barbarian: return Barbarian;
+                default: return Fighter;
             }
         }
 

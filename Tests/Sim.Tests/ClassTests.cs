@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using DungeonCrawlers.Sim;
+using NUnit.Framework;
+
+namespace DungeonCrawlers.Tests
+{
+    [Parallelizable(ParallelScope.All)]
+    public class ClassTests
+    {
+        private static CombatSim Party(SimConfig config, HeroClass first, string prestige = null)
+        {
+            HeroStats stats = config.StatsFor(first).Clone();
+            PrestigeClass chosen = PrestigeClass.Find(prestige);
+            chosen?.ApplyTo(stats);
+            var party = new List<HeroSetup> { new HeroSetup(first, stats, chosen) };
+            foreach (HeroClass other in new[] { HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric })
+                party.Add(new HeroSetup(other, config.StatsFor(other).Clone()));
+            return new CombatSim(config, 4, party);
+        }
+
+        /// <summary>Only the first hero can hurt anything, and the room is full of sturdy, harmless skeletons.</summary>
+        private static CombatSim Crowd(HeroClass first, string prestige = null, float enemyHealth = 50f, Action<SimConfig> change = null)
+        {
+            var config = new SimConfig
+            {
+                EnemyHealthScale = enemyHealth, EnemyDamageScale = 0f, FirstLevelExperience = int.MaxValue, MaxEnemies = 60,
+                HeroExperienceScale = 0f, Spawns = new[] { new SpawnRule(EnemyType.Skeleton, 1, 1f) }
+            };
+            config.Ranger.Range = config.Wizard.Range = config.Cleric.Range = -10f;
+            change?.Invoke(config);
+            CombatSim sim = Party(config, first, prestige);
+            sim.FillRoom = true;
+            Run(sim, 7f);
+            return sim;
+        }
+
+        private static HashSet<SimEventType> Run(CombatSim sim, float seconds)
+        {
+            var seen = new HashSet<SimEventType>();
+            for (int i = 0; i < seconds / CombatSim.StepSeconds; i++)
+            {
+                sim.Step(Vector2.Zero);
+                foreach (SimEvent simEvent in sim.Events) seen.Add(simEvent.Type);
+            }
+
+            return seen;
+        }
+
+        private static int Count(CombatSim sim, Predicate<Enemy> matches) => sim.Enemies.ToArray().Count(e => matches(e));
+
+        [TestCase(HeroClass.Rogue, SimEventType.ShadowStrike)]
+        [TestCase(HeroClass.Druid, SimEventType.Entangle)]
+        [TestCase(HeroClass.Warlock, SimEventType.SoulDrain)]
+        [TestCase(HeroClass.Barbarian, SimEventType.LeapLanded)]
+        [TestCase(HeroClass.Fighter, SimEventType.Rally)]
+        public void EverySignatureAchievesSomethingAndEnds(HeroClass heroClass, SimEventType shows)
+        {
+            CombatSim sim = Crowd(heroClass);
+            sim.RequestCast(0);
+            HashSet<SimEventType> seen = Run(sim, 6f);
+            Assert.That(seen, Does.Contain(shows));
+            Assert.That(seen, Does.Contain(SimEventType.SignatureEnded));
+            Assert.That(sim.Heroes[0].SignatureTotal, Is.GreaterThan(10f));
+        }
+
+        [Test]
+        public void EntangledEnemiesStayWhereTheyAre()
+        {
+            // The Druid's own attack is off, so only the roots can hold anyone.
+            CombatSim sim = Crowd(HeroClass.Druid, change: c => c.Druid.Range = -10f);
+            sim.RequestCast(0);
+            Run(sim, 0.1f);
+            Dictionary<int, Vector2> held = sim.Enemies.ToArray().Where(e => e.HoldTime > 0f).ToDictionary(e => e.Id, e => e.Position);
+            Assert.That(held, Is.Not.Empty);
+            Run(sim, 2f);
+            foreach (Enemy enemy in sim.Enemies)
+                if (held.TryGetValue(enemy.Id, out Vector2 position)) Assert.That(enemy.Position, Is.EqualTo(position));
+        }
+
+        [Test]
+        public void ShadowStrikePutsEveryHitOnALoneEnemy()
+        {
+            var config = new SimConfig { FirstWaveSpawnsPerSecond = 0f, BossSeconds = 0f, SpawnShareDuringBoss = 0f, BossSummons = 0 };
+            foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass))) config.StatsFor(heroClass).Range = -10f;
+            config.Rogue.CritChance = 0f;
+            CombatSim sim = Party(config, HeroClass.Rogue);
+            for (int i = 0; i < 60 * 20 && sim.Heroes[0].SignatureReady; i++)
+            {
+                sim.RequestCast(0);
+                sim.Step(Vector2.Zero);
+            }
+
+            Assert.That(sim.Heroes[0].SignatureTotal, Is.EqualTo(config.Rogue.Strikes * config.Rogue.SignatureDamage).Within(0.5f));
+        }
+
+        [Test]
+        public void ALeapLandsInTheCrowdAndTheBarbarianWalksBack()
+        {
+            CombatSim sim = Crowd(HeroClass.Barbarian);
+            Hero barbarian = sim.Heroes[0];
+            sim.RequestCast(0);
+            sim.Step(Vector2.Zero);
+            Assert.That(barbarian.LeapTime, Is.GreaterThan(0f));
+            Vector2 target = barbarian.LeapTo;
+            while (barbarian.LeapTime > 0f) sim.Step(Vector2.Zero);
+            Assert.That(Vector2.Distance(barbarian.Position, target), Is.LessThan(0.01f));
+            Run(sim, 2f);
+            Assert.That(Vector2.Distance(barbarian.Position, sim.PartyPosition), Is.LessThan(1.5f));
+        }
+
+        [Test]
+        public void RageMakesAWoundedBarbarianHitHarder()
+        {
+            float damage(float health)
+            {
+                CombatSim sim = Crowd(HeroClass.Barbarian);
+                sim.Heroes[0].Health = health;
+                float before = sim.Heroes[0].DamageDealt;
+                Run(sim, 1.2f);
+                return sim.Heroes[0].DamageDealt - before;
+            }
+
+            Assert.That(damage(1f), Is.GreaterThan(damage(new SimConfig().Barbarian.MaxHealth) * 1.3f));
+        }
+
+        [Test]
+        public void CursedEnemiesBurstWhenTheyDie() =>
+            Assert.That(Run(Crowd(HeroClass.Warlock, enemyHealth: 0.5f), 3f), Does.Contain(SimEventType.CurseBurst));
+
+        [Test]
+        public void AFighterThrowsSpearsAtWhatTheSwordCannotReach()
+        {
+            CombatSim sim = Crowd(HeroClass.Fighter, change: c => c.Fighter.Range = -10f);
+            Assert.That(sim.Heroes[0].DamageDealt, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void EveryClassHasFourUpgradesAndThreePrestigeClasses([Values] HeroClass heroClass)
+        {
+            Assert.That(Upgrade.All.Count(u => u.Class == heroClass), Is.EqualTo(4));
+            Assert.That(PrestigeClass.For(heroClass).Count, Is.EqualTo(3));
+            Assert.That(PrestigeClass.For(heroClass).All(p => p.Description.Length <= 90));
+        }
+
+        [Test]
+        public void PrestigeIdsAreUnique() => Assert.That(PrestigeClass.All.Select(p => p.Id), Is.Unique);
+
+        private static IEnumerable<string> PrestigeIds => PrestigeClass.All.Select(p => p.Id);
+
+        [TestCaseSource(nameof(PrestigeIds))]
+        public void EveryPrestigeClassCanPlayAWholeRun(string id)
+        {
+            PrestigeClass prestige = PrestigeClass.Find(id);
+            CombatSim sim = Party(new SimConfig(), prestige.Class, id);
+            sim.AutoCast = true;
+            while (!sim.IsOver && sim.Time < 400f)
+            {
+                if (sim.IsChoosing) sim.Choose(0);
+                sim.Step(Bots.Kite(sim));
+            }
+
+            Assert.That(sim.Heroes[0].DamageDealt, Is.GreaterThan(500f));
+            Assert.That(sim.Heroes.All(h => float.IsFinite(h.Health) && float.IsFinite(h.Position.X)));
+        }
+
+        [Test]
+        public void MonsterHuntersMarkTheirPrey() =>
+            Assert.That(Count(Crowd(HeroClass.Ranger, "monster-hunter", change: c => c.Ranger.Range = 8f), e => e.MarkTime > 0f), Is.GreaterThan(0));
+
+        [Test]
+        public void WolvesBiteForTheBeastmaster()
+        {
+            // The hero never shoots, so all damage comes from the wolves.
+            CombatSim sim = Crowd(HeroClass.Ranger, "beastmaster");
+            Assert.That(sim.Companions.Length, Is.EqualTo(2));
+            Assert.That(sim.Heroes[0].DamageDealt, Is.GreaterThan(50f));
+        }
+
+        [Test]
+        public void ArcaneArrowsExplode() =>
+            Assert.That(Run(Crowd(HeroClass.Ranger, "arcane-archer", change: c => c.Ranger.Range = 8f), 1f), Does.Contain(SimEventType.Explosion));
+
+        [Test]
+        public void ACryomancerSlowsInsteadOfBurning()
+        {
+            CombatSim sim = Crowd(HeroClass.Wizard, "cryomancer", change: c => c.Wizard.Range = 7f);
+            sim.Heroes[2].Stats.OnHit = Ailments.None;
+            Run(sim, 4f);
+            Assert.That(Count(sim, e => e.SlowTime > 0f), Is.GreaterThan(0));
+            Assert.That(Count(sim, e => e.BurnTime > 0f), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AnAvengerStrikesBack()
+        {
+            CombatSim sim = Crowd(HeroClass.Paladin, "avenger", change: c => c.Paladin.Range = -10f);
+            Assert.That(sim.Heroes[0].DamageDealt, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void StormcallersUseLightning() =>
+            Assert.That(Run(Crowd(HeroClass.Druid, "stormcaller"), 2f), Does.Contain(SimEventType.Lightning));
+
+        [Test]
+        public void AShapeshifterGrowsThornsAtWhatTheClawsCannotReach()
+        {
+            CombatSim sim = Crowd(HeroClass.Druid, "shapeshifter");
+            sim.Heroes[0].Stats.Range = -10f;
+            Run(sim, 4f);
+            Assert.That(sim.Zones.ToArray().Any(z => z.Type == ZoneType.Thorns));
+        }
+
+        [Test]
+        public void AGuardianProtectsTheParty()
+        {
+            float lost(string prestige)
+            {
+                CombatSim sim = Crowd(HeroClass.Paladin, prestige, change: c =>
+                {
+                    c.EnemyDamageScale = 0.05f;
+                    c.Paladin.Heal = 0f;
+                });
+                return sim.Heroes.Skip(1).Sum(h => h.Stats.MaxHealth - h.Health);
+            }
+
+            Assert.That(lost("guardian"), Is.EqualTo(lost(null) * 0.85f).Within(0.5f));
+        }
+
+        [Test]
+        public void AHighPriestRevivesTwiceAsFast()
+        {
+            float seconds(string prestige)
+            {
+                CombatSim sim = Party(new SimConfig { FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f }, HeroClass.Cleric, prestige);
+                sim.Heroes[1].IsDown = true;
+                while (sim.Heroes[1].IsDown) sim.Step(Vector2.Zero);
+                return sim.Time;
+            }
+
+            Assert.That(seconds("high-priest"), Is.EqualTo(seconds(null) / 2f).Within(0.05f));
+        }
+    }
+}

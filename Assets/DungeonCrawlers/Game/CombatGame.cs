@@ -36,7 +36,7 @@ namespace DungeonCrawlers.Game
             _profile = _demo?.Profile ?? _store.Load();
 
             var config = new SimConfig();
-            var art = new PlaceholderArt(config.Knight.ArcDegrees);
+            var art = new PlaceholderArt(config.Paladin.ArcDegrees);
             _input = gameObject.AddComponent<PlayerInput>();
             _view = NewChild("View").AddComponent<CombatView>();
             _view.Build(art, _spriteMaterial, _camera, config);

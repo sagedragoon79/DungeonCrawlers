@@ -19,6 +19,12 @@ namespace DungeonCrawlers.Game
         /// <summary>Indexed by <see cref="Sim.EnemyType"/>.</summary>
         public readonly Sprite[] Enemies;
 
+        /// <summary>Indexed by <see cref="Sim.CompanionType"/>.</summary>
+        public readonly Sprite[] Companions;
+
+        /// <summary>What a Druid looks like as a Shapeshifter.</summary>
+        public readonly Sprite Bear;
+
         public readonly Sprite Square;
         public readonly Sprite Circle;
         public readonly Sprite Ring;
@@ -29,6 +35,7 @@ namespace DungeonCrawlers.Game
         private readonly Texture2D _atlas;
         private int _x;
         private int _y;
+        private int _rowHeight;
 
         public PlaceholderArt(float sweepDegrees)
         {
@@ -40,7 +47,7 @@ namespace DungeonCrawlers.Game
             };
             _atlas.SetPixels32(new Color32[AtlasSize * AtlasSize]);
 
-            // Shapes come first because they are tallest; each row is as high as its first sprite.
+            // Shapes come first because they are tallest, which wastes the least space.
             Circle = Shape((x, y) => x * x + y * y <= 1f);
             Ring = Shape((x, y) => x * x + y * y <= 1f && x * x + y * y >= 0.8f);
             float halfSweep = sweepDegrees * 0.5f * Mathf.Deg2Rad;
@@ -49,15 +56,18 @@ namespace DungeonCrawlers.Game
                 float distance = x * x + y * y;
                 return distance <= 1f && distance >= 0.3f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfSweep;
             });
-            _x = 0;
-            _y = ShapeSize + 2;
-
-            Heroes = new[] { Character(Knight), Character(Ranger), Character(Wizard), Character(Cleric) };
+            Heroes = new[]
+            {
+                Character(Paladin), Character(Ranger), Character(Wizard), Character(Cleric), Character(Rogue),
+                Character(Druid), Character(Warlock), Character(Barbarian), Character(Fighter)
+            };
             Sprite slime = Character(Slime);
             Enemies = new[]
             {
                 Character(Bones), Character(Bat), Character(Archer), slime, slime, Character(Brute), Character(Boss)
             };
+            Companions = new[] { Character(Wolf), Character(Servant) };
+            Bear = Character(BearShape);
             Square = Paint(4, 4, 4f, (x, y) => Color.white);
             Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
             Floor = Paint(16, 16, 8f, (x, y) =>
@@ -83,7 +93,14 @@ namespace DungeonCrawlers.Game
         private Sprite Paint(int width, int height, float pixelsPerUnit, Func<int, int, Color> pixel)
         {
             if (_x + width + 2 > AtlasSize)
-                throw new InvalidOperationException("The placeholder atlas row is full.");
+            {
+                _x = 0;
+                _y += _rowHeight;
+                _rowHeight = 0;
+            }
+
+            if (_y + height + 2 > AtlasSize) throw new InvalidOperationException("The placeholder atlas is full.");
+            _rowHeight = Mathf.Max(_rowHeight, height + 2);
 
             // A border of repeated edge pixels stops thin gaps showing where floor tiles meet.
             for (int y = -1; y <= height; y++)
@@ -103,7 +120,7 @@ namespace DungeonCrawlers.Game
                 case 's': return new Color(0.96f, 0.78f, 0.62f); // skin
                 case 'm': return new Color(0.72f, 0.77f, 0.85f); // metal
                 case 'd': return new Color(0.45f, 0.5f, 0.6f); // dark metal
-                case 'b': return new Color(0.25f, 0.5f, 0.95f); // knight blue
+                case 'b': return new Color(0.25f, 0.5f, 0.95f); // paladin blue
                 case 'g': return new Color(0.3f, 0.75f, 0.35f); // ranger green
                 case 'n': return new Color(0.5f, 0.33f, 0.2f); // leather
                 case 'p': return new Color(0.65f, 0.35f, 0.9f); // wizard purple
@@ -115,22 +132,29 @@ namespace DungeonCrawlers.Game
                 case 'l': return new Color(0.45f, 0.85f, 0.4f); // slime
                 case 'h': return new Color(0.75f, 1f, 0.65f); // slime shine
                 case 't': return new Color(0.5f, 0.6f, 0.35f); // brute hide
+                case 'a': return new Color(0.3f, 0.3f, 0.4f); // rogue cloak
+                case 'e': return new Color(0.6f, 0.68f, 0.25f); // druid moss
+                case 'c': return new Color(0.5f, 0.12f, 0.35f); // warlock robe
+                case 'f': return new Color(1f, 0.35f, 0.8f); // fel glow
+                case 'i': return new Color(0.85f, 0.4f, 0.15f); // red hair
+                case 'j': return new Color(0.9f, 0.55f, 0.2f); // fighter orange
+                case 'q': return new Color(0.55f, 0.57f, 0.62f); // wolf fur
                 default: return Color.clear;
             }
         }
 
-        private static readonly string[] Knight =
+        private static readonly string[] Paladin =
         {
-            "....kkkk....",
+            "....kyyk....",
             "...kmmmmk...",
             "..kmmmmmmk..",
-            "..kmkkkkmk..",
+            "..kykkkkyk..",
             "..kmmmmmmk..",
             "...kmmmmk...",
-            ".kkkbbbbkkk.",
-            "kmmkbyybkmmk",
-            "kddkbyybkddk",
-            ".kkkbbbbkkk.",
+            ".kkkbyybkkk.",
+            "kmmkyyyykmmk",
+            "kyykbyybkddk",
+            ".kkkbyybkkk.",
             "...kddkddk..",
             "...kkkkkkk.."
         };
@@ -181,6 +205,134 @@ namespace DungeonCrawlers.Game
             "..kwwyywwk..",
             "..kwwwwwwk..",
             "..kkkkkkkk.."
+        };
+
+        private static readonly string[] Rogue =
+        {
+            "............",
+            "....kkkk....",
+            "...kaaaak...",
+            "..kaaaaaak..",
+            "..kakkkkak..",
+            "..kaskksak..",
+            "...kaaaak...",
+            ".kkkaaaakkk.",
+            "mksaannaaskm",
+            "mkkkaaaakkkm",
+            "...kaakak...",
+            "...kkkkkk..."
+        };
+
+        private static readonly string[] Druid =
+        {
+            ".n.kkkkkk.n.",
+            ".nnkeeeeknn.",
+            "..keeeeeek..",
+            "..kessssek..",
+            "..keksskek..",
+            "...kssssk...",
+            "..kknnnnkkn.",
+            ".kekeeeekln.",
+            ".kskennek.n.",
+            "..kkeeeek.n.",
+            "...keeeek...",
+            "...kkkkkk..."
+        };
+
+        private static readonly string[] Warlock =
+        {
+            "..k......k..",
+            "..kkkkkkkk..",
+            "...kcccck...",
+            "..kcccccck..",
+            "..kckkkkck..",
+            "..kcfkkfck..",
+            "...kcccck.f.",
+            "..kccffcckkf",
+            ".kskccccksk.",
+            "..kccffcck..",
+            "..kcccccck..",
+            "..kkkkkkkk.."
+        };
+
+        private static readonly string[] Barbarian =
+        {
+            "...kkkkkk...",
+            "..kiiiiiik..",
+            "..kissssik.m",
+            "..kskssksk.m",
+            "..kiiiiiikmm",
+            "...kiiiik.nm",
+            ".kkkssssk.n.",
+            "kssksnnskkn.",
+            "ksskssssksn.",
+            ".kkknnnnk.n.",
+            "...kskksk...",
+            "...kkkkkk..."
+        };
+
+        private static readonly string[] Fighter =
+        {
+            "....kjjk....",
+            "...kddddk...",
+            "..kddddddk..",
+            "..kdsssdk...",
+            "..kdsksdk..m",
+            "...kssssk..m",
+            "..kkjjjjkk.m",
+            ".kdkjddjkdkn",
+            ".kdkjjjjksn.",
+            "..kkjddjk...",
+            "...kddkdk...",
+            "...kkkkkk..."
+        };
+
+        private static readonly string[] Wolf =
+        {
+            "............",
+            "............",
+            "........k.k.",
+            ".......kqkqk",
+            "k......kqqqk",
+            "qk.kkkkqqkqk",
+            "kqkqqqqqqqqq",
+            ".kqqqqqqqwwk",
+            "..kqqqqqqkk.",
+            "..kqkqkqkqk.",
+            "..kqkqkqkqk.",
+            "..kk.kk.kk.."
+        };
+
+        private static readonly string[] Servant =
+        {
+            "............",
+            "...kkkkk....",
+            "..kooooook..",
+            "..kfkookfk..",
+            "..kooooook..",
+            "...kokokk.m.",
+            "..kkooookkm.",
+            ".kokkookkom.",
+            ".kk.kook.nn.",
+            "...kooook...",
+            "...kokkok...",
+            "...kk..kk..."
+        };
+
+        private static readonly string[] BearShape =
+        {
+            "............",
+            "..kk....kk..",
+            ".knnkkkknnk.",
+            ".knnnnnnnnk.",
+            ".knknnnnknk.",
+            ".knnnwwnnnk.",
+            ".kknnkknnkk.",
+            "knnknnnnknnk",
+            "knnnnnnnnnnk",
+            "kwknnnnnnkwk",
+            ".kknnkknnkk.",
+            "..kkk..kkk.."
         };
 
         private static readonly string[] Bones =

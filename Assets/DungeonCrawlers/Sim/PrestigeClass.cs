@@ -26,7 +26,204 @@ namespace DungeonCrawlers.Sim
 
         public void ApplyTo(HeroStats stats) => _apply(stats);
 
-        public static readonly IReadOnlyList<PrestigeClass> All = new PrestigeClass[0];
+        public static readonly IReadOnlyList<PrestigeClass> All = new[]
+        {
+            new PrestigeClass("crusader", HeroClass.Paladin, "Crusader",
+                "Holy strikes set enemies on fire and hit the undead much harder.", s =>
+                {
+                    s.OnHit |= Ailments.Burn;
+                    s.Damage *= 1.45f;
+                    s.HolyDamage += 0.4f;
+                }),
+            new PrestigeClass("guardian", HeroClass.Paladin, "Guardian",
+                "The whole party takes 15% less damage. Much more health.", s =>
+                {
+                    s.PartyDamageTaken = 0.85f;
+                    s.MaxHealth *= 1.25f;
+                    s.SignatureDuration += 0.5f;
+                }),
+            new PrestigeClass("avenger", HeroClass.Paladin, "Avenger",
+                "Enemies that bite the Avenger are struck back. Taunt returns sooner.", s =>
+                {
+                    s.Thorns = 1f;
+                    s.Damage *= 1.15f;
+                    s.MaxHealth *= 1.2f;
+                    s.SignatureCooldown *= 0.75f;
+                }),
+            new PrestigeClass("monster-hunter", HeroClass.Ranger, "Monster Hunter",
+                "Arrows mark enemies and deal 60% more damage to brutes and bosses.", s =>
+                {
+                    s.OnHit |= Ailments.Mark;
+                    s.BigEnemyDamage = 1.6f;
+                    s.Damage *= 1.15f;
+                }),
+            new PrestigeClass("beastmaster", HeroClass.Ranger, "Beastmaster",
+                "Two wolves hunt beside the party.", s =>
+                {
+                    s.Companions = 2;
+                    s.Companion = CompanionType.Wolf;
+                    s.CompanionDamage = 1.2f;
+                }),
+            new PrestigeClass("arcane-archer", HeroClass.Ranger, "Arcane Archer",
+                "Arrows explode when they hit, hurting everything nearby.", s =>
+                {
+                    s.BlastRadius = 1.4f;
+                    s.Damage *= 1.5f;
+                }),
+            new PrestigeClass("pyromancer", HeroClass.Wizard, "Pyromancer",
+                "Fire burns three times as hot and explosions are wider.", s =>
+                {
+                    s.BurnPower *= 3f;
+                    s.Radius *= 1.15f;
+                }),
+            new PrestigeClass("cryomancer", HeroClass.Wizard, "Cryomancer",
+                "Frostbolts slow enemies. Frost Nova is wider and lasts longer.", s =>
+                {
+                    s.Shot = ShotStyle.Frostbolt;
+                    s.OnHit = Ailments.Slow;
+                    s.Damage *= 1.5f;
+                    s.SignatureRadius *= 1.25f;
+                    s.SignatureDuration += 1f;
+                }),
+            new PrestigeClass("archmage", HeroClass.Wizard, "Archmage",
+                "Throws two firebolts at once. Frost Nova returns 25% sooner.", s =>
+                {
+                    s.Shots++;
+                    s.Damage *= 0.8f;
+                    s.SignatureCooldown *= 0.75f;
+                }),
+            new PrestigeClass("high-priest", HeroClass.Cleric, "High Priest",
+                "Heals 60% more and revives fallen heroes twice as fast.", s =>
+                {
+                    s.Heal *= 1.6f;
+                    s.SignatureHeal *= 1.6f;
+                    s.PartyReviveSpeed = 2f;
+                }),
+            new PrestigeClass("war-priest", HeroClass.Cleric, "War Priest",
+                "The pulse hits 70% harder, reaches further and pushes enemies back.", s =>
+                {
+                    s.Damage *= 1.7f;
+                    s.Radius *= 1.2f;
+                    s.Range *= 1.2f;
+                    s.Knockback = 0.6f;
+                }),
+            new PrestigeClass("oracle", HeroClass.Cleric, "Oracle",
+                "Heroes in a Sanctuary take half damage. It is wider and returns sooner.", s =>
+                {
+                    s.SanctuaryDamageTaken = 0.5f;
+                    s.SignatureRadius *= 1.3f;
+                    s.SignatureCooldown *= 0.8f;
+                }),
+            new PrestigeClass("assassin", HeroClass.Rogue, "Assassin",
+                "Critical hits come more often and deal far more damage.", s =>
+                {
+                    s.CritChance += 0.12f;
+                    s.CritDamage += 1f;
+                }),
+            new PrestigeClass("shadowdancer", HeroClass.Rogue, "Shadowdancer",
+                "Shadow Strike hits four more times and returns 25% sooner.", s =>
+                {
+                    s.Strikes += 4;
+                    s.SignatureCooldown *= 0.75f;
+                }),
+            new PrestigeClass("trickster", HeroClass.Rogue, "Trickster",
+                "Throws a fan of three daggers that slow enemies.", s =>
+                {
+                    s.Shots += 2;
+                    s.Damage *= 0.6f;
+                    s.OnHit |= Ailments.Slow;
+                }),
+            new PrestigeClass("shapeshifter", HeroClass.Druid, "Shapeshifter",
+                "A bear with heavy claws and twice the health. Still grows thorns at a distance.", s =>
+                {
+                    s.Attack = AttackStyle.Sweep;
+                    s.ThrowRange = s.Range;
+                    s.PatchDamage = 0.2f;
+                    s.Damage *= 5f;
+                    s.Cooldown *= 0.7f;
+                    s.Range = 3.2f;
+                    s.ArcDegrees = 200f;
+                    s.Knockback = 0.6f;
+                    s.MaxHealth *= 2f;
+                }),
+            new PrestigeClass("stormcaller", HeroClass.Druid, "Stormcaller",
+                "Calls lightning that jumps between enemies instead of growing thorns.", s =>
+                {
+                    s.Attack = AttackStyle.Lightning;
+                    s.Damage *= 4f;
+                    s.Radius = 2.8f;
+                    s.Jumps = 4;
+                    s.OnHit = Ailments.None;
+                }),
+            new PrestigeClass("grove-keeper", HeroClass.Druid, "Grove Keeper",
+                "Heroes slowly regain health all the time. Thorns spread wider.", s =>
+                {
+                    s.PartyRegeneration = 1.2f;
+                    s.Radius *= 1.25f;
+                }),
+            new PrestigeClass("necromancer", HeroClass.Warlock, "Necromancer",
+                "Two raised skeletons fight for the party.", s =>
+                {
+                    s.Companions = 2;
+                    s.Companion = CompanionType.Skeleton;
+                    s.CompanionDamage = 0.75f;
+                }),
+            new PrestigeClass("demonologist", HeroClass.Warlock, "Demonologist",
+                "Shadow bolts explode and set enemies on fire.", s =>
+                {
+                    s.BlastRadius = 1.6f;
+                    s.Damage *= 1.4f;
+                    s.OnHit |= Ailments.Burn;
+                }),
+            new PrestigeClass("hexer", HeroClass.Warlock, "Hexer",
+                "Bursting curses spread to everyone they hit, and burst 20% harder.", s =>
+                {
+                    s.CurseSpreads = true;
+                    s.CurseDamage *= 1.2f;
+                    s.CurseRadius *= 1.15f;
+                }),
+            new PrestigeClass("berserker", HeroClass.Barbarian, "Berserker",
+                "Attacks 25% faster and rages twice as hard, but has less health.", s =>
+                {
+                    s.Cooldown *= 0.8f;
+                    s.Rage *= 2f;
+                    s.MaxHealth *= 0.9f;
+                }),
+            new PrestigeClass("juggernaut", HeroClass.Barbarian, "Juggernaut",
+                "Takes 30% less damage. Leap lands wider and hits harder.", s =>
+                {
+                    s.DamageTaken = 0.7f;
+                    s.SignatureRadius *= 1.25f;
+                    s.SignatureDamage *= 1.3f;
+                }),
+            new PrestigeClass("blood-reaver", HeroClass.Barbarian, "Blood Reaver",
+                "Regains health from every wound the axe deals, and hits harder.", s =>
+                {
+                    s.LifeSteal = 0.05f;
+                    s.Damage *= 1.2f;
+                }),
+            new PrestigeClass("warlord", HeroClass.Fighter, "Warlord",
+                "The whole party deals 12% more damage. Rally lasts longer.", s =>
+                {
+                    s.PartyDamage = 1.12f;
+                    s.SignatureDuration += 2f;
+                }),
+            new PrestigeClass("blademaster", HeroClass.Fighter, "Blademaster",
+                "Every swing hits all around and comes 20% faster.", s =>
+                {
+                    s.ArcDegrees = 360f;
+                    s.Cooldown /= 1.2f;
+                    s.Range *= 1.1f;
+                }),
+            new PrestigeClass("dragoon", HeroClass.Fighter, "Dragoon",
+                "Throws two spears at once, further and through more enemies.", s =>
+                {
+                    s.Shots++;
+                    s.ThrowRange += 1.5f;
+                    s.Pierce += 2;
+                    s.Damage *= 1.15f;
+                })
+        };
 
         public static IReadOnlyList<PrestigeClass> For(HeroClass heroClass) =>
             All.Where(p => p.Class == heroClass).ToArray();

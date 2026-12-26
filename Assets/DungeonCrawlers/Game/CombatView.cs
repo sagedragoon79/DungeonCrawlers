@@ -19,6 +19,9 @@ namespace DungeonCrawlers.Game
         private static readonly Color Undead = new Color(0.78f, 0.78f, 0.85f);
         private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
         private static readonly Color Marked = new Color(0.75f, 1f, 0.4f);
+        private static readonly Color Rooted = new Color(0.55f, 0.75f, 0.3f);
+        private static readonly Color Cursed = new Color(1f, 0.6f, 0.9f);
+        private static readonly Color Slowed = new Color(0.75f, 0.85f, 0.95f);
         private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
 
@@ -30,6 +33,9 @@ namespace DungeonCrawlers.Game
             public float Duration;
             public float StartScale;
             public float EndScale;
+
+            /// <summary>Above zero, the effect is a beam this long and its scale is only its width.</summary>
+            public float Length;
         }
 
         private sealed class HeroView
@@ -42,6 +48,7 @@ namespace DungeonCrawlers.Game
         }
 
         private readonly HeroView[] _heroes = new HeroView[CombatSim.PartySize];
+        private readonly List<SpriteRenderer> _companions = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _enemies = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _projectiles = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _enemyShots = new List<SpriteRenderer>();
@@ -84,7 +91,7 @@ namespace DungeonCrawlers.Game
         {
             for (int i = 0; i < _heroes.Length; i++)
             {
-                _heroes[i].Body.sprite = _art.Heroes[(int)sim.Heroes[i].Class];
+                _heroes[i].Body.sprite = HeroSprite(sim.Heroes[i]);
                 _heroes[i].HurtTime = 0f;
             }
 
@@ -101,20 +108,52 @@ namespace DungeonCrawlers.Game
                 Vector2 position = simEvent.Position.ToUnity();
                 switch (simEvent.Type)
                 {
-                    case SimEventType.KnightSweep:
+                    case SimEventType.Sweep:
+                        if (sim.Heroes[simEvent.Subject].Stats.ArcDegrees >= 300f)
+                        {
+                            AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 0.7f), 0.2f, simEvent.Radius * 0.6f, simEvent.Radius);
+                            break;
+                        }
+
                         float angle = Mathf.Atan2(simEvent.Direction.Y, simEvent.Direction.X) * Mathf.Rad2Deg;
-                        AddEffect(_art.Sweep, position, angle, new Color(0.8f, 0.9f, 1f, 0.65f), 0.16f,
+                        AddEffect(_art.Sweep, position, angle, Color.Lerp(HeroColor(sim, simEvent, 0.65f), new Color(1f, 1f, 1f, 0.65f), 0.6f), 0.16f,
                             simEvent.Radius * 0.75f, simEvent.Radius);
                         break;
-                    case SimEventType.WizardExplosion:
-                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.6f), 0.28f,
+                    case SimEventType.Explosion:
+                        Color blast = ShotColor(sim.Heroes[simEvent.Subject].Stats);
+                        blast.a = 0.6f;
+                        AddEffect(_art.Circle, position, 0f, blast, 0.28f,
                             simEvent.Radius * 0.4f, simEvent.Radius);
                         break;
-                    case SimEventType.ClericPulse:
+                    case SimEventType.Pulse:
                         AddEffect(_art.Ring, position, 0f, new Color(1f, 0.92f, 0.55f, 0.6f), 0.35f, 0.4f, simEvent.Radius);
                         break;
                     case SimEventType.Taunt:
-                        AddEffect(_art.Ring, position, 0f, HeroInfo.For(HeroClass.Knight).Color, 0.5f, simEvent.Radius, 0.6f);
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius, 0.6f);
+                        break;
+                    case SimEventType.Rally:
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius * 0.6f);
+                        break;
+                    case SimEventType.Lightning:
+                        AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.65f, 0.9f, 1f, 1f), 0.2f, 0.16f);
+                        break;
+                    case SimEventType.ShadowStrike:
+                        AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.9f), 0.35f, 0.22f);
+                        AddEffect(_art.Circle, position + simEvent.Direction.ToUnity(), 0f, HeroColor(sim, simEvent, 0.8f), 0.3f, 0.7f, 0.1f);
+                        break;
+                    case SimEventType.CriticalHit:
+                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.95f, 0.6f, 0.9f), 0.18f, simEvent.Radius, simEvent.Radius + 0.35f);
+                        break;
+                    case SimEventType.CurseBurst:
+                        AddEffect(_art.Circle, position, 0f, HeroColor(sim, simEvent, 0.55f), 0.3f, 0.3f, simEvent.Radius);
+                        break;
+                    case SimEventType.Entangle:
+                    case SimEventType.SoulDrain:
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius * 1.4f, simEvent.Radius);
+                        break;
+                    case SimEventType.LeapLanded:
+                        AddEffect(_art.Circle, position, 0f, HeroColor(sim, simEvent, 0.6f), 0.35f, 0.4f, simEvent.Radius);
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.45f, 0.4f, simEvent.Radius * 1.15f);
                         break;
                     case SimEventType.VolleyHit:
                         for (int i = 0; i < 7; i++)
@@ -164,6 +203,7 @@ namespace DungeonCrawlers.Game
             DrawBossWarning(sim);
             DrawGems(sim, blend);
             DrawHeroes(sim, blend);
+            DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
@@ -180,7 +220,9 @@ namespace DungeonCrawlers.Game
                 Vector2 position = Vector2.Lerp(hero.PreviousPosition.ToUnity(), hero.Position.ToUnity(), blend);
 
                 Transform body = view.Body.transform;
-                body.position = position;
+                float flight = hero.LeapTime / Mathf.Max(0.01f, hero.Stats.SignatureDuration);
+                float height = hero.LeapTime > 0f ? Mathf.Sin(flight * Mathf.PI) * 1.4f : 0f;
+                body.position = position + new Vector2(0f, height);
                 body.rotation = Quaternion.Euler(0f, 0f, hero.IsDown ? 90f : 0f);
                 view.Body.sortingOrder = OrderFor(position);
                 bool hurt = Time.time - view.HurtTime < HitFlashSeconds && view.HurtTime > 0f;
@@ -193,7 +235,7 @@ namespace DungeonCrawlers.Game
                 view.Ring.transform.position = position + new Vector2(0f, hero.IsDown ? 0f : -0.3f);
                 view.Ring.transform.localScale = hero.IsDown
                     ? Vector3.one * Mathf.Lerp(sim.Config.ReviveRadius, 0.4f, hero.ReviveProgress)
-                    : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f ? 1.6f : 1f);
+                    : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f || hero.RallyTime > 0f ? 1.6f : 1f);
 
                 float health = hero.Health / hero.Stats.MaxHealth;
                 bool showBar = !hero.IsDown && health < 0.999f;
@@ -203,6 +245,46 @@ namespace DungeonCrawlers.Game
                 view.BarFill.transform.position = position + new Vector2(-0.45f * (1f - health), 0.72f);
                 view.BarFill.transform.localScale = new Vector3(0.9f * health, 0.11f, 1f);
                 view.BarFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), health);
+            }
+        }
+
+        private void DrawCompanions(CombatSim sim, float blend)
+        {
+            ReadOnlySpan<Companion> companions = sim.Companions;
+            Match(_companions, companions.Length, null, "Companion", 0);
+            for (int i = 0; i < companions.Length; i++)
+            {
+                Companion companion = companions[i];
+                Vector2 position = Vector2.Lerp(companion.PreviousPosition.ToUnity(), companion.Position.ToUnity(), blend);
+                SpriteRenderer view = _companions[i];
+                view.sprite = _art.Companions[(int)companion.Type];
+                view.transform.position = position;
+                view.transform.localScale = Vector3.one * 0.85f;
+                view.sortingOrder = OrderFor(position);
+                float step = companion.Position.X - companion.PreviousPosition.X;
+                if (Mathf.Abs(step) > 0.001f) view.flipX = step < 0f;
+            }
+        }
+
+        private Sprite HeroSprite(Hero hero) =>
+            hero.Class == HeroClass.Druid && hero.Stats.Attack == AttackStyle.Sweep ? _art.Bear : _art.Heroes[(int)hero.Class];
+
+        /// <summary>The colour of the hero an event belongs to.</summary>
+        private static Color HeroColor(CombatSim sim, in SimEvent simEvent, float alpha)
+        {
+            Color color = HeroInfo.For(sim.Heroes[simEvent.Subject].Class).Color;
+            color.a = alpha;
+            return color;
+        }
+
+        private static Color ShotColor(HeroStats stats)
+        {
+            switch (stats.Shot)
+            {
+                case ShotStyle.Firebolt: return Fire;
+                case ShotStyle.Frostbolt: return Frozen;
+                case ShotStyle.ShadowBolt: return HeroInfo.For(HeroClass.Warlock).Color;
+                default: return new Color(0.75f, 0.6f, 1f);
             }
         }
 
@@ -228,8 +310,11 @@ namespace DungeonCrawlers.Game
         {
             if (_enemyFlashes.TryGetValue(enemy.Id, out float until) && until > Time.time) return new Color(1f, 0.45f, 0.35f);
             if (enemy.FreezeTime > 0f) return Frozen;
+            if (enemy.HoldTime > 0f) return Rooted;
             if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
             if (enemy.MarkTime > 0f) return Marked;
+            if (enemy.CurseTime > 0f) return Cursed;
+            if (enemy.SlowTime > 0f) return Slowed;
             // The boss keeps its full colours, so it stands out from its army.
             return enemy.Type != EnemyType.Boss && config.StatsFor(enemy.Type).IsUndead ? Undead : Color.white;
         }
@@ -267,7 +352,7 @@ namespace DungeonCrawlers.Game
             Match(_zones, zones.Length, _art.Circle, "Zone", GroundOrder);
             for (int i = 0; i < zones.Length; i++)
             {
-                Color color = HeroInfo.For(zones[i].Type == ZoneType.Sanctuary ? HeroClass.Cleric : HeroClass.Ranger).Color;
+                Color color = HeroInfo.For(sim.Heroes[zones[i].HeroIndex].Class).Color;
                 color.a = 0.22f * Mathf.Clamp01(zones[i].Life * 2f);
                 _zones[i].color = color;
                 _zones[i].transform.position = zones[i].Position.ToUnity();
@@ -309,11 +394,14 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < projectiles.Length; i++)
             {
                 Projectile projectile = projectiles[i];
-                bool fire = projectile.Source == HeroClass.Wizard;
                 SpriteRenderer view = _projectiles[i];
-                view.sprite = fire ? _art.Circle : _art.Arrow;
-                view.color = fire ? Fire : Color.white;
-                view.transform.localScale = fire ? Vector3.one * 0.24f : Vector3.one;
+                bool round = projectile.Style == ShotStyle.Firebolt || projectile.Style == ShotStyle.Frostbolt ||
+                             projectile.Style == ShotStyle.ShadowBolt;
+                view.sprite = round ? _art.Circle : _art.Arrow;
+                view.color = round ? ShotColor(sim.Heroes[projectile.HeroIndex].Stats) : Color.white;
+                view.transform.localScale = round ? Vector3.one * 0.24f
+                    : projectile.Style == ShotStyle.Dagger ? new Vector3(0.7f, 1f, 1f)
+                    : projectile.Style == ShotStyle.Spear ? new Vector3(1.7f, 1.2f, 1f) : Vector3.one;
                 view.transform.SetPositionAndRotation(
                     Vector2.Lerp(projectile.PreviousPosition.ToUnity(), projectile.Position.ToUnity(), blend),
                     Quaternion.Euler(0f, 0f, Mathf.Atan2(projectile.Velocity.Y, projectile.Velocity.X) * Mathf.Rad2Deg));
@@ -338,7 +426,8 @@ namespace DungeonCrawlers.Game
                 Color color = effect.Color;
                 color.a *= 1f - progress;
                 effect.Renderer.color = color;
-                effect.Renderer.transform.localScale = Vector3.one * Mathf.Lerp(effect.StartScale, effect.EndScale, progress);
+                float scale = Mathf.Lerp(effect.StartScale, effect.EndScale, progress);
+                effect.Renderer.transform.localScale = effect.Length > 0f ? new Vector3(effect.Length, scale, 1f) : Vector3.one * scale;
                 _effects[i] = effect;
             }
         }
@@ -378,18 +467,26 @@ namespace DungeonCrawlers.Game
             wall.transform.localScale = size;
         }
 
+        /// <summary>A line that thins out, from a point to where the direction leads.</summary>
+        private void AddBeam(Vector2 from, Vector2 direction, Color color, float duration, float width)
+        {
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            AddEffect(_art.Square, from + direction * 0.5f, angle, color, duration, width, 0f, direction.magnitude);
+        }
+
         private void AddEffect(Sprite sprite, Vector2 position, float angle, Color color, float duration, float startScale,
-            float endScale)
+            float endScale, float length = 0f)
         {
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(sprite, "Effect", EffectOrder);
             view.enabled = true;
             view.sprite = sprite;
             view.color = color;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
-            view.transform.localScale = Vector3.one * startScale;
+            view.transform.localScale = length > 0f ? new Vector3(length, startScale, 1f) : Vector3.one * startScale;
             _effects.Add(new Effect
             {
-                Renderer = view, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale
+                Renderer = view, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale,
+                Length = length
             });
         }
 

@@ -52,11 +52,12 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++) Heroes[i] = new Hero(party[i]);
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
+            CallCompanions();
         }
 
         private static HeroSetup[] FreshHeroes(SimConfig config, IReadOnlyList<HeroClass> classes)
         {
-            classes ??= new[] { HeroClass.Knight, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+            classes ??= new[] { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
             return classes.Select(c => new HeroSetup(c, config.StatsFor(c))).ToArray();
         }
 
@@ -96,9 +97,11 @@ namespace DungeonCrawlers.Sim
             UpdateRevives();
             CastSignatures();
             HeroAttacks();
+            UpdateCompanions();
             MoveProjectiles();
             UpdateZones();
             UpdateAilments();
+            BurstCurses();
             RemoveDeadEnemies();
             if (IsOver) return;
 
@@ -114,6 +117,7 @@ namespace DungeonCrawlers.Sim
         {
             PreviousPartyPosition = PartyPosition;
             foreach (Hero hero in Heroes) hero.PreviousPosition = hero.Position;
+            for (int i = 0; i < _companions.Length; i++) _companions[i].PreviousPosition = _companions[i].Position;
             for (int i = 0; i < EnemyCount; i++) _enemies[i].PreviousPosition = _enemies[i].Position;
             for (int i = 0; i < ProjectileCount; i++) _projectiles[i].PreviousPosition = _projectiles[i].Position;
             for (int i = 0; i < EnemyShotCount; i++) _enemyShots[i].PreviousPosition = _enemyShots[i].Position;
@@ -128,7 +132,7 @@ namespace DungeonCrawlers.Sim
             _trail.Record(PartyPosition);
 
             // The front row turns toward the horde rather than the stick, so retreating keeps the
-            // Knight between the enemies and the casters.
+            // Paladin between the enemies and the casters.
             Vector2 threat = Vector2.Zero;
             _grid.Query(PartyPosition, Config.ThreatRadius, _nearby);
             foreach (int i in _nearby)
@@ -171,6 +175,13 @@ namespace DungeonCrawlers.Sim
             {
                 Hero hero = Heroes[i];
                 if (hero.IsDown) continue;
+                if (hero.LeapTime > 0f)
+                {
+                    Fly(i);
+                    continue;
+                }
+
+                Heal(hero, PartyRegeneration * StepSeconds);
                 Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
                 hero.Position = MoveTowards(hero.Position, target, Config.HeroSpeed * StepSeconds);
             }
@@ -184,7 +195,7 @@ namespace DungeonCrawlers.Sim
                 if (!hero.IsDown) continue;
 
                 bool helped = Vector2.Distance(PartyPosition, hero.Position) <= Config.ReviveRadius;
-                float change = StepSeconds / Config.ReviveSeconds;
+                float change = StepSeconds / Config.ReviveSeconds * PartyReviveSpeed;
                 hero.ReviveProgress = Math.Clamp(hero.ReviveProgress + (helped ? change : -change), 0f, 1f);
                 if (hero.ReviveProgress < 1f) continue;
 
@@ -196,17 +207,70 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private void HurtHero(int index, float damage)
+        // Benefits from every hero still standing. Two of the same kind do not add up.
+        private float PartyReviveSpeed
+        {
+            get
+            {
+                float best = 1f;
+                foreach (Hero hero in Heroes)
+                    if (!hero.IsDown) best = MathF.Max(best, hero.Stats.PartyReviveSpeed);
+                return best;
+            }
+        }
+
+        private float PartyRegeneration
+        {
+            get
+            {
+                float best = 0f;
+                foreach (Hero hero in Heroes)
+                    if (!hero.IsDown) best = MathF.Max(best, hero.Stats.PartyRegeneration);
+                return best;
+            }
+        }
+
+        private float PartyDamage
+        {
+            get
+            {
+                float best = 1f;
+                foreach (Hero hero in Heroes)
+                    if (!hero.IsDown) best = MathF.Max(best, hero.Stats.PartyDamage);
+                return best;
+            }
+        }
+
+        private float ShieldFromParty(float damage)
+        {
+            Hero guardian = null;
+            foreach (Hero hero in Heroes)
+                if (!hero.IsDown && hero.Stats.PartyDamageTaken < (guardian?.Stats.PartyDamageTaken ?? 1f)) guardian = hero;
+            return guardian == null ? damage : Block(guardian, damage, guardian.Stats.PartyDamageTaken);
+        }
+
+        /// <returns>The damage that still gets through.</returns>
+        private static float Block(Hero blocker, float damage, float shareTaken)
+        {
+            blocker.DamageBlocked += damage * (1f - shareTaken);
+            return damage * shareTaken;
+        }
+
+        /// <param name="biter">Index of the enemy that has to touch the hero for this, or -1.</param>
+        private void HurtHero(int index, float damage, int biter = -1)
         {
             Hero hero = Heroes[index];
-            if (hero.IsDown) return;
+            if (hero.IsDown || hero.LeapTime > 0f) return;
+            if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             damage *= Config.EnemyDamageScale;
+            if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
+            else damage *= hero.Stats.DamageTaken;
+            damage = ShieldFromParty(damage);
+            if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);
             if (hero.TauntTime > 0f)
             {
-                float blocked = damage * (1f - Config.TauntDamageTaken);
-                damage -= blocked;
-                hero.DamageBlocked += blocked;
-                hero.SignatureTotal += blocked;
+                hero.SignatureTotal += damage * (1f - Config.TauntDamageTaken);
+                damage = Block(hero, damage, Config.TauntDamageTaken);
             }
 
             hero.Health -= damage;
@@ -216,7 +280,7 @@ namespace DungeonCrawlers.Sim
             hero.Health = 0f;
             hero.IsDown = true;
             hero.ReviveProgress = 0f;
-            hero.TauntTime = 0f;
+            hero.TauntTime = hero.RallyTime = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
             if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
         }

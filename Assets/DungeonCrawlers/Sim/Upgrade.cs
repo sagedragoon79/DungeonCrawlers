@@ -25,14 +25,14 @@ namespace DungeonCrawlers.Sim
 
         public static readonly IReadOnlyList<Upgrade> All = new[]
         {
-            new Upgrade(HeroClass.Knight, "Heavy Blade", "Sweep deals 25% more damage", s => s.Damage *= 1.25f),
-            new Upgrade(HeroClass.Knight, "Long Reach", "Sweep reaches further and wider", s =>
+            new Upgrade(HeroClass.Paladin, "Heavy Blade", "Sweep deals 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Paladin, "Long Reach", "Sweep reaches further and wider", s =>
             {
                 s.Range *= 1.12f;
                 s.ArcDegrees = MathF.Min(360f, s.ArcDegrees + 25f);
             }),
-            new Upgrade(HeroClass.Knight, "Iron Skin", "25% more health", s => s.MaxHealth *= 1.25f),
-            new Upgrade(HeroClass.Knight, "Challenge", "Taunt lasts longer and returns sooner", s =>
+            new Upgrade(HeroClass.Paladin, "Iron Skin", "25% more health", s => s.MaxHealth *= 1.25f),
+            new Upgrade(HeroClass.Paladin, "Challenge", "Taunt lasts longer and returns sooner", s =>
             {
                 s.SignatureDuration += 0.5f;
                 s.SignatureCooldown *= 0.88f;
@@ -71,6 +71,78 @@ namespace DungeonCrawlers.Sim
             {
                 s.SignatureDuration += 0.8f;
                 s.SignatureHeal *= 1.2f;
+            }),
+
+            new Upgrade(HeroClass.Rogue, "Keen Edge", "Attacks deal 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Rogue, "Quick Hands", "Attacks 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Rogue, "Weak Spots", "10% more critical hits, and they hurt more", s =>
+            {
+                s.CritChance += 0.1f;
+                s.CritDamage += 0.15f;
+            }),
+            new Upgrade(HeroClass.Rogue, "Shadow Flurry", "Shadow Strike hits once more and 15% harder", s =>
+            {
+                s.Strikes++;
+                s.SignatureDamage *= 1.15f;
+            }),
+
+            new Upgrade(HeroClass.Druid, "Wild Power", "Attacks deal 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Druid, "Fast Growth", "Attacks 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Druid, "Spreading Reach", "Attacks reach further", s =>
+            {
+                s.Radius *= 1.15f;
+                s.Range *= 1.08f;
+                s.ThrowRange *= 1.08f;
+            }),
+            new Upgrade(HeroClass.Druid, "Deep Roots", "Entangle is wider, longer and hits 20% harder", s =>
+            {
+                s.SignatureRadius *= 1.08f;
+                s.SignatureDuration += 0.4f;
+                s.SignatureDamage *= 1.2f;
+            }),
+
+            new Upgrade(HeroClass.Warlock, "Dark Power", "Shadow bolts deal 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Warlock, "Fast Whispers", "Casts 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Warlock, "Spite", "Curses burst wider and 30% harder", s =>
+            {
+                s.CurseDamage *= 1.3f;
+                s.CurseRadius *= 1.08f;
+            }),
+            new Upgrade(HeroClass.Warlock, "Soul Hunger", "Soul Drain is wider and drains 25% more", s =>
+            {
+                s.SignatureRadius *= 1.08f;
+                s.SignatureDamage *= 1.25f;
+            }),
+
+            new Upgrade(HeroClass.Barbarian, "Great Axe", "Axe deals 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Barbarian, "Wild Swings", "Swings 14% faster and reaches further", s =>
+            {
+                s.Cooldown *= 0.88f;
+                s.Range *= 1.06f;
+            }),
+            new Upgrade(HeroClass.Barbarian, "Thick Hide", "20% more health and more rage", s =>
+            {
+                s.MaxHealth *= 1.2f;
+                s.Rage += 0.1f;
+            }),
+            new Upgrade(HeroClass.Barbarian, "Earthshaker", "Leap returns sooner and hits 25% harder", s =>
+            {
+                s.SignatureCooldown *= 0.9f;
+                s.SignatureDamage *= 1.25f;
+            }),
+
+            new Upgrade(HeroClass.Fighter, "Weapon Drill", "Sword and spear deal 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Fighter, "Footwork", "Attacks 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Fighter, "Long Arm", "Sword and spear reach further", s =>
+            {
+                s.Range *= 1.12f;
+                s.ThrowRange *= 1.12f;
+                s.ArcDegrees = MathF.Min(360f, s.ArcDegrees + 20f);
+            }),
+            new Upgrade(HeroClass.Fighter, "War Cry", "Rally is stronger and lasts longer", s =>
+            {
+                s.RallyHaste += 0.08f;
+                s.SignatureDuration += 0.5f;
             })
         };
     }
