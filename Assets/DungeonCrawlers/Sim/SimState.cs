@@ -25,6 +25,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Kept between runs, unlike the level of the run itself.</summary>
         public int Level;
 
+        /// <summary>The hero level at the start of the run.</summary>
+        public readonly int StartingLevel;
+
         /// <summary>Progress towards the next hero level. Fractions add up, so no bonus is lost to rounding.</summary>
         public float Experience;
 
@@ -65,7 +68,7 @@ namespace DungeonCrawlers.Sim
         {
             Class = setup.Class;
             Prestige = setup.Prestige;
-            Level = setup.Level;
+            Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
             Health = Stats.MaxHealth;

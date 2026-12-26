@@ -18,6 +18,7 @@ namespace DungeonCrawlers.Sim
         private float _bossTimer;
         private int _bossTurn;
         private Vector2 _bossChargeDirection;
+        private bool _fillRoom;
         private readonly bool[] _hitByCharge = new bool[PartySize];
 
         /// <summary>The largest enemy that can be in the room, so lookups reach far enough to touch it.</summary>
@@ -26,7 +27,18 @@ namespace DungeonCrawlers.Sim
         public int Wave => 1 + (int)(MathF.Min(Time, Config.BossSeconds) / Config.WaveSeconds);
 
         /// <summary>Keeps the room full regardless of the wave. Used to measure performance.</summary>
-        public bool FillRoom { get; set; }
+        public bool FillRoom
+        {
+            get => _fillRoom;
+            set
+            {
+                _fillRoom = value;
+                IsPractice |= value;
+            }
+        }
+
+        /// <summary>True once the room has been filled for a test. Such a run earns nothing to keep.</summary>
+        public bool IsPractice { get; private set; }
 
         public int EnemyCount { get; private set; }
         public ReadOnlySpan<Enemy> Enemies => new ReadOnlySpan<Enemy>(_enemies, 0, EnemyCount);
