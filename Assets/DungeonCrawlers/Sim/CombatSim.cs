@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace DungeonCrawlers.Sim
@@ -30,9 +31,14 @@ namespace DungeonCrawlers.Sim
 
         private int _nextId = 1;
 
+        /// <summary>A run with fresh heroes, without anything earned in earlier runs.</summary>
         public CombatSim(SimConfig config, int seed, IReadOnlyList<HeroClass> party = null)
+            : this(config, seed, FreshHeroes(config, party))
         {
-            party ??= new[] { HeroClass.Knight, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+        }
+
+        public CombatSim(SimConfig config, int seed, IReadOnlyList<HeroSetup> party)
+        {
             if (party.Count != PartySize) throw new ArgumentException("A party has exactly four heroes.", nameof(party));
 
             Config = config;
@@ -43,9 +49,15 @@ namespace DungeonCrawlers.Sim
 
             _trail = new PathTrail(PartyPosition, -Vector2.UnitX, config.SnakeSpacing * PartySize);
             Heroes = new Hero[PartySize];
-            for (int i = 0; i < PartySize; i++) Heroes[i] = new Hero(party[i], config.StatsFor(party[i]));
+            for (int i = 0; i < PartySize; i++) Heroes[i] = new Hero(party[i]);
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
+        }
+
+        private static HeroSetup[] FreshHeroes(SimConfig config, IReadOnlyList<HeroClass> classes)
+        {
+            classes ??= new[] { HeroClass.Knight, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+            return classes.Select(c => new HeroSetup(c, config.StatsFor(c))).ToArray();
         }
 
         public Vector2 PartyPosition { get; private set; }

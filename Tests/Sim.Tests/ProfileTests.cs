@@ -1,0 +1,439 @@
+using System.Linq;
+using System.Numerics;
+using System.Text.Json;
+using DungeonCrawlers.Sim;
+using NUnit.Framework;
+
+namespace DungeonCrawlers.Tests
+{
+    public class ProfileTests
+    {
+        private const HeroClass Someone = HeroClass.Ranger;
+
+        private static Profile ProfileWith(int level = 1, int gold = 0)
+        {
+            var profile = new Profile();
+            Hero(profile, Someone).Level = level;
+            profile.Data.Gold = gold;
+            return profile;
+        }
+
+        /// <summary>The first hero of a class.</summary>
+        private static HeroProgress Hero(Profile profile, HeroClass heroClass) =>
+            profile.Roster.First(h => h.Type == heroClass && h.Number == 1);
+
+        private static HeroStats StatsOf(Profile profile) => profile.Prepare(Hero(profile, Someone), new SimConfig()).Stats;
+
+        /// <summary>A run that ends in victory almost at once.</summary>
+        private static CombatSim Win(Profile profile)
+        {
+            var config = new SimConfig { BossSeconds = 1f };
+            config.Boss.Health = 1f;
+            CombatSim run = profile.StartRun(config, 1);
+            while (!run.IsOver && run.Time < 60f)
+            {
+                if (run.IsChoosing) run.Choose(0);
+                run.Step(Vector2.Zero);
+            }
+
+            Assert.That(run.Outcome, Is.EqualTo(RunOutcome.Won));
+            return run;
+        }
+
+        [Test]
+        public void ANewProfilePlaysLikeAFreshParty()
+        {
+            var profile = new Profile();
+            var config = new SimConfig();
+            foreach (HeroClass heroClass in System.Enum.GetValues(typeof(HeroClass)))
+            {
+                HeroStats fresh = config.StatsFor(heroClass);
+                HeroStats prepared = profile.Prepare(Hero(profile, heroClass), config).Stats;
+                Assert.That(prepared, Is.Not.SameAs(fresh));
+                foreach (var field in typeof(HeroStats).GetFields())
+                    Assert.That(field.GetValue(prepared), Is.EqualTo(field.GetValue(fresh)), $"{heroClass} {field.Name}");
+            }
+        }
+
+        [Test]
+        public void HeroesLevelUpDuringARunAndGrowStronger()
+        {
+            var sim = new CombatSim(new SimConfig { HeroExperienceScale = 100f }, 1);
+            float health = sim.Heroes[0].Stats.MaxHealth;
+            float damage = sim.Heroes[0].Stats.Damage;
+            bool announced = false;
+            while (sim.Heroes[0].Level == 1 && sim.Time < 60f)
+            {
+                sim.Step(Bots.Kite(sim));
+                announced |= sim.Events.Any(e => e.Type == SimEventType.HeroLevelUp && e.Subject == 0);
+            }
+
+            Assert.That(announced);
+            Assert.That(sim.Heroes.All(h => h.Level > 1 && h.StartingLevel == 1));
+            Assert.That(sim.Heroes[0].Stats.MaxHealth, Is.GreaterThan(health));
+            Assert.That(sim.Heroes[0].Stats.Damage, Is.GreaterThan(damage));
+        }
+
+        [Test]
+        public void AFallenHeroEarnsNoExperienceUntilRevived()
+        {
+            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 0f }, 1);
+            Hero fallen = sim.Heroes[0], standing = sim.Heroes[1];
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                if (sim.IsChoosing) sim.Choose(0);
+                fallen.IsDown = true;
+                fallen.ReviveProgress = 0f;
+                sim.Step(Bots.Kite(sim));
+            }
+
+            Assert.That(standing.Level > 1 || standing.Experience > 0f);
+            Assert.That(fallen.Level, Is.EqualTo(1));
+            Assert.That(fallen.Experience, Is.Zero);
+
+            fallen.IsDown = false;
+            for (int i = 0; i < 60 * 15; i++)
+            {
+                if (sim.IsChoosing) sim.Choose(0);
+                sim.Step(Bots.Kite(sim));
+            }
+
+            Assert.That(fallen.Level > 1 || fallen.Experience > 0f);
+        }
+
+        [Test]
+        public void LevelsGainedDuringARunAreWorthTheSameAsLevelsBroughtIn()
+        {
+            HeroStats grown = StatsOf(ProfileWith());
+            for (int level = 1; level < 12; level++) HeroLevels.Grow(grown, level, level + 1);
+            HeroStats brought = StatsOf(ProfileWith(level: 12));
+            Assert.That(grown.MaxHealth, Is.EqualTo(brought.MaxHealth).Within(0.01f));
+            Assert.That(grown.Damage, Is.EqualTo(brought.Damage).Within(0.01f));
+        }
+
+        [Test]
+        public void HeroesStopAtTheHighestLevel()
+        {
+            var profile = new Profile();
+            foreach (HeroProgress member in profile.Party) member.Level = HeroLevels.Max;
+            CombatSim run = Win(profile);
+            profile.Keep(run);
+            Assert.That(profile.Party[0].Level, Is.EqualTo(HeroLevels.Max));
+            Assert.That(profile.Party[0].Experience, Is.Zero);
+        }
+
+        [Test]
+        public void KeepingARunTwiceCountsItOnce()
+        {
+            var profile = new Profile();
+            CombatSim run = Win(profile);
+            profile.Keep(run);
+            Assert.That(profile.Gold, Is.EqualTo((int)run.Gold).And.GreaterThanOrEqualTo(run.Config.BossGold));
+            Assert.That(profile.Party[0].Level, Is.EqualTo(run.Heroes[0].Level).And.GreaterThan(1));
+
+            profile.Data.Gold -= 50;
+            profile.Keep(run);
+            Assert.That(profile.Gold, Is.EqualTo((int)run.Gold - 50));
+        }
+
+        [Test]
+        public void ARunKeptHalfwayStillAddsUpToItsTotal()
+        {
+            var profile = new Profile();
+            CombatSim run = profile.StartRun(new SimConfig(), 3);
+            for (int i = 0; i < 60 * 60 && !run.IsOver; i++)
+            {
+                if (run.IsChoosing) run.Choose(0);
+                run.Step(Bots.Kite(run));
+                if (i % 100 == 0) profile.Keep(run);
+            }
+
+            profile.Keep(run);
+            Assert.That(run.Gold, Is.GreaterThan(5f));
+            Assert.That(profile.Gold, Is.EqualTo((int)run.Gold));
+        }
+
+        [Test]
+        public void AStressTestEarnsNothing()
+        {
+            var profile = new Profile();
+            CombatSim run = profile.StartRun(new SimConfig(), 1);
+            run.FillRoom = true;
+            run.FillRoom = false;
+            for (int i = 0; i < 1200; i++)
+            {
+                if (run.IsChoosing) run.Choose(0);
+                run.Step(Bots.Kite(run));
+            }
+
+            Assert.That(run.Gold, Is.GreaterThan(0f));
+            profile.Keep(run);
+            Assert.That(profile.Gold, Is.Zero);
+        }
+
+        [Test]
+        public void WinningOpensTheNextDepthOnly()
+        {
+            var profile = new Profile();
+            profile.ChangeDepth(1);
+            Assert.That(profile.Data.ChosenDepth, Is.EqualTo(1));
+            profile.Keep(Win(profile));
+            Assert.That(profile.Data.DeepestDepth, Is.EqualTo(2));
+            profile.Keep(Win(profile));
+            Assert.That(profile.Data.DeepestDepth, Is.EqualTo(2), "winning at depth 1 again opens nothing new");
+            profile.ChangeDepth(5);
+            Assert.That(profile.Data.ChosenDepth, Is.EqualTo(2));
+
+            CombatSim deeper = profile.StartRun(new SimConfig(), 1);
+            Assert.That(deeper.Config.EnemyHealthScale, Is.GreaterThan(1f));
+            Assert.That(deeper.Config.GoldScale, Is.GreaterThan(1f));
+        }
+
+        [Test]
+        public void SkillsCostPointsAndCanBeForgotten()
+        {
+            Profile profile = ProfileWith(level: 3);
+            Skill might = Skill.All[0];
+            float before = StatsOf(profile).Damage;
+            Assert.That(profile.Learn(Hero(profile, Someone), might));
+            Assert.That(profile.Learn(Hero(profile, Someone), might));
+            Assert.That(profile.Learn(Hero(profile, Someone), might), Is.False, "level 3 gives two points");
+            Assert.That(StatsOf(profile).Damage, Is.GreaterThan(before));
+
+            profile.ForgetSkills(Hero(profile, Someone));
+            Assert.That(profile.SkillPoints(Hero(profile, Someone)), Is.EqualTo(2));
+            Assert.That(StatsOf(profile).Damage, Is.EqualTo(before));
+        }
+
+        [Test]
+        public void AHeroAtTheHighestLevelCanLearnEverything([Values] HeroClass heroClass)
+        {
+            var profile = new Profile();
+            Hero(profile, heroClass).Level = HeroLevels.Max;
+            foreach (Skill skill in Skill.All)
+                for (int rank = 0; rank < skill.MaxRank; rank++) Assert.That(profile.Learn(Hero(profile, heroClass), skill));
+            foreach (Upgrade talent in Profile.Talents(heroClass)) Assert.That(profile.LearnTalent(Hero(profile, heroClass), talent), talent.Name);
+            Assert.That(profile.SkillPoints(Hero(profile, heroClass)), Is.GreaterThanOrEqualTo(0));
+            Assert.That(profile.Learn(Hero(profile, heroClass), Skill.All[0]), Is.False);
+        }
+
+        [Test]
+        public void ATalentStartsTheRunWithItsUpgrade()
+        {
+            Upgrade talent = Profile.Talents(Someone).First();
+            Profile profile = ProfileWith(level: Skill.TalentLevel - 1);
+            HeroProgress learner = Hero(profile, Someone);
+            Assert.That(profile.LearnTalent(learner, talent), Is.False);
+            learner.Level++;
+
+            HeroStats expected = StatsOf(profile).Clone();
+            talent.ApplyTo(expected);
+            Assert.That(profile.LearnTalent(learner, talent));
+            Assert.That(profile.LearnTalent(learner, talent), Is.False);
+
+            int place = System.Array.IndexOf(profile.Party, learner);
+            Hero hero = profile.StartRun(new SimConfig(), 1).Heroes[place];
+            Assert.That(hero.Upgrades[talent], Is.EqualTo(1));
+            Assert.That(hero.Stats.Damage, Is.EqualTo(expected.Damage));
+        }
+
+        [Test]
+        public void GearCostsMoreEachTimeAndMakesItsClassStronger()
+        {
+            Profile profile = ProfileWith(gold: Gear.CostAfter(0) + Gear.CostAfter(1) - 1);
+            Gear weapon = Gear.All[0];
+            float before = StatsOf(profile).Damage;
+            Assert.That(Gear.CostAfter(1), Is.GreaterThan(Gear.CostAfter(0)));
+            Assert.That(profile.Forge(Hero(profile, Someone), weapon));
+            Assert.That(profile.Forge(Hero(profile, Someone), weapon), Is.False, "one gold short");
+            Assert.That(profile.Gold, Is.EqualTo(Gear.CostAfter(1) - 1));
+            Assert.That(StatsOf(profile).Damage, Is.GreaterThan(before));
+            Assert.That(profile.GearRank(Hero(profile, HeroClass.Wizard), weapon), Is.Zero);
+        }
+
+        [Test]
+        public void FourOfTheSameClassAreFourHeroes()
+        {
+            var profile = new Profile();
+            for (int i = 0; i < 4; i++) profile.SetPartyMember(i, Someone);
+            Assert.That(profile.Party.Select(h => h.Type), Is.All.EqualTo(Someone));
+            Assert.That(profile.Party.Select(h => h.Number), Is.EquivalentTo(new[] { 1, 2, 3, 4 }));
+
+            HeroProgress first = profile.Party[0];
+            first.Level = 5;
+            profile.Data.Gold = Gear.CostAfter(0) * 4;
+            Assert.That(profile.Learn(first, Skill.All[0]));
+            Assert.That(profile.Forge(first, Gear.All[0]));
+            foreach (HeroProgress other in profile.Party.Skip(1))
+            {
+                Assert.That(profile.GearRank(other, Gear.All[0]), Is.Zero);
+                Assert.That(profile.SkillPoints(other), Is.Zero);
+                Assert.That(profile.Forge(other, Gear.All[0]), "each pays the first price again");
+            }
+
+            Assert.That(profile.Gold, Is.Zero);
+            CombatSim run = Win(profile);
+            profile.Keep(run);
+            Assert.That(first.Level, Is.EqualTo(run.Heroes[0].Level).And.GreaterThan(profile.Party[1].Level));
+        }
+
+        [Test]
+        public void HeroesWaitInTownWithTheirGearUntilTheyArePickedAgain()
+        {
+            var profile = new Profile { Data = { Gold = 1000 } };
+            int other = System.Array.FindIndex(profile.Party, h => h.Type != Someone);
+            HeroClass before = profile.Party[other].Type;
+            profile.SetPartyMember(other, Someone);
+            HeroProgress second = profile.Party[other];
+            Assert.That(profile.NameOf(second), Is.EqualTo("Ranger 2"));
+            profile.Forge(second, Gear.All[0]);
+
+            profile.SetPartyMember(other, before);
+            Assert.That(profile.Roster, Has.Member(second));
+            profile.SetPartyMember(other, Someone);
+            Assert.That(profile.Party[other], Is.SameAs(second));
+        }
+
+        [Test]
+        public void PickingTheSameClassAgainMovesToItsNextHero()
+        {
+            var profile = new Profile { Data = { Gold = 1000 } };
+            int place = System.Array.FindIndex(profile.Party, h => h.Type == Someone);
+            int other = (place + 1) % 4;
+            HeroClass before = profile.Party[other].Type;
+            HeroProgress first = profile.Party[place];
+            profile.SetPartyMember(other, Someone);
+            HeroProgress second = profile.Party[other];
+            profile.Forge(second, Gear.All[0]);
+            profile.SetPartyMember(other, before);
+
+            profile.SetPartyMember(place, Someone);
+            Assert.That(profile.Party[place], Is.SameAs(second));
+            profile.SetPartyMember(place, Someone);
+            Assert.That(profile.Party[place], Is.SameAs(first));
+        }
+
+        [Test]
+        public void TryingOutPartiesLeavesNoStrangersBehind()
+        {
+            var profile = new Profile();
+            int heroes = profile.Roster.Count();
+            HeroClass[] before = profile.Party.Select(h => h.Type).ToArray();
+            for (int i = 0; i < 4; i++) profile.SetPartyMember(i, Someone);
+            for (int i = 0; i < 4; i++) profile.SetPartyMember(i, before[i]);
+            Assert.That(profile.Roster.Count(), Is.EqualTo(heroes));
+        }
+
+        [Test]
+        public void NothingGoesPastItsHighestRank()
+        {
+            Profile profile = ProfileWith(gold: 1000000);
+            foreach (Gear gear in Gear.All)
+            {
+                while (profile.Forge(Hero(profile, Someone), gear)) { }
+                Assert.That(profile.GearRank(Hero(profile, Someone), gear), Is.EqualTo(gear.MaxRank));
+            }
+
+            foreach (GuildUpgrade upgrade in GuildUpgrade.All)
+            {
+                while (profile.Buy(upgrade)) { }
+                Assert.That(profile.GuildRank(upgrade), Is.EqualTo(upgrade.MaxRank));
+            }
+
+            SimConfig plain = new SimConfig(), helped = profile.StartRun(new SimConfig(), 1).Config;
+            Assert.That(helped.GoldScale, Is.GreaterThan(plain.GoldScale));
+            Assert.That(helped.HeroExperienceScale, Is.GreaterThan(plain.HeroExperienceScale));
+            Assert.That(helped.PickupRadius, Is.GreaterThan(plain.PickupRadius));
+            Assert.That(helped.ReviveSeconds, Is.LessThan(plain.ReviveSeconds));
+        }
+
+        [Test]
+        public void PrestigeIsChosenOnceAndOnlyWhenReady()
+        {
+            foreach (PrestigeClass prestige in PrestigeClass.All)
+            {
+                var profile = new Profile();
+                HeroProgress hero = Hero(profile, prestige.Class);
+                hero.Level = HeroLevels.PrestigeLevel - 1;
+                Assert.That(profile.ChoosePrestige(hero, prestige), Is.False);
+                hero.Level++;
+                Assert.That(profile.ChoosePrestige(hero, prestige), prestige.Id);
+                Assert.That(profile.ChoosePrestige(hero, prestige), Is.False);
+                Assert.That(profile.Prepare(hero, new SimConfig()).Prestige, Is.SameAs(prestige));
+            }
+        }
+
+        [Test]
+        public void ASavedProfileComesBackTheSame()
+        {
+            Profile profile = ProfileWith(level: 9, gold: 5000);
+            profile.Learn(Hero(profile, Someone), Skill.All[1]);
+            profile.LearnTalent(Hero(profile, Someone), Profile.Talents(Someone).First());
+            profile.Forge(Hero(profile, Someone), Gear.All[0]);
+            profile.Buy(GuildUpgrade.All[0]);
+            profile.SetPartyMember(0, HeroClass.Cleric);
+            profile.Party[0].Level = 4;
+
+            var options = new JsonSerializerOptions { IncludeFields = true };
+            string json = JsonSerializer.Serialize(profile.Data, options);
+            var loaded = new Profile(JsonSerializer.Deserialize<SaveData>(json, options));
+            Assert.That(loaded.Party.Select(loaded.NameOf), Is.EqualTo(profile.Party.Select(profile.NameOf)));
+            Assert.That(JsonSerializer.Serialize(loaded.Data, options), Is.EqualTo(json));
+            Assert.That(StatsOf(loaded).MaxHealth, Is.EqualTo(StatsOf(profile).MaxHealth));
+        }
+
+        [Test]
+        public void ASaveWithUnknownNamesStillLoads()
+        {
+            var data = new SaveData { DeepestDepth = 999, ChosenDepth = -4 };
+            data.Party.AddRange(new[] { "Plumber 1", "Cleric 1", "Cleric 1", "77 1" });
+            data.Heroes.Add(new HeroProgress { Class = "Plumber" });
+            HeroProgress hero = new HeroProgress { Class = Someone.ToString(), Level = 6, Prestige = "gone" };
+            hero.Talents.Add("Gone");
+            hero.Skills.Add(new Rank { Id = "gone", Value = 3 });
+            data.Heroes.Add(hero);
+
+            var profile = new Profile(data);
+            Assert.That(profile.Party[1].Type, Is.EqualTo(HeroClass.Cleric));
+            Assert.That(profile.Party, Is.Unique);
+            Assert.That(profile.Roster.Select(h => h.Class), Has.None.EqualTo("Plumber"));
+            Assert.That(profile.Data.Heroes.Select(h => h.Class), Has.Some.EqualTo("Plumber"), "kept for a version that knows them");
+            Assert.That(profile.SkillPoints(Hero(profile, Someone)), Is.EqualTo(5), "points in removed skills come back");
+            Assert.That(profile.PrestigeOf(Hero(profile, Someone)), Is.Null);
+            Assert.That(profile.Data.ChosenDepth, Is.EqualTo(1));
+            Assert.DoesNotThrow(() => profile.StartRun(new SimConfig(), 1));
+        }
+
+        [Test, Explicit("Prints how a casual player's first evenings go. Used to tune prices and depths.")]
+        public void Campaign()
+        {
+            for (int player = 1; player <= 3; player++)
+            {
+                var profile = new Profile();
+                TestContext.WriteLine($"Player {player}");
+                for (int i = 1; i <= 25; i++)
+                {
+                    int level = profile.Party[0].Level;
+                    CombatSim run = Bots.PlayCasually(profile.StartRun(new SimConfig(), player * 100 + i), i);
+                    profile.Keep(run);
+                    TestContext.WriteLine($"  run {i}: depth {run.Config.Depth} {run.Outcome} at {run.Time:0}s, " +
+                                          $"gold {run.Gold:0}, hero level {level} to {run.Heroes[0].Level}, run level {run.Level}");
+                    if (run.Outcome == RunOutcome.Won) profile.ChangeDepth(1);
+                    SpendEverything(profile);
+                }
+            }
+        }
+
+        private static void SpendEverything(Profile profile)
+        {
+            foreach (HeroProgress member in profile.Party)
+            {
+                while (Skill.All.OrderBy(s => profile.SkillRank(member, s)).Any(s => profile.Learn(member, s))) { }
+                foreach (Upgrade talent in Profile.Talents(member.Type)) profile.LearnTalent(member, talent);
+            }
+
+            while (profile.Party.SelectMany(member => Gear.All, (member, gear) => (member, gear))
+                   .OrderBy(x => profile.GearRank(x.member, x.gear)).Any(x => profile.Forge(x.member, x.gear))) { }
+        }
+    }
+}

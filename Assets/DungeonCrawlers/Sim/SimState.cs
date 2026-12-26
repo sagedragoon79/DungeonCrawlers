@@ -14,10 +14,22 @@ namespace DungeonCrawlers.Sim
     {
         public readonly HeroClass Class;
 
+        /// <summary>Null for a hero without one.</summary>
+        public readonly PrestigeClass Prestige;
+
         /// <summary>This hero's own numbers, including upgrades.</summary>
         public readonly HeroStats Stats;
 
         public readonly Dictionary<Upgrade, int> Upgrades = new Dictionary<Upgrade, int>();
+
+        /// <summary>Kept between runs, unlike the level of the run itself.</summary>
+        public int Level;
+
+        /// <summary>The hero level at the start of the run.</summary>
+        public readonly int StartingLevel;
+
+        /// <summary>Progress towards the next hero level. Fractions add up, so no bonus is lost to rounding.</summary>
+        public float Experience;
 
         public Vector2 Position;
         public Vector2 PreviousPosition;
@@ -52,11 +64,15 @@ namespace DungeonCrawlers.Sim
         public float DamageBlocked;
         public int EnemiesFrozen;
 
-        public Hero(HeroClass heroClass, HeroStats startingStats)
+        public Hero(HeroSetup setup)
         {
-            Class = heroClass;
-            Stats = startingStats.Clone();
+            Class = setup.Class;
+            Prestige = setup.Prestige;
+            Level = StartingLevel = setup.Level;
+            Experience = setup.Experience;
+            Stats = setup.Stats.Clone();
             Health = Stats.MaxHealth;
+            foreach (Upgrade upgrade in setup.KnownUpgrades) Upgrades[upgrade] = 1;
         }
 
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
@@ -164,6 +180,7 @@ namespace DungeonCrawlers.Sim
         Shatter,
         SignatureEnded,
         LevelUp,
+        HeroLevelUp,
         BossArrived,
         BossWarnBurst,
         BossWarnCharge
