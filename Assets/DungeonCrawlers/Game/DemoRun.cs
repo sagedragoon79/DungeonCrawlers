@@ -29,8 +29,9 @@ namespace DungeonCrawlers.Game
         private bool _shownCards;
         private bool _touring;
 
-        /// <summary>Walks to the top right corner, where the buttons are, instead of in circles.</summary>
-        private bool _corner;
+        /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
+        private Vector2? _heading;
+        private bool _meetsBoss;
 
         /// <summary>The chest to walk to, or null to walk in circles.</summary>
         private Chest _goal;
@@ -139,7 +140,7 @@ namespace DungeonCrawlers.Game
             Application.Quit();
         }
 
-        /// <summary>Every dungeon with its boss, and then its top right corner.</summary>
+        /// <summary>Every dungeon with its boss, and then what its corners look like.</summary>
         private IEnumerator TourDungeons()
         {
             _touring = true;
@@ -156,15 +157,23 @@ namespace DungeonCrawlers.Game
                 yield return PlayUntil(() => sim.Time >= captureAt && (HasWarning(sim) || sim.Time >= captureAt + 8f));
                 yield return Capture("Dungeon" + sim.Config.Dungeon.Kind);
 
-                _corner = true;
-                float arrived = sim.Time + 9f;
-                yield return PlayUntil(() => sim.Time >= arrived);
-                yield return Capture("Corner" + sim.Config.Dungeon.Kind);
-                _corner = false;
+                yield return CaptureCorner(Vector2.one, "Corner" + sim.Config.Dungeon.Kind);
+                // The Formation button covers this corner. Seeing it once is enough.
+                if (i == 0) yield return CaptureCorner(new Vector2(1f, -1f), "CornerBottom");
             }
 
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
             _touring = false;
+        }
+
+        /// <summary>The corners on the right are the ones behind buttons.</summary>
+        private IEnumerator CaptureCorner(Vector2 heading, string label)
+        {
+            _heading = heading;
+            float arrived = _game.Sim.Time + 9f;
+            yield return PlayUntil(() => _game.Sim.Time >= arrived);
+            yield return Capture(label);
+            _heading = null;
         }
 
         /// <summary>True while a patch of floor is about halfway through its warning.</summary>
@@ -177,10 +186,20 @@ namespace DungeonCrawlers.Game
 
         private IEnumerator CaptureBoss(BossAction warning)
         {
-            yield return PlayUntil(() => _game.Sim.BossAction == warning);
+            _meetsBoss = true;
+            yield return PlayUntil(() => _game.Sim.BossAction == warning && ToBoss(_game.Sim).magnitude < 4.5f);
             float middle = _game.Sim.Time + _game.Sim.Config.BossWarningSeconds * 0.5f;
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
+            _meetsBoss = false;
+        }
+
+        /// <summary>From the party to the boss, or zero before it arrives.</summary>
+        private static Vector2 ToBoss(CombatSim sim)
+        {
+            foreach (Enemy enemy in sim.Enemies)
+                if (enemy.Type == EnemyType.Boss) return enemy.Position.ToUnity() - sim.PartyPosition.ToUnity();
+            return Vector2.zero;
         }
 
         /// <summary>Walks to a chest that is still locked and shows it half unlocked, then what was inside.</summary>
@@ -213,7 +232,13 @@ namespace DungeonCrawlers.Game
             {
                 CombatSim sim = _game.Sim;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
-                if (_corner) Move = Vector2.one;
+                if (_heading.HasValue) Move = _heading.Value;
+                if (_meetsBoss)
+                {
+                    Vector2 toBoss = ToBoss(sim);
+                    Move = toBoss.magnitude > 3f ? toBoss.normalized : Vector2.zero;
+                }
+
                 if (_goal != null)
                 {
                     Vector2 toGoal = _goal.Position.ToUnity() - sim.PartyPosition.ToUnity();
