@@ -29,6 +29,9 @@ namespace DungeonCrawlers.Game
         private bool _shownCards;
         private bool _touring;
 
+        /// <summary>Walks to the top right corner, where the buttons are, instead of in circles.</summary>
+        private bool _corner;
+
         /// <summary>The chest to walk to, or null to walk in circles.</summary>
         private Chest _goal;
 
@@ -136,7 +139,7 @@ namespace DungeonCrawlers.Game
             Application.Quit();
         }
 
-        /// <summary>One screenshot of every dungeon with its boss. The second visits have champions.</summary>
+        /// <summary>Every dungeon with its boss, and then its top right corner.</summary>
         private IEnumerator TourDungeons()
         {
             _touring = true;
@@ -147,12 +150,29 @@ namespace DungeonCrawlers.Game
                 _game.StartRun();
                 CombatSim sim = _game.Sim;
                 sim.AutoCast = true;
-                yield return PlayUntil(() => sim.Time >= TourSeconds + 8f);
+                // Champions are rare in play, but the demo has to show them.
+                sim.Config.ChampionChance = 0.4f;
+                float captureAt = TourSeconds + 8f;
+                yield return PlayUntil(() => sim.Time >= captureAt && (HasWarning(sim) || sim.Time >= captureAt + 8f));
                 yield return Capture("Dungeon" + sim.Config.Dungeon.Kind);
+
+                _corner = true;
+                float arrived = sim.Time + 9f;
+                yield return PlayUntil(() => sim.Time >= arrived);
+                yield return Capture("Corner" + sim.Config.Dungeon.Kind);
+                _corner = false;
             }
 
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
             _touring = false;
+        }
+
+        /// <summary>True while a patch of floor is about halfway through its warning.</summary>
+        private static bool HasWarning(CombatSim sim)
+        {
+            foreach (Hazard hazard in sim.Hazards)
+                if (hazard.Warning > 0f && hazard.Warning < hazard.WarningSeconds * 0.6f) return true;
+            return false;
         }
 
         private IEnumerator CaptureBoss(BossAction warning)
@@ -193,6 +213,7 @@ namespace DungeonCrawlers.Game
             {
                 CombatSim sim = _game.Sim;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
+                if (_corner) Move = Vector2.one;
                 if (_goal != null)
                 {
                     Vector2 toGoal = _goal.Position.ToUnity() - sim.PartyPosition.ToUnity();
