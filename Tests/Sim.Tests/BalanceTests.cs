@@ -33,9 +33,10 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ACasualPlayerWinsSometimes()
         {
-            int wins = Enumerable.Range(1, 20).AsParallel().Count(seed => Bots.PlayCasually(seed).Outcome == RunOutcome.Won);
-            TestContext.WriteLine($"{wins} wins of 20");
-            Assert.That(wins, Is.InRange(5, 17));
+            // Luck decides many of these runs: twenty of them can all be wins when four in five are.
+            int wins = Enumerable.Range(1, 200).AsParallel().Count(seed => Bots.PlayCasually(seed).Outcome == RunOutcome.Won);
+            TestContext.WriteLine($"{wins} wins of 200");
+            Assert.That(wins, Is.InRange(50, 170));
         }
 
         [Test]

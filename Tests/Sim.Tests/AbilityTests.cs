@@ -66,7 +66,7 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd(c =>
             {
                 c.EnemyDamageScale = 0.01f;
-                c.Cleric.Heal = c.Paladin.Heal = 0f;
+                c.Cleric.Heal = c.Paladin.LayOnHands = 0f;
             });
             sim.RequestCast(Paladin);
             sim.Step(Vector2.Zero);
@@ -134,7 +134,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void SanctuaryHealsHeroesInside()
         {
-            var sim = new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f }, 1);
+            var sim = new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, LayOnHandsBelow = 0f }, 1);
             sim.Heroes[Paladin].Health = 50f;
             sim.RequestCast(Cleric);
             Run(sim, 2f);

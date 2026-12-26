@@ -43,6 +43,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds until the signature ability is ready again.</summary>
         public float SignatureWait;
 
+        /// <summary>The hero uses their signature ability without being told.</summary>
+        public bool AutoCast;
+
+        /// <summary>Seconds until this hero can lay on hands again.</summary>
+        public float LayOnHandsWait;
+
         /// <summary>Seconds left of a Taunt.</summary>
         public float TauntTime;
 
@@ -63,7 +69,8 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// What the latest signature ability has achieved: damage blocked by a Taunt, enemies frozen by a
-        /// Frost Nova, health restored by a Sanctuary, or damage dealt (by a Rally, the extra damage).
+        /// Frost Nova, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
+        /// Rally, the extra damage).
         /// </summary>
         public float SignatureTotal;
 
@@ -77,6 +84,7 @@ namespace DungeonCrawlers.Sim
         {
             Class = setup.Class;
             Prestige = setup.Prestige;
+            AutoCast = setup.AutoCast;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
@@ -218,6 +226,10 @@ namespace DungeonCrawlers.Sim
         SoulDrain,
         LeapLanded,
         Rally,
+        Encore,
+
+        /// <summary>Direction leads to the hero who was healed.</summary>
+        LayOnHands,
         SignatureEnded,
         LevelUp,
         HeroLevelUp,
