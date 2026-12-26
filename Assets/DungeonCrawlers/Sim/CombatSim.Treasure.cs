@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace DungeonCrawlers.Sim
 {
-    // Chests, coins and boosts.
+    // Chests, the cage, coins and boosts.
     public sealed partial class CombatSim
     {
         /// <summary>Pickups scattered from one chest land this far from it.</summary>
@@ -24,6 +24,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Every chest that has appeared, opened ones included.</summary>
         public IReadOnlyList<Chest> Chests => _chests;
+
+        /// <summary>Null until it appears, or in a run without a captive.</summary>
+        public Cage Cage { get; private set; }
 
         public ReadOnlySpan<Pickup> Pickups => new ReadOnlySpan<Pickup>(_pickups, 0, _pickupCount);
         public int ChestsOpened { get; private set; }
@@ -46,43 +49,56 @@ namespace DungeonCrawlers.Sim
             }
 
             foreach (Chest chest in _chests)
-            {
-                if (chest.IsOpen || Vector2.Distance(chest.Position, PartyPosition) > Config.ChestRadius) continue;
-                WorkOn(chest);
-                if (chest.Progress >= 1f) Open(chest);
-            }
+                if (WorkOn(chest)) Open(chest);
         }
 
-        private void WorkOn(Chest chest)
+        private void UpdateCage()
         {
-            chest.Work += StepSeconds;
-            chest.NextBlow -= StepSeconds;
-            bool blow = chest.NextBlow <= 0f;
-            if (blow) chest.NextBlow += SmashSeconds;
+            if (Cage == null && Config.Captive != null && Time >= Config.CaptiveAppearsAt)
+            {
+                Cage = new Cage(Config.Captive, FindChestPoint(), Config.CageLockSeconds);
+                Emit(SimEventType.CageAppeared, Cage.Position, Vector2.Zero, 1f, 0);
+            }
+
+            if (Cage == null || !WorkOn(Cage)) return;
+            Cage.IsOpen = true;
+            Emit(SimEventType.CageOpened, Cage.Position, Vector2.Zero, 2f, 0);
+        }
+
+        /// <returns>True when this step finished the lock.</returns>
+        private bool WorkOn(Locked target)
+        {
+            if (target.IsOpen || Vector2.Distance(target.Position, PartyPosition) > Config.ChestRadius) return false;
+            target.Work += StepSeconds;
+            target.NextBlow -= StepSeconds;
+            bool blow = target.NextBlow <= 0f;
+            if (blow) target.NextBlow += SmashSeconds;
 
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
                 if (!CanHelp(i)) continue;
 
-                bool isNew = chest.Helpers.Add(i);
-                if (isNew) Emit(SimEventType.ChestHelped, chest.Position, Vector2.Zero, 0f, i);
+                bool isNew = target.Helpers.Add(i);
+                if (isNew) Emit(SimEventType.ChestHelped, target.Position, Vector2.Zero, 0f, i);
                 switch (hero.Stats.ChestHelp)
                 {
                     case ChestHelp.Knock:
                         // Counted per class, so a second Wizard does not get another spell when the first one falls.
-                        if (isNew && !chest.Helpers.Any(h => h != i && Heroes[h].Class == hero.Class)) chest.Work += hero.Stats.ChestPower;
+                        if (isNew && !target.Helpers.Any(h => h != i && Heroes[h].Class == hero.Class)) target.Work += hero.Stats.ChestPower;
                         break;
                     case ChestHelp.Smash:
                         if (!blow) break;
-                        chest.Work += hero.Stats.ChestPower * SmashSeconds;
-                        Emit(SimEventType.ChestSmashed, chest.Position, Vector2.Zero, 0f, i);
+                        target.Work += hero.Stats.ChestPower * SmashSeconds;
+                        Emit(SimEventType.ChestSmashed, target.Position, Vector2.Zero, 0f, i);
                         break;
                     default:
-                        chest.Work += hero.Stats.ChestPower * StepSeconds;
+                        target.Work += hero.Stats.ChestPower * StepSeconds;
                         break;
                 }
             }
+
+            return target.Progress >= 1f;
         }
 
         /// <summary>Two heroes of the same class do not add up, which rewards a mixed party.</summary>
@@ -125,6 +141,7 @@ namespace DungeonCrawlers.Sim
             {
                 point = new Vector2(_treasureRandom.Range(-limit.X, limit.X), _treasureRandom.Range(-limit.Y, limit.Y));
                 if (ClampToRoom(point, margin) != point || Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
+                if (Cage != null && Vector2.Distance(Cage.Position, point) < apart) continue;
                 if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
             }
 

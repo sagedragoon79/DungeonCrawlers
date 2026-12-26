@@ -74,6 +74,12 @@ namespace DungeonCrawlers.Tests
                 if (!chest.IsOpen && health > full * 0.6f && toChest.Length() > sim.Config.ChestRadius * 0.6f) move += Vector2.Normalize(toChest) * 1.5f;
             }
 
+            if (sim.Cage != null && !sim.Cage.IsOpen && health > full * 0.6f)
+            {
+                Vector2 toCage = sim.Cage.Position - party;
+                if (toCage.Length() > sim.Config.ChestRadius * 0.6f) move += Vector2.Normalize(toCage) * 1.5f;
+            }
+
             foreach (Hero hero in sim.Heroes)
             {
                 if (!hero.IsDown) continue;

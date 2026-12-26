@@ -22,6 +22,9 @@ namespace DungeonCrawlers.Sim
         public int ChestsOpened;
         public int BoostsTaken;
 
+        /// <summary>Who was set free, such as "Pip, Halfling Rogue", or empty.</summary>
+        public string Rescued = "";
+
         /// <summary>Share of the boss's health left, or -1 if it never arrived.</summary>
         public float BossHealth;
 
@@ -48,6 +51,7 @@ namespace DungeonCrawlers.Sim
                 Gold = (int)run.Gold,
                 ChestsOpened = run.ChestsOpened,
                 BoostsTaken = run.BoostsTaken,
+                Rescued = run.Cage?.IsOpen == true ? $"{run.Cage.Captive.Name}, {run.Cage.Captive.Race.Name} {run.Cage.Captive.Class}" : "",
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice
@@ -58,8 +62,10 @@ namespace DungeonCrawlers.Sim
                 HeroProgress progress = profile.Party[i];
                 record.Heroes.Add(new HeroRecord
                 {
-                    Name = profile.NameOf(progress),
+                    Name = Profile.NameOf(progress),
                     Class = hero.Class.ToString(),
+                    Race = progress.People.Name,
+                    Prestige = hero.Prestige?.Name ?? "",
                     StartingLevel = hero.StartingLevel,
                     Level = hero.Level,
                     GearRanks = progress.Gear.Sum(g => g.Value),
@@ -81,6 +87,10 @@ namespace DungeonCrawlers.Sim
     {
         public string Name;
         public string Class;
+        public string Race;
+
+        /// <summary>Empty for a hero without one.</summary>
+        public string Prestige;
         public int StartingLevel;
         public int Level;
 

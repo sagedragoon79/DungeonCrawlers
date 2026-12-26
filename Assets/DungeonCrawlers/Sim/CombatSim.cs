@@ -101,6 +101,7 @@ namespace DungeonCrawlers.Sim
             MoveHeroes();
             UpdateRevives();
             UpdateChests();
+            UpdateCage();
             CastSignatures();
             HeroAttacks();
             LayOnHands();

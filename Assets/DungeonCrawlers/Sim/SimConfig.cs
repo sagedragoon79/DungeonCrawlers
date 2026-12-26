@@ -85,6 +85,9 @@ namespace DungeonCrawlers.Sim
         public float Thorns;
 
         public float BurnPower = 1f;
+
+        /// <summary>Multiplies the experience this hero keeps.</summary>
+        public float Learning = 1f;
         public float CurseDamage;
         public float CurseRadius;
 
@@ -438,7 +441,14 @@ namespace DungeonCrawlers.Sim
             new ChestStats { AppearsAt = 145f, LockSeconds = 9f, Coins = 5, Boosts = 3, IsGolden = true }
         };
 
-        /// <summary>The party works on a chest while it is this close, which leaves some room to dodge.</summary>
+        /// <summary>The hero locked in a cage somewhere in this dungeon, or null.</summary>
+        public Captive Captive;
+
+        /// <summary>When the cage appears. Chests come at other times, so the party can deal with one lock at a time.</summary>
+        public float CaptiveAppearsAt = 85f;
+        public float CageLockSeconds = 6f;
+
+        /// <summary>The party works on a chest or cage while it is this close, which leaves some room to dodge.</summary>
         public float ChestRadius = 3f;
         public float MinChestDistance = 7f;
 

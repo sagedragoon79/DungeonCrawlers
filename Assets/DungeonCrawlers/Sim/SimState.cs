@@ -17,6 +17,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Null for a hero without one.</summary>
         public readonly PrestigeClass Prestige;
 
+        /// <summary>Null for a hero without one.</summary>
+        public readonly Race Race;
+
         /// <summary>This hero's own numbers, including upgrades.</summary>
         public readonly HeroStats Stats;
 
@@ -84,6 +87,7 @@ namespace DungeonCrawlers.Sim
         {
             Class = setup.Class;
             Prestige = setup.Prestige;
+            Race = setup.Race;
             AutoCast = setup.AutoCast;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
@@ -309,6 +313,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Subject is the index of the chest.</summary>
         ChestAppeared,
+        CageAppeared,
+
+        /// <summary>The captive has joined the player's heroes.</summary>
+        CageOpened,
+
+        /// <summary>A hero started to help with a chest or a cage.</summary>
         ChestHelped,
         ChestSmashed,
 

@@ -10,7 +10,10 @@ namespace DungeonCrawlers.Sim
     [Serializable]
     public sealed class SaveData
     {
-        public int Version = 1;
+        public const int CurrentVersion = 2;
+
+        /// <summary>1 is from before heroes had races, when every class was there from the start.</summary>
+        public int Version = CurrentVersion;
         public int Gold;
 
         /// <summary>The deepest dungeon the party may enter.</summary>
@@ -22,6 +25,12 @@ namespace DungeonCrawlers.Sim
         public List<string> Party = new List<string>();
         public List<HeroProgress> Heroes = new List<HeroProgress>();
         public List<Rank> Guild = new List<Rank>();
+
+        /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
+        public List<HeroProgress> Offers = new List<HeroProgress>();
+
+        /// <summary>The next run has a captive, even when the player already knows every class.</summary>
+        public bool CaptiveDue = true;
     }
 
     /// <summary>One hero and everything that hero has earned. Two heroes of the same class share nothing.</summary>
@@ -35,6 +44,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary><see cref="Class"/> as the game knows it. Filled in by <see cref="Profile"/>, not saved.</summary>
         [NonSerialized] public HeroClass Type;
+
+        /// <summary>Id of a <see cref="Sim.Race"/>. Empty in old saves, until <see cref="Profile"/> fills it in.</summary>
+        public string Race = "";
+
+        /// <summary><see cref="Race"/> as the game knows it. Filled in by <see cref="Profile"/>, not saved.</summary>
+        [NonSerialized] public Race People;
 
         /// <summary>Id of a <see cref="PrestigeClass"/>, or empty.</summary>
         public string Prestige = "";

@@ -15,7 +15,7 @@ namespace DungeonCrawlers.Game
         public Profile Load()
         {
             // The backup is there if the game was stopped between the two steps of a save.
-            return new Profile(Read(_path) ?? Read(_path + ".old"));
+            return new Profile(Read(_path) ?? Read(_path + ".old"), Environment.TickCount);
         }
 
         public void Save(Profile profile)
