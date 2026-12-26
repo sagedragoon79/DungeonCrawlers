@@ -98,6 +98,7 @@ namespace DungeonCrawlers.Sim
             UpdateRevives();
             CastSignatures();
             HeroAttacks();
+            LayOnHands();
             UpdateCompanions();
             MoveProjectiles();
             UpdateZones();
@@ -241,6 +242,17 @@ namespace DungeonCrawlers.Sim
                 float best = 1f;
                 foreach (Hero hero in Heroes)
                     if (!hero.IsDown) best = MathF.Max(best, hero.Stats.PartyDamage);
+                return best;
+            }
+        }
+
+        private float PartyHaste
+        {
+            get
+            {
+                float best = 0f;
+                foreach (Hero hero in Heroes)
+                    if (!hero.IsDown) best = MathF.Max(best, hero.Stats.PartyHaste);
                 return best;
             }
         }

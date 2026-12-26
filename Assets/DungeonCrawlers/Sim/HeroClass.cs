@@ -12,7 +12,8 @@ namespace DungeonCrawlers.Sim
         Druid,
         Warlock,
         Barbarian,
-        Fighter
+        Fighter,
+        Bard
     }
 
     /// <summary>How a hero attacks on their own. Prestige classes can change it.</summary>
@@ -30,7 +31,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Grows a patch of thorns under the nearest enemy.</summary>
         Thorns,
 
-        /// <summary>Strikes the nearest enemy and jumps to others close to it.</summary>
+        /// <summary>Strikes the nearest enemy and jumps to others close to it. A Bard's music works the same way.</summary>
         Lightning
     }
 
@@ -45,7 +46,8 @@ namespace DungeonCrawlers.Sim
         Entangle,
         SoulDrain,
         Leap,
-        Rally
+        Rally,
+        Encore
     }
 
     public enum ShotStyle

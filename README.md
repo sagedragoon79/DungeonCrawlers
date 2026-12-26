@@ -15,31 +15,47 @@ This is milestone 2: a full run in one room, and a town to grow stronger in betw
 | Steer | Drag on the left half of the screen | Left stick or D-pad | WASD or arrows |
 | Change formation | Formation button | Right shoulder | Tab |
 | Signature abilities | Four round buttons | A, B, X, Y | 1, 2, 3, 4 |
-| Auto-cast on or off | Auto-cast button | Left shoulder | C |
+| Auto-cast for one hero | Small Auto button | Left shoulder and their ability button | Shift and 1, 2, 3, 4 |
+| Auto-cast for everyone | Auto-cast button | Left shoulder | C |
 | Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
 | Stress test (200 enemies) | Top right button | Select | F |
 
-Pick four of nine classes. Each fights on its own and has one signature ability:
+Pick four of ten classes. Each fights on its own and has one signature ability:
 
 | Class | On its own | Signature ability |
 | --- | --- | --- |
-| Paladin | Holy sword sweeps that mend the most wounded hero | **Taunt:** enemies rush in, and most of their damage is blocked |
+| Paladin | Holy sword sweeps, and a small heal for badly hurt heroes | **Taunt:** enemies rush in, and most of their damage is blocked |
 | Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage |
 | Wizard | Firebolts that explode and burn | **Frost Nova:** freezes the biggest group in range |
 | Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
-| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits on the toughest enemies nearby |
+| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group |
 | Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot |
 | Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing |
 | Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
 | Fighter | Quick sword up close, spears at a distance | **Rally:** the whole party attacks faster |
+| Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** everyone else's abilities return 5 seconds sooner |
 
 Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
 
 At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer.
 
-A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule.
+A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 
 When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
+
+## Dungeons
+
+The depths take turns through five dungeons, each with its own room, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
+
+| Depths | Dungeon | New enemies | Boss |
+| --- | --- | --- | --- |
+| 1, 6, 11, 16 | The Crypt | The original five | **The Bone King:** bursts, charges, calls skeletons |
+| 2, 7, 12, 17 | Spider Caverns | Spiderling packs; Webspinners, whose webs slow the party | **The Broodmother:** fans of webs, double charges, hatches spiderlings |
+| 3, 8, 13, 18 | The Ember Forge | Imps throw fire at your feet; Embers blow themselves up; Shieldbearers shrug off plain shots | **The Cinder Golem:** the floor erupts under every hero |
+| 4, 9, 14, 19 | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
+| 5, 10, 15, 20 | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
+
+From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
 
 ## Between runs
 
@@ -58,7 +74,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
@@ -68,6 +84,8 @@ The tests need the .NET 10 SDK but not Unity:
 ```
 dotnet test Tests/Sim.Tests
 ```
+
+To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
 
 To see how a player's first 25 runs go with the current prices and depths:
 

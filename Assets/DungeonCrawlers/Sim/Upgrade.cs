@@ -143,6 +143,19 @@ namespace DungeonCrawlers.Sim
             {
                 s.RallyHaste += 0.08f;
                 s.SignatureDuration += 0.5f;
+            }),
+
+            new Upgrade(HeroClass.Bard, "Sharp Notes", "Music deals 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Bard, "Quick Fingers", "Plays 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Bard, "Echo", "Music reaches one more enemy and jumps further", s =>
+            {
+                s.Jumps++;
+                s.Radius *= 1.08f;
+            }),
+            new Upgrade(HeroClass.Bard, "Showstopper", "Encore saves another second and returns sooner", s =>
+            {
+                s.EncoreSeconds += 1f;
+                s.SignatureCooldown *= 0.94f;
             })
         };
     }
