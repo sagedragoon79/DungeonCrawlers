@@ -17,8 +17,8 @@ namespace DungeonCrawlers.Game
         private const float StressWarmupSeconds = 5f;
         private const float StressSeconds = 10f;
 
-        /// <summary>The boss comes early and never dies, so the demo is short and always sees the same things.</summary>
-        public readonly SimConfig Config = new SimConfig { BossSeconds = 3f * SecondsPerFormation + 2f };
+        /// <summary>A player who is some way in, so the town has something to show.</summary>
+        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 3, ChosenDepth = 2 });
 
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
@@ -29,7 +29,7 @@ namespace DungeonCrawlers.Game
         {
             _folder = folder;
             Directory.CreateDirectory(folder);
-            Config.Boss.Health = 1000000f;
+            for (int i = 0; i < Profile.Party.Length; i++) Profile.ProgressOf(Profile.Party[i]).Level = 12 - 3 * i;
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
@@ -38,6 +38,14 @@ namespace DungeonCrawlers.Game
         }
 
         public Vector2 Move { get; private set; }
+
+        /// <summary>The boss comes early and never dies, so the demo is short and always sees the same things.</summary>
+        public SimConfig NewConfig()
+        {
+            var config = new SimConfig { BossSeconds = 3f * SecondsPerFormation + 2f };
+            config.Boss.Health = 1000000f;
+            return config;
+        }
 
         /// <summary>Returns null in normal play.</summary>
         public static DemoRun FromCommandLine()
@@ -51,7 +59,15 @@ namespace DungeonCrawlers.Game
         {
             _game = game;
             yield return new WaitForSecondsRealtime(2f);
-            yield return Capture("Party");
+            yield return Capture("Town");
+            string[] places = { "Party", "Blacksmith", "Training", "Guild" };
+            for (int i = 0; i < places.Length; i++)
+            {
+                game.Menus.OpenPlace(i);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture(places[i]);
+            }
+
             game.StartRun();
             CombatSim sim = game.Sim;
             sim.AutoCast = true;
@@ -103,7 +119,7 @@ namespace DungeonCrawlers.Game
         private IEnumerator CaptureBoss(BossAction warning)
         {
             yield return PlayUntil(() => _game.Sim.BossAction == warning);
-            float middle = _game.Sim.Time + Config.BossWarningSeconds * 0.5f;
+            float middle = _game.Sim.Time + _game.Sim.Config.BossWarningSeconds * 0.5f;
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
         }
