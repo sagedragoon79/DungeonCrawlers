@@ -64,6 +64,9 @@ namespace DungeonCrawlers.Game
         {
             _game = game;
             yield return new WaitForSecondsRealtime(2f);
+            yield return Capture("MainMenu");
+            game.EnterTown();
+            yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
             string[] places = { "Party", "Blacksmith", "Training", "Guild" };
             for (int i = 0; i < places.Length; i++)
@@ -84,6 +87,11 @@ namespace DungeonCrawlers.Game
                 yield return PlayUntil(() => sim.Time >= end);
                 yield return Capture(formation.ToString());
             }
+
+            game.Pause();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Pause");
+            game.Resume();
 
             sim.Formation = Formation.Diamond;
             yield return CaptureBoss(BossAction.WarnBurst);

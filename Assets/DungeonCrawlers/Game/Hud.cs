@@ -72,6 +72,7 @@ namespace DungeonCrawlers.Game
         public event Action AutoCastClicked;
         public event Action<int> HeroAutoCastClicked;
         public event Action FillRoomClicked;
+        public event Action PauseClicked;
         public event Action<int> AbilityClicked;
 
         public Menus Menus { get; private set; }
@@ -330,8 +331,10 @@ namespace DungeonCrawlers.Game
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
             _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -84f), new Vector2(420f, 60f));
-            _fillRoom = _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(180f, 52f), 18,
+            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -144f), new Vector2(420f, 60f));
+            _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(120f, 60f), 24,
+                () => PauseClicked?.Invoke()).text = "Pause";
+            _fillRoom = _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -92f), new Vector2(180f, 46f), 18,
                 () => FillRoomClicked?.Invoke());
         }
 
