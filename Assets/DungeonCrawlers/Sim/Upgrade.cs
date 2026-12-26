@@ -40,7 +40,11 @@ namespace DungeonCrawlers.Sim
 
             new Upgrade(HeroClass.Ranger, "Sharp Arrows", "Arrows deal 25% more damage", s => s.Damage *= 1.25f),
             new Upgrade(HeroClass.Ranger, "Quick Draw", "Shoots 14% faster", s => s.Cooldown *= 0.88f),
-            new Upgrade(HeroClass.Ranger, "Split Shot", "One more arrow per shot", s => s.Shots++),
+            new Upgrade(HeroClass.Ranger, "Split Shot", "One more arrow per shot, each 8% weaker", s =>
+            {
+                s.Shots++;
+                s.Damage *= 0.92f;
+            }),
             new Upgrade(HeroClass.Ranger, "Arrow Storm", "Volley is wider and hits 25% harder", s =>
             {
                 s.SignatureRadius *= 1.1f;

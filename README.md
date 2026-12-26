@@ -26,6 +26,8 @@ The four abilities work together:
 - **Wizard, Frost Nova:** freezes everything nearby. Firebolts set enemies burning.
 - **Cleric, Sanctuary:** heals heroes who stay inside. Burning enemies that die inside heal the party too.
 
+A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule.
+
 When a hero falls, hold the party beside them for three seconds to revive them.
 
 ## Code

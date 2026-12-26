@@ -37,25 +37,40 @@ namespace DungeonCrawlers.Sim
 
         private void CastSignatures()
         {
-            foreach (Hero hero in Heroes)
+            for (int i = 0; i < PartySize; i++)
             {
+                Hero hero = Heroes[i];
                 hero.SignatureWait = MathF.Max(0f, hero.SignatureWait - StepSeconds);
                 hero.TauntTime = MathF.Max(0f, hero.TauntTime - StepSeconds);
+                if (hero.SignatureTime <= 0f) continue;
+                hero.SignatureTime -= StepSeconds;
+                if (hero.SignatureTime <= 0f) Emit(SimEventType.SignatureEnded, hero.Position, Vector2.Zero, 0f, i);
             }
 
-            if (AutoCast)
-            {
-                // One hero is considered per step, which spreads out the cost of looking for crowds.
-                _autoCastTurn = (_autoCastTurn + 1) % PartySize;
-                if (Heroes[_autoCastTurn].SignatureReady && WorthCasting(Heroes[_autoCastTurn]))
-                    _castRequests[_autoCastTurn] = true;
-            }
+            // One hero is considered per step, which spreads out the cost of looking for crowds.
+            _autoCastTurn = (_autoCastTurn + 1) % PartySize;
+            Hero considered = Heroes[_autoCastTurn];
+            considered.SignatureUseful = considered.SignatureReady && WorthCasting(considered);
+            if (AutoCast && considered.SignatureUseful) _castRequests[_autoCastTurn] = true;
 
             for (int i = 0; i < PartySize; i++)
             {
                 if (!_castRequests[i]) continue;
                 _castRequests[i] = false;
-                if (Heroes[i].SignatureReady && Cast(i)) Heroes[i].SignatureWait = Heroes[i].Stats.SignatureCooldown;
+                Hero hero = Heroes[i];
+                if (!hero.SignatureReady) continue;
+                float previousTotal = hero.SignatureTotal;
+                hero.SignatureTotal = 0f;
+                if (!Cast(i))
+                {
+                    hero.SignatureTotal = previousTotal;
+                    continue;
+                }
+
+                hero.SignatureUseful = false;
+                hero.SignatureWait = hero.Stats.SignatureCooldown;
+                // A Frost Nova does all its work at once; the others keep going.
+                hero.SignatureTime = hero.Class == HeroClass.Wizard ? StepSeconds : hero.Stats.SignatureDuration;
             }
         }
 
@@ -99,8 +114,8 @@ namespace DungeonCrawlers.Sim
 
                 case HeroClass.Wizard:
                     Emit(SimEventType.FrostNova, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
-                    Freeze(hero.Position, stats);
-                    DamageArea(hero.Position, stats.SignatureRadius, stats.SignatureDamage, HeroClass.Wizard);
+                    Freeze(hero);
+                    DamageArea(hero.Position, stats.SignatureRadius, stats.SignatureDamage, heroIndex);
                     return true;
 
                 default:
@@ -120,8 +135,10 @@ namespace DungeonCrawlers.Sim
             });
         }
 
-        private void Freeze(Vector2 centre, HeroStats stats)
+        private void Freeze(Hero wizard)
         {
+            Vector2 centre = wizard.Position;
+            HeroStats stats = wizard.Stats;
             _grid.Query(centre, stats.SignatureRadius + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)
             {
@@ -129,6 +146,8 @@ namespace DungeonCrawlers.Sim
                 if (!Touches(enemy, centre, stats.SignatureRadius)) continue;
                 float seconds = stats.SignatureDuration * (enemy.Type == EnemyType.Boss ? Config.BossFreezeShare : 1f);
                 enemy.FreezeTime = MathF.Max(enemy.FreezeTime, seconds);
+                wizard.EnemiesFrozen++;
+                wizard.SignatureTotal++;
             }
         }
 
@@ -178,21 +197,22 @@ namespace DungeonCrawlers.Sim
                 switch (hero.Class)
                 {
                     case HeroClass.Knight:
-                        Sweep(hero, direction);
+                        Sweep(h, direction);
                         break;
                     case HeroClass.Ranger:
                     case HeroClass.Wizard:
                         Shoot(h, direction);
                         break;
                     default:
-                        Pulse(hero);
+                        Pulse(h);
                         break;
                 }
             }
         }
 
-        private void Sweep(Hero hero, Vector2 direction)
+        private void Sweep(int heroIndex, Vector2 direction)
         {
+            Hero hero = Heroes[heroIndex];
             float range = hero.Stats.Range;
             Emit(SimEventType.KnightSweep, hero.Position, direction, range, 0);
             float minDot = MathF.Cos(hero.Stats.ArcDegrees * 0.5f * MathF.PI / 180f);
@@ -214,23 +234,24 @@ namespace DungeonCrawlers.Sim
                     _shatters.Add(enemy.Position);
                 }
 
-                DamageEnemy(i, hero.Stats.Damage, HeroClass.Knight);
+                DamageEnemy(i, hero.Stats.Damage, heroIndex);
             }
 
             // Shattering waits until the sweep is finished, so ice always breaks from the blade itself.
             foreach (Vector2 position in _shatters)
             {
                 Emit(SimEventType.Shatter, position, Vector2.Zero, Config.ShatterRadius, 0);
-                DamageArea(position, Config.ShatterRadius, Config.ShatterDamage, HeroClass.Knight);
+                DamageArea(position, Config.ShatterRadius, Config.ShatterDamage, heroIndex);
             }
         }
 
-        private void Pulse(Hero hero)
+        private void Pulse(int heroIndex)
         {
+            Hero hero = Heroes[heroIndex];
             Emit(SimEventType.ClericPulse, hero.Position, Vector2.Zero, hero.Stats.Radius, 0);
-            DamageArea(hero.Position, hero.Stats.Radius, hero.Stats.Damage, HeroClass.Cleric);
+            DamageArea(hero.Position, hero.Stats.Radius, hero.Stats.Damage, heroIndex);
             foreach (Hero ally in Heroes)
-                if (Vector2.Distance(ally.Position, hero.Position) <= hero.Stats.Radius) Heal(ally, hero.Stats.Heal);
+                if (Vector2.Distance(ally.Position, hero.Position) <= hero.Stats.Radius) Heal(ally, hero.Stats.Heal, hero);
         }
 
         private void Shoot(int heroIndex, Vector2 direction)
@@ -285,7 +306,7 @@ namespace DungeonCrawlers.Sim
                 arrow.HitB = arrow.HitA;
                 arrow.HitA = id;
                 arrow.HitsLeft--;
-                DamageEnemy(i, arrow.Damage, HeroClass.Ranger);
+                DamageEnemy(i, arrow.Damage, arrow.HeroIndex);
             }
         }
 
@@ -295,7 +316,7 @@ namespace DungeonCrawlers.Sim
             bolt.HitsLeft = 0;
             float radius = Heroes[bolt.HeroIndex].Stats.Radius;
             Emit(SimEventType.WizardExplosion, bolt.Position, Vector2.Zero, radius, 0);
-            DamageArea(bolt.Position, radius, bolt.Damage, HeroClass.Wizard, burns: true);
+            DamageArea(bolt.Position, radius, bolt.Damage, bolt.HeroIndex, burns: true);
         }
 
         private void UpdateZones()
@@ -309,13 +330,14 @@ namespace DungeonCrawlers.Sim
                 {
                     foreach (Hero hero in Heroes)
                         if (Vector2.Distance(hero.Position, zone.Position) <= zone.Radius)
-                            Heal(hero, stats.SignatureHeal * StepSeconds);
+                            Heroes[zone.HeroIndex].SignatureTotal += Heal(hero, stats.SignatureHeal * StepSeconds, Heroes[zone.HeroIndex]);
                 }
                 else if ((zone.NextTick -= StepSeconds) <= 0f)
                 {
                     zone.NextTick += VolleyTickSeconds;
                     Emit(SimEventType.VolleyHit, zone.Position, Vector2.Zero, zone.Radius, zone.HeroIndex);
-                    DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, HeroClass.Ranger, marks: true);
+                    Heroes[zone.HeroIndex].SignatureTotal +=
+                        DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, zone.HeroIndex, marks: true);
                 }
 
                 zone.Life -= StepSeconds;
@@ -323,29 +345,43 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private void DamageArea(Vector2 centre, float radius, float damage, HeroClass source, bool burns = false,
+        /// <returns>The damage dealt to all enemies together.</returns>
+        private float DamageArea(Vector2 centre, float radius, float damage, int heroIndex, bool burns = false,
             bool marks = false)
         {
+            float total = 0f;
             _grid.Query(centre, radius + MaxEnemyRadius, _inArea);
             foreach (int i in _inArea)
             {
                 ref Enemy enemy = ref _enemies[i];
                 if (enemy.Health <= 0f || !Touches(enemy, centre, radius)) continue;
-                if (burns) enemy.BurnTime = Config.BurnSeconds;
+                if (burns)
+                {
+                    enemy.BurnTime = Config.BurnSeconds;
+                    enemy.BurnedBy = heroIndex;
+                }
+
                 if (marks) enemy.MarkTime = Config.MarkSeconds;
-                DamageEnemy(i, damage, source);
+                total += DamageEnemy(i, damage, heroIndex);
             }
+
+            return total;
         }
 
-        private void DamageEnemy(int index, float damage, HeroClass source)
+        /// <returns>The health the enemy lost.</returns>
+        private float DamageEnemy(int index, float damage, int heroIndex)
         {
             ref Enemy enemy = ref _enemies[index];
-            if (enemy.Health <= 0f) return;
+            if (enemy.Health <= 0f) return 0f;
+            Hero hero = Heroes[heroIndex];
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
-            if (source == HeroClass.Cleric && Config.StatsFor(enemy.Type).IsUndead) damage *= Config.HolyDamage;
+            if (hero.Class == HeroClass.Cleric && Config.StatsFor(enemy.Type).IsUndead) damage *= Config.HolyDamage;
 
+            float dealt = MathF.Min(damage, enemy.Health);
+            hero.DamageDealt += dealt;
             enemy.Health -= damage;
             if (enemy.Health > 0f) Emit(SimEventType.EnemyHit, enemy.Position, Vector2.Zero, 0f, enemy.Id);
+            return dealt;
         }
 
         /// <summary>Freezing, marks and fire run out over time. Fire also hurts while it lasts.</summary>
@@ -358,7 +394,9 @@ namespace DungeonCrawlers.Sim
                 enemy.MarkTime = MathF.Max(0f, enemy.MarkTime - StepSeconds);
                 if (enemy.BurnTime <= 0f || enemy.Health <= 0f) continue;
                 enemy.BurnTime -= StepSeconds;
-                enemy.Health -= Config.BurnDamagePerSecond * StepSeconds;
+                float burn = Config.BurnDamagePerSecond * StepSeconds;
+                Heroes[enemy.BurnedBy].DamageDealt += MathF.Min(burn, enemy.Health);
+                enemy.Health -= burn;
                 // The last moment of fire still counts as burning, so Holy Fire works on this kill.
                 if (enemy.Health <= 0f) enemy.BurnTime = MathF.Max(enemy.BurnTime, StepSeconds);
             }

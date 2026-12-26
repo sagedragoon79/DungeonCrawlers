@@ -188,8 +188,16 @@ namespace DungeonCrawlers.Sim
         {
             Hero hero = Heroes[index];
             if (hero.IsDown) return;
-            if (hero.TauntTime > 0f) damage *= Config.TauntDamageTaken;
-            hero.Health -= damage * Config.EnemyDamageScale;
+            damage *= Config.EnemyDamageScale;
+            if (hero.TauntTime > 0f)
+            {
+                float blocked = damage * (1f - Config.TauntDamageTaken);
+                damage -= blocked;
+                hero.DamageBlocked += blocked;
+                hero.SignatureTotal += blocked;
+            }
+
+            hero.Health -= damage;
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
             if (hero.Health > 0f) return;
 
@@ -201,9 +209,14 @@ namespace DungeonCrawlers.Sim
             if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
         }
 
-        private static void Heal(Hero hero, float amount)
+        /// <returns>The health actually gained.</returns>
+        private static float Heal(Hero hero, float amount, Hero healer = null)
         {
-            if (!hero.IsDown) hero.Health = MathF.Min(hero.Stats.MaxHealth, hero.Health + amount);
+            if (hero.IsDown) return 0f;
+            float gained = MathF.Min(amount, hero.Stats.MaxHealth - hero.Health);
+            hero.Health += gained;
+            if (healer != null) healer.HealthRestored += gained;
+            return gained;
         }
 
         private Vector2 ClampToRoom(Vector2 point, float margin)

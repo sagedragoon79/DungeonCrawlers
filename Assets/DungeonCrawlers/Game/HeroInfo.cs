@@ -29,6 +29,19 @@ namespace DungeonCrawlers.Game
         private static readonly HeroInfo Cleric = new HeroInfo(new Color(1f, 0.85f, 0.4f), "Sanctuary",
             "Heals the party and burns the undead.\n\nSanctuary heals inside it. Burning enemies that die there heal more.");
 
+        /// <summary>Tells the player what a signature ability just achieved.</summary>
+        public static string SignatureResult(Hero hero)
+        {
+            int total = (int)System.Math.Round(hero.SignatureTotal);
+            switch (hero.Class)
+            {
+                case HeroClass.Knight: return $"Taunt blocked {total}";
+                case HeroClass.Ranger: return $"Volley dealt {total}";
+                case HeroClass.Wizard: return $"Frost Nova froze {total}";
+                default: return $"Sanctuary healed {total}";
+            }
+        }
+
         public static HeroInfo For(HeroClass heroClass)
         {
             switch (heroClass)

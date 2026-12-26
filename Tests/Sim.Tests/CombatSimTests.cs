@@ -188,7 +188,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TheRunEndsOnlyWhenAllFourAreDown()
         {
-            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 10f }, 9) { FillRoom = true };
+            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 10f, FirstLevelExperience = int.MaxValue }, 9) { FillRoom = true };
             bool sawPartialLoss = false;
             while (!sim.IsOver && sim.Time < 120f)
             {

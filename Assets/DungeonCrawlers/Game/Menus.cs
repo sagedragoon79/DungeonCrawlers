@@ -14,6 +14,7 @@ namespace DungeonCrawlers.Game
 
         private const int CardCount = 3;
         private static readonly string[] Places = { "Front", "Left", "Back", "Right" };
+        private static readonly string[] TotalColumns = { "", "Damage", "Healed", "Blocked", "Frozen" };
         private static readonly Vector2 Centre = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
         private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
@@ -36,6 +37,7 @@ namespace DungeonCrawlers.Game
         private Text _upgradeTitle;
         private Text _endTitle;
         private Text _endDetails;
+        private readonly Text[,] _totals = new Text[CombatSim.PartySize + 1, TotalColumns.Length];
         private Button _start;
         private Button _again;
 
@@ -108,8 +110,25 @@ namespace DungeonCrawlers.Game
             string story = won ? "The Bone King is defeated."
                 : sim.BossHealth >= 0f ? $"The Bone King had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"The Bone King arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";
-            _endDetails.text = $"{story}\n\nTime {UiKit.Clock(sim.Time)}     Level {sim.Level}     {sim.Kills} kills";
+            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     Level {sim.Level}     {sim.Kills} kills";
+            for (int i = 0; i < sim.Heroes.Length; i++)
+            {
+                Hero hero = sim.Heroes[i];
+                _totals[i + 1, 0].text = hero.Class.ToString();
+                _totals[i + 1, 0].color = HeroInfo.For(hero.Class).Color;
+                ShowTotal(_totals[i + 1, 1], hero.DamageDealt);
+                ShowTotal(_totals[i + 1, 2], hero.HealthRestored);
+                ShowTotal(_totals[i + 1, 3], hero.DamageBlocked);
+                ShowTotal(_totals[i + 1, 4], hero.EnemiesFrozen);
+            }
+
             Open(_endScreen, _again, GuardSeconds * 2f);
+        }
+
+        private static void ShowTotal(Text label, float value)
+        {
+            label.text = value < 1f ? "-" : value.ToString("N0");
+            label.color = value < 1f ? UiKit.Muted : Color.white;
         }
 
         public void Close()
@@ -174,10 +193,20 @@ namespace DungeonCrawlers.Game
         private void BuildEndScreen()
         {
             _endScreen = Screen("End screen", 0.9f);
-            _endTitle = Heading(_endScreen, 56, -170f);
-            _endDetails = Heading(_endScreen, 30, -270f);
-            _again = TextButton(_endScreen.transform, "Play again", new Vector2(-170f, 150f), 300f, () => StartClicked?.Invoke());
-            TextButton(_endScreen.transform, "Change party", new Vector2(170f, 150f), 300f, () => ChangePartyClicked?.Invoke());
+            _endTitle = Heading(_endScreen, 56, -60f);
+            _endDetails = Heading(_endScreen, 28, -140f);
+            for (int row = 0; row < _totals.GetLength(0); row++)
+            for (int column = 0; column < TotalColumns.Length; column++)
+            {
+                Text cell = _kit.Label(_endScreen.transform, 28, TextAnchor.UpperCenter);
+                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2) * 170f, -250f - row * 46f), new Vector2(160f, 40f));
+                cell.text = row == 0 ? TotalColumns[column] : "";
+                cell.color = UiKit.Muted;
+                _totals[row, column] = cell;
+            }
+
+            _again = TextButton(_endScreen.transform, "Play again", new Vector2(-170f, 60f), 300f, () => StartClicked?.Invoke());
+            TextButton(_endScreen.transform, "Change party", new Vector2(170f, 60f), 300f, () => ChangePartyClicked?.Invoke());
         }
 
         private GameObject Screen(string label, float darkness)

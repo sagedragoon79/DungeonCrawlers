@@ -34,7 +34,7 @@ namespace DungeonCrawlers.Game
             _view = NewChild("View").AddComponent<CombatView>();
             _view.Build(art, _spriteMaterial, _camera, config);
             _hud = NewChild("HUD").AddComponent<Hud>();
-            _hud.Build(art);
+            _hud.Build(art, _camera);
             _hud.FormationClicked += NextFormation;
             _hud.AutoCastClicked += ToggleAutoCast;
             _hud.FillRoomClicked += ToggleFillRoom;
@@ -66,6 +66,7 @@ namespace DungeonCrawlers.Game
                     _unspentTime -= CombatSim.StepSeconds;
                     Sim.Step(move.ToSim());
                     _view.ReadEvents(Sim);
+                    _hud.ReadEvents(Sim);
                 }
 
                 if (Sim.IsOver) _hud.Menus.ShowEnd(Sim);
@@ -108,7 +109,7 @@ namespace DungeonCrawlers.Game
         private void NewSim()
         {
             Formation formation = Sim?.Formation ?? Formation.Diamond;
-            bool autoCast = Sim?.AutoCast ?? false;
+            bool autoCast = Sim?.AutoCast ?? true;
             Sim = new CombatSim(_demo?.Config ?? new SimConfig(), System.Environment.TickCount, _party)
             {
                 Formation = formation, AutoCast = autoCast

@@ -78,8 +78,8 @@ namespace DungeonCrawlers.Sim
             }
 
             DropGem(dead.Position, Config.StatsFor(dead.Type).Experience);
-            if (dead.BurnTime > 0f && IsInSanctuary(dead.Position))
-                foreach (Hero hero in Heroes) Heal(hero, Config.HolyFireHeal);
+            if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
+                foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 
             if (dead.Type != EnemyType.Slime) return;
             var side = new Vector2(0.25f, 0f);
@@ -87,10 +87,16 @@ namespace DungeonCrawlers.Sim
             AddEnemy(EnemyType.Slimelet, ClampToRoom(dead.Position - side, Config.Slimelet.Radius));
         }
 
-        private bool IsInSanctuary(Vector2 position)
+        private bool FindSanctuary(Vector2 position, out Hero cleric)
         {
             foreach (Zone zone in Zones)
-                if (zone.Type == ZoneType.Sanctuary && Vector2.Distance(position, zone.Position) <= zone.Radius) return true;
+            {
+                if (zone.Type != ZoneType.Sanctuary || Vector2.Distance(position, zone.Position) > zone.Radius) continue;
+                cleric = Heroes[zone.HeroIndex];
+                return true;
+            }
+
+            cleric = null;
             return false;
         }
 

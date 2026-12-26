@@ -34,6 +34,24 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds left of a Knight's Taunt.</summary>
         public float TauntTime;
 
+        /// <summary>True while the ability is ready and this is a good moment for it.</summary>
+        public bool SignatureUseful;
+
+        /// <summary>Seconds left of the latest signature ability.</summary>
+        public float SignatureTime;
+
+        /// <summary>
+        /// What the latest signature ability has achieved: damage blocked by a Taunt, damage dealt by a
+        /// Volley, enemies frozen by a Frost Nova or health restored by a Sanctuary.
+        /// </summary>
+        public float SignatureTotal;
+
+        // Totals for the whole run.
+        public float DamageDealt;
+        public float HealthRestored;
+        public float DamageBlocked;
+        public int EnemiesFrozen;
+
         public Hero(HeroClass heroClass, HeroStats startingStats)
         {
             Class = heroClass;
@@ -60,6 +78,9 @@ namespace DungeonCrawlers.Sim
 
         public float FreezeTime;
         public float BurnTime;
+
+        /// <summary>Index of the hero who set this enemy on fire.</summary>
+        public int BurnedBy;
         public float MarkTime;
     }
 
@@ -141,6 +162,7 @@ namespace DungeonCrawlers.Sim
         FrostNova,
         Sanctuary,
         Shatter,
+        SignatureEnded,
         LevelUp,
         BossArrived,
         BossWarnBurst,

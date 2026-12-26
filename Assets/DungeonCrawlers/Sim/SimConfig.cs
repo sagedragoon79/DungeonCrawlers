@@ -176,7 +176,7 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Slime = new EnemyStats { Health = 36f, Speed = 1.4f, Damage = 7f, Radius = 0.42f, Experience = 1 };
         public EnemyStats Slimelet = new EnemyStats { Health = 12f, Speed = 2.2f, Damage = 4f, Radius = 0.24f, Experience = 1 };
         public EnemyStats Brute = new EnemyStats { Health = 120f, Speed = 1.3f, Damage = 16f, Radius = 0.55f, Experience = 5, KnockbackTaken = 0.25f, AttackCooldown = 1.4f };
-        public EnemyStats Boss = new EnemyStats { Health = 2600f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
+        public EnemyStats Boss = new EnemyStats { Health = 3400f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
 
         /// <summary>Freezing the boss works, but only for this share of the usual time.</summary>
         public float BossFreezeShare = 0.35f;
@@ -195,7 +195,7 @@ namespace DungeonCrawlers.Sim
         public float HolyDamage = 1.5f;
 
         public float BurnSeconds = 3f;
-        public float BurnDamagePerSecond = 5f;
+        public float BurnDamagePerSecond = 8f;
 
         /// <summary>Health each living hero gains when a burning enemy dies inside a Sanctuary.</summary>
         public float HolyFireHeal = 3f;
@@ -204,29 +204,29 @@ namespace DungeonCrawlers.Sim
         public float ShatterRadius = 1.4f;
 
         /// <summary>Damage the Knight still takes while taunting.</summary>
-        public float TauntDamageTaken = 0.4f;
+        public float TauntDamageTaken = 0.25f;
 
         public HeroStats Knight = new HeroStats
         {
-            MaxHealth = 170f, Damage = 15f, Cooldown = 0.8f, Range = 1.9f, ArcDegrees = 130f, Knockback = 0.7f,
+            MaxHealth = 180f, Damage = 24f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
             SignatureCooldown = 14f, SignatureRadius = 5f, SignatureDuration = 3.5f
         };
 
         public HeroStats Ranger = new HeroStats
         {
-            MaxHealth = 95f, Damage = 12f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
+            MaxHealth = 95f, Damage = 13f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
             SignatureCooldown = 12f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f
         };
 
         public HeroStats Wizard = new HeroStats
         {
-            MaxHealth = 80f, Damage = 22f, Cooldown = 1.6f, Range = 7f, ProjectileSpeed = 7f, Radius = 1.6f,
-            SignatureCooldown = 14f, SignatureRadius = 3.6f, SignatureDuration = 2.5f, SignatureDamage = 10f
+            MaxHealth = 90f, Damage = 30f, Cooldown = 1.4f, Range = 7.5f, ProjectileSpeed = 10f, Radius = 1.8f,
+            SignatureCooldown = 14f, SignatureRadius = 3.6f, SignatureDuration = 2.5f, SignatureDamage = 25f
         };
 
         public HeroStats Cleric = new HeroStats
         {
-            MaxHealth = 110f, Damage = 8f, Cooldown = 1.5f, Range = 2.4f, Radius = 2.4f, Heal = 3f,
+            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3.5f,
             SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 7f
         };
 

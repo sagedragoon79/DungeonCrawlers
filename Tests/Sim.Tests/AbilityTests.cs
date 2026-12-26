@@ -142,6 +142,32 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void AbilitiesReportWhatTheyAchieved()
+        {
+            CombatSim sim = Crowd(c =>
+            {
+                c.EnemyDamageScale = 0.2f;
+                c.Cleric.Heal = 0f;
+            });
+            foreach (Hero hero in sim.Heroes) hero.Health *= 0.8f;
+            for (int i = 0; i < 4; i++) sim.RequestCast(i);
+
+            var ended = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 60 * 6; i++)
+            {
+                sim.Step(Vector2.Zero);
+                foreach (SimEvent simEvent in sim.Events)
+                    if (simEvent.Type == SimEventType.SignatureEnded) ended.Add(simEvent.Subject);
+            }
+
+            Assert.That(ended, Is.EquivalentTo(new[] { Knight, Ranger, Wizard, Cleric }));
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.SignatureTotal, Is.GreaterThan(1f), hero.Class.ToString());
+            Assert.That(sim.Heroes[Knight].DamageBlocked, Is.EqualTo(sim.Heroes[Knight].SignatureTotal));
+            Assert.That(sim.Heroes[Wizard].EnemiesFrozen, Is.EqualTo((int)sim.Heroes[Wizard].SignatureTotal));
+            Assert.That(sim.Heroes[Cleric].HealthRestored, Is.EqualTo(sim.Heroes[Cleric].SignatureTotal).Within(0.1f));
+        }
+
+        [Test]
         public void SlimesSplitInTwo()
         {
             var config = new SimConfig { FirstLevelExperience = int.MaxValue, MaxEnemies = 20, EnemyDamageScale = 0f };

@@ -67,5 +67,29 @@ namespace DungeonCrawlers.Tests
 
             return sim;
         }
+
+        /// <summary>Plays like someone still learning: slow to react, picks cards at random and rarely uses abilities.</summary>
+        public static CombatSim PlayCasually(int seed, IReadOnlyList<HeroClass> party = null)
+        {
+            var sim = new CombatSim(new SimConfig(), seed, party);
+            var random = new Random(seed);
+            Vector2 move = Vector2.Zero;
+            float nextDecision = 0f;
+            while (!sim.IsOver && sim.Time < 400f)
+            {
+                if (sim.IsChoosing) sim.Choose(random.Next(sim.Choices.Count));
+                if (sim.Time >= nextDecision)
+                {
+                    move = Kite(sim);
+                    nextDecision = sim.Time + 0.2f;
+                }
+
+                // About one attempt every ten seconds, for whichever hero comes to mind.
+                if (random.Next(600) == 0) sim.RequestCast(random.Next(CombatSim.PartySize));
+                sim.Step(move);
+            }
+
+            return sim;
+        }
     }
 }

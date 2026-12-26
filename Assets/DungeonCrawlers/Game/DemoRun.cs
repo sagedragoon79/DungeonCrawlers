@@ -69,6 +69,11 @@ namespace DungeonCrawlers.Game
             yield return CaptureBoss(BossAction.WarnCharge);
 
             sim.FillRoom = true;
+            Hero wizard = sim.Heroes[2];
+            yield return PlayUntil(() => wizard.SignatureTotal >= 1f && wizard.SignatureTime <= 0f &&
+                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - 0.5f);
+            yield return Capture("Abilities");
+
             float measureFrom = sim.Time + StressWarmupSeconds;
             yield return PlayUntil(() => sim.Time >= measureFrom);
             float measureUntil = sim.Time + StressSeconds;

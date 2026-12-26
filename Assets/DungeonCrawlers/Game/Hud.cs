@@ -12,6 +12,7 @@ namespace DungeonCrawlers.Game
     {
         private const float AbilitySize = 112f;
         private const float AbilitySpread = 104f;
+        private const float CalloutSeconds = 1.6f;
         private const float BossBarWidth = 460f;
 
         // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
@@ -25,11 +26,21 @@ namespace DungeonCrawlers.Game
             public Text Name;
         }
 
+        /// <summary>Floats above a hero after their ability, saying what it did.</summary>
+        private sealed class Callout
+        {
+            public Text Label;
+            public Vector2 Position;
+            public float ShownAt = float.NegativeInfinity;
+        }
+
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
         private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
+        private readonly Callout[] _callouts = new Callout[CombatSim.PartySize];
         private readonly FrameStats _frames = new FrameStats();
         private UiKit _kit;
+        private Camera _camera;
         private RectTransform _safeArea;
         private Rect _appliedSafeArea;
         private GameObject _fight;
@@ -52,8 +63,9 @@ namespace DungeonCrawlers.Game
 
         public Menus Menus { get; private set; }
 
-        public void Build(PlaceholderArt art)
+        public void Build(PlaceholderArt art, Camera viewCamera)
         {
+            _camera = viewCamera;
             _kit = new UiKit(art);
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -74,6 +86,7 @@ namespace DungeonCrawlers.Game
 
             _safeArea = NewLayer(transform, "Safe area");
             _fight = NewLayer(_safeArea, "Fight").gameObject;
+            BuildCallouts();
             BuildHeroBars();
             BuildTopBars();
             BuildButtons();
@@ -92,9 +105,26 @@ namespace DungeonCrawlers.Game
                 _portraits[i].sprite = _abilities[i].Portrait.sprite = _kit.Art.Heroes[(int)heroClass];
                 _heroBars[i].color = info.Color;
                 _abilities[i].Name.text = info.Signature;
+                _callouts[i].Label.color = info.Color;
+                _callouts[i].ShownAt = float.NegativeInfinity;
             }
 
             _nextTextUpdate = 0f;
+        }
+
+        /// <summary>Call after each simulation step, because events only last one step.</summary>
+        public void ReadEvents(CombatSim sim)
+        {
+            foreach (SimEvent simEvent in sim.Events)
+            {
+                if (simEvent.Type != SimEventType.SignatureEnded) continue;
+                Hero hero = sim.Heroes[simEvent.Subject];
+                if (hero.SignatureTotal < 1f) continue;
+                Callout callout = _callouts[simEvent.Subject];
+                callout.Label.text = HeroInfo.SignatureResult(hero);
+                callout.Position = hero.Position.ToUnity();
+                callout.ShownAt = Time.time;
+            }
         }
 
         public void Refresh(CombatSim sim, PlayerInput input, bool inFight)
@@ -112,6 +142,7 @@ namespace DungeonCrawlers.Game
                 Hero hero = sim.Heroes[i];
                 _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
                 DrawAbility(_abilities[i], hero);
+                DrawCallout(_callouts[i]);
             }
 
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
@@ -135,9 +166,21 @@ namespace DungeonCrawlers.Game
             bool ready = hero.SignatureReady;
             Color ring = HeroInfo.For(hero.Class).Color;
             ring.a = ready ? 1f : 0.35f;
+            // A pulsing white ring means this is a good moment to press it.
+            if (hero.SignatureUseful) ring = Color.Lerp(ring, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.time * 12f));
             button.Ring.color = ring;
+            button.Ring.transform.localScale = Vector3.one * (hero.SignatureUseful ? 1.08f : 1f);
             button.Shade.fillAmount = hero.IsDown ? 1f : Mathf.Clamp01(hero.SignatureWait / hero.Stats.SignatureCooldown);
             button.Name.color = ready ? Color.white : UiKit.Muted;
+        }
+
+        private void DrawCallout(Callout callout)
+        {
+            float progress = (Time.time - callout.ShownAt) / CalloutSeconds;
+            callout.Label.enabled = progress < 1f;
+            if (progress >= 1f) return;
+            Vector3 screen = _camera.WorldToScreenPoint(callout.Position + new Vector2(0f, 1.1f + progress * 0.9f));
+            callout.Label.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
         }
 
         private void DrawStick(PlayerInput input, bool allowed)
@@ -162,6 +205,18 @@ namespace DungeonCrawlers.Game
             _appliedSafeArea = area;
             _safeArea.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
             _safeArea.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
+        }
+
+        private void BuildCallouts()
+        {
+            for (int i = 0; i < _callouts.Length; i++)
+            {
+                Text label = _kit.Label(_fight.transform, 24, TextAnchor.MiddleCenter);
+                UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320f, 32f));
+                label.gameObject.AddComponent<Outline>().effectColor = Color.black;
+                label.enabled = false;
+                _callouts[i] = new Callout { Label = label };
+            }
         }
 
         private void BuildHeroBars()
