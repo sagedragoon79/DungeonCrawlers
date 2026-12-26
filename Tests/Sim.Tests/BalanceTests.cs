@@ -49,10 +49,28 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AMixedPartyBeatsFourOfTheSame([Values] HeroClass heroClass)
         {
-            int mixed = PlayMany(Bots.Kite, Formation.Diamond).Count(r => r.Outcome == RunOutcome.Won);
-            int same = PlayMany(Bots.Kite, Formation.Diamond, Enumerable.Repeat(heroClass, 4).ToArray())
-                .Count(r => r.Outcome == RunOutcome.Won);
-            Assert.That(mixed, Is.GreaterThan(same));
+            // Harder than intended, because at the usual difficulty a sharp player wins with nearly anything.
+            int wins(IReadOnlyList<HeroClass> party) => Enumerable.Range(1, 20).AsParallel()
+                .Count(seed => Bots.Play(Bots.Kite, seed, Formation.Diamond, party, Harder(1.4f)).Outcome == RunOutcome.Won);
+            Assert.That(wins(null), Is.GreaterThan(wins(Enumerable.Repeat(heroClass, 4).ToArray())));
         }
+
+        /// <summary>Everyone plays at a distance here, which once left melee heroes with nothing to do.</summary>
+        [Test]
+        public void EveryClassPullsItsWeight([Values] HeroClass heroClass)
+        {
+            var party = new[] { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+            int place = System.Array.IndexOf(party, heroClass);
+            bool front = heroClass == HeroClass.Barbarian || heroClass == HeroClass.Fighter;
+            if (place < 0) party[place = front ? 0 : 1] = heroClass;
+
+            CombatSim[] runs = PlayMany(Bots.KeepAway, Formation.Diamond, party);
+            float share = runs.Sum(r => r.Heroes[place].DamageDealt) / runs.Sum(r => r.Heroes.Sum(h => h.DamageDealt));
+            TestContext.WriteLine($"{heroClass}: {share:P0} of the damage, {runs.Count(r => r.Outcome == RunOutcome.Won)} wins of 20");
+            Assert.That(share, Is.InRange(0.08f, 0.6f));
+            Assert.That(runs.Count(r => r.Outcome == RunOutcome.Won), Is.GreaterThan(13));
+        }
+
+        private static SimConfig Harder(float scale) => new SimConfig { EnemyHealthScale = scale, EnemyDamageScale = scale };
     }
 }

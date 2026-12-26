@@ -40,8 +40,17 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds until the signature ability is ready again.</summary>
         public float SignatureWait;
 
-        /// <summary>Seconds left of a Knight's Taunt.</summary>
+        /// <summary>Seconds left of a Taunt.</summary>
         public float TauntTime;
+
+        /// <summary>Seconds left in the air. Nothing can hurt a leaping hero.</summary>
+        public float LeapTime;
+        public Vector2 LeapFrom;
+        public Vector2 LeapTo;
+
+        /// <summary>Seconds left of a Rally, and the index of the hero who called it.</summary>
+        public float RallyTime;
+        public int RalliedBy;
 
         /// <summary>True while the ability is ready and this is a good moment for it.</summary>
         public bool SignatureUseful;
@@ -50,8 +59,8 @@ namespace DungeonCrawlers.Sim
         public float SignatureTime;
 
         /// <summary>
-        /// What the latest signature ability has achieved: damage blocked by a Taunt, damage dealt by a
-        /// Volley, enemies frozen by a Frost Nova or health restored by a Sanctuary.
+        /// What the latest signature ability has achieved: damage blocked by a Taunt, enemies frozen by a
+        /// Frost Nova, health restored by a Sanctuary, or damage dealt (by a Rally, the extra damage).
         /// </summary>
         public float SignatureTotal;
 
@@ -95,13 +104,19 @@ namespace DungeonCrawlers.Sim
         /// <summary>Index of the hero who set this enemy on fire.</summary>
         public int BurnedBy;
         public float MarkTime;
+        public float SlowTime;
+        public float HoldTime;
+        public float CurseTime;
+
+        /// <summary>Index of the hero whose curse this is.</summary>
+        public int CursedBy;
     }
 
     public struct Projectile
     {
         public int Id;
         public int HeroIndex;
-        public HeroClass Source;
+        public ShotStyle Style;
         public Vector2 Position;
         public Vector2 PreviousPosition;
         public Vector2 Velocity;
@@ -112,6 +127,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Ids of enemies already hit, so a piercing arrow hurts each one once.</summary>
         public int HitA;
         public int HitB;
+    }
+
+    /// <summary>An animal or servant fighting for a hero. Enemies ignore it.</summary>
+    public struct Companion
+    {
+        public CompanionType Type;
+        public int HeroIndex;
+        public Vector2 Position;
+        public Vector2 PreviousPosition;
+        public float Cooldown;
     }
 
     /// <summary>An arrow or bolt that hurts heroes.</summary>
@@ -138,7 +163,10 @@ namespace DungeonCrawlers.Sim
     public enum ZoneType
     {
         Volley,
-        Sanctuary
+        Sanctuary,
+        Thorns,
+        Entangle,
+        SoulDrain
     }
 
     /// <summary>An area on the floor that keeps working after the ability is cast.</summary>
@@ -162,9 +190,14 @@ namespace DungeonCrawlers.Sim
 
     public enum SimEventType
     {
-        KnightSweep,
-        WizardExplosion,
-        ClericPulse,
+        Sweep,
+        Explosion,
+        Pulse,
+
+        /// <summary>Direction leads to the enemy that was struck.</summary>
+        Lightning,
+        CurseBurst,
+        CriticalHit,
         EnemyHit,
         EnemyDied,
         HeroHurt,
@@ -175,6 +208,13 @@ namespace DungeonCrawlers.Sim
         FrostNova,
         Sanctuary,
         Shatter,
+
+        /// <summary>Direction leads to the enemy that was struck.</summary>
+        ShadowStrike,
+        Entangle,
+        SoulDrain,
+        LeapLanded,
+        Rally,
         SignatureEnded,
         LevelUp,
         HeroLevelUp,

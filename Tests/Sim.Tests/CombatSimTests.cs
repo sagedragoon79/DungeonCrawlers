@@ -85,7 +85,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void KnightTurnsToFaceTheHordeWhileRetreating()
+        public void PaladinTurnsToFaceTheHordeWhileRetreating()
         {
             var sim = new CombatSim(SkeletonsOnly(health: 5000f), 8);
             RunUntil(sim, s => s.Enemies.ToArray().Any(e => Vector2.Distance(e.Position, s.PartyPosition) < 2.5f));
@@ -117,10 +117,10 @@ namespace DungeonCrawlers.Tests
             bool sweep = false, explosion = false, pulse = false, arrow = false;
             RunUntil(sim, s =>
             {
-                sweep |= s.Events.Any(e => e.Type == SimEventType.KnightSweep);
-                explosion |= s.Events.Any(e => e.Type == SimEventType.WizardExplosion);
-                pulse |= s.Events.Any(e => e.Type == SimEventType.ClericPulse);
-                arrow |= s.Projectiles.ToArray().Any(p => p.Source == HeroClass.Ranger);
+                sweep |= s.Events.Any(e => e.Type == SimEventType.Sweep);
+                explosion |= s.Events.Any(e => e.Type == SimEventType.Explosion);
+                pulse |= s.Events.Any(e => e.Type == SimEventType.Pulse);
+                arrow |= s.Projectiles.ToArray().Any(p => p.Style == ShotStyle.Arrow);
                 return sweep && explosion && pulse && arrow;
             });
             Assert.That(sim.Kills, Is.GreaterThan(0));
@@ -130,7 +130,7 @@ namespace DungeonCrawlers.Tests
         public void OneArrowNeverHitsMoreThanItsPierceOrTheSameEnemyTwice()
         {
             SimConfig config = SkeletonsOnly(health: 5000f, damage: 0f);
-            config.Knight.Range = config.Wizard.Range = config.Cleric.Range = -10f; // never attack
+            config.Paladin.Range = config.Wizard.Range = config.Cleric.Range = -10f; // never attack
             config.Ranger.Cooldown = 3f; // longer than a projectile lives, so hits belong to one arrow
             var sim = new CombatSim(config, 6) { FillRoom = true };
 

@@ -9,7 +9,7 @@ namespace DungeonCrawlers.Tests
     [Parallelizable(ParallelScope.All)]
     public class AbilityTests
     {
-        private const int Knight = 0, Ranger = 1, Wizard = 2, Cleric = 3;
+        private const int Paladin = 0, Ranger = 1, Wizard = 2, Cleric = 3;
 
         /// <summary>A crowd of sturdy, harmless skeletons pressed against a party that does not attack.</summary>
         private static CombatSim Crowd(Action<SimConfig> change = null)
@@ -19,7 +19,7 @@ namespace DungeonCrawlers.Tests
                 EnemyHealthScale = 50f, EnemyDamageScale = 0f, FirstLevelExperience = int.MaxValue, MaxEnemies = 60,
                 Spawns = new[] { new SpawnRule(EnemyType.Skeleton, 1, 1f) }
             };
-            config.Knight.Damage = config.Ranger.Damage = config.Wizard.Damage = config.Cleric.Damage = 0f;
+            config.Paladin.Damage = config.Ranger.Damage = config.Wizard.Damage = config.Cleric.Damage = 0f;
             change?.Invoke(config);
             var sim = new CombatSim(config, 4) { FillRoom = true };
             Run(sim, 8f);
@@ -61,33 +61,33 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void TauntDrawsEnemiesToTheKnightAndProtectsThem()
+        public void TauntDrawsEnemiesToThePaladinAndProtectsThem()
         {
             CombatSim sim = Crowd(c =>
             {
                 c.EnemyDamageScale = 0.01f;
-                c.Cleric.Heal = 0f;
+                c.Cleric.Heal = c.Paladin.Heal = 0f;
             });
-            sim.RequestCast(Knight);
+            sim.RequestCast(Paladin);
             sim.Step(Vector2.Zero);
             float[] before = sim.Heroes.Select(h => h.Health).ToArray();
             Run(sim, 3f);
 
-            Assert.That(sim.Heroes[Knight].Health, Is.LessThan(before[Knight]));
+            Assert.That(sim.Heroes[Paladin].Health, Is.LessThan(before[Paladin]));
             for (int i = 1; i < 4; i++) Assert.That(sim.Heroes[i].Health, Is.EqualTo(before[i]));
         }
 
         [Test]
-        public void TauntBunchesEnemiesAroundTheKnight()
+        public void TauntBunchesEnemiesAroundThePaladin()
         {
             // Compare the same moment with and without the Taunt.
             int near(bool taunt)
             {
                 var sim = new CombatSim(new SimConfig { EnemyHealthScale = 100f, EnemyDamageScale = 0f }, 6);
                 Run(sim, 5f);
-                if (taunt) sim.RequestCast(Knight);
+                if (taunt) sim.RequestCast(Paladin);
                 Run(sim, 2f);
-                return sim.Enemies.ToArray().Count(e => Vector2.Distance(e.Position, sim.Heroes[Knight].Position) < 2f);
+                return sim.Enemies.ToArray().Count(e => Vector2.Distance(e.Position, sim.Heroes[Paladin].Position) < 2f);
             }
 
             Assert.That(near(true), Is.GreaterThan(near(false)));
@@ -96,7 +96,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void FrozenEnemiesDoNotMove()
         {
-            CombatSim sim = Crowd(c => c.Knight.Range = -10f);
+            CombatSim sim = Crowd(c => c.Paladin.Range = -10f);
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
             var frozen = sim.Enemies.ToArray().Where(e => e.FreezeTime > 0f).ToDictionary(e => e.Id, e => e.Position);
@@ -108,7 +108,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void KnightShattersFrozenEnemies()
+        public void PaladinShattersFrozenEnemies()
         {
             CombatSim sim = Crowd();
             sim.RequestCast(Wizard);
@@ -135,10 +135,10 @@ namespace DungeonCrawlers.Tests
         public void SanctuaryHealsHeroesInside()
         {
             var sim = new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f }, 1);
-            sim.Heroes[Knight].Health = 50f;
+            sim.Heroes[Paladin].Health = 50f;
             sim.RequestCast(Cleric);
             Run(sim, 2f);
-            Assert.That(sim.Heroes[Knight].Health, Is.EqualTo(50f + 2f * sim.Config.Cleric.SignatureHeal).Within(0.5f));
+            Assert.That(sim.Heroes[Paladin].Health, Is.EqualTo(50f + 2f * sim.Config.Cleric.SignatureHeal).Within(0.5f));
         }
 
         [Test]
@@ -154,7 +154,7 @@ namespace DungeonCrawlers.Tests
             foreach (Hero hero in sim.Heroes) hero.Health = 10f;
             sim.RequestCast(Cleric);
             Run(sim, 4f);
-            Assert.That(sim.Heroes[Knight].Health, Is.GreaterThan(10f));
+            Assert.That(sim.Heroes[Paladin].Health, Is.GreaterThan(10f));
         }
 
         [Test]
@@ -176,9 +176,9 @@ namespace DungeonCrawlers.Tests
                     if (simEvent.Type == SimEventType.SignatureEnded) ended.Add(simEvent.Subject);
             }
 
-            Assert.That(ended, Is.EquivalentTo(new[] { Knight, Ranger, Wizard, Cleric }));
+            Assert.That(ended, Is.EquivalentTo(new[] { Paladin, Ranger, Wizard, Cleric }));
             foreach (Hero hero in sim.Heroes) Assert.That(hero.SignatureTotal, Is.GreaterThan(1f), hero.Class.ToString());
-            Assert.That(sim.Heroes[Knight].DamageBlocked, Is.EqualTo(sim.Heroes[Knight].SignatureTotal));
+            Assert.That(sim.Heroes[Paladin].DamageBlocked, Is.EqualTo(sim.Heroes[Paladin].SignatureTotal));
             Assert.That(sim.Heroes[Wizard].EnemiesFrozen, Is.EqualTo((int)sim.Heroes[Wizard].SignatureTotal));
             Assert.That(sim.Heroes[Cleric].HealthRestored, Is.EqualTo(sim.Heroes[Cleric].SignatureTotal).Within(0.1f));
         }
@@ -224,13 +224,13 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void UpgradingOneKnightLeavesTheOtherAlone()
+        public void UpgradingOnePaladinLeavesTheOtherAlone()
         {
-            var sim = new CombatSim(new SimConfig(), 1, new[] { HeroClass.Knight, HeroClass.Knight, HeroClass.Cleric, HeroClass.Cleric });
+            var sim = new CombatSim(new SimConfig(), 1, new[] { HeroClass.Paladin, HeroClass.Paladin, HeroClass.Cleric, HeroClass.Cleric });
             Upgrade ironSkin = Upgrade.All.First(u => u.Name == "Iron Skin");
             ironSkin.ApplyTo(sim.Heroes[0].Stats);
             Assert.That(sim.Heroes[0].Stats.MaxHealth, Is.GreaterThan(sim.Heroes[1].Stats.MaxHealth));
-            Assert.That(sim.Heroes[1].Stats.MaxHealth, Is.EqualTo(sim.Config.Knight.MaxHealth));
+            Assert.That(sim.Heroes[1].Stats.MaxHealth, Is.EqualTo(sim.Config.Paladin.MaxHealth));
         }
 
         [Test]
