@@ -18,7 +18,7 @@ namespace DungeonCrawlers.Sim
     /// <summary>How a hero attacks on their own. Prestige classes can change it.</summary>
     public enum AttackStyle
     {
-        /// <summary>Hits everything in an arc. Heroes with a throw range throw something when nobody is close.</summary>
+        /// <summary>Hits everything in an arc. Heroes with a throw range use a ranged attack when nobody is close.</summary>
         Sweep,
 
         /// <summary>Fires projectiles at the nearest enemy.</summary>

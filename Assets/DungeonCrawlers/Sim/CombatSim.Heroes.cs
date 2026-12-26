@@ -296,7 +296,8 @@ namespace DungeonCrawlers.Sim
                 hero.Cooldown = hero.Stats.Cooldown;
                 Vector2 direction = DirectionTo(hero.Position, _enemies[target].Position);
 
-                switch (throws ? AttackStyle.Shoot : hero.Stats.Attack)
+                AttackStyle ranged = hero.Stats.PatchSeconds > 0f ? AttackStyle.Thorns : AttackStyle.Shoot;
+                switch (throws ? ranged : hero.Stats.Attack)
                 {
                     case AttackStyle.Sweep:
                         Sweep(h, direction);
@@ -532,7 +533,7 @@ namespace DungeonCrawlers.Sim
             HeroStats stats = owner.Stats;
             if (zone.Type == ZoneType.Thorns)
             {
-                DamageArea(zone.Position, zone.Radius, stats.Damage, zone.HeroIndex, stats.OnHit);
+                DamageArea(zone.Position, zone.Radius, stats.Damage * stats.PatchDamage, zone.HeroIndex, stats.OnHit);
                 return;
             }
 

@@ -92,6 +92,7 @@ namespace DungeonCrawlers.Sim
             {
                 s.Radius *= 1.15f;
                 s.Range *= 1.08f;
+                s.ThrowRange *= 1.08f;
             }),
             new Upgrade(HeroClass.Druid, "Deep Roots", "Entangle is wider, longer and hits 20% harder", s =>
             {

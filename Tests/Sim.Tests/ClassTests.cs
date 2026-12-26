@@ -205,6 +205,15 @@ namespace DungeonCrawlers.Tests
             Assert.That(Run(Crowd(HeroClass.Druid, "stormcaller"), 2f), Does.Contain(SimEventType.Lightning));
 
         [Test]
+        public void AShapeshifterGrowsThornsAtWhatTheClawsCannotReach()
+        {
+            CombatSim sim = Crowd(HeroClass.Druid, "shapeshifter");
+            sim.Heroes[0].Stats.Range = -10f;
+            Run(sim, 4f);
+            Assert.That(sim.Zones.ToArray().Any(z => z.Type == ZoneType.Thorns));
+        }
+
+        [Test]
         public void AGuardianProtectsTheParty()
         {
             float lost(string prestige)

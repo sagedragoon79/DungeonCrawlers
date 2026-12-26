@@ -134,9 +134,11 @@ namespace DungeonCrawlers.Sim
                     s.OnHit |= Ailments.Slow;
                 }),
             new PrestigeClass("shapeshifter", HeroClass.Druid, "Shapeshifter",
-                "Fights up close as a bear, with heavy claws and twice the health.", s =>
+                "A bear with heavy claws and twice the health. Still grows thorns at a distance.", s =>
                 {
                     s.Attack = AttackStyle.Sweep;
+                    s.ThrowRange = s.Range;
+                    s.PatchDamage = 0.2f;
                     s.Damage *= 5f;
                     s.Cooldown *= 0.7f;
                     s.Range = 3.2f;
@@ -170,7 +172,7 @@ namespace DungeonCrawlers.Sim
                 "Shadow bolts explode and set enemies on fire.", s =>
                 {
                     s.BlastRadius = 1.6f;
-                    s.Damage *= 1.25f;
+                    s.Damage *= 1.4f;
                     s.OnHit |= Ailments.Burn;
                 }),
             new PrestigeClass("hexer", HeroClass.Warlock, "Hexer",
