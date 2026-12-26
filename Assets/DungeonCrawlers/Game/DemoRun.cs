@@ -21,7 +21,7 @@ namespace DungeonCrawlers.Game
         private const float StressSeconds = 10f;
 
         /// <summary>A player who is some way in, so the town has something to show.</summary>
-        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 10, ChosenDepth = 1 });
+        public readonly Profile Profile = new Profile(new SaveData { Gold = 2400, DeepestDepth = 10, ChosenDepth = 1 });
 
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
@@ -33,14 +33,16 @@ namespace DungeonCrawlers.Game
         private Vector2? _heading;
         private bool _meetsBoss;
 
-        /// <summary>The chest to walk to, or null to walk in circles.</summary>
-        private Chest _goal;
+        /// <summary>The chest or cage to walk to, or null to walk in circles.</summary>
+        private Locked _goal;
 
         private DemoRun(string folder)
         {
             _folder = folder;
             Directory.CreateDirectory(folder);
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
+            // The tavern then shows an empty seat, and the gate shows classes that are found and not found.
+            Profile.Hire(Profile.Data.Offers[0]);
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
@@ -57,6 +59,7 @@ namespace DungeonCrawlers.Game
             config.Boss.Health = 1000000f;
             // One that is still locked when the boss has shown its attacks.
             config.Chests[1].AppearsAt = config.BossSeconds + 8f;
+            config.CaptiveAppearsAt = config.BossSeconds + 16f;
             return config;
         }
 
@@ -76,7 +79,7 @@ namespace DungeonCrawlers.Game
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
-            string[] places = { "Party", "Blacksmith", "Training", "Guild" };
+            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern" };
             for (int i = 0; i < places.Length; i++)
             {
                 game.Menus.OpenPlace(i);
@@ -107,6 +110,7 @@ namespace DungeonCrawlers.Game
             yield return CaptureBoss(BossAction.WarnCharge);
 
             yield return CaptureChest();
+            yield return CaptureCage();
 
             sim.FillRoom = true;
             Hero wizard = sim.Heroes[2];
@@ -215,6 +219,21 @@ namespace DungeonCrawlers.Game
             float shown = sim.Time + 0.5f;
             yield return PlayUntil(() => sim.Time >= shown);
             yield return Capture("ChestOpen");
+            _goal = null;
+        }
+
+        /// <summary>Shows a captive behind bars, and then on the way out.</summary>
+        private IEnumerator CaptureCage()
+        {
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => sim.Cage != null);
+            _goal = sim.Cage;
+            yield return PlayUntil(() => sim.Cage.Progress >= 0.5f);
+            yield return Capture("Cage");
+            yield return PlayUntil(() => sim.Cage.IsOpen);
+            float shown = sim.Time + 0.5f;
+            yield return PlayUntil(() => sim.Time >= shown);
+            yield return Capture("CageOpen");
             _goal = null;
         }
 

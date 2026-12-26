@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace DungeonCrawlers.Game
 {
-    // Chests, pickups and the pointer to a chest off screen.
+    // Chests, the cage, pickups and the pointer to a lock off screen.
     public sealed partial class CombatView
     {
         private const float PointerDistance = 2.4f;
@@ -14,21 +14,27 @@ namespace DungeonCrawlers.Game
         private const float BlinkSeconds = 5f;
 
         private readonly List<SpriteRenderer> _chests = new List<SpriteRenderer>();
-        private readonly List<SpriteRenderer> _chestRings = new List<SpriteRenderer>();
+        private readonly List<Locked> _locks = new List<Locked>();
+        private readonly List<SpriteRenderer> _lockRings = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _lockBacks = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _lockFills = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _pickups = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _pickupGlows = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _boostRings = new List<SpriteRenderer>();
+        private SpriteRenderer _cage;
+        private SpriteRenderer _captive;
         private SpriteRenderer _pointer;
-        private SpriteRenderer _pointerChest;
+        private SpriteRenderer _pointerIcon;
 
         private void BuildTreasure()
         {
-            _pointer = NewRenderer(_art.Arrow, "Chest pointer", EffectOrder + 12);
+            _cage = NewRenderer(null, "Cage", 0);
+            _cage.transform.localScale = Vector3.one * 1.7f;
+            _captive = NewRenderer(null, "Captive", 0);
+            _pointer = NewRenderer(_art.Arrow, "Lock pointer", EffectOrder + 12);
             _pointer.color = UiKit.Gold;
-            _pointerChest = NewRenderer(_art.Chest, "Chest pointer icon", EffectOrder + 12);
-            _pointerChest.transform.localScale = Vector3.one * 0.6f;
+            _pointerIcon = NewRenderer(_art.Chest, "Lock pointer icon", EffectOrder + 12);
+            _pointerIcon.transform.localScale = Vector3.one * 0.6f;
         }
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
@@ -38,6 +44,13 @@ namespace DungeonCrawlers.Game
             {
                 case SimEventType.ChestAppeared:
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.8f, 0.3f, 2.5f);
+                    break;
+                case SimEventType.CageAppeared:
+                    AddEffect(_art.Ring, position, 0f, HeroInfo.For(sim.Cage.Captive.Class).Color, 1f, 0.3f, 3f);
+                    break;
+                case SimEventType.CageOpened:
+                    AddEffect(_art.Hero(sim.Cage.Captive.Class, sim.Cage.Captive.Race), position, 0f, Color.white, 1.5f, 1f, 1.6f);
+                    AddEffect(_art.Ring, position, 0f, HeroInfo.For(sim.Cage.Captive.Class).Color, 0.8f, 0.5f, simEvent.Radius * 1.5f);
                     break;
                 case SimEventType.ChestHelped:
                     AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 1.6f, 0.5f);
@@ -59,6 +72,8 @@ namespace DungeonCrawlers.Game
         {
             Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
             DrawChests(sim);
+            DrawCage(sim);
+            DrawLocks(sim);
             DrawPickups(sim, blend);
             DrawBoosts(sim, party);
             DrawPointer(sim, party);
@@ -68,9 +83,6 @@ namespace DungeonCrawlers.Game
         {
             IReadOnlyList<Chest> chests = sim.Chests;
             Match(_chests, chests.Count, null, "Chest", 0);
-            Match(_chestRings, chests.Count, _art.Ring, "Chest reach", GroundOrder + 1);
-            Match(_lockBacks, chests.Count, _art.Square, "Lock back", EffectOrder + 10);
-            Match(_lockFills, chests.Count, _art.Square, "Lock", EffectOrder + 11);
             for (int i = 0; i < chests.Count; i++)
             {
                 Chest chest = chests[i];
@@ -80,22 +92,56 @@ namespace DungeonCrawlers.Game
                 _chests[i].transform.position = position;
                 _chests[i].transform.localScale = Vector3.one * (chest.Stats.IsGolden ? 1.4f : 1.15f);
                 _chests[i].sortingOrder = OrderFor(position);
+            }
+        }
 
-                // The ring shows how close the party has to stay.
-                _chestRings[i].enabled = !chest.IsOpen;
-                _chestRings[i].color = new Color(1f, 0.85f, 0.4f, 0.35f);
-                _chestRings[i].transform.position = position;
-                _chestRings[i].transform.localScale = Vector3.one * sim.Config.ChestRadius;
+        private void DrawCage(CombatSim sim)
+        {
+            Cage cage = sim.Cage;
+            _cage.enabled = cage != null;
+            _captive.enabled = cage != null && !cage.IsOpen;
+            if (cage == null) return;
+            Vector2 position = cage.Position.ToUnity();
+            _cage.sprite = cage.IsOpen ? _art.OpenCage : _art.Cage;
+            _cage.color = cage.IsOpen ? new Color(0.7f, 0.7f, 0.7f) : Color.white;
+            _cage.transform.position = position;
+            _cage.sortingOrder = OrderFor(position);
+            _captive.sprite = _art.Hero(cage.Captive.Class, cage.Captive.Race);
+            // The captive jumps up and down to be noticed.
+            _captive.transform.position = position + new Vector2(0f, -0.1f + 0.1f * Mathf.Abs(Mathf.Sin(Time.time * 6f)));
+            _captive.sortingOrder = _cage.sortingOrder - 1;
+        }
 
-                bool showLock = !chest.IsOpen && chest.Progress > 0f;
+        /// <summary>How close the party has to stay to a lock, and how far it is with it.</summary>
+        private void DrawLocks(CombatSim sim)
+        {
+            _locks.Clear();
+            _locks.AddRange(sim.Chests);
+            if (sim.Cage != null) _locks.Add(sim.Cage);
+            Match(_lockRings, _locks.Count, _art.Ring, "Lock reach", GroundOrder + 1);
+            Match(_lockBacks, _locks.Count, _art.Square, "Lock back", EffectOrder + 10);
+            Match(_lockFills, _locks.Count, _art.Square, "Lock", EffectOrder + 11);
+            for (int i = 0; i < _locks.Count; i++)
+            {
+                Locked target = _locks[i];
+                Vector2 position = target.Position.ToUnity();
+                _lockRings[i].enabled = !target.IsOpen;
+                Color ring = target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color : UiKit.Gold;
+                ring.a = 0.35f;
+                _lockRings[i].color = ring;
+                _lockRings[i].transform.position = position;
+                _lockRings[i].transform.localScale = Vector3.one * sim.Config.ChestRadius;
+
+                float height = target is Cage ? 1.15f : 0.95f;
+                bool showLock = !target.IsOpen && target.Progress > 0f;
                 _lockBacks[i].enabled = _lockFills[i].enabled = showLock;
                 if (!showLock) continue;
                 _lockBacks[i].color = new Color(0f, 0f, 0f, 0.75f);
-                _lockBacks[i].transform.position = position + new Vector2(0f, 0.95f);
+                _lockBacks[i].transform.position = position + new Vector2(0f, height);
                 _lockBacks[i].transform.localScale = new Vector3(1.6f, 0.26f, 1f);
                 _lockFills[i].color = UiKit.Gold;
-                _lockFills[i].transform.position = position + new Vector2(-0.75f * (1f - chest.Progress), 0.95f);
-                _lockFills[i].transform.localScale = new Vector3(1.5f * chest.Progress, 0.16f, 1f);
+                _lockFills[i].transform.position = position + new Vector2(-0.75f * (1f - target.Progress), height);
+                _lockFills[i].transform.localScale = new Vector3(1.5f * target.Progress, 0.16f, 1f);
             }
         }
 
@@ -142,25 +188,25 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Points from the party to the nearest locked chest that is not on screen.</summary>
+        /// <summary>Points from the party to the nearest locked chest or cage, if that is not on screen.</summary>
         private void DrawPointer(CombatSim sim, Vector2 party)
         {
-            Chest nearest = null;
+            Locked nearest = null;
             float best = float.MaxValue;
-            foreach (Chest chest in sim.Chests)
+            foreach (Locked target in _locks)
             {
-                float distance = Vector2.Distance(chest.Position.ToUnity(), party);
-                if (chest.IsOpen || distance >= best) continue;
+                float distance = Vector2.Distance(target.Position.ToUnity(), party);
+                if (target.IsOpen || distance >= best) continue;
                 best = distance;
-                nearest = chest;
+                nearest = target;
             }
 
             bool show = nearest != null && !sim.IsOver && !IsOnScreen(nearest.Position.ToUnity());
-            _pointer.enabled = _pointerChest.enabled = show;
+            _pointer.enabled = _pointerIcon.enabled = show;
             if (!show) return;
             Vector2 direction = (nearest.Position.ToUnity() - party).normalized;
-            _pointerChest.sprite = SpriteOf(nearest);
-            _pointerChest.transform.position = party + direction * PointerDistance;
+            _pointerIcon.sprite = nearest is Chest chest ? SpriteOf(chest) : _captive.sprite;
+            _pointerIcon.transform.position = party + direction * PointerDistance;
             _pointer.transform.SetPositionAndRotation(party + direction * (PointerDistance + 0.75f),
                 Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
         }

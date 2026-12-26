@@ -76,16 +76,39 @@ Different classes add up, but two of the same class do not. Fallen heroes cannot
 
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
+## Heroes and races
+
+A new player starts with four heroes: a Paladin, a Ranger, a Wizard and a Cleric. The rest are found along the way. There is one hero for every race and class, 80 in all, each with their own name.
+
+- **Captives:** a cage appears partway through a run, with an arrow pointing to it. Stay inside its ring to open it, the same way as a chest. The hero inside joins for good, even if the run is lost. There is a captive in every run until you have every class, and after that a rescue is followed by one run without.
+- **Tavern:** three adventurers wait to be hired for gold, and each hire makes the next one dearer. New ones come after every finished run, or when you buy a round.
+
+Heroes found deeper down join at a higher level, up to 15.
+
+| Race | Bonus |
+| --- | --- |
+| Human | 4% more damage, healing and health; learns 15% faster |
+| Elf | Attacks 8% faster |
+| Dwarf | Takes 10% less damage |
+| Halfling | 12% more chance of a critical hit |
+| Orc | Up to 25% more damage when wounded |
+| Gnome | Signature ability returns 15% sooner |
+| Dragonkin | Attacks set enemies on fire, or burn hotter |
+| Fiendkin | 1.5% of damage dealt returns as health |
+
+Saves from before there were races keep every hero. Each gets the race that suits their class.
+
 ## Between runs
 
 Every run earns gold and hero experience, won or lost. Heroes level up in the middle of a fight and keep their levels, but a fallen hero earns no experience until revived.
 
-Every hero has their own level, skills, prestige class and gear. A second Ranger in the party is a new hero, called Ranger 2, who starts from nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
+Every hero has their own level, skills, prestige class and gear. Two Rangers in the party are two heroes who share nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
 
 - **Dungeon gate:** choose the party and the depth. Beating the boss opens the next depth, where enemies are tougher and rewards are better.
 - **Blacksmith:** gold buys a better weapon, armour and charm for each hero.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
 - **Guild hall:** gold buys improvements that help every party.
+- **Tavern:** gold hires new heroes.
 
 Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
 
@@ -105,6 +128,8 @@ dotnet test Tests/Sim.Tests
 ```
 
 To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
+
+To compare the races, run the test `RaceReport` the same way.
 
 To see how a player's first 25 runs go with the current prices and depths:
 

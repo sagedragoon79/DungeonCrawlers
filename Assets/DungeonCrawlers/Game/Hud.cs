@@ -40,6 +40,7 @@ namespace DungeonCrawlers.Game
             public Text Label;
             public Vector2 Position;
             public float ShownAt = float.NegativeInfinity;
+            public float Seconds = CalloutSeconds;
         }
 
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
@@ -49,6 +50,9 @@ namespace DungeonCrawlers.Game
         private readonly Callout[] _callouts = new Callout[CombatSim.PartySize];
         /// <summary>Says what the party just picked up.</summary>
         private readonly Callout _pickupCallout = new Callout();
+
+        /// <summary>A captive calling for help, and then saying who has joined.</summary>
+        private readonly Callout _captiveCallout = new Callout { Seconds = 3f };
         private readonly FrameStats _frames = new FrameStats();
         private UiKit _kit;
         private Camera _camera;
@@ -117,7 +121,7 @@ namespace DungeonCrawlers.Game
             {
                 HeroClass heroClass = sim.Heroes[i].Class;
                 HeroInfo info = HeroInfo.For(heroClass);
-                _portraits[i].sprite = _abilities[i].Portrait.sprite = _abilities[i].AutoPortrait.sprite = _kit.Art.Heroes[(int)heroClass];
+                _portraits[i].sprite = _abilities[i].Portrait.sprite = _abilities[i].AutoPortrait.sprite = _kit.Art.Hero(heroClass, sim.Heroes[i].Race);
                 _heroBars[i].color = info.Color;
                 _abilities[i].Name.text = info.Signature;
                 _callouts[i].Label.color = info.Color;
@@ -125,7 +129,7 @@ namespace DungeonCrawlers.Game
             }
 
             _bossName.text = sim.Config.Dungeon.BossName;
-            _pickupCallout.ShownAt = float.NegativeInfinity;
+            _pickupCallout.ShownAt = _captiveCallout.ShownAt = float.NegativeInfinity;
             _nextTextUpdate = 0f;
         }
 
@@ -141,6 +145,18 @@ namespace DungeonCrawlers.Game
                     if (type == PickupType.Coins && Time.time - _pickupCallout.ShownAt < CalloutSeconds) continue;
                     _pickupCallout.Label.color = TreasureInfo.ColorOf(type);
                     Show(_pickupCallout, TreasureInfo.Describe(type, sim.Config), simEvent.Position.ToUnity() + Vector2.up);
+                    continue;
+                }
+
+                if (simEvent.Type == SimEventType.CageAppeared || simEvent.Type == SimEventType.CageOpened)
+                {
+                    bool isFree = simEvent.Type == SimEventType.CageOpened;
+                    Captive captive = sim.Cage.Captive;
+                    _captiveCallout.Label.color = HeroInfo.For(captive.Class).Color;
+                    // The cage may be off screen, so the call for help is heard at the party.
+                    Vector2 position = isFree ? sim.Cage.Position.ToUnity() : sim.PartyPosition.ToUnity() + Vector2.up;
+                    Show(_captiveCallout, isFree ? $"{HeroInfo.Introduce(captive)} joins you!"
+                        : $"A captive {captive.Race.Name} {captive.Class} calls for help!", position);
                     continue;
                 }
 
@@ -193,6 +209,7 @@ namespace DungeonCrawlers.Game
             }
 
             DrawCallout(_pickupCallout);
+            DrawCallout(_captiveCallout);
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
             _bossBar.SetActive(sim.BossHealth >= 0f);
             if (sim.BossHealth >= 0f) _bossFill.localScale = new Vector3(sim.BossHealth, 1f, 1f);
@@ -230,7 +247,7 @@ namespace DungeonCrawlers.Game
 
         private void DrawCallout(Callout callout)
         {
-            float progress = (Time.time - callout.ShownAt) / CalloutSeconds;
+            float progress = (Time.time - callout.ShownAt) / callout.Seconds;
             callout.Label.enabled = progress < 1f;
             if (progress >= 1f) return;
             Vector3 screen = _camera.WorldToScreenPoint(callout.Position + new Vector2(0f, 1.1f + progress * 0.9f));
@@ -265,6 +282,7 @@ namespace DungeonCrawlers.Game
         {
             for (int i = 0; i < _callouts.Length; i++) _callouts[i] = new Callout { Label = NewCalloutLabel() };
             _pickupCallout.Label = NewCalloutLabel();
+            _captiveCallout.Label = NewCalloutLabel();
         }
 
         private Text NewCalloutLabel()

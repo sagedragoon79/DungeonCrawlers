@@ -58,6 +58,9 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>Such as "Pip the Halfling Rogue".</summary>
+        public static string Introduce(Captive captive) => $"{captive.Name} the {captive.Race.Name} {captive.Class}";
+
         public static HeroInfo For(HeroClass heroClass) => All[(int)heroClass];
     }
 }

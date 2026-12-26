@@ -74,7 +74,7 @@ namespace DungeonCrawlers.Game
 
                 UpgradeChoice choice = sim.Choices[i];
                 HeroClass heroClass = choice.Upgrade.Class;
-                _upgrades[i].Portrait.sprite = _kit.Art.Heroes[(int)heroClass];
+                _upgrades[i].Portrait.sprite = _kit.Art.Hero(heroClass, sim.Heroes[choice.HeroIndex].Race);
                 _upgrades[i].Title.text = choice.Upgrade.Name;
                 _upgrades[i].Title.color = HeroInfo.For(heroClass).Color;
                 // The place tells two heroes of the same class apart.
@@ -96,6 +96,7 @@ namespace DungeonCrawlers.Game
                 : sim.BossHealth >= 0f ? $"{boss} had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"{boss} arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";
             _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {sim.ChestsOpened} of {sim.Chests.Count} chests     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold earned");
+            if (sim.Cage?.IsOpen == true && !sim.IsPractice) _endDetails.text += $"\n{HeroInfo.Introduce(sim.Cage.Captive)} has joined your heroes.";
             _againLabel.text = $"Enter depth {profile.Data.ChosenDepth}";
             for (int i = 0; i < sim.Heroes.Length; i++)
             {

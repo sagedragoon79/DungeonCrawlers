@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using DungeonCrawlers.Sim;
 using UnityEngine;
 
 namespace DungeonCrawlers.Game
@@ -9,12 +11,11 @@ namespace DungeonCrawlers.Game
     /// </summary>
     public sealed class PlaceholderArt
     {
-        private const int AtlasSize = 256;
+        private const int AtlasSize = 512;
         private const int CharacterSize = 12;
         private const int ShapeSize = 64;
 
-        /// <summary>Indexed by <see cref="Sim.HeroClass"/>.</summary>
-        public readonly Sprite[] Heroes;
+        private readonly Dictionary<(HeroClass, Race), Sprite> _heroes = new Dictionary<(HeroClass, Race), Sprite>();
 
         /// <summary>Indexed by <see cref="Sim.EnemyType"/>.</summary>
         public readonly Sprite[] Enemies;
@@ -37,6 +38,10 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Chest;
         public readonly Sprite GoldenChest;
         public readonly Sprite OpenChest;
+
+        /// <summary>Drawn over the captive, who shows between the bars.</summary>
+        public readonly Sprite Cage;
+        public readonly Sprite OpenCage;
         public readonly Sprite Square;
         public readonly Sprite Circle;
         public readonly Sprite Ring;
@@ -73,11 +78,11 @@ namespace DungeonCrawlers.Game
             });
             float halfCone = coneDegrees * 0.5f * Mathf.Deg2Rad;
             Cone = Shape((x, y) => x * x + y * y <= 1f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfCone);
-            Heroes = new[]
-            {
-                Character(Paladin), Character(Ranger), Character(Wizard), Character(Cleric), Character(Rogue),
-                Character(Druid), Character(Warlock), Character(Barbarian), Character(Fighter), Character(Bard)
-            };
+            // In the order of HeroClass.
+            string[][] heroes = { Paladin, Ranger, Wizard, Cleric, Rogue, Druid, Warlock, Barbarian, Fighter, Bard };
+            foreach (Race race in Race.All)
+                for (int i = 0; i < heroes.Length; i++)
+                    _heroes[((HeroClass)i, race)] = Character(RaceLook.Draw(heroes[i], (HeroClass)i, race));
             Sprite slime = Character(Slime);
             Enemies = new[]
             {
@@ -99,6 +104,8 @@ namespace DungeonCrawlers.Game
             Chest = Character(ChestShape);
             GoldenChest = Character(GoldenChestShape);
             OpenChest = Character(OpenChestShape);
+            Cage = Character(CageShape);
+            OpenCage = Character(OpenCageShape);
             Square = Paint(4, 4, 4f, (x, y) => Color.white);
             Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
             Note = Paint(5, 7, 14f, (x, y) =>
@@ -118,6 +125,9 @@ namespace DungeonCrawlers.Game
 
             _atlas.Apply(false, true);
         }
+
+        /// <param name="race">Null for a hero without one, who looks human.</param>
+        public Sprite Hero(HeroClass heroClass, Race race) => _heroes[(heroClass, race ?? Race.Human)];
 
         /// <summary>A shape one unit in radius, tested on coordinates from -1 to 1.</summary>
         private Sprite Shape(Func<float, float, bool> inside) =>
@@ -184,6 +194,15 @@ namespace DungeonCrawlers.Game
                 case 'j': return new Color(0.9f, 0.55f, 0.2f); // fighter orange
                 case 'q': return new Color(0.55f, 0.57f, 0.62f); // wolf fur
                 case 'z': return new Color(0.2f, 0.65f, 0.65f); // bard teal
+                case '1': return new Color(1f, 0.88f, 0.78f); // elf skin
+                case '2': return new Color(0.9f, 0.62f, 0.48f); // dwarf skin
+                case '3': return new Color(0.45f, 0.68f, 0.35f); // orc skin
+                case '4': return new Color(0.85f, 0.65f, 0.45f); // gnome skin
+                case '5': return new Color(0.25f, 0.7f, 0.75f); // dragonkin scales
+                case '6': return new Color(0.85f, 0.3f, 0.32f); // fiendkin skin
+                case '7': return new Color(0.62f, 0.32f, 0.14f); // beard and curls
+                case '8': return new Color(0.9f, 0.85f, 0.72f); // horn
+                case '9': return new Color(1f, 0.75f, 0.35f); // dragonkin crest
                 default: return Color.clear;
             }
         }
@@ -346,6 +365,38 @@ namespace DungeonCrawlers.Game
             ".kskmmmnynk.",
             "..kkzzkknnk.",
             "...kkkkkk..."
+        };
+
+        private static readonly string[] CageShape =
+        {
+            ".....kk.....",
+            "....kddk....",
+            ".kkkkkkkkkk.",
+            "kmddddddddmk",
+            "kmk.k..k.kmk",
+            "kmk.d..d.kmk",
+            "kmk.d..d.kmk",
+            "kmk.d..d.kmk",
+            "kmk.d..d.kyk",
+            "kmk.d..d.kmk",
+            "kmddddddddmk",
+            "kkkkkkkkkkkk"
+        };
+
+        private static readonly string[] OpenCageShape =
+        {
+            ".....kk.....",
+            "....kddk....",
+            ".kkkkkkkkkk.",
+            "kmddddddddmk",
+            "kmk......kmk",
+            "kmk......kdd",
+            "kmk......kdd",
+            "kmk......kdy",
+            "kmk......kdd",
+            "kmk......kdd",
+            "kmddddddddmk",
+            "kkkkkkkkkkkk"
         };
 
         private static readonly string[] Wolf =

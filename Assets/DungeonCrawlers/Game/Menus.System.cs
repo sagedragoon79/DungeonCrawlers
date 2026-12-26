@@ -35,7 +35,7 @@ namespace DungeonCrawlers.Game
         public void ShowMain(Profile profile)
         {
             for (int i = 0; i < _mainPortraits.Length; i++)
-                _mainPortraits[i].sprite = _kit.Art.Heroes[(int)profile.Party[i].Type];
+                _mainPortraits[i].sprite = PortraitOf(profile.Party[i]);
             Open(_mainScreen, _play, 0f);
         }
 

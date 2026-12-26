@@ -11,6 +11,7 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Blacksmith = Paint(AnvilRows);
         public readonly Sprite TrainingHall = Paint(TargetRows);
         public readonly Sprite GuildHall = Paint(BannerRows);
+        public readonly Sprite Tavern = Paint(MugRows);
 
         private static Sprite Paint(string[] rows)
         {
@@ -101,6 +102,26 @@ namespace DungeonCrawlers.Game
             "....nkkkkkkn....",
             "...nn......nn...",
             "...n........n..."
+        };
+
+        private static readonly string[] MugRows =
+        {
+            "................",
+            "...kkkk.kkk.....",
+            "..kwwwwkwwwk....",
+            ".kwwwwwwwwwwk...",
+            ".kwwwwwwwwwwkk..",
+            ".kkwwkkwwwkkmmk.",
+            ".knkkyykkkynkkmk",
+            ".knyyynyyyynk.mk",
+            ".kmmmmmmmmmmk.mk",
+            ".knyyynyyyynk.mk",
+            ".knyyynyyyynk.mk",
+            ".knyyynyyyynkkmk",
+            ".kmmmmmmmmmmkmk.",
+            ".knyyynyyyynkk..",
+            "..knnnnnnnnk....",
+            "...kkkkkkkk....."
         };
 
         private static readonly string[] BannerRows =
