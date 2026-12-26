@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DungeonCrawlers.Sim
+{
+    /// <summary>What happened in one run, kept so the balance can be checked against real play.</summary>
+    [Serializable]
+    public sealed class RunRecord
+    {
+        public string EndedAt;
+
+        /// <summary>"Won", "Lost" or "Quit".</summary>
+        public string Result;
+
+        public int Depth;
+        public float Seconds;
+        public int RunLevel;
+        public int Kills;
+        public int Gold;
+
+        /// <summary>Share of the boss's health left, or -1 if it never arrived.</summary>
+        public float BossHealth;
+
+        // As they were when the run ended.
+        public string Formation;
+        public bool AutoCast;
+
+        /// <summary>Stress tests are kept apart from normal play.</summary>
+        public bool Practice;
+
+        public List<HeroRecord> Heroes = new List<HeroRecord>();
+
+        /// <param name="profile">The profile that started the run, before its next depth is chosen.</param>
+        public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt)
+        {
+            var record = new RunRecord
+            {
+                EndedAt = endedAt.ToString("s"),
+                Result = run.IsOver ? run.Outcome.ToString() : "Quit",
+                Depth = profile.Data.ChosenDepth,
+                Seconds = run.Time,
+                RunLevel = run.Level,
+                Kills = run.Kills,
+                Gold = (int)run.Gold,
+                BossHealth = run.BossHealth,
+                Formation = run.Formation.ToString(),
+                AutoCast = run.AutoCast,
+                Practice = run.IsPractice
+            };
+            for (int i = 0; i < run.Heroes.Length; i++)
+            {
+                Hero hero = run.Heroes[i];
+                HeroProgress progress = profile.Party[i];
+                record.Heroes.Add(new HeroRecord
+                {
+                    Name = profile.NameOf(progress),
+                    Class = hero.Class.ToString(),
+                    StartingLevel = hero.StartingLevel,
+                    Level = hero.Level,
+                    GearRanks = progress.Gear.Sum(g => g.Value),
+                    Damage = hero.DamageDealt,
+                    Healed = hero.HealthRestored,
+                    Blocked = hero.DamageBlocked,
+                    Frozen = hero.EnemiesFrozen,
+                    DownAtEnd = hero.IsDown
+                });
+            }
+
+            return record;
+        }
+    }
+
+    [Serializable]
+    public sealed class HeroRecord
+    {
+        public string Name;
+        public string Class;
+        public int StartingLevel;
+        public int Level;
+
+        /// <summary>Weapon, armour and charm ranks added together.</summary>
+        public int GearRanks;
+
+        public float Damage;
+        public float Healed;
+        public float Blocked;
+        public int Frozen;
+        public bool DownAtEnd;
+    }
+}

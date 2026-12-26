@@ -54,6 +54,8 @@ Every hero has their own level, skills, prestige class and gear. A second Ranger
 
 Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
 
+The same folder holds `runs.jsonl`, a history with one line per run: party, depth, result and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
+
 ## Code
 
 - `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.

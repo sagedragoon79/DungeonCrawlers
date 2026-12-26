@@ -14,6 +14,7 @@ namespace DungeonCrawlers.Game
 
         private Profile _profile;
         private ProfileStore _store;
+        private RunHistory _history;
         private PlayerInput _input;
         private CombatView _view;
         private Hud _hud;
@@ -33,6 +34,7 @@ namespace DungeonCrawlers.Game
             // The demo brings its own progress and must never touch the player's.
             _demo = DemoRun.FromCommandLine();
             _store = _demo == null ? new ProfileStore(Application.persistentDataPath) : null;
+            _history = _demo == null ? new RunHistory(Application.persistentDataPath) : null;
             _profile = _demo?.Profile ?? _store.Load();
 
             var config = new SimConfig();
@@ -111,6 +113,7 @@ namespace DungeonCrawlers.Game
         private void FinishRun()
         {
             _runFinished = true;
+            Record();
             int deepest = _profile.Data.DeepestDepth;
             _profile.Keep(Sim);
             bool openedDepth = _profile.Data.DeepestDepth > deepest;
@@ -127,7 +130,13 @@ namespace DungeonCrawlers.Game
             if (isPaused) KeepAndSave();
         }
 
-        private void OnApplicationQuit() => KeepAndSave();
+        private void OnApplicationQuit()
+        {
+            if (Sim != null && !_inTown && !_runFinished) Record();
+            KeepAndSave();
+        }
+
+        private void Record() => _history?.Add(RunRecord.Of(Sim, _profile, System.DateTime.Now));
 
         private void KeepAndSave()
         {
