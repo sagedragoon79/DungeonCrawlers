@@ -100,10 +100,12 @@ namespace DungeonCrawlers.Game
         public void Refresh(CombatSim sim, PlayerInput input, bool inFight)
         {
             ApplySafeArea();
-            _fight.SetActive(inFight);
-            DrawStick(input, inFight && !Menus.IsOpen);
+            // Menus cover the fight controls, so showing both would only be clutter.
+            bool visible = inFight && !Menus.IsOpen;
+            _fight.SetActive(visible);
+            DrawStick(input, visible);
             _frames.Add(Time.unscaledDeltaTime);
-            if (!inFight) return;
+            if (!visible) return;
 
             for (int i = 0; i < _heroBars.Length; i++)
             {
@@ -194,6 +196,7 @@ namespace DungeonCrawlers.Game
             _experience.pivot = new Vector2(0f, 0.5f);
 
             _status = _kit.Label(_fight.transform, 32, TextAnchor.UpperCenter);
+            _status.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_status.rectTransform, top, new Vector2(0f, -22f), new Vector2(500f, 44f));
 
             Image bossBack = _kit.Box(_fight.transform, "Boss bar", UiKit.Panel);
@@ -206,6 +209,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
+            _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -84f), new Vector2(420f, 60f));
             _fillRoom = _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(180f, 52f), 18,
                 () => FillRoomClicked?.Invoke());
@@ -228,15 +232,15 @@ namespace DungeonCrawlers.Game
                 Image face = _kit.Box(ring.transform, "Face", new Color(0.14f, 0.12f, 0.2f), _kit.Art.Circle);
                 UiKit.Place(face.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
                 Image portrait = _kit.Box(ring.transform, "Portrait", Color.white);
-                UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 12f), Vector2.one * 52f);
+                UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 16f), Vector2.one * 52f);
                 Image shade = _kit.Box(ring.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), _kit.Art.Circle);
                 UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
                 shade.type = Image.Type.Filled;
                 shade.fillMethod = Image.FillMethod.Radial360;
                 shade.fillOrigin = (int)Image.Origin360.Top;
                 shade.fillClockwise = false;
-                Text label = _kit.Label(ring.transform, 18, TextAnchor.MiddleCenter);
-                UiKit.Place(label.rectTransform, middle, new Vector2(0f, -28f), new Vector2(AbilitySize, 24f));
+                Text label = _kit.Label(ring.transform, 16, TextAnchor.MiddleCenter);
+                UiKit.Place(label.rectTransform, middle, new Vector2(0f, -21f), new Vector2(AbilitySize, 24f));
 
                 _abilities[i] = new AbilityButton { Ring = ring, Portrait = portrait, Shade = shade, Name = label };
             }

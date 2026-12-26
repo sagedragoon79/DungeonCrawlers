@@ -141,7 +141,7 @@ namespace DungeonCrawlers.Game
 
         private void BuildPartyScreen()
         {
-            _partyScreen = Screen("Party screen", 0.8f);
+            _partyScreen = Screen("Party screen", 0.95f);
             Heading(_partyScreen, 44, -40f).text = "Choose your party";
             Text hint = Heading(_partyScreen, 24, -100f);
             hint.text = "Select a hero to swap their class. You can bring the same class more than once.";
@@ -173,7 +173,7 @@ namespace DungeonCrawlers.Game
 
         private void BuildEndScreen()
         {
-            _endScreen = Screen("End screen", 0.75f);
+            _endScreen = Screen("End screen", 0.9f);
             _endTitle = Heading(_endScreen, 56, -170f);
             _endDetails = Heading(_endScreen, 30, -270f);
             _again = TextButton(_endScreen.transform, "Play again", new Vector2(-170f, 150f), 300f, () => StartClicked?.Invoke());
