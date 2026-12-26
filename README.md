@@ -2,7 +2,7 @@
 
 A fantasy survivor game for phones and handhelds. You build a party of four heroes and steer them together through a dungeon while they fight on their own.
 
-This is milestone 2: a full run in one room, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
+This is milestone 2: full runs in five dungeons, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
 
 ## Play it
 
