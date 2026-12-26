@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.IO;
 using DungeonCrawlers.Sim;
 using UnityEngine;
@@ -6,31 +7,37 @@ using UnityEngine;
 namespace DungeonCrawlers.Game
 {
     /// <summary>
-    /// Plays the prototype without a person, so a build can be checked from a script. Start the game
-    /// with "-demo folder" to get a screenshot of each formation, then frame times for a full room in
-    /// the player log. The game closes by itself.
+    /// Plays the game without a person, so a build can be checked from a script. Start the game with
+    /// "-demo folder" to get a screenshot of every screen and formation, then frame times for a full
+    /// room in the player log. The game closes by itself.
     /// </summary>
     public sealed class DemoRun
     {
         private const float SecondsPerFormation = 12f;
         private const float StressWarmupSeconds = 5f;
-        private const float StressSeconds = 15f;
+        private const float StressSeconds = 10f;
+
+        /// <summary>The boss comes early and never dies, so the demo is short and always sees the same things.</summary>
+        public readonly SimConfig Config = new SimConfig { BossSeconds = 3f * SecondsPerFormation + 2f };
 
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
-        private float _time;
-        private int _shots;
+        private CombatGame _game;
+        private bool _shownCards;
 
         private DemoRun(string folder)
         {
             _folder = folder;
             Directory.CreateDirectory(folder);
+            Config.Boss.Health = 1000000f;
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
         }
+
+        public Vector2 Move { get; private set; }
 
         /// <summary>Returns null in normal play.</summary>
         public static DemoRun FromCommandLine()
@@ -40,44 +47,93 @@ namespace DungeonCrawlers.Game
             return index >= 0 && index + 1 < arguments.Length ? new DemoRun(arguments[index + 1]) : null;
         }
 
-        public Vector2 Drive(CombatSim sim)
+        public IEnumerator Play(CombatGame game)
         {
-            _time += Time.unscaledDeltaTime;
-            int stage = (int)(_time / SecondsPerFormation);
-            if (stage < 3)
+            _game = game;
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Capture("Party");
+            game.StartRun();
+            CombatSim sim = game.Sim;
+            sim.AutoCast = true;
+
+            foreach (Formation formation in Enum.GetValues(typeof(Formation)))
             {
-                sim.Formation = (Formation)stage;
-                if (_shots == stage && _time > (stage + 1) * SecondsPerFormation - 1f) Capture(sim.Formation.ToString());
-            }
-            else
-            {
-                Stress(sim);
+                sim.Formation = formation;
+                float end = sim.Time + SecondsPerFormation - 1f;
+                yield return PlayUntil(() => sim.Time >= end);
+                yield return Capture(formation.ToString());
             }
 
-            return new Vector2(Mathf.Cos(_time * 0.8f), Mathf.Sin(_time * 0.8f));
-        }
+            sim.Formation = Formation.Diamond;
+            yield return CaptureBoss(BossAction.WarnBurst);
+            yield return CaptureBoss(BossAction.WarnCharge);
 
-        private void Stress(CombatSim sim)
-        {
             sim.FillRoom = true;
-            foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth;
-
-            float elapsed = _time - 3f * SecondsPerFormation;
-            if (elapsed < StressWarmupSeconds) return;
-            _frames.Add(Time.unscaledDeltaTime);
-            if (_shots == 3 && elapsed > StressSeconds - 2f) Capture("Stress");
-            if (elapsed < StressSeconds) return;
-
+            float measureFrom = sim.Time + StressWarmupSeconds;
+            yield return PlayUntil(() => sim.Time >= measureFrom);
+            float measureUntil = sim.Time + StressSeconds;
+            yield return PlayUntil(() =>
+            {
+                _frames.Add(Time.unscaledDeltaTime);
+                return sim.Time >= measureUntil;
+            });
             _frames.Refresh();
             Debug.Log($"DEMO {sim.EnemyCount} enemies, average {_frames.AverageMilliseconds:0.00} ms, " +
                       $"slow frames {_frames.SlowMilliseconds:0.00} ms");
+            yield return Capture("Stress");
+
+            Move = Vector2.zero;
+            while (!sim.IsOver)
+            {
+                if (sim.IsChoosing) game.ChooseUpgrade(0);
+                foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, 1f);
+                yield return null;
+            }
+
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Capture("Defeat");
             Application.Quit();
         }
 
-        private void Capture(string label)
+        private IEnumerator CaptureBoss(BossAction warning)
         {
-            _shots++;
+            yield return PlayUntil(() => _game.Sim.BossAction == warning);
+            float middle = _game.Sim.Time + Config.BossWarningSeconds * 0.5f;
+            yield return PlayUntil(() => _game.Sim.Time >= middle);
+            yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
+        }
+
+        /// <summary>Walks in circles, keeps the party alive and takes the first card every time.</summary>
+        private IEnumerator PlayUntil(Func<bool> done)
+        {
+            while (!done())
+            {
+                CombatSim sim = _game.Sim;
+                Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
+                foreach (Hero hero in sim.Heroes)
+                    if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * 0.6f);
+
+                if (sim.IsChoosing)
+                {
+                    if (!_shownCards)
+                    {
+                        _shownCards = true;
+                        yield return new WaitForSecondsRealtime(1f);
+                        yield return Capture("Upgrades");
+                    }
+
+                    _game.ChooseUpgrade(0);
+                }
+
+                yield return null;
+            }
+        }
+
+        /// <summary>The screenshot is taken at the end of the frame, so nothing may change until the next one.</summary>
+        private IEnumerator Capture(string label)
+        {
             ScreenCapture.CaptureScreenshot(Path.Combine(_folder, label + ".png"));
+            yield return null;
         }
     }
 }

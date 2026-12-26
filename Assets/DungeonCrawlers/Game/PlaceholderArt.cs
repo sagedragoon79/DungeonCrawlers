@@ -13,8 +13,12 @@ namespace DungeonCrawlers.Game
         private const int CharacterSize = 12;
         private const int ShapeSize = 64;
 
+        /// <summary>Indexed by <see cref="Sim.HeroClass"/>.</summary>
         public readonly Sprite[] Heroes;
-        public readonly Sprite Skeleton;
+
+        /// <summary>Indexed by <see cref="Sim.EnemyType"/>.</summary>
+        public readonly Sprite[] Enemies;
+
         public readonly Sprite Square;
         public readonly Sprite Circle;
         public readonly Sprite Ring;
@@ -49,7 +53,11 @@ namespace DungeonCrawlers.Game
             _y = ShapeSize + 2;
 
             Heroes = new[] { Character(Knight), Character(Ranger), Character(Wizard), Character(Cleric) };
-            Skeleton = Character(Bones);
+            Sprite slime = Character(Slime);
+            Enemies = new[]
+            {
+                Character(Bones), Character(Bat), Character(Archer), slime, slime, Character(Brute), Character(Boss)
+            };
             Square = Paint(4, 4, 4f, (x, y) => Color.white);
             Arrow = Paint(8, 2, 14f, (x, y) => x >= 6 ? Color.white : new Color(0.75f, 0.6f, 0.4f));
             Floor = Paint(16, 16, 8f, (x, y) =>
@@ -103,6 +111,10 @@ namespace DungeonCrawlers.Game
                 case 'w': return new Color(0.97f, 0.95f, 0.9f); // cleric white
                 case 'o': return new Color(0.72f, 0.69f, 0.62f); // bone
                 case 'r': return new Color(0.75f, 0.2f, 0.2f); // glowing eyes
+                case 'v': return new Color(0.45f, 0.3f, 0.55f); // bat wing
+                case 'l': return new Color(0.45f, 0.85f, 0.4f); // slime
+                case 'h': return new Color(0.75f, 1f, 0.65f); // slime shine
+                case 't': return new Color(0.5f, 0.6f, 0.35f); // brute hide
                 default: return Color.clear;
             }
         }
@@ -185,6 +197,86 @@ namespace DungeonCrawlers.Game
             "...kooook...",
             "...kokkok...",
             "...kk..kk..."
+        };
+
+        private static readonly string[] Bat =
+        {
+            "............",
+            "............",
+            ".k........k.",
+            "kvk......kvk",
+            "kvvkkkkkkvvk",
+            "kvvvkvvkvvvk",
+            "kvvvvvvvvvvk",
+            "kvkvrvvrvkvk",
+            ".k.kvvvvk.k.",
+            "...kvwwvk...",
+            "....kkkk....",
+            "............"
+        };
+
+        private static readonly string[] Archer =
+        {
+            "...kkkkkk...",
+            "..kggggggk..",
+            ".kggooooggk.",
+            ".kgkrookrgk.",
+            "..kgooooggk.",
+            "...kokokk...",
+            "..kkooookkn.",
+            ".kokkookkon.",
+            ".kk.kook.kn.",
+            "...kooook.n.",
+            "...kokkokn..",
+            "...kk..kk..."
+        };
+
+        private static readonly string[] Slime =
+        {
+            "............",
+            "............",
+            "............",
+            "....kkkk....",
+            "..kkllllkk..",
+            ".kllhhllllk.",
+            ".klhhlllllk.",
+            "kllllllllllk",
+            "kllkkllkkllk",
+            "kllkkllkkllk",
+            "kllllllllllk",
+            ".kkkkkkkkkk."
+        };
+
+        private static readonly string[] Brute =
+        {
+            "...kkkkkk...",
+            "..kttttttk..",
+            "..krttttrk..",
+            "..kttttttk..",
+            ".kkwtkktwkk.",
+            "ktttkkkktttk",
+            "kttttttttttk",
+            "kttkttttkttk",
+            "kttknnnnkttk",
+            ".kkknnnnkkk.",
+            "..ktttkttk..",
+            "..kkkkkkkk.."
+        };
+
+        private static readonly string[] Boss =
+        {
+            "..y..yy..y..",
+            "..yyyyyyyy..",
+            "..kooooook..",
+            ".kooooooook.",
+            ".korrkkrrok.",
+            ".kooooooook.",
+            "..kkokokkk..",
+            ".kppkkkkppk.",
+            "kppppyyppppk",
+            "kopppyypppok",
+            ".kppppppppk.",
+            ".kkkkkkkkkk."
         };
     }
 }

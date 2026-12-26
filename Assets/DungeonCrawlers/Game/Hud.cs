@@ -7,36 +7,54 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>Health, wave, buttons, the touch stick and the end screen. Built in code, like the rest of the prototype.</summary>
+    /// <summary>Everything drawn over the fight: health, experience, boss bar, ability buttons and the touch stick.</summary>
     public sealed class Hud : MonoBehaviour
     {
-        private static readonly Color Panel = new Color(0.08f, 0.07f, 0.12f, 0.75f);
+        private const float AbilitySize = 112f;
+        private const float AbilitySpread = 104f;
+        private const float BossBarWidth = 460f;
 
-        private readonly Image[] _heroBars = new Image[4];
+        // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
+        private static readonly Vector2[] AbilityOffsets = { Vector2.down, Vector2.right, Vector2.left, Vector2.up };
+
+        private sealed class AbilityButton
+        {
+            public Image Ring;
+            public Image Portrait;
+            public Image Shade;
+            public Text Name;
+        }
+
+        private readonly Image[] _portraits = new Image[CombatSim.PartySize];
+        private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
+        private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
         private readonly FrameStats _frames = new FrameStats();
-        private PlaceholderArt _art;
-        private Font _font;
+        private UiKit _kit;
         private RectTransform _safeArea;
         private Rect _appliedSafeArea;
+        private GameObject _fight;
         private Text _status;
         private Text _performance;
         private Text _formation;
+        private Text _autoCast;
         private Text _fillRoom;
-        private Text _result;
-        private GameObject _endScreen;
+        private RectTransform _experience;
+        private GameObject _bossBar;
+        private RectTransform _bossFill;
         private RectTransform _stickBase;
         private RectTransform _stickKnob;
         private float _nextTextUpdate;
 
         public event Action FormationClicked;
+        public event Action AutoCastClicked;
         public event Action FillRoomClicked;
-        public event Action RestartClicked;
+        public event Action<int> AbilityClicked;
+
+        public Menus Menus { get; private set; }
 
         public void Build(PlaceholderArt art)
         {
-            _art = art;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
+            _kit = new UiKit(art);
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = gameObject.AddComponent<CanvasScaler>();
@@ -50,64 +68,82 @@ namespace DungeonCrawlers.Game
             events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
 
             // The stick uses raw screen positions, so it sits outside the safe area.
-            _stickBase = Box(transform, "Stick base", new Color(1f, 1f, 1f, 0.14f), _art.Circle).rectTransform;
-            _stickKnob = Box(transform, "Stick knob", new Color(1f, 1f, 1f, 0.35f), _art.Circle).rectTransform;
+            _stickBase = _kit.Box(transform, "Stick base", new Color(1f, 1f, 1f, 0.14f), art.Circle).rectTransform;
+            _stickKnob = _kit.Box(transform, "Stick knob", new Color(1f, 1f, 1f, 0.35f), art.Circle).rectTransform;
             _stickBase.anchorMin = _stickBase.anchorMax = _stickKnob.anchorMin = _stickKnob.anchorMax = Vector2.zero;
 
-            _safeArea = new GameObject("Safe area", typeof(RectTransform)).GetComponent<RectTransform>();
-            _safeArea.SetParent(transform, false);
-            _safeArea.offsetMin = _safeArea.offsetMax = Vector2.zero;
-
+            _safeArea = NewLayer(transform, "Safe area");
+            _fight = NewLayer(_safeArea, "Fight").gameObject;
             BuildHeroBars();
-            _status = Label(_safeArea, 34, TextAnchor.UpperCenter);
-            Place(_status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(500f, 48f));
-            _performance = Label(_safeArea, 20, TextAnchor.UpperRight);
-            Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -84f), new Vector2(420f, 60f));
+            BuildTopBars();
+            BuildButtons();
 
-            _formation = AddButton(_safeArea, new Vector2(1f, 0f), new Vector2(-24f, 24f), new Vector2(250f, 100f), 28,
-                () => FormationClicked?.Invoke());
-            _fillRoom = AddButton(_safeArea, Vector2.one, new Vector2(-20f, -16f), new Vector2(190f, 60f), 20,
-                () => FillRoomClicked?.Invoke());
-
-            BuildEndScreen();
+            Menus = NewLayer(_safeArea, "Menus").gameObject.AddComponent<Menus>();
+            Menus.Build(_kit);
         }
 
-        public void Refresh(CombatSim sim, PlayerInput input)
+        /// <summary>Call when a run starts, because the party may have changed.</summary>
+        public void Begin(CombatSim sim)
+        {
+            for (int i = 0; i < _heroBars.Length; i++)
+            {
+                HeroClass heroClass = sim.Heroes[i].Class;
+                HeroInfo info = HeroInfo.For(heroClass);
+                _portraits[i].sprite = _abilities[i].Portrait.sprite = _kit.Art.Heroes[(int)heroClass];
+                _heroBars[i].color = info.Color;
+                _abilities[i].Name.text = info.Signature;
+            }
+
+            _nextTextUpdate = 0f;
+        }
+
+        public void Refresh(CombatSim sim, PlayerInput input, bool inFight)
         {
             ApplySafeArea();
-            DrawStick(input);
+            _fight.SetActive(inFight);
+            DrawStick(input, inFight && !Menus.IsOpen);
+            _frames.Add(Time.unscaledDeltaTime);
+            if (!inFight) return;
+
             for (int i = 0; i < _heroBars.Length; i++)
             {
                 Hero hero = sim.Heroes[i];
                 _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
+                DrawAbility(_abilities[i], hero);
             }
 
-            _frames.Add(Time.unscaledDeltaTime);
-            if (_endScreen.activeSelf != sim.IsOver) ShowEndScreen(sim);
+            _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
+            _bossBar.SetActive(sim.BossHealth >= 0f);
+            if (sim.BossHealth >= 0f) _bossFill.localScale = new Vector3(sim.BossHealth, 1f, 1f);
 
             // Building strings every frame would create garbage for no visible gain.
             if (Time.unscaledTime < _nextTextUpdate) return;
             _nextTextUpdate = Time.unscaledTime + 0.25f;
             _frames.Refresh();
-            _status.text = $"{Clock(sim.Time)}   Wave {sim.Wave}   {sim.Kills} kills";
+            _status.text = $"{UiKit.Clock(sim.Time)}   Level {sim.Level}   {sim.Kills} kills";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
             _fillRoom.text = sim.FillRoom ? "Stress test: on" : "Stress test: off";
             _formation.text = $"Formation\n{sim.Formation}";
+            _autoCast.text = sim.AutoCast ? "Auto-cast: on" : "Auto-cast: off";
         }
 
-        private void ShowEndScreen(CombatSim sim)
+        private static void DrawAbility(AbilityButton button, Hero hero)
         {
-            _endScreen.SetActive(sim.IsOver);
-            if (sim.IsOver)
-                _result.text = $"The party has fallen\n\n{Clock(sim.Time)} survived, wave {sim.Wave}, {sim.Kills} kills";
+            bool ready = hero.SignatureReady;
+            Color ring = HeroInfo.For(hero.Class).Color;
+            ring.a = ready ? 1f : 0.35f;
+            button.Ring.color = ring;
+            button.Shade.fillAmount = hero.IsDown ? 1f : Mathf.Clamp01(hero.SignatureWait / hero.Stats.SignatureCooldown);
+            button.Name.color = ready ? Color.white : UiKit.Muted;
         }
 
-        private void DrawStick(PlayerInput input)
+        private void DrawStick(PlayerInput input, bool allowed)
         {
-            _stickBase.gameObject.SetActive(input.StickVisible);
-            _stickKnob.gameObject.SetActive(input.StickVisible);
-            if (!input.StickVisible) return;
+            bool visible = allowed && input.StickVisible;
+            _stickBase.gameObject.SetActive(visible);
+            _stickKnob.gameObject.SetActive(visible);
+            if (!visible) return;
 
             float scale = 1f / transform.localScale.x;
             _stickBase.anchoredPosition = input.StickCentre * scale;
@@ -128,90 +164,95 @@ namespace DungeonCrawlers.Game
 
         private void BuildHeroBars()
         {
+            var middleLeft = new Vector2(0f, 0.5f);
             for (int i = 0; i < _heroBars.Length; i++)
             {
-                Image row = Box(_safeArea, "Hero row", Panel, _art.Square);
-                Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -16f - i * 46f), new Vector2(220f, 42f));
+                Image row = _kit.Box(_fight.transform, "Hero row", UiKit.Panel);
+                UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -24f - i * 46f), new Vector2(220f, 42f));
+                _portraits[i] = _kit.Box(row.transform, "Portrait", Color.white);
+                UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(36f, 36f));
 
-                Image portrait = Box(row.transform, "Portrait", Color.white, _art.Heroes[i]);
-                Place(portrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(36f, 36f));
-
-                Image back = Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f), _art.Square);
-                Place(back.rectTransform, new Vector2(0f, 0.5f), new Vector2(48f, 0f), new Vector2(162f, 18f));
-                Image fill = Box(back.transform, "Health", CombatView.HeroColors[i], _art.Square);
-                Place(fill.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(162f, 18f));
-                _heroBars[i] = fill;
+                Image back = _kit.Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f));
+                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(162f, 18f));
+                _heroBars[i] = _kit.Box(back.transform, "Health", Color.white);
+                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(162f, 18f));
             }
         }
 
-        private void BuildEndScreen()
+        private void BuildTopBars()
         {
-            Image shade = Box(_safeArea, "End screen", new Color(0.04f, 0.03f, 0.07f, 0.85f), _art.Square);
-            Place(shade.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 340f));
-            _endScreen = shade.gameObject;
-            _result = Label(shade.transform, 32, TextAnchor.UpperCenter);
-            Place(_result.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(640f, 160f));
-            AddButton(shade.transform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(280f, 90f), 32,
-                () => RestartClicked?.Invoke()).text = "Play again";
-            _endScreen.SetActive(false);
+            var top = new Vector2(0.5f, 1f);
+
+            // The experience bar runs along the whole top edge.
+            Image experienceBack = _kit.Box(_fight.transform, "Experience back", new Color(0f, 0f, 0f, 0.6f));
+            experienceBack.rectTransform.anchorMin = new Vector2(0f, 1f);
+            experienceBack.rectTransform.anchorMax = experienceBack.rectTransform.pivot = Vector2.one;
+            experienceBack.rectTransform.offsetMin = new Vector2(0f, -12f);
+            experienceBack.rectTransform.offsetMax = Vector2.zero;
+            _experience = _kit.Box(experienceBack.transform, "Experience", new Color(0.35f, 0.85f, 1f)).rectTransform;
+            UiKit.Fill(_experience);
+            _experience.pivot = new Vector2(0f, 0.5f);
+
+            _status = _kit.Label(_fight.transform, 32, TextAnchor.UpperCenter);
+            UiKit.Place(_status.rectTransform, top, new Vector2(0f, -22f), new Vector2(500f, 44f));
+
+            Image bossBack = _kit.Box(_fight.transform, "Boss bar", UiKit.Panel);
+            UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -68f), new Vector2(BossBarWidth + 12f, 54f));
+            _bossBar = bossBack.gameObject;
+            Text bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
+            UiKit.Place(bossName.rectTransform, top, new Vector2(0f, -2f), new Vector2(BossBarWidth, 28f));
+            bossName.text = "The Bone King";
+            _bossFill = _kit.Box(bossBack.transform, "Boss health", new Color(0.9f, 0.25f, 0.25f)).rectTransform;
+            UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
+
+            _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
+            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -84f), new Vector2(420f, 60f));
+            _fillRoom = _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(180f, 52f), 18,
+                () => FillRoomClicked?.Invoke());
         }
 
-        private Text AddButton(Transform parent, Vector2 corner, Vector2 offset, Vector2 size, int fontSize, Action onClick)
+        private void BuildButtons()
         {
-            Image image = Box(parent, "Button", new Color(0.25f, 0.22f, 0.36f, 0.9f), _art.Square);
-            image.raycastTarget = true;
-            Place(image.rectTransform, corner, offset, size);
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            // Without this a gamepad or keyboard confirm would also press the last touched button.
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            button.onClick.AddListener(() =>
+            var bottomRight = new Vector2(1f, 0f);
+            var middle = new Vector2(0.5f, 0.5f);
+            float edge = 20f + AbilitySpread;
+            for (int i = 0; i < _abilities.Length; i++)
             {
-                EventSystem.current.SetSelectedGameObject(null);
-                onClick();
-            });
+                int index = i;
+                Image ring = _kit.Box(_fight.transform, "Ability", Color.white, _kit.Art.Circle);
+                ring.raycastTarget = true;
+                ring.gameObject.AddComponent<PressButton>().Pressed += () => AbilityClicked?.Invoke(index);
+                UiKit.Place(ring.rectTransform, bottomRight, new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
+                    Vector2.one * AbilitySize);
 
-            Text label = Label(image.transform, fontSize, TextAnchor.MiddleCenter);
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-            return label;
+                Image face = _kit.Box(ring.transform, "Face", new Color(0.14f, 0.12f, 0.2f), _kit.Art.Circle);
+                UiKit.Place(face.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
+                Image portrait = _kit.Box(ring.transform, "Portrait", Color.white);
+                UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 12f), Vector2.one * 52f);
+                Image shade = _kit.Box(ring.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), _kit.Art.Circle);
+                UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
+                shade.type = Image.Type.Filled;
+                shade.fillMethod = Image.FillMethod.Radial360;
+                shade.fillOrigin = (int)Image.Origin360.Top;
+                shade.fillClockwise = false;
+                Text label = _kit.Label(ring.transform, 18, TextAnchor.MiddleCenter);
+                UiKit.Place(label.rectTransform, middle, new Vector2(0f, -28f), new Vector2(AbilitySize, 24f));
+
+                _abilities[i] = new AbilityButton { Ring = ring, Portrait = portrait, Shade = shade, Name = label };
+            }
+
+            _formation = _kit.FightButton(_fight.transform, bottomRight, new Vector2(-360f, 20f), new Vector2(170f, 84f), 24,
+                () => FormationClicked?.Invoke());
+            _autoCast = _kit.FightButton(_fight.transform, bottomRight, new Vector2(-20f, 356f), new Vector2(170f, 56f), 20,
+                () => AutoCastClicked?.Invoke());
         }
 
-        private Text Label(Transform parent, int size, TextAnchor alignment)
+        private static RectTransform NewLayer(Transform parent, string label)
         {
-            var child = new GameObject("Label", typeof(RectTransform));
-            child.transform.SetParent(parent, false);
-            var label = child.AddComponent<Text>();
-            label.font = _font;
-            label.fontSize = size;
-            label.alignment = alignment;
-            label.color = Color.white;
-            label.raycastTarget = false;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            return label;
+            var layer = new GameObject(label, typeof(RectTransform)).GetComponent<RectTransform>();
+            layer.SetParent(parent, false);
+            UiKit.Fill(layer);
+            return layer;
         }
-
-        private static Image Box(Transform parent, string label, Color color, Sprite sprite)
-        {
-            var child = new GameObject(label, typeof(RectTransform));
-            child.transform.SetParent(parent, false);
-            var image = child.AddComponent<Image>();
-            image.sprite = sprite;
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        /// <summary>Pins a rectangle to a corner, edge or centre of its parent.</summary>
-        private static void Place(RectTransform rect, Vector2 corner, Vector2 offset, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-            rect.anchoredPosition = offset;
-            rect.sizeDelta = size;
-        }
-
-        private static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
     }
 }

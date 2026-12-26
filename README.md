@@ -2,7 +2,7 @@
 
 A fantasy survivor game for phones and handhelds. You build a party of four heroes and steer them together through a dungeon while they fight on their own.
 
-This is milestone 1: one room, four heroes, one enemy type and endless waves. All art is placeholder.
+This is milestone 2: a full run in one room. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
 
 ## Play it
 
@@ -14,14 +14,23 @@ This is milestone 1: one room, four heroes, one enemy type and endless waves. Al
 | --- | --- | --- | --- |
 | Steer | Drag on the left half of the screen | Left stick or D-pad | WASD or arrows |
 | Change formation | Formation button | Right shoulder | Tab |
-| Play again | Button | A or Start | Enter or Space |
+| Signature abilities | Four round buttons | A, B, X, Y | 1, 2, 3, 4 |
+| Auto-cast on or off | Auto-cast button | Left shoulder | C |
+| Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
 | Stress test (200 enemies) | Top right button | Select | F |
+
+The four abilities work together:
+
+- **Knight, Taunt:** nearby enemies attack the Knight, who takes much less damage. Knight hits shatter frozen enemies.
+- **Ranger, Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage.
+- **Wizard, Frost Nova:** freezes everything nearby. Firebolts set enemies burning.
+- **Cleric, Sanctuary:** heals heroes who stay inside. Burning enemies that die inside heal the party too.
 
 When a hero falls, hold the party beside them for three seconds to revive them.
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, and the upgrades are in `Upgrade.cs`.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.

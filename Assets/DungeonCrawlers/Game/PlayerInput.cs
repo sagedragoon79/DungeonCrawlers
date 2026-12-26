@@ -6,12 +6,18 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>Turns touch, gamepad, keyboard or mouse into one steering direction.</summary>
+    /// <summary>Turns touch, gamepad, keyboard or mouse into one steering direction, and reads the fight buttons.</summary>
+    [DefaultExecutionOrder(-100)] // Before the game reads it, so a press is seen on its own frame.
     public sealed class PlayerInput : MonoBehaviour
     {
         private const float DeadZone = 0.15f;
         private const int NoPointer = -1;
         private const int MousePointer = -2;
+
+        // One per hero, in party order.
+        private static readonly GamepadButton[] CastButtons =
+            { GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North };
+        private static readonly Key[] CastKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
 
         private int _pointer = NoPointer;
         private Vector2 _stickCentre;
@@ -21,7 +27,7 @@ namespace DungeonCrawlers.Game
         public Vector2 Move { get; private set; }
 
         public bool NextFormationPressed { get; private set; }
-        public bool ConfirmPressed { get; private set; }
+        public bool AutoCastPressed { get; private set; }
         public bool FillRoomPressed { get; private set; }
 
         /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
@@ -51,10 +57,12 @@ namespace DungeonCrawlers.Game
             Move = move.magnitude < DeadZone ? Vector2.zero : Vector2.ClampMagnitude(move, 1f);
 
             NextFormationPressed = Pressed(pad, GamepadButton.RightShoulder) || Pressed(keys, Key.Tab);
-            ConfirmPressed = Pressed(pad, GamepadButton.South) || Pressed(pad, GamepadButton.Start) ||
-                             Pressed(keys, Key.Enter) || Pressed(keys, Key.Space);
+            AutoCastPressed = Pressed(pad, GamepadButton.LeftShoulder) || Pressed(keys, Key.C);
             FillRoomPressed = Pressed(pad, GamepadButton.Select) || Pressed(keys, Key.F);
         }
+
+        public bool CastPressed(int heroIndex) =>
+            Pressed(Gamepad.current, CastButtons[heroIndex]) || Pressed(Keyboard.current, CastKeys[heroIndex]);
 
         /// <summary>A stick appears wherever a pointer lands on the left half of the screen.</summary>
         private void ReadPointers()

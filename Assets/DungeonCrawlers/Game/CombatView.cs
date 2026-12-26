@@ -8,20 +8,18 @@ namespace DungeonCrawlers.Game
     /// <summary>Draws the state of a <see cref="CombatSim"/>. It never changes the simulation.</summary>
     public sealed class CombatView : MonoBehaviour
     {
-        public static readonly Color[] HeroColors =
-        {
-            new Color(0.35f, 0.6f, 1f),
-            new Color(0.4f, 0.9f, 0.45f),
-            new Color(0.8f, 0.5f, 1f),
-            new Color(1f, 0.85f, 0.4f)
-        };
+        /// <summary>Drawn size of each enemy, indexed by <see cref="EnemyType"/>.</summary>
+        private static readonly float[] EnemyScales = { 1f, 0.85f, 1f, 1.1f, 0.65f, 1.6f, 2.8f };
 
         private const int FloorOrder = -30000;
         private const int GroundOrder = -20000;
         private const int EffectOrder = 20000;
         private const float HitFlashSeconds = 0.08f;
 
-        private static readonly Color EnemyTint = new Color(0.78f, 0.78f, 0.85f);
+        private static readonly Color Undead = new Color(0.78f, 0.78f, 0.85f);
+        private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
+        private static readonly Color Marked = new Color(0.75f, 1f, 0.4f);
+        private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
 
         private struct Effect
@@ -43,9 +41,12 @@ namespace DungeonCrawlers.Game
             public float HurtTime;
         }
 
-        private readonly HeroView[] _heroes = new HeroView[4];
+        private readonly HeroView[] _heroes = new HeroView[CombatSim.PartySize];
         private readonly List<SpriteRenderer> _enemies = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _projectiles = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _enemyShots = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _gems = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _zones = new List<SpriteRenderer>();
         private readonly List<Effect> _effects = new List<Effect>();
         private readonly Stack<SpriteRenderer> _spareEffects = new Stack<SpriteRenderer>();
         private readonly Dictionary<int, float> _enemyFlashes = new Dictionary<int, float>();
@@ -53,6 +54,8 @@ namespace DungeonCrawlers.Game
         private PlaceholderArt _art;
         private Material _material;
         private Camera _camera;
+        private SpriteRenderer _bossWarning;
+        private SimEvent _bossAttack;
 
         public void Build(PlaceholderArt art, Material material, Camera viewCamera, SimConfig config)
         {
@@ -60,12 +63,13 @@ namespace DungeonCrawlers.Game
             _material = material;
             _camera = viewCamera;
             BuildRoom(config);
+            _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
 
             for (int i = 0; i < _heroes.Length; i++)
             {
                 _heroes[i] = new HeroView
                 {
-                    Body = NewRenderer(art.Heroes[i], "Hero"),
+                    Body = NewRenderer(null, "Hero"),
                     Ring = NewRenderer(art.Ring, "Hero ring", GroundOrder + 1),
                     BarBack = NewRenderer(art.Square, "Health back", EffectOrder + 10),
                     BarFill = NewRenderer(art.Square, "Health", EffectOrder + 11)
@@ -75,9 +79,15 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Forgets everything on screen before a new run.</summary>
-        public void Clear()
+        /// <summary>Clears the screen for a new run and dresses the heroes for its party.</summary>
+        public void Begin(CombatSim sim)
         {
+            for (int i = 0; i < _heroes.Length; i++)
+            {
+                _heroes[i].Body.sprite = _art.Heroes[(int)sim.Heroes[i].Class];
+                _heroes[i].HurtTime = 0f;
+            }
+
             _enemyFlashes.Clear();
             foreach (Effect effect in _effects) Recycle(effect.Renderer);
             _effects.Clear();
@@ -103,12 +113,36 @@ namespace DungeonCrawlers.Game
                     case SimEventType.ClericPulse:
                         AddEffect(_art.Ring, position, 0f, new Color(1f, 0.92f, 0.55f, 0.6f), 0.35f, 0.4f, simEvent.Radius);
                         break;
+                    case SimEventType.Taunt:
+                        AddEffect(_art.Ring, position, 0f, HeroInfo.For(HeroClass.Knight).Color, 0.5f, simEvent.Radius, 0.6f);
+                        break;
+                    case SimEventType.VolleyHit:
+                        for (int i = 0; i < 7; i++)
+                            AddEffect(_art.Arrow, position + UnityEngine.Random.insideUnitCircle * simEvent.Radius, -75f, Color.white, 0.35f, 1.3f, 1f);
+                        break;
+                    case SimEventType.FrostNova:
+                        AddEffect(_art.Circle, position, 0f, new Color(0.55f, 0.85f, 1f, 0.7f), 0.5f, 0.5f, simEvent.Radius);
+                        break;
+                    case SimEventType.Shatter:
+                        AddEffect(_art.Circle, position, 0f, new Color(0.8f, 0.95f, 1f, 0.8f), 0.25f, 0.2f, simEvent.Radius);
+                        break;
+                    case SimEventType.LevelUp:
+                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.4f, 1f), 0.7f, 0.5f, 4f);
+                        break;
+                    case SimEventType.BossArrived:
+                        AddEffect(_art.Ring, position, 0f, Danger, 1.2f, 1f, 9f);
+                        break;
+                    case SimEventType.BossWarnBurst:
+                    case SimEventType.BossWarnCharge:
+                        _bossAttack = simEvent;
+                        break;
                     case SimEventType.EnemyHit:
                         _enemyFlashes[simEvent.Subject] = Time.time + HitFlashSeconds;
                         break;
                     case SimEventType.EnemyDied:
                         _enemyFlashes.Remove(simEvent.Subject);
-                        AddEffect(_art.Circle, position, 0f, new Color(0.85f, 0.82f, 0.75f, 0.55f), 0.22f, 0.3f, 0.05f);
+                        AddEffect(_art.Circle, position, 0f, new Color(0.85f, 0.82f, 0.75f, 0.55f), 0.22f,
+                            simEvent.Radius, 0.05f);
                         break;
                     case SimEventType.HeroHurt:
                         _heroes[simEvent.Subject].HurtTime = Time.time;
@@ -126,9 +160,13 @@ namespace DungeonCrawlers.Game
         /// <param name="blend">How far this frame sits between the previous and latest step, 0 to 1.</param>
         public void Draw(CombatSim sim, float blend)
         {
+            DrawZones(sim);
+            DrawBossWarning(sim);
+            DrawGems(sim, blend);
             DrawHeroes(sim, blend);
             DrawEnemies(sim, blend);
             DrawProjectiles(sim, blend);
+            DrawEnemyShots(sim, blend);
             DrawEffects();
             MoveCamera(sim, blend);
         }
@@ -149,13 +187,13 @@ namespace DungeonCrawlers.Game
                 view.Body.color = hero.IsDown ? new Color(0.45f, 0.45f, 0.5f) : hurt ? new Color(1f, 0.4f, 0.4f) : Color.white;
 
                 // While a hero is down their ring closes in as the revive completes.
-                Color ring = hero.IsDown ? new Color(0.5f, 1f, 0.6f) : HeroColors[i];
+                Color ring = hero.IsDown ? new Color(0.5f, 1f, 0.6f) : HeroInfo.For(hero.Class).Color;
                 ring.a = hero.IsDown ? 0.9f : 0.75f;
                 view.Ring.color = ring;
                 view.Ring.transform.position = position + new Vector2(0f, hero.IsDown ? 0f : -0.3f);
                 view.Ring.transform.localScale = hero.IsDown
                     ? Vector3.one * Mathf.Lerp(sim.Config.ReviveRadius, 0.4f, hero.ReviveProgress)
-                    : new Vector3(0.5f, 0.28f, 1f);
+                    : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f ? 1.6f : 1f);
 
                 float health = hero.Health / hero.Stats.MaxHealth;
                 bool showBar = !hero.IsDown && health < 0.999f;
@@ -171,18 +209,97 @@ namespace DungeonCrawlers.Game
         private void DrawEnemies(CombatSim sim, float blend)
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
-            Match(_enemies, enemies.Length, _art.Skeleton, "Skeleton", 0);
+            Match(_enemies, enemies.Length, null, "Enemy", 0);
             for (int i = 0; i < enemies.Length; i++)
             {
-                Vector2 previous = enemies[i].PreviousPosition.ToUnity();
-                Vector2 current = enemies[i].Position.ToUnity();
-                Vector2 position = Vector2.Lerp(previous, current, blend);
+                Enemy enemy = enemies[i];
+                int type = (int)enemy.Type;
+                Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
+                view.sprite = _art.Enemies[type];
                 view.transform.position = position;
+                view.transform.localScale = Vector3.one * EnemyScales[type];
                 view.sortingOrder = OrderFor(position);
-                bool flash = _enemyFlashes.TryGetValue(enemies[i].Id, out float until) && until > Time.time;
-                view.color = flash ? new Color(1f, 0.45f, 0.35f) : EnemyTint;
+                view.color = EnemyColor(enemy, sim.Config);
             }
+        }
+
+        private Color EnemyColor(in Enemy enemy, SimConfig config)
+        {
+            if (_enemyFlashes.TryGetValue(enemy.Id, out float until) && until > Time.time) return new Color(1f, 0.45f, 0.35f);
+            if (enemy.FreezeTime > 0f) return Frozen;
+            if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
+            if (enemy.MarkTime > 0f) return Marked;
+            // The boss keeps its full colours, so it stands out from its army.
+            return enemy.Type != EnemyType.Boss && config.StatsFor(enemy.Type).IsUndead ? Undead : Color.white;
+        }
+
+        private void DrawEnemyShots(CombatSim sim, float blend)
+        {
+            ReadOnlySpan<EnemyShot> shots = sim.EnemyShots;
+            Match(_enemyShots, shots.Length, _art.Circle, "Enemy shot", EffectOrder + 5);
+            for (int i = 0; i < shots.Length; i++)
+            {
+                _enemyShots[i].color = new Color(1f, 0.35f, 0.45f);
+                _enemyShots[i].transform.localScale = Vector3.one * 0.19f;
+                _enemyShots[i].transform.position =
+                    Vector2.Lerp(shots[i].PreviousPosition.ToUnity(), shots[i].Position.ToUnity(), blend);
+            }
+        }
+
+        private void DrawGems(CombatSim sim, float blend)
+        {
+            ReadOnlySpan<Gem> gems = sim.Gems;
+            Match(_gems, gems.Length, _art.Square, "Gem", GroundOrder + 3);
+            for (int i = 0; i < gems.Length; i++)
+            {
+                _gems[i].color = gems[i].Value > 1 ? new Color(1f, 0.8f, 0.3f) : new Color(0.35f, 0.85f, 1f);
+                _gems[i].transform.localScale = Vector3.one * (gems[i].Value > 1 ? 0.26f : 0.18f);
+                _gems[i].transform.SetPositionAndRotation(
+                    Vector2.Lerp(gems[i].PreviousPosition.ToUnity(), gems[i].Position.ToUnity(), blend),
+                    Quaternion.Euler(0f, 0f, 45f));
+            }
+        }
+
+        private void DrawZones(CombatSim sim)
+        {
+            ReadOnlySpan<Zone> zones = sim.Zones;
+            Match(_zones, zones.Length, _art.Circle, "Zone", GroundOrder);
+            for (int i = 0; i < zones.Length; i++)
+            {
+                Color color = HeroInfo.For(zones[i].Type == ZoneType.Sanctuary ? HeroClass.Cleric : HeroClass.Ranger).Color;
+                color.a = 0.22f * Mathf.Clamp01(zones[i].Life * 2f);
+                _zones[i].color = color;
+                _zones[i].transform.position = zones[i].Position.ToUnity();
+                _zones[i].transform.localScale = Vector3.one * zones[i].Radius;
+            }
+        }
+
+        /// <summary>A circle before the boss fires in all directions, a lane before it charges.</summary>
+        private void DrawBossWarning(CombatSim sim)
+        {
+            bool burst = sim.BossAction == BossAction.WarnBurst;
+            bool charge = sim.BossAction == BossAction.WarnCharge;
+            _bossWarning.enabled = (burst || charge) && !sim.IsOver;
+            if (!_bossWarning.enabled) return;
+
+            Color color = Danger;
+            color.a = 0.3f + 0.15f * Mathf.Sin(Time.time * 25f);
+            _bossWarning.color = color;
+            Vector2 position = _bossAttack.Position.ToUnity();
+            if (burst)
+            {
+                _bossWarning.sprite = _art.Circle;
+                _bossWarning.transform.SetPositionAndRotation(position, Quaternion.identity);
+                _bossWarning.transform.localScale = Vector3.one * _bossAttack.Radius;
+                return;
+            }
+
+            Vector2 direction = _bossAttack.Direction.ToUnity();
+            _bossWarning.sprite = _art.Square;
+            _bossWarning.transform.SetPositionAndRotation(position + direction * (_bossAttack.Radius * 0.5f),
+                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+            _bossWarning.transform.localScale = new Vector3(_bossAttack.Radius, sim.Config.Boss.Radius * 2f, 1f);
         }
 
         private void DrawProjectiles(CombatSim sim, float blend)
