@@ -39,11 +39,11 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void NoHeroDoesNearlyAllTheDamage()
+        public void NoHeroDoesNearlyAllTheDamage([Values] bool careful)
         {
-            CombatSim[] runs = PlayMany(Bots.Kite, Formation.Diamond);
+            CombatSim[] runs = PlayMany(careful ? Bots.KeepAway : Bots.Kite, Formation.Diamond);
             float best = runs[0].Heroes.Select((_, i) => runs.Sum(r => r.Heroes[i].DamageDealt)).Max();
-            Assert.That(best / runs.Sum(r => r.Heroes.Sum(h => h.DamageDealt)), Is.LessThan(0.6f));
+            Assert.That(best / runs.Sum(r => r.Heroes.Sum(h => h.DamageDealt)), Is.LessThan(0.55f));
         }
 
         [Test]

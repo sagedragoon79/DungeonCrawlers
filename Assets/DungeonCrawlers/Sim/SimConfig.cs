@@ -206,10 +206,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Damage the Knight still takes while taunting.</summary>
         public float TauntDamageTaken = 0.25f;
 
+        /// <summary>How much faster enemies run at a taunting Knight.</summary>
+        public float TauntRush = 2.5f;
+
         public HeroStats Knight = new HeroStats
         {
             MaxHealth = 180f, Damage = 24f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            SignatureCooldown = 14f, SignatureRadius = 5f, SignatureDuration = 3.5f
+            SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 
         public HeroStats Ranger = new HeroStats
@@ -221,7 +224,7 @@ namespace DungeonCrawlers.Sim
         public HeroStats Wizard = new HeroStats
         {
             MaxHealth = 90f, Damage = 30f, Cooldown = 1.4f, Range = 7.5f, ProjectileSpeed = 10f, Radius = 1.8f,
-            SignatureCooldown = 14f, SignatureRadius = 3.6f, SignatureDuration = 2.5f, SignatureDamage = 25f
+            SignatureCooldown = 12f, SignatureRadius = 3f, SignatureDuration = 2.5f, SignatureDamage = 25f
         };
 
         public HeroStats Cleric = new HeroStats

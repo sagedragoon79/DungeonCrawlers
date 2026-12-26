@@ -118,7 +118,9 @@ namespace DungeonCrawlers.Sim
                 float gap = Vector2.Distance(enemy.Position, target.Position);
                 float reach = stats.ShootRange > 0f ? stats.ShootRange : enemy.Radius + Config.HeroRadius + 0.08f;
                 Vector2 chase = gap > reach ? DirectionTo(enemy.Position, target.Position) : Vector2.Zero;
-                Vector2 velocity = chase * enemy.Speed + PushFromNeighbours(i) * 3f;
+                // Taunted enemies rush in, which bunches them up around the Knight.
+                float hurry = target.TauntTime > 0f && enemy.Type != EnemyType.Boss ? Config.TauntRush : 1f;
+                Vector2 velocity = chase * (enemy.Speed * hurry) + PushFromNeighbours(i) * 3f;
                 enemy.Position = ClampToRoom(enemy.Position + velocity * StepSeconds, enemy.Radius);
 
                 if (gap > reach + 0.05f || enemy.AttackCooldown > 0f) continue;

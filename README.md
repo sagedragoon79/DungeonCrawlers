@@ -21,9 +21,9 @@ This is milestone 2: a full run in one room. Pick a party, level up, and beat th
 
 The four abilities work together:
 
-- **Knight, Taunt:** nearby enemies attack the Knight, who takes much less damage. Knight hits shatter frozen enemies.
+- **Knight, Taunt:** enemies rush the Knight, who takes much less damage. Knight hits shatter frozen enemies.
 - **Ranger, Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage.
-- **Wizard, Frost Nova:** freezes everything nearby. Firebolts set enemies burning.
+- **Wizard, Frost Nova:** freezes the biggest group in range. Firebolts set enemies burning.
 - **Cleric, Sanctuary:** heals heroes who stay inside. Burning enemies that die inside heal the party too.
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule.

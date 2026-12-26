@@ -78,6 +78,22 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void TauntBunchesEnemiesAroundTheKnight()
+        {
+            // Compare the same moment with and without the Taunt.
+            int near(bool taunt)
+            {
+                var sim = new CombatSim(new SimConfig { EnemyHealthScale = 100f, EnemyDamageScale = 0f }, 6);
+                Run(sim, 5f);
+                if (taunt) sim.RequestCast(Knight);
+                Run(sim, 2f);
+                return sim.Enemies.ToArray().Count(e => Vector2.Distance(e.Position, sim.Heroes[Knight].Position) < 2f);
+            }
+
+            Assert.That(near(true), Is.GreaterThan(near(false)));
+        }
+
+        [Test]
         public void FrozenEnemiesDoNotMove()
         {
             CombatSim sim = Crowd(c => c.Knight.Range = -10f);

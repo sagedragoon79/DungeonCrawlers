@@ -13,11 +13,18 @@ namespace DungeonCrawlers.Tests
         /// <summary>Backs away from danger, picks up gems and goes back for downed heroes.</summary>
         public static Vector2 Kite(CombatSim sim)
         {
-            Vector2 party = sim.PartyPosition;
-            Vector2 move = Vector2.Zero;
             // A party with only short attacks has to let enemies come close, or it never hits anything.
             bool canShoot = Array.Exists(sim.Heroes, h => !h.IsDown && h.Stats.ProjectileSpeed > 0f);
-            float comfort = canShoot ? 4.5f : 1.6f;
+            return Steer(sim, canShoot ? 4.5f : 1.6f);
+        }
+
+        /// <summary>Stays as far away as possible, the way a careful player does.</summary>
+        public static Vector2 KeepAway(CombatSim sim) => Steer(sim, 9f);
+
+        private static Vector2 Steer(CombatSim sim, float comfort)
+        {
+            Vector2 party = sim.PartyPosition;
+            Vector2 move = Vector2.Zero;
             foreach (Enemy enemy in sim.Enemies)
             {
                 Vector2 offset = party - enemy.Position;

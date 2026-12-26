@@ -79,6 +79,7 @@ namespace DungeonCrawlers.Sim
             switch (hero.Class)
             {
                 case HeroClass.Ranger:
+                case HeroClass.Wizard:
                     return FindCrowd(hero, out _) >= AutoCastCrowd;
                 case HeroClass.Cleric:
                     float health = 0f, most = 0f;
@@ -108,14 +109,15 @@ namespace DungeonCrawlers.Sim
                     return true;
 
                 case HeroClass.Ranger:
-                    if (FindCrowd(hero, out Vector2 target) == 0) return false;
-                    AddZone(ZoneType.Volley, heroIndex, target);
+                    if (FindCrowd(hero, out Vector2 volleyTarget) == 0) return false;
+                    AddZone(ZoneType.Volley, heroIndex, volleyTarget);
                     return true;
 
                 case HeroClass.Wizard:
-                    Emit(SimEventType.FrostNova, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
-                    Freeze(hero);
-                    DamageArea(hero.Position, stats.SignatureRadius, stats.SignatureDamage, heroIndex);
+                    if (FindCrowd(hero, out Vector2 novaTarget) == 0) return false;
+                    Emit(SimEventType.FrostNova, novaTarget, Vector2.Zero, stats.SignatureRadius, heroIndex);
+                    Freeze(hero, novaTarget);
+                    DamageArea(novaTarget, stats.SignatureRadius, stats.SignatureDamage, heroIndex);
                     return true;
 
                 default:
@@ -135,9 +137,8 @@ namespace DungeonCrawlers.Sim
             });
         }
 
-        private void Freeze(Hero wizard)
+        private void Freeze(Hero wizard, Vector2 centre)
         {
-            Vector2 centre = wizard.Position;
             HeroStats stats = wizard.Stats;
             _grid.Query(centre, stats.SignatureRadius + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)

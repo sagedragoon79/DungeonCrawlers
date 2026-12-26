@@ -160,7 +160,7 @@ namespace DungeonCrawlers.Game
 
         private void BuildPartyScreen()
         {
-            _partyScreen = Screen("Party screen", 0.95f);
+            _partyScreen = Screen("Party screen", 1f);
             Heading(_partyScreen, 44, -40f).text = "Choose your party";
             Text hint = Heading(_partyScreen, 24, -100f);
             hint.text = "Select a hero to swap their class. You can bring the same class more than once.";
