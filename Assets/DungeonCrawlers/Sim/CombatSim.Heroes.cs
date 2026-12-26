@@ -329,7 +329,8 @@ namespace DungeonCrawlers.Sim
             {
                 Hero hero = Heroes[h];
                 if (hero.IsDown || hero.LeapTime > 0f) continue;
-                hero.Cooldown -= StepSeconds * (1f + RallyHaste(hero) + partyHaste);
+                float haste = HasBoost(PickupType.Haste) ? Config.HasteAttack : 1f;
+                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + partyHaste);
                 if (hero.Cooldown > 0f) continue;
 
                 int target = NearestEnemy(hero.Position, hero.Stats.Range);
@@ -631,6 +632,7 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
             damage *= PartyDamage;
+            if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;

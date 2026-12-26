@@ -18,7 +18,9 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | Auto-cast for one hero | Small Auto button | Left shoulder and their ability button | Shift and 1, 2, 3, 4 |
 | Auto-cast for everyone | Auto-cast button | Left shoulder | C |
 | Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
-| Stress test (200 enemies) | Top right button | Select | F |
+| Pause | Pause button, or the phone's back button | Start | Escape |
+| Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
+| Stress test (200 enemies) | Button at the top right | Select | F |
 
 Pick four of ten classes. Each fights on its own and has one signature ability:
 
@@ -41,6 +43,8 @@ At hero level 10 each class can take one of three prestige classes, listed in `P
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 
+The game opens on a main menu with Play and Quit. Pausing a run offers Resume, Leave the run and Quit game. Leaving or quitting ends the run but keeps the gold and experience it earned. The game also pauses by itself when it goes to the background.
+
 When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
 
 ## Dungeons
@@ -56,6 +60,21 @@ The depths take turns through five dungeons, each with its own room, enemies and
 | 5, 10, 15, 20 | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
 
 From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
+
+## Treasure
+
+Four chests appear during a run, and the last one is golden. An arrow beside the party points to a chest that is off screen. Stay inside its ring to work on the lock, which takes six seconds, or nine for the golden one. Progress stays if you have to leave. Some heroes make it faster:
+
+| Class | How they help |
+| --- | --- |
+| Rogue, Bard | Pick the lock |
+| Wizard | Casts Knock, which undoes three seconds of the lock at once |
+| Barbarian | Smashes the chest every second |
+| Fighter, Druid, Warlock | Pry it, grow roots into it or send an imp, which helps a little |
+
+Different classes add up, but two of the same class do not. Fallen heroes cannot help.
+
+Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
 ## Between runs
 

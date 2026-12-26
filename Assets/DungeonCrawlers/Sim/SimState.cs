@@ -305,7 +305,18 @@ namespace DungeonCrawlers.Sim
         BossBlinked,
         BossEnraged,
         Eruption,
-        EnemiesHealed
+        EnemiesHealed,
+
+        /// <summary>Subject is the index of the chest.</summary>
+        ChestAppeared,
+        ChestHelped,
+        ChestSmashed,
+
+        /// <summary>Subject is the index of the chest.</summary>
+        ChestOpened,
+
+        /// <summary>Subject is the <see cref="PickupType"/>.</summary>
+        PickupTaken
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

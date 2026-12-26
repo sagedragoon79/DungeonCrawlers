@@ -139,6 +139,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of a Soul Drain's damage that each hero gains as health.</summary>
         public float DrainShare;
 
+        /// <summary>
+        /// How this hero helps with a locked chest, in seconds of extra work: per second for most kinds of help,
+        /// but all at once for a Knock.
+        /// </summary>
+        public ChestHelp ChestHelp;
+        public float ChestPower;
+
         /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
         public void ScalePower(float factor)
         {
@@ -422,6 +429,45 @@ namespace DungeonCrawlers.Sim
         public int ExtraExperiencePerLevel = 7;
         public int ChoicesPerLevel = 3;
 
+        /// <summary>In the order they appear. All of them come before the boss.</summary>
+        public ChestStats[] Chests =
+        {
+            new ChestStats { AppearsAt = 25f, LockSeconds = 6f, Coins = 3, Boosts = 2 },
+            new ChestStats { AppearsAt = 65f, LockSeconds = 6f, Coins = 3, Boosts = 2 },
+            new ChestStats { AppearsAt = 105f, LockSeconds = 6f, Coins = 3, Boosts = 2 },
+            new ChestStats { AppearsAt = 145f, LockSeconds = 9f, Coins = 5, Boosts = 3, IsGolden = true }
+        };
+
+        /// <summary>The party works on a chest while it is this close, which leaves some room to dodge.</summary>
+        public float ChestRadius = 3f;
+        public float MinChestDistance = 7f;
+
+        /// <summary>Gold in one pile of coins, before <see cref="GoldScale"/>.</summary>
+        public int CoinGold = 10;
+
+        /// <summary>Chance that an enemy drops a pickup, for each point of experience it is worth.</summary>
+        public float DropChancePerExperience = 0.01f;
+        public float SecondsBetweenDrops = 20f;
+        public float CoinShareOfDrops = 0.3f;
+
+        /// <summary>How long pickups stay on the floor.</summary>
+        public float PickupSeconds = 25f;
+
+        /// <summary>
+        /// Boosts have to be walked over, unlike gems and coins, so the player decides when to use one.
+        /// </summary>
+        public float BoostReach = 1f;
+
+        /// <summary>How long Might, Haste and Shield last.</summary>
+        public float BoostSeconds = 8f;
+        public float MightDamage = 1.4f;
+        public float HasteAttack = 1.4f;
+        public float HasteWalk = 1.2f;
+        public float ShieldDamageTaken = 0.5f;
+
+        /// <summary>Share of full health restored to every standing hero.</summary>
+        public float PotionHeal = 0.25f;
+
         /// <summary>Damage taken by enemies marked by a Volley.</summary>
         public float MarkedDamage = 1.3f;
         /// <summary>A Paladin lays on hands when someone has less than this share of their health.</summary>
@@ -474,6 +520,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Shoot, Signature = Signature.FrostNova, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
             MaxHealth = 90f, Damage = 30f, Cooldown = 1.4f, Range = 7.5f, ProjectileSpeed = 10f, Radius = 1.8f,
+            ChestHelp = ChestHelp.Knock, ChestPower = 3f,
             SignatureCooldown = 12f, SignatureReach = 7.5f, SignatureRadius = 3f, SignatureDuration = 2.5f, SignatureDamage = 25f
         };
 
@@ -488,7 +535,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Shoot, Signature = Signature.ShadowStrike, Shot = ShotStyle.Dagger,
             MaxHealth = 90f, Damage = 15f, Cooldown = 0.4f, Range = 6f, ProjectileSpeed = 16f, Pierce = 1, Radius = 0.12f,
-            CritChance = 0.25f, CritDamage = 2.5f,
+            CritChance = 0.25f, CritDamage = 2.5f, ChestHelp = ChestHelp.Lockpick, ChestPower = 1f,
             SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.2f, SignatureDamage = 60f, Strikes = 6
         };
 
@@ -496,6 +543,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Thorns, Signature = Signature.Entangle, OnHit = Ailments.Slow,
             MaxHealth = 105f, Damage = 7f, Cooldown = 1.3f, Range = 7f, Radius = 1.5f, PatchSeconds = 3f,
+            ChestHelp = ChestHelp.Roots, ChestPower = 0.4f,
             SignatureCooldown = 13f, SignatureReach = 8f, SignatureRadius = 3f, SignatureDuration = 3.5f, SignatureDamage = 10f
         };
 
@@ -503,7 +551,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Shoot, Signature = Signature.SoulDrain, Shot = ShotStyle.ShadowBolt, OnHit = Ailments.Curse,
             MaxHealth = 90f, Damage = 20f, Cooldown = 0.9f, Range = 7.5f, ProjectileSpeed = 11f, Pierce = 2, Radius = 0.2f,
-            CurseDamage = 20f, CurseRadius = 1.7f, BigEnemyDamage = 1.4f,
+            CurseDamage = 20f, CurseRadius = 1.7f, BigEnemyDamage = 1.4f, ChestHelp = ChestHelp.Imp, ChestPower = 0.4f,
             SignatureCooldown = 14f, SignatureReach = 7.5f, SignatureRadius = 2.7f, SignatureDuration = 3f,
             SignatureDamage = 13f, DrainShare = 0.02f
         };
@@ -512,6 +560,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Leap,
             MaxHealth = 150f, Damage = 31f, Cooldown = 1.1f, Range = 2.5f, ArcDegrees = 360f, Knockback = 0.5f, Rage = 0.6f,
+            ChestHelp = ChestHelp.Smash, ChestPower = 1f,
             SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.7f, SignatureDuration = 0.35f,
             SignatureDamage = 60f, SignatureHeal = 1.5f
         };
@@ -521,6 +570,7 @@ namespace DungeonCrawlers.Sim
             Attack = AttackStyle.Sweep, Signature = Signature.Rally, Shot = ShotStyle.Spear,
             MaxHealth = 165f, Damage = 24f, Cooldown = 0.65f, Range = 2.4f, ArcDegrees = 140f, Knockback = 0.4f,
             ThrowRange = 6.5f, ProjectileSpeed = 13f, Pierce = 2, Radius = 0.15f,
+            ChestHelp = ChestHelp.Pry, ChestPower = 0.4f,
             SignatureCooldown = 14f, SignatureRadius = 8f, SignatureDuration = 5f, RallyHaste = 0.45f
         };
 
@@ -528,6 +578,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Lightning, Signature = Signature.Encore,
             MaxHealth = 100f, Damage = 18f, Cooldown = 0.75f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyHaste = 0.1f,
+            ChestHelp = ChestHelp.Lockpick, ChestPower = 0.75f,
             SignatureCooldown = 16f, EncoreSeconds = 5f
         };
 

@@ -102,6 +102,7 @@ namespace DungeonCrawlers.Sim
             int value = stats.Experience * (dead.Trait == ChampionTrait.None ? 1 : Config.ChampionExperience);
             Gold += value * Config.GoldScale;
             DropGem(dead.Position, value);
+            MaybeDropBoost(dead.Position, value);
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 

@@ -91,6 +91,27 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void ChestsAndPickupsStayClearOfPillars([Values] DungeonKind kind)
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                SimConfig config = ConfigFor(kind);
+                config.EnemyDamageScale = 0f;
+                config.BossSeconds = 9999f;
+                var sim = new CombatSim(config, seed) { AutoCast = true };
+                Within(sim, config.Chests.Max(c => c.AppearsAt) + 1f, s =>
+                {
+                    foreach (Pickup pickup in s.Pickups)
+                        if (!pickup.IsPulled) Assert.That(s.Pillars.All(p => Vector2.Distance(p.Position, pickup.Position) > p.Radius));
+                    return false;
+                });
+                Assert.That(sim.Chests.Count, Is.EqualTo(config.Chests.Length));
+                foreach (Chest chest in sim.Chests)
+                    Assert.That(sim.Pillars.All(p => Vector2.Distance(p.Position, chest.Position) > p.Radius + 1.4f), $"seed {seed}");
+            }
+        }
+
+        [Test]
         public void EnemiesFindTheirWayAroundPillars()
         {
             CombatSim sim = OnlyEnemy(EnemyType.Skeleton, c =>

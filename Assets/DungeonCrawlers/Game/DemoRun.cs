@@ -29,6 +29,9 @@ namespace DungeonCrawlers.Game
         private bool _shownCards;
         private bool _touring;
 
+        /// <summary>The chest to walk to, or null to walk in circles.</summary>
+        private Chest _goal;
+
         private DemoRun(string folder)
         {
             _folder = folder;
@@ -48,6 +51,8 @@ namespace DungeonCrawlers.Game
         {
             var config = new SimConfig { BossSeconds = _touring ? TourSeconds : 3f * SecondsPerFormation + 2f };
             config.Boss.Health = 1000000f;
+            // One that is still locked when the boss has shown its attacks.
+            config.Chests[1].AppearsAt = config.BossSeconds + 8f;
             return config;
         }
 
@@ -63,6 +68,9 @@ namespace DungeonCrawlers.Game
         {
             _game = game;
             yield return new WaitForSecondsRealtime(2f);
+            yield return Capture("MainMenu");
+            game.EnterTown();
+            yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
             string[] places = { "Party", "Blacksmith", "Training", "Guild" };
             for (int i = 0; i < places.Length; i++)
@@ -85,9 +93,16 @@ namespace DungeonCrawlers.Game
                 yield return Capture(formation.ToString());
             }
 
+            game.Pause();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Pause");
+            game.Resume();
+
             sim.Formation = Formation.Diamond;
             yield return CaptureBoss(BossAction.WarnBurst);
             yield return CaptureBoss(BossAction.WarnCharge);
+
+            yield return CaptureChest();
 
             sim.FillRoom = true;
             Hero wizard = sim.Heroes[2];
@@ -148,6 +163,29 @@ namespace DungeonCrawlers.Game
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
         }
 
+        /// <summary>Walks to a chest that is still locked and shows it half unlocked, then what was inside.</summary>
+        private IEnumerator CaptureChest()
+        {
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => LockedChest(sim) != null);
+            Chest chest = LockedChest(sim);
+            _goal = chest;
+            yield return PlayUntil(() => chest.Progress >= 0.5f);
+            yield return Capture("Chest");
+            yield return PlayUntil(() => chest.IsOpen);
+            float shown = sim.Time + 0.5f;
+            yield return PlayUntil(() => sim.Time >= shown);
+            yield return Capture("ChestOpen");
+            _goal = null;
+        }
+
+        private static Chest LockedChest(CombatSim sim)
+        {
+            foreach (Chest chest in sim.Chests)
+                if (!chest.IsOpen) return chest;
+            return null;
+        }
+
         /// <summary>Walks in circles, keeps the party alive and takes the first card every time.</summary>
         private IEnumerator PlayUntil(Func<bool> done)
         {
@@ -155,6 +193,12 @@ namespace DungeonCrawlers.Game
             {
                 CombatSim sim = _game.Sim;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
+                if (_goal != null)
+                {
+                    Vector2 toGoal = _goal.Position.ToUnity() - sim.PartyPosition.ToUnity();
+                    Move = toGoal.magnitude > 1.5f ? toGoal.normalized : Vector2.zero;
+                }
+
                 foreach (Hero hero in sim.Heroes)
                     if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * 0.6f);
 
