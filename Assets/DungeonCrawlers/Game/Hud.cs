@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Game
 
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
         private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
+        private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
         private readonly Callout[] _callouts = new Callout[CombatSim.PartySize];
         private readonly FrameStats _frames = new FrameStats();
@@ -117,11 +118,12 @@ namespace DungeonCrawlers.Game
         {
             foreach (SimEvent simEvent in sim.Events)
             {
-                if (simEvent.Type != SimEventType.SignatureEnded) continue;
+                bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
+                if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
                 Hero hero = sim.Heroes[simEvent.Subject];
-                if (hero.SignatureTotal < 1f) continue;
+                if (!isLevel && hero.SignatureTotal < 1f) continue;
                 Callout callout = _callouts[simEvent.Subject];
-                callout.Label.text = HeroInfo.SignatureResult(hero);
+                callout.Label.text = isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero);
                 callout.Position = hero.Position.ToUnity();
                 callout.ShownAt = Time.time;
             }
@@ -153,7 +155,8 @@ namespace DungeonCrawlers.Game
             if (Time.unscaledTime < _nextTextUpdate) return;
             _nextTextUpdate = Time.unscaledTime + 0.25f;
             _frames.Refresh();
-            _status.text = $"{UiKit.Clock(sim.Time)}   Level {sim.Level}   {sim.Kills} kills";
+            _status.text = $"{UiKit.Clock(sim.Time)}   {sim.Kills} kills   {(int)sim.Gold:N0} gold";
+            for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
             _fillRoom.text = sim.FillRoom ? "Stress test: on" : "Stress test: off";
@@ -233,6 +236,9 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(162f, 18f));
                 _heroBars[i] = _kit.Box(back.transform, "Health", Color.white);
                 UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(162f, 18f));
+                _heroLevels[i] = _kit.Label(back.transform, 15, TextAnchor.MiddleCenter);
+                _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
+                UiKit.Fill(_heroLevels[i].rectTransform);
             }
         }
 

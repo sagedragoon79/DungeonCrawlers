@@ -6,15 +6,15 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>The party picker, the upgrade cards and the end of a run. At most one is open.</summary>
-    public sealed class Menus : MonoBehaviour
+    /// <summary>The town, the upgrade cards and the end of a run. At most one screen is open.</summary>
+    public sealed partial class Menus : MonoBehaviour
     {
         /// <summary>A menu that pops up mid-fight ignores input this long, so a stray press cannot choose.</summary>
         private const float GuardSeconds = 0.4f;
 
         private const int CardCount = 3;
         private static readonly string[] Places = { "Front", "Left", "Back", "Right" };
-        private static readonly string[] TotalColumns = { "", "Damage", "Healed", "Blocked", "Frozen" };
+        private static readonly string[] TotalColumns = { "", "Damage", "Healed", "Blocked", "Frozen", "Level" };
         private static readonly Vector2 Centre = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
         private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
@@ -28,18 +28,16 @@ namespace DungeonCrawlers.Game
             public Text Body;
         }
 
-        private readonly Card[] _slots = new Card[CombatSim.PartySize];
         private readonly Card[] _upgrades = new Card[CardCount];
         private UiKit _kit;
-        private GameObject _partyScreen;
         private GameObject _upgradeScreen;
         private GameObject _endScreen;
         private Text _upgradeTitle;
         private Text _endTitle;
         private Text _endDetails;
         private readonly Text[,] _totals = new Text[CombatSim.PartySize + 1, TotalColumns.Length];
-        private Button _start;
         private Button _again;
+        private Text _againLabel;
 
         private CanvasGroup _group;
         private GameObject _open;
@@ -47,10 +45,9 @@ namespace DungeonCrawlers.Game
         private float _guardUntil;
         private int _shownLevel;
 
-        public event Action<int> SlotClicked;
         public event Action StartClicked;
         public event Action<int> UpgradeChosen;
-        public event Action ChangePartyClicked;
+        public event Action TownClicked;
 
         public bool IsOpen => _open != null;
 
@@ -58,30 +55,16 @@ namespace DungeonCrawlers.Game
         {
             _kit = kit;
             _group = gameObject.AddComponent<CanvasGroup>();
-            BuildPartyScreen();
+            BuildTown();
             BuildUpgradeScreen();
             BuildEndScreen();
-        }
-
-        public void ShowParty(HeroClass[] party)
-        {
-            for (int i = 0; i < _slots.Length; i++)
-            {
-                HeroInfo info = HeroInfo.For(party[i]);
-                _slots[i].Portrait.sprite = _kit.Art.Heroes[(int)party[i]];
-                _slots[i].Title.text = party[i].ToString();
-                _slots[i].Title.color = info.Color;
-                _slots[i].Body.text = info.Summary;
-            }
-
-            if (_open != _partyScreen) Open(_partyScreen, _start, 0f);
         }
 
         public void ShowUpgrades(CombatSim sim)
         {
             if (_open == _upgradeScreen && _shownLevel == sim.Level) return;
             _shownLevel = sim.Level;
-            _upgradeTitle.text = $"Level {sim.Level}: choose an upgrade";
+            _upgradeTitle.text = "Choose an upgrade for this run";
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 bool offered = i < sim.Choices.Count;
@@ -101,16 +84,17 @@ namespace DungeonCrawlers.Game
             Open(_upgradeScreen, _upgrades[0].Button, GuardSeconds);
         }
 
-        public void ShowEnd(CombatSim sim)
+        public void ShowEnd(CombatSim sim, Profile profile, bool openedDepth)
         {
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
             _endTitle.text = won ? "Victory!" : "The party has fallen";
             _endTitle.color = won ? UiKit.Gold : new Color(1f, 0.45f, 0.4f);
-            string story = won ? "The Bone King is defeated."
+            string story = won ? openedDepth ? $"The Bone King is defeated. Depth {profile.Data.DeepestDepth} is open!" : "The Bone King is defeated."
                 : sim.BossHealth >= 0f ? $"The Bone King had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"The Bone King arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";
-            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     Level {sim.Level}     {sim.Kills} kills";
+            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold earned");
+            _againLabel.text = $"Enter depth {profile.Data.ChosenDepth}";
             for (int i = 0; i < sim.Heroes.Length; i++)
             {
                 Hero hero = sim.Heroes[i];
@@ -120,6 +104,9 @@ namespace DungeonCrawlers.Game
                 ShowTotal(_totals[i + 1, 2], hero.HealthRestored);
                 ShowTotal(_totals[i + 1, 3], hero.DamageBlocked);
                 ShowTotal(_totals[i + 1, 4], hero.EnemiesFrozen);
+                bool grew = hero.Level > hero.StartingLevel && !sim.IsPractice;
+                _totals[i + 1, 5].text = grew ? $"{hero.StartingLevel} to {hero.Level}" : hero.StartingLevel.ToString();
+                _totals[i + 1, 5].color = grew ? UiKit.Gold : Color.white;
             }
 
             Open(_endScreen, _again, GuardSeconds * 2f);
@@ -158,25 +145,6 @@ namespace DungeonCrawlers.Game
             if (EventSystem.current.currentSelectedGameObject == null) _firstButton.Select();
         }
 
-        private void BuildPartyScreen()
-        {
-            _partyScreen = Screen("Party screen", 1f);
-            Heading(_partyScreen, 44, -40f).text = "Choose your party";
-            Text hint = Heading(_partyScreen, 24, -100f);
-            hint.text = "Select a hero to swap their class. You can bring the same class more than once.";
-            hint.color = UiKit.Muted;
-
-            for (int i = 0; i < _slots.Length; i++)
-            {
-                int index = i;
-                _slots[i] = AddCard(_partyScreen.transform, (i - 1.5f) * 292f, new Vector2(276f, 400f), 22,
-                    () => SlotClicked?.Invoke(index));
-                _slots[i].Subtitle.text = Places[i];
-            }
-
-            _start = TextButton(_partyScreen.transform, "Enter the dungeon", new Vector2(0f, 32f), 360f, () => StartClicked?.Invoke());
-        }
-
         private void BuildUpgradeScreen()
         {
             _upgradeScreen = Screen("Upgrade screen", 0.6f);
@@ -199,14 +167,15 @@ namespace DungeonCrawlers.Game
             for (int column = 0; column < TotalColumns.Length; column++)
             {
                 Text cell = _kit.Label(_endScreen.transform, 28, TextAnchor.UpperCenter);
-                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2) * 170f, -250f - row * 46f), new Vector2(160f, 40f));
+                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -250f - row * 46f), new Vector2(160f, 40f));
                 cell.text = row == 0 ? TotalColumns[column] : "";
                 cell.color = UiKit.Muted;
                 _totals[row, column] = cell;
             }
 
-            _again = TextButton(_endScreen.transform, "Play again", new Vector2(-170f, 60f), 300f, () => StartClicked?.Invoke());
-            TextButton(_endScreen.transform, "Change party", new Vector2(170f, 60f), 300f, () => ChangePartyClicked?.Invoke());
+            _again = TextButton(_endScreen.transform, "", new Vector2(-170f, 60f), 300f, () => StartClicked?.Invoke());
+            TextButton(_endScreen.transform, "Back to town", new Vector2(170f, 60f), 300f, () => TownClicked?.Invoke());
+            _againLabel = _again.GetComponentInChildren<Text>();
         }
 
         private GameObject Screen(string label, float darkness)

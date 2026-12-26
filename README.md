@@ -2,7 +2,7 @@
 
 A fantasy survivor game for phones and handhelds. You build a party of four heroes and steer them together through a dungeon while they fight on their own.
 
-This is milestone 2: a full run in one room. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
+This is milestone 2: a full run in one room, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
 
 ## Play it
 
@@ -30,9 +30,20 @@ A round button pulses white when its ability would do the most good. Auto-cast s
 
 When a hero falls, hold the party beside them for three seconds to revive them.
 
+## Between runs
+
+Every run earns gold and hero experience, won or lost. Heroes level up in the middle of a fight and keep their levels. Progress belongs to a class, so two Rangers in one party share it.
+
+- **Dungeon gate:** choose the party and the depth. Beating the boss opens the next depth, where enemies are tougher and rewards are better.
+- **Blacksmith:** gold buys a better weapon, armour and charm for each class.
+- **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
+- **Guild hall:** gold buys improvements that help every party.
+
+Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
+
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, and the upgrades are in `Upgrade.cs`.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, and the upgrades are in `Upgrade.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
@@ -41,4 +52,10 @@ The tests need the .NET 10 SDK but not Unity:
 
 ```
 dotnet test Tests/Sim.Tests
+```
+
+To see how a player's first 25 runs go with the current prices and depths:
+
+```
+dotnet test Tests/Sim.Tests --filter Name=Campaign --logger "console;verbosity=detailed" -- NUnit.ExplicitMode=None
 ```

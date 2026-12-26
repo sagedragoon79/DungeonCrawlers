@@ -1,0 +1,31 @@
+using System.Collections.Generic;
+
+namespace DungeonCrawlers.Sim
+{
+    /// <summary>Everything a hero brings into a run.</summary>
+    public sealed class HeroSetup
+    {
+        public readonly HeroClass Class;
+
+        /// <summary>Numbers at the start of the run, with level, skills, gear and prestige already included.</summary>
+        public readonly HeroStats Stats;
+
+        /// <summary>Null until the hero has chosen one.</summary>
+        public readonly PrestigeClass Prestige;
+
+        public int Level = 1;
+
+        /// <summary>Progress towards the next hero level.</summary>
+        public int Experience;
+
+        /// <summary>Run upgrades the hero already knows. Their effect is included in <see cref="Stats"/>.</summary>
+        public readonly List<Upgrade> KnownUpgrades = new List<Upgrade>();
+
+        public HeroSetup(HeroClass heroClass, HeroStats stats, PrestigeClass prestige = null)
+        {
+            Class = heroClass;
+            Stats = stats;
+            Prestige = prestige;
+        }
+    }
+}
