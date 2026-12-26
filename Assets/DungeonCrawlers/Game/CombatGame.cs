@@ -38,10 +38,10 @@ namespace DungeonCrawlers.Game
             _profile = _demo?.Profile ?? _store.Load();
 
             var config = new SimConfig();
-            var art = new PlaceholderArt(config.Paladin.ArcDegrees);
+            var art = new PlaceholderArt(config.Paladin.ArcDegrees, config.BossFanDegrees);
             _input = gameObject.AddComponent<PlayerInput>();
             _view = NewChild("View").AddComponent<CombatView>();
-            _view.Build(art, _spriteMaterial, _camera, config);
+            _view.Build(art, _spriteMaterial, _camera);
             _hud = NewChild("HUD").AddComponent<Hud>();
             _hud.Build(art, _camera);
             _hud.FormationClicked += NextFormation;

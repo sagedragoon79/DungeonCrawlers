@@ -323,7 +323,7 @@ namespace DungeonCrawlers.Sim
         private void Push(ref Enemy enemy, Vector2 from, float distance)
         {
             distance *= Config.StatsFor(enemy.Type).KnockbackTaken;
-            enemy.Position = ClampToRoom(enemy.Position + DirectionTo(from, enemy.Position) * distance, enemy.Radius);
+            enemy.Position = KeepInRoom(enemy, enemy.Position + DirectionTo(from, enemy.Position) * distance);
         }
 
         private void Afflict(ref Enemy enemy, Ailments ailments, int heroIndex)
@@ -482,7 +482,7 @@ namespace DungeonCrawlers.Sim
                 arrow.HitsLeft--;
                 if (stats.BlastRadius <= 0f)
                 {
-                    Strike(i, arrow.Damage, arrow.HeroIndex);
+                    Strike(i, arrow.Damage * Config.StatsFor(_enemies[i].Type).ShotDamageTaken, arrow.HeroIndex);
                     continue;
                 }
 
@@ -575,7 +575,7 @@ namespace DungeonCrawlers.Sim
             damage *= PartyDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
-            if (enemy.Type == EnemyType.Brute || enemy.Type == EnemyType.Boss) damage *= stats.BigEnemyDamage;
+            if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
             if (stats.CritChance > 0f && _random.Next() < stats.CritChance)
             {

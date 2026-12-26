@@ -9,12 +9,13 @@ namespace DungeonCrawlers.Game
     public sealed class CombatView : MonoBehaviour
     {
         /// <summary>Drawn size of each enemy, indexed by <see cref="EnemyType"/>.</summary>
-        private static readonly float[] EnemyScales = { 1f, 0.85f, 1f, 1.1f, 0.65f, 1.6f, 2.8f };
+        private static readonly float[] EnemyScales = { 1f, 0.85f, 1f, 1.1f, 0.65f, 1.6f, 0.75f, 1.2f, 1f, 0.95f, 1.3f, 1.05f, 1.05f, 1.15f, 1f, 1.15f, 2.8f };
 
         private const int FloorOrder = -30000;
         private const int GroundOrder = -20000;
         private const int EffectOrder = 20000;
         private const float HitFlashSeconds = 0.08f;
+        private const float BossRadius = 1.1f;
 
         private static readonly Color Undead = new Color(0.78f, 0.78f, 0.85f);
         private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
@@ -23,6 +24,22 @@ namespace DungeonCrawlers.Game
         private static readonly Color Cursed = new Color(1f, 0.6f, 0.9f);
         private static readonly Color Slowed = new Color(0.75f, 0.85f, 0.95f);
         private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
+        private static readonly Color Poison = new Color(0.55f, 0.85f, 0.25f);
+        private static readonly Color Web = new Color(0.92f, 0.94f, 1f);
+
+        /// <summary>Indexed by <see cref="ChampionTrait"/>.</summary>
+        private static readonly Color[] ChampionColors =
+        {
+            Color.clear, new Color(1f, 0.8f, 0.3f, 0.9f), new Color(0.4f, 0.95f, 1f, 0.9f), new Color(1f, 0.4f, 0.15f, 0.9f)
+        };
+
+        /// <summary>Walls and pillars, indexed by <see cref="DungeonKind"/>.</summary>
+        private static readonly Color[] StoneColors =
+        {
+            new Color(0.32f, 0.29f, 0.38f), new Color(0.3f, 0.29f, 0.25f), new Color(0.42f, 0.24f, 0.2f),
+            new Color(0.25f, 0.34f, 0.22f), new Color(0.42f, 0.42f, 0.55f)
+        };
+
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
 
         private struct Effect
@@ -54,6 +71,11 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _enemyShots = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _gems = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _zones = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _hazards = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _hazardWarnings = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _championRings = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _pillars = new List<SpriteRenderer>();
+        private readonly SpriteRenderer[] _walls = new SpriteRenderer[4];
         private readonly List<Effect> _effects = new List<Effect>();
         private readonly Stack<SpriteRenderer> _spareEffects = new Stack<SpriteRenderer>();
         private readonly Dictionary<int, float> _enemyFlashes = new Dictionary<int, float>();
@@ -61,15 +83,17 @@ namespace DungeonCrawlers.Game
         private PlaceholderArt _art;
         private Material _material;
         private Camera _camera;
+        private SpriteRenderer _floor;
         private SpriteRenderer _bossWarning;
         private SimEvent _bossAttack;
 
-        public void Build(PlaceholderArt art, Material material, Camera viewCamera, SimConfig config)
+        public void Build(PlaceholderArt art, Material material, Camera viewCamera)
         {
             _art = art;
             _material = material;
             _camera = viewCamera;
-            BuildRoom(config);
+            _floor = NewRenderer(null, "Floor", FloorOrder);
+            for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(art.Square, "Wall", FloorOrder + 1);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
 
             for (int i = 0; i < _heroes.Length; i++)
@@ -95,6 +119,7 @@ namespace DungeonCrawlers.Game
                 _heroes[i].HurtTime = 0f;
             }
 
+            ShowRoom(sim);
             _enemyFlashes.Clear();
             foreach (Effect effect in _effects) Recycle(effect.Renderer);
             _effects.Clear();
@@ -173,7 +198,22 @@ namespace DungeonCrawlers.Game
                         break;
                     case SimEventType.BossWarnBurst:
                     case SimEventType.BossWarnCharge:
+                    case SimEventType.BossWarnFan:
                         _bossAttack = simEvent;
+                        break;
+                    case SimEventType.BossBlinked:
+                        Color blink = HeroInfo.For(HeroClass.Warlock).Color;
+                        AddEffect(_art.Circle, position, 0f, blink, 0.4f, simEvent.Radius * 1.3f, 0.1f);
+                        AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, blink, 0.5f, simEvent.Radius * 3f, simEvent.Radius);
+                        break;
+                    case SimEventType.BossEnraged:
+                        AddEffect(_art.Ring, position, 0f, Danger, 0.9f, simEvent.Radius, 6f);
+                        break;
+                    case SimEventType.Eruption:
+                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.85f), 0.35f, simEvent.Radius * 0.6f, simEvent.Radius);
+                        break;
+                    case SimEventType.EnemiesHealed:
+                        AddEffect(_art.Ring, position, 0f, Poison, 0.6f, 0.5f, simEvent.Radius);
                         break;
                     case SimEventType.EnemyHit:
                         _enemyFlashes[simEvent.Subject] = Time.time + HitFlashSeconds;
@@ -200,6 +240,7 @@ namespace DungeonCrawlers.Game
         public void Draw(CombatSim sim, float blend)
         {
             DrawZones(sim);
+            DrawHazards(sim);
             DrawBossWarning(sim);
             DrawGems(sim, blend);
             DrawHeroes(sim, blend);
@@ -226,7 +267,8 @@ namespace DungeonCrawlers.Game
                 body.rotation = Quaternion.Euler(0f, 0f, hero.IsDown ? 90f : 0f);
                 view.Body.sortingOrder = OrderFor(position);
                 bool hurt = Time.time - view.HurtTime < HitFlashSeconds && view.HurtTime > 0f;
-                view.Body.color = hero.IsDown ? new Color(0.45f, 0.45f, 0.5f) : hurt ? new Color(1f, 0.4f, 0.4f) : Color.white;
+                view.Body.color = hero.IsDown ? new Color(0.45f, 0.45f, 0.5f) : hurt ? new Color(1f, 0.4f, 0.4f)
+                    : sim.WebTime > 0f ? Slowed : Color.white;
 
                 // While a hero is down their ring closes in as the revive completes.
                 Color ring = hero.IsDown ? new Color(0.5f, 1f, 0.6f) : HeroInfo.For(hero.Class).Color;
@@ -292,24 +334,44 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
             Match(_enemies, enemies.Length, null, "Enemy", 0);
+            int champions = 0;
             for (int i = 0; i < enemies.Length; i++)
             {
                 Enemy enemy = enemies[i];
                 int type = (int)enemy.Type;
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
-                view.sprite = _art.Enemies[type];
+                bool isBoss = enemy.Type == EnemyType.Boss;
+                view.sprite = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind] : _art.Enemies[type];
                 view.transform.position = position;
-                view.transform.localScale = Vector3.one * EnemyScales[type];
+                // Giants and big bosses are drawn as large as they are.
+                view.transform.localScale = Vector3.one * (EnemyScales[type] * enemy.Radius / DrawnRadius(enemy, sim.Config));
                 view.sortingOrder = OrderFor(position);
                 view.color = EnemyColor(enemy, sim.Config);
+                if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
             }
+
+            Match(_championRings, champions, _art.Ring, "Champion ring", GroundOrder + 4);
+        }
+
+        /// <summary>The radius that <see cref="EnemyScales"/> was chosen for.</summary>
+        private static float DrawnRadius(in Enemy enemy, SimConfig config) =>
+            enemy.Type == EnemyType.Boss ? BossRadius : config.StatsFor(enemy.Type).Radius;
+
+        private void DrawChampionRing(int index, in Enemy enemy, Vector2 position)
+        {
+            if (index == _championRings.Count) _championRings.Add(NewRenderer(_art.Ring, "Champion ring", GroundOrder + 4));
+            SpriteRenderer ring = _championRings[index];
+            ring.color = ChampionColors[(int)enemy.Trait];
+            ring.transform.position = position + new Vector2(0f, -enemy.Radius * 0.8f);
+            ring.transform.localScale = new Vector3(1.7f, 0.95f, 1f) * enemy.Radius;
         }
 
         private Color EnemyColor(in Enemy enemy, SimConfig config)
         {
             if (_enemyFlashes.TryGetValue(enemy.Id, out float until) && until > Time.time) return new Color(1f, 0.45f, 0.35f);
             if (enemy.FreezeTime > 0f) return Frozen;
+            if (enemy.Action == EnemyAction.WindUp) return Color.Lerp(Color.white, Danger, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
             if (enemy.HoldTime > 0f) return Rooted;
             if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
             if (enemy.MarkTime > 0f) return Marked;
@@ -325,7 +387,7 @@ namespace DungeonCrawlers.Game
             Match(_enemyShots, shots.Length, _art.Circle, "Enemy shot", EffectOrder + 5);
             for (int i = 0; i < shots.Length; i++)
             {
-                _enemyShots[i].color = new Color(1f, 0.35f, 0.45f);
+                _enemyShots[i].color = shots[i].Slow > 0f ? Web : new Color(1f, 0.35f, 0.45f);
                 _enemyShots[i].transform.localScale = Vector3.one * 0.19f;
                 _enemyShots[i].transform.position =
                     Vector2.Lerp(shots[i].PreviousPosition.ToUnity(), shots[i].Position.ToUnity(), blend);
@@ -360,12 +422,37 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>A circle before the boss fires in all directions, a lane before it charges.</summary>
+        /// <summary>A pale circle shows the size of what is coming, and a second one fills it as time runs out.</summary>
+        private void DrawHazards(CombatSim sim)
+        {
+            ReadOnlySpan<Hazard> hazards = sim.Hazards;
+            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 1);
+            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 2);
+            for (int i = 0; i < hazards.Length; i++)
+            {
+                Hazard hazard = hazards[i];
+                bool warns = hazard.Warning > 0f;
+                Color color = hazard.Type == HazardType.Pool ? Poison : Danger;
+                color.a = warns ? 0.2f : 0.45f * Mathf.Clamp01(hazard.Life * 2f);
+                _hazards[i].color = color;
+                _hazards[i].transform.position = _hazardWarnings[i].transform.position = hazard.Position.ToUnity();
+                _hazards[i].transform.localScale = Vector3.one * hazard.Radius;
+
+                color.a = 0.3f;
+                _hazardWarnings[i].enabled = warns;
+                _hazardWarnings[i].color = color;
+                _hazardWarnings[i].transform.localScale = Vector3.one * (hazard.Radius * (1f - hazard.Warning / hazard.WarningSeconds));
+            }
+        }
+
+        /// <summary>A circle before the boss fires in all directions, a lane before it charges, a cone before a fan.</summary>
         private void DrawBossWarning(CombatSim sim)
         {
-            bool burst = sim.BossAction == BossAction.WarnBurst;
+            // The mark for a spiral stays on, because the shots keep coming from there.
+            bool burst = sim.BossAction == BossAction.WarnBurst || sim.BossAction == BossAction.Spiral;
+            bool fan = sim.BossAction == BossAction.WarnFan;
             bool charge = sim.BossAction == BossAction.WarnCharge;
-            _bossWarning.enabled = (burst || charge) && !sim.IsOver;
+            _bossWarning.enabled = (burst || charge || fan) && !sim.IsOver;
             if (!_bossWarning.enabled) return;
 
             Color color = Danger;
@@ -381,9 +468,17 @@ namespace DungeonCrawlers.Game
             }
 
             Vector2 direction = _bossAttack.Direction.ToUnity();
+            Quaternion rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+            if (fan)
+            {
+                _bossWarning.sprite = _art.Cone;
+                _bossWarning.transform.SetPositionAndRotation(position, rotation);
+                _bossWarning.transform.localScale = Vector3.one * _bossAttack.Radius;
+                return;
+            }
+
             _bossWarning.sprite = _art.Square;
-            _bossWarning.transform.SetPositionAndRotation(position + direction * (_bossAttack.Radius * 0.5f),
-                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+            _bossWarning.transform.SetPositionAndRotation(position + direction * (_bossAttack.Radius * 0.5f), rotation);
             _bossWarning.transform.localScale = new Vector3(_bossAttack.Radius, sim.Config.Boss.Radius * 2f, 1f);
         }
 
@@ -445,26 +540,42 @@ namespace DungeonCrawlers.Game
                 Mathf.Clamp(target.x, -limitX, limitX), Mathf.Clamp(target.y, -limitY, limitY), -10f);
         }
 
-        private void BuildRoom(SimConfig config)
+        /// <summary>Every dungeon has its own size and colours, and pillars move from run to run.</summary>
+        private void ShowRoom(CombatSim sim)
         {
-            Vector2 half = config.RoomHalfSize.ToUnity();
-            SpriteRenderer floor = NewRenderer(_art.Floor, "Floor", FloorOrder);
-            floor.drawMode = SpriteDrawMode.Tiled;
-            floor.size = half * 2f;
+            Vector2 half = sim.Config.RoomHalfSize.ToUnity();
+            int kind = (int)sim.Config.Dungeon.Kind;
+            _floor.sprite = _art.Floors[kind];
+            _floor.drawMode = SpriteDrawMode.Tiled;
+            _floor.size = half * 2f;
 
-            var wall = new Color(0.32f, 0.29f, 0.38f);
-            AddWall(new Vector2(0f, half.y + 0.5f), new Vector2(half.x * 2f + 2f, 1f), wall);
-            AddWall(new Vector2(0f, -half.y - 0.5f), new Vector2(half.x * 2f + 2f, 1f), wall);
-            AddWall(new Vector2(half.x + 0.5f, 0f), new Vector2(1f, half.y * 2f), wall);
-            AddWall(new Vector2(-half.x - 0.5f, 0f), new Vector2(1f, half.y * 2f), wall);
+            Color stone = StoneColors[kind];
+            PlaceWall(0, new Vector2(0f, half.y + 0.5f), new Vector2(half.x * 2f + 2f, 1f), stone);
+            PlaceWall(1, new Vector2(0f, -half.y - 0.5f), new Vector2(half.x * 2f + 2f, 1f), stone);
+            PlaceWall(2, new Vector2(half.x + 0.5f, 0f), new Vector2(1f, half.y * 2f), stone);
+            PlaceWall(3, new Vector2(-half.x - 0.5f, 0f), new Vector2(1f, half.y * 2f), stone);
+
+            // Two circles each: a dark edge and a lighter top.
+            Match(_pillars, sim.Pillars.Count * 2, _art.Circle, "Pillar", GroundOrder + 5);
+            for (int i = 0; i < sim.Pillars.Count; i++)
+            {
+                Pillar pillar = sim.Pillars[i];
+                for (int part = 0; part < 2; part++)
+                {
+                    SpriteRenderer view = _pillars[i * 2 + part];
+                    view.color = part == 0 ? Color.Lerp(stone, Color.black, 0.45f) : Color.Lerp(stone, Color.white, 0.12f);
+                    view.sortingOrder = GroundOrder + 5 + part;
+                    view.transform.position = pillar.Position.ToUnity() + new Vector2(0f, 0.12f * part);
+                    view.transform.localScale = Vector3.one * (pillar.Radius * (part == 0 ? 1f : 0.82f));
+                }
+            }
         }
 
-        private void AddWall(Vector2 position, Vector2 size, Color color)
+        private void PlaceWall(int index, Vector2 position, Vector2 size, Color color)
         {
-            SpriteRenderer wall = NewRenderer(_art.Square, "Wall", FloorOrder + 1);
-            wall.color = color;
-            wall.transform.position = position;
-            wall.transform.localScale = size;
+            _walls[index].color = color;
+            _walls[index].transform.position = position;
+            _walls[index].transform.localScale = size;
         }
 
         /// <summary>A line that thins out, from a point to where the direction leads.</summary>

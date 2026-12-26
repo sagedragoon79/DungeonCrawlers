@@ -14,16 +14,20 @@ namespace DungeonCrawlers.Game
     public sealed class DemoRun
     {
         private const float SecondsPerFormation = 12f;
+
+        /// <summary>How long the demo looks at each dungeon before its boss comes.</summary>
+        private const float TourSeconds = 14f;
         private const float StressWarmupSeconds = 5f;
         private const float StressSeconds = 10f;
 
         /// <summary>A player who is some way in, so the town has something to show.</summary>
-        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 3, ChosenDepth = 2 });
+        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 10, ChosenDepth = 1 });
 
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
+        private bool _touring;
 
         private DemoRun(string folder)
         {
@@ -42,7 +46,7 @@ namespace DungeonCrawlers.Game
         /// <summary>The boss comes early and never dies, so the demo is short and always sees the same things.</summary>
         public SimConfig NewConfig()
         {
-            var config = new SimConfig { BossSeconds = 3f * SecondsPerFormation + 2f };
+            var config = new SimConfig { BossSeconds = _touring ? TourSeconds : 3f * SecondsPerFormation + 2f };
             config.Boss.Health = 1000000f;
             return config;
         }
@@ -68,6 +72,7 @@ namespace DungeonCrawlers.Game
                 yield return Capture(places[i]);
             }
 
+            yield return TourDungeons();
             game.StartRun();
             CombatSim sim = game.Sim;
             sim.AutoCast = true;
@@ -114,6 +119,25 @@ namespace DungeonCrawlers.Game
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Capture("Defeat");
             Application.Quit();
+        }
+
+        /// <summary>One screenshot of every dungeon with its boss. The second visits have champions.</summary>
+        private IEnumerator TourDungeons()
+        {
+            _touring = true;
+            int start = Profile.Data.ChosenDepth;
+            for (int i = 0; i < Dungeon.All.Count; i++)
+            {
+                Profile.ChangeDepth(Dungeon.All.Count + 1 + i - Profile.Data.ChosenDepth);
+                _game.StartRun();
+                CombatSim sim = _game.Sim;
+                sim.AutoCast = true;
+                yield return PlayUntil(() => sim.Time >= TourSeconds + 8f);
+                yield return Capture("Dungeon" + sim.Config.Dungeon.Kind);
+            }
+
+            Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
+            _touring = false;
         }
 
         private IEnumerator CaptureBoss(BossAction warning)

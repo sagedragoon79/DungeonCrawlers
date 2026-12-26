@@ -161,6 +161,33 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of any push the enemy feels.</summary>
         public float KnockbackTaken = 1f;
 
+        /// <summary>Share of damage taken from arrows, daggers and other plain shots.</summary>
+        public float ShotDamageTaken = 1f;
+
+        /// <summary>Shots are webs that slow the party for this long.</summary>
+        public float WebSeconds;
+
+        /// <summary>Instead of shooting, throws something that lands with a blast this big after a warning.</summary>
+        public float LobRadius;
+
+        /// <summary>Above zero, the enemy blows itself up beside a hero, with a blast this big.</summary>
+        public float BlastRadius;
+
+        /// <summary>Above zero, the enemy dashes at heroes from this distance.</summary>
+        public float DashRange;
+
+        /// <summary>Damage of each tick in the pool the enemy leaves when it dies, or 0 for no pool.</summary>
+        public float PoolDamage;
+
+        /// <summary>With each shot, other enemies this close regain health.</summary>
+        public float HealRadius;
+
+        /// <summary>Raises this many skeletons instead of shooting.</summary>
+        public int Raises;
+
+        /// <summary>Pillars do not stop it.</summary>
+        public bool Flies;
+
         public int Experience;
         public bool IsUndead;
     }
@@ -171,8 +198,12 @@ namespace DungeonCrawlers.Sim
         public readonly int FromWave;
         public readonly float Weight;
 
-        public SpawnRule(EnemyType type, int fromWave, float weight)
+        /// <summary>How many appear together.</summary>
+        public readonly int Pack;
+
+        public SpawnRule(EnemyType type, int fromWave, float weight, int pack = 1)
         {
+            Pack = pack;
             Type = type;
             FromWave = fromWave;
             Weight = weight;
@@ -182,8 +213,32 @@ namespace DungeonCrawlers.Sim
     /// <summary>Every tunable number in the game's combat, except the upgrades in <see cref="Upgrade"/>.</summary>
     public sealed class SimConfig
     {
+        /// <summary>
+        /// Where the run takes place. <see cref="Sim.Dungeon.ApplyTo"/> also changes the room, enemies and boss below.
+        /// </summary>
+        public Dungeon Dungeon = Dungeon.Crypt;
+
         /// <summary>The room is centred on the origin.</summary>
         public Vector2 RoomHalfSize = new Vector2(20f, 13f);
+
+        /// <summary>Pillars stand in different places every run.</summary>
+        public int PillarCount;
+        public float MinPillarRadius = 0.7f;
+        public float MaxPillarRadius = 1.3f;
+
+        /// <summary>Time between eruptions near the party, or 0 for a floor that stays quiet.</summary>
+        public float EruptionSeconds;
+        public float EruptionSpread = 5f;
+        public float EruptionRadius = 1.6f;
+        public float EruptionDamage = 9f;
+        public float EruptionWarningSeconds = 1.3f;
+
+        public float PoolRadius = 1.3f;
+        public float PoolSeconds = 4f;
+        public float PoolWarningSeconds = 0.6f;
+
+        /// <summary>How fast a webbed party walks, compared with normal.</summary>
+        public float WebbedSpeed = 0.65f;
 
         public float PartySpeed = 4.2f;
 
@@ -259,6 +314,47 @@ namespace DungeonCrawlers.Sim
         public int BossBurstShots = 16;
         public float BossShotDamage = 10f;
         public int BossSummons = 8;
+        public EnemyType BossSummon = EnemyType.Skeleton;
+
+        /// <summary>The boss goes through these in order, then starts over.</summary>
+        public BossMove[] BossMoves = { BossMove.Burst, BossMove.Charge, BossMove.Summon };
+
+        /// <summary>Above zero, boss shots are webs that slow the party for this long.</summary>
+        public float BossShotSlow;
+        public int BossFanShots = 9;
+        public float BossFanDegrees = 80f;
+
+        /// <summary>How far the warning cone is drawn. The shots fly on.</summary>
+        public float BossFanLength = 6f;
+        public float BossBlinkDistance = 5f;
+        public float BossSpiralSeconds = 2.4f;
+        public float BossSpiralShotsPerSecond = 14f;
+
+        /// <summary>How far the stream of shots turns each second, in radians.</summary>
+        public float BossSpiralTurn = 3.4f;
+        public float BossEruptionDamage = 16f;
+        public int BossPools = 7;
+        public float BossPoolDamage = 4f;
+
+        /// <summary>Below this share of its health a boss attacks more often. 0 for a boss that stays calm.</summary>
+        public float BossRageBelow;
+
+        /// <summary>Time between attacks of an enraged boss, compared with normal.</summary>
+        public float BossRageWait = 0.6f;
+
+        /// <summary>Chance that an enemy arrives as a champion.</summary>
+        public float ChampionChance;
+        public float ChampionHealth = 2.5f;
+
+        /// <summary>Matches their health, so champions do not change how fast heroes level.</summary>
+        public int ChampionExperience = 3;
+        public float ChampionBlastRadius = 1.8f;
+        public float WindUpSeconds = 0.7f;
+        public float DashSpeed = 9f;
+        public float DashSeconds = 0.65f;
+
+        /// <summary>Share of their health that enemies regain near a Shaman.</summary>
+        public float ShamanHeal = 0.2f;
 
         public float EnemyShotSpeed = 5f;
 
@@ -273,11 +369,23 @@ namespace DungeonCrawlers.Sim
         };
 
         public EnemyStats Skeleton = new EnemyStats { Health = 20f, Speed = 1.9f, Damage = 6f, Radius = 0.32f, Experience = 1, IsUndead = true };
-        public EnemyStats Bat = new EnemyStats { Health = 9f, Speed = 3.1f, Damage = 4f, Radius = 0.25f, Experience = 1 };
+        public EnemyStats Bat = new EnemyStats { Health = 9f, Speed = 3.1f, Damage = 4f, Radius = 0.25f, Experience = 1, Flies = true };
         public EnemyStats Archer = new EnemyStats { Health = 16f, Speed = 1.7f, Damage = 8f, Radius = 0.32f, Experience = 2, IsUndead = true, ShootRange = 6f, AttackCooldown = 2.4f };
         public EnemyStats Slime = new EnemyStats { Health = 36f, Speed = 1.4f, Damage = 7f, Radius = 0.42f, Experience = 1 };
         public EnemyStats Slimelet = new EnemyStats { Health = 12f, Speed = 2.2f, Damage = 4f, Radius = 0.24f, Experience = 1 };
         public EnemyStats Brute = new EnemyStats { Health = 120f, Speed = 1.3f, Damage = 16f, Radius = 0.55f, Experience = 5, KnockbackTaken = 0.25f, AttackCooldown = 1.4f };
+        public EnemyStats Spiderling = new EnemyStats { Health = 8f, Speed = 2.7f, Damage = 4f, Radius = 0.22f, Experience = 1 };
+        public EnemyStats Webspinner = new EnemyStats { Health = 30f, Speed = 1.6f, Damage = 8f, Radius = 0.4f, Experience = 2, ShootRange = 6f, AttackCooldown = 3f, WebSeconds = 1.2f };
+        public EnemyStats Imp = new EnemyStats { Health = 18f, Speed = 2f, Damage = 9f, Radius = 0.3f, Experience = 2, ShootRange = 6.5f, AttackCooldown = 3.2f, LobRadius = 1.3f };
+        public EnemyStats Ember = new EnemyStats { Health = 16f, Speed = 2.7f, Damage = 12f, Radius = 0.3f, Experience = 1, BlastRadius = 1.6f };
+        public EnemyStats Boar = new EnemyStats { Health = 48f, Speed = 1.7f, Damage = 9f, Radius = 0.45f, Experience = 2, KnockbackTaken = 0.5f, AttackCooldown = 2.5f, DashRange = 4.5f };
+        public EnemyStats Sporecap = new EnemyStats { Health = 22f, Speed = 1.7f, Damage = 4f, Radius = 0.35f, Experience = 1, PoolDamage = 2f };
+        public EnemyStats Shaman = new EnemyStats { Health = 40f, Speed = 1.6f, Damage = 5f, Radius = 0.35f, Experience = 3, ShootRange = 6.5f, AttackCooldown = 3f, HealRadius = 3.5f };
+        public EnemyStats Shieldbearer = new EnemyStats { Health = 42f, Speed = 1.6f, Damage = 9f, Radius = 0.38f, Experience = 2, IsUndead = true, KnockbackTaken = 0.5f, ShotDamageTaken = 0.4f };
+        public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 11f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true };
+        public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
+
+        /// <summary>The boss of this dungeon. These numbers are the Bone King's.</summary>
         public EnemyStats Boss = new EnemyStats { Health = 3400f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
 
         /// <summary>Freezing the boss works, but only for this share of the usual time.</summary>
@@ -428,6 +536,16 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Slime: return Slime;
                 case EnemyType.Slimelet: return Slimelet;
                 case EnemyType.Brute: return Brute;
+                case EnemyType.Spiderling: return Spiderling;
+                case EnemyType.Webspinner: return Webspinner;
+                case EnemyType.Imp: return Imp;
+                case EnemyType.Ember: return Ember;
+                case EnemyType.Boar: return Boar;
+                case EnemyType.Sporecap: return Sporecap;
+                case EnemyType.Shaman: return Shaman;
+                case EnemyType.Shieldbearer: return Shieldbearer;
+                case EnemyType.Wraith: return Wraith;
+                case EnemyType.Necromancer: return Necromancer;
                 default: return Boss;
             }
         }

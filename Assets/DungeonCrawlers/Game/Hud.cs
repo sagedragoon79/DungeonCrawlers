@@ -52,6 +52,7 @@ namespace DungeonCrawlers.Game
         private Text _fillRoom;
         private RectTransform _experience;
         private GameObject _bossBar;
+        private Text _bossName;
         private RectTransform _bossFill;
         private RectTransform _stickBase;
         private RectTransform _stickKnob;
@@ -110,6 +111,7 @@ namespace DungeonCrawlers.Game
                 _callouts[i].ShownAt = float.NegativeInfinity;
             }
 
+            _bossName.text = sim.Config.Dungeon.BossName;
             _nextTextUpdate = 0f;
         }
 
@@ -265,9 +267,8 @@ namespace DungeonCrawlers.Game
             Image bossBack = _kit.Box(_fight.transform, "Boss bar", UiKit.Panel);
             UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -68f), new Vector2(BossBarWidth + 12f, 54f));
             _bossBar = bossBack.gameObject;
-            Text bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
-            UiKit.Place(bossName.rectTransform, top, new Vector2(0f, -2f), new Vector2(BossBarWidth, 28f));
-            bossName.text = "The Bone King";
+            _bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
+            UiKit.Place(_bossName.rectTransform, top, new Vector2(0f, -2f), new Vector2(BossBarWidth, 28f));
             _bossFill = _kit.Box(bossBack.transform, "Boss health", new Color(0.9f, 0.25f, 0.25f)).rectTransform;
             UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
 
