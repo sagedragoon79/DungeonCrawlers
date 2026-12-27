@@ -1,5 +1,5 @@
 {
- "version": "Shows the newest classes as of the evening of December 27, 2026. They go into the next build, so the game on your PC still has the old abilities. Choose a class to see its abilities and compare its prestige classes.",
+ "version": "Shows the newest classes as of the evening of December 27, 2026. The three abilities come in the next build, and the stronger tanks and Dragoon in the one after it. Choose a class to see its abilities and compare its prestige classes.",
  "shots": {
   "Arrow": "arrow",
   "Firebolt": "firebolt",
@@ -188,29 +188,29 @@
  ],
  "tanks": {
   "title": "Tanks compared",
-  "intro": "Every tank led the same Ranger, Wizard and Cleric, who had no prestige classes. Only the hero in front changed. The Rogue shows how the party does without a tank.",
+  "intro": "Every tank led the same Ranger, Wizard and Cleric, who had no prestige classes. Only the hero in front changed. The Rogue shows how the party does without a tank. These are the stronger tanks, which come one build after the three abilities.",
   "hard": "New heroes at 1.6 times the normal difficulty",
   "trained": "Heroes at level {level} with skills at rank {skill} and gear at rank {gear}",
   "findings": [
    [
-    "Guardian and Knight caught up",
-    "With their new abilities they win 97% and 80% at depth 12, up from 25% and 8% before. They now stand beside Juggernaut and Shapeshifter."
+    "All five tank prestige classes work",
+    "Juggernaut, Avenger, Guardian, Knight and Shapeshifter all win at least 93% at depth 12. Before the three abilities, only Juggernaut and Shapeshifter won more than 25%."
    ],
    [
-    "The plain Paladin and Avenger trail",
-    "At depth 12 they win 20% and 35%. You chose to strengthen the weaker tanks and leave Juggernaut and Shapeshifter alone, so these two come first."
+    "Avenger gained the most",
+    "It wins 99% at depth 12, up from 35%, because every hit now heals it a little."
    ],
    [
-    "Crusader is no longer a tank",
-    "Without Taunt it takes 44% of the hits, about as many as a plain Fighter or Barbarian. Bring it beside a tank."
+    "Juggernaut still goes deepest",
+    "It wins 91% at depth 13 and Shapeshifter 70%. Knight, Guardian and Avenger win between 38% and 47%. You chose to leave the two leaders as they are."
    ],
    [
-    "Juggernaut goes deepest",
-    "It still wins 91% at depth 13, where Shapeshifter wins 70%, Knight 34% and Guardian 28%."
+    "Crusader is a damage dealer",
+    "It draws no enemies and takes under half of the hits, but its holy fire is good enough to lead a party to depth 11."
    ],
    [
-    "Guardian and Knight protect in different ways",
-    "Guardian takes no damage at all behind Divine Shield. Knight keeps the three behind it safest at depth."
+    "The plain Paladin is only a start",
+    "It wins 30% at depth 12, against about 5% for a plain Fighter or Barbarian. A hero that deep has had a prestige class since level 10."
    ],
    [
     "Plain Fighter and Barbarian are not tanks",
@@ -224,7 +224,7 @@
  },
  "fresh": {
   "title": "Three abilities for every class",
-  "intro": "Every class and prestige class now has a normal attack, one ability on a button and one that goes off by itself. The Wizard's spells, the Blademaster's Rally and the Dragoon's leap are your design. The other new names and ideas are mine, so change what you like.",
+  "intro": "The next build gives every class and prestige class a normal attack, one ability on a button and one that goes off by itself. The Wizard's spells, the Blademaster's Rally and the Dragoon's leap are your design. The other new names and ideas are mine, so change what you like.",
   "changes": [
    [
     "Fighter has three prestige classes",
@@ -232,7 +232,7 @@
    ],
    [
     "Crusader no longer taunts",
-    "It deals damage instead, with holy fire on the floor. Guardian and Avenger are the Paladin's tanks."
+    "It deals damage with holy fire on the floor instead. Guardian and Avenger are the Paladin's tanks."
    ],
    [
     "Shapeshifter heals only itself",
@@ -245,6 +245,14 @@
    [
     "Faster recharge helps both abilities",
     "Skills, gear and blessings that shorten the wait now count for the button and for the ability that goes off by itself."
+   ],
+   [
+    "One build later: stronger Paladins and Knight",
+    "Paladins take 8% less damage and their prestige classes 15%. Avenger heals with every hit, Guardian and Knight hit 40% harder, and Crusader's holy fire heals the heroes inside. You chose this on December 27. Until then these heroes are weaker than this page shows."
+   ],
+   [
+    "One build later: stronger Dragoon",
+    "It takes 20% less damage, hits harder and heals when Dragon Leap lands. Bots won only 48% with it before, less than with a plain Fighter."
    ]
   ]
  }

@@ -6,226 +6,226 @@
       "hero": "Paladin",
       "prestige": "",
       "replaced": "Paladin",
-      "won": 53,
+      "won": 60,
       "damage": 17,
-      "blocked": 1530,
-      "fallen": 4
+      "blocked": 1756,
+      "fallen": 3.5
     },
     {
       "hero": "Paladin",
       "prestige": "crusader",
       "replaced": "Paladin",
-      "won": 63,
-      "damage": 31,
-      "blocked": 19,
-      "fallen": 4.4
+      "won": 96,
+      "damage": 35,
+      "blocked": 218,
+      "fallen": 0.9
     },
     {
       "hero": "Paladin",
       "prestige": "guardian",
       "replaced": "Paladin",
-      "won": 94,
-      "damage": 18,
-      "blocked": 2294,
-      "fallen": 0.8
+      "won": 98,
+      "damage": 22,
+      "blocked": 2465,
+      "fallen": 0.3
     },
     {
       "hero": "Paladin",
       "prestige": "avenger",
       "replaced": "Paladin",
-      "won": 83,
+      "won": 99,
       "damage": 31,
-      "blocked": 2265,
-      "fallen": 3.8
+      "blocked": 2934,
+      "fallen": 0.7
     },
     {
       "hero": "Ranger",
       "prestige": "",
       "replaced": "Ranger",
-      "won": 53,
-      "damage": 37,
-      "blocked": 6,
-      "fallen": 4
+      "won": 60,
+      "damage": 36,
+      "blocked": 7,
+      "fallen": 3.5
     },
     {
       "hero": "Ranger",
       "prestige": "monster-hunter",
       "replaced": "Ranger",
-      "won": 80,
+      "won": 91,
       "damage": 44,
-      "blocked": 6,
-      "fallen": 2.4
+      "blocked": 5,
+      "fallen": 1.4
     },
     {
       "hero": "Ranger",
       "prestige": "beastmaster",
       "replaced": "Ranger",
-      "won": 83,
+      "won": 89,
       "damage": 47,
-      "blocked": 4,
-      "fallen": 2.6
+      "blocked": 5,
+      "fallen": 1.9
     },
     {
       "hero": "Ranger",
       "prestige": "arcane-archer",
       "replaced": "Ranger",
-      "won": 82,
-      "damage": 47,
-      "blocked": 8,
-      "fallen": 3
+      "won": 84,
+      "damage": 46,
+      "blocked": 7,
+      "fallen": 2.1
     },
     {
       "hero": "Wizard",
       "prestige": "",
       "replaced": "Wizard",
-      "won": 53,
+      "won": 60,
       "damage": 32,
-      "blocked": 4,
-      "fallen": 4
+      "blocked": 5,
+      "fallen": 3.5
     },
     {
       "hero": "Wizard",
       "prestige": "pyromancer",
       "replaced": "Wizard",
-      "won": 87,
+      "won": 91,
       "damage": 39,
-      "blocked": 4,
-      "fallen": 3
+      "blocked": 3,
+      "fallen": 1.7
     },
     {
       "hero": "Wizard",
       "prestige": "cryomancer",
       "replaced": "Wizard",
-      "won": 77,
+      "won": 80,
       "damage": 31,
       "blocked": 4,
-      "fallen": 3.2
+      "fallen": 2.4
     },
     {
       "hero": "Wizard",
       "prestige": "archmage",
       "replaced": "Wizard",
-      "won": 84,
-      "damage": 40,
-      "blocked": 3,
-      "fallen": 2.1
+      "won": 95,
+      "damage": 39,
+      "blocked": 4,
+      "fallen": 1.4
     },
     {
       "hero": "Cleric",
       "prestige": "",
       "replaced": "Cleric",
-      "won": 53,
+      "won": 60,
       "damage": 14,
-      "blocked": 8,
-      "fallen": 4
+      "blocked": 10,
+      "fallen": 3.5
     },
     {
       "hero": "Cleric",
       "prestige": "high-priest",
       "replaced": "Cleric",
-      "won": 94,
+      "won": 97,
       "damage": 14,
       "blocked": 10,
-      "fallen": 1.1
+      "fallen": 0.6
     },
     {
       "hero": "Cleric",
       "prestige": "war-priest",
       "replaced": "Cleric",
-      "won": 87,
+      "won": 92,
       "damage": 33,
-      "blocked": 4,
-      "fallen": 2.4
+      "blocked": 5,
+      "fallen": 1.5
     },
     {
       "hero": "Cleric",
       "prestige": "oracle",
       "replaced": "Cleric",
-      "won": 94,
+      "won": 99,
       "damage": 14,
-      "blocked": 545,
-      "fallen": 1.2
+      "blocked": 479,
+      "fallen": 0.5
     },
     {
       "hero": "Rogue",
       "prestige": "",
       "replaced": "Ranger",
-      "won": 55,
+      "won": 63,
       "damage": 32,
-      "blocked": 6,
-      "fallen": 3.6
+      "blocked": 7,
+      "fallen": 2.8
     },
     {
       "hero": "Rogue",
       "prestige": "assassin",
       "replaced": "Ranger",
-      "won": 62,
+      "won": 75,
       "damage": 36,
       "blocked": 8,
-      "fallen": 3.2
+      "fallen": 2
     },
     {
       "hero": "Rogue",
       "prestige": "shadowdancer",
       "replaced": "Ranger",
-      "won": 76,
-      "damage": 45,
+      "won": 88,
+      "damage": 46,
       "blocked": 5,
-      "fallen": 2.9
+      "fallen": 1.7
     },
     {
       "hero": "Rogue",
       "prestige": "trickster",
       "replaced": "Ranger",
-      "won": 100,
-      "damage": 44,
+      "won": 99,
+      "damage": 43,
       "blocked": 6,
-      "fallen": 0.5
+      "fallen": 0.4
     },
     {
       "hero": "Druid",
       "prestige": "",
       "replaced": "Cleric",
-      "won": 57,
-      "damage": 32,
+      "won": 72,
+      "damage": 31,
       "blocked": 6,
-      "fallen": 5.3
+      "fallen": 3.8
     },
     {
       "hero": "Druid",
       "prestige": "shapeshifter",
       "replaced": "Cleric",
-      "won": 76,
+      "won": 82,
       "damage": 34,
-      "blocked": 403,
-      "fallen": 10.4
+      "blocked": 381,
+      "fallen": 8.6
     },
     {
       "hero": "Druid",
       "prestige": "stormcaller",
       "replaced": "Cleric",
-      "won": 58,
+      "won": 67,
       "damage": 38,
       "blocked": 4,
-      "fallen": 3.9
+      "fallen": 3.1
     },
     {
       "hero": "Druid",
       "prestige": "grove-keeper",
       "replaced": "Cleric",
-      "won": 96,
+      "won": 98,
       "damage": 36,
       "blocked": 5,
-      "fallen": 1
+      "fallen": 0.6
     },
     {
       "hero": "Warlock",
       "prestige": "",
       "replaced": "Ranger",
-      "won": 93,
+      "won": 97,
       "damage": 44,
       "blocked": 6,
-      "fallen": 1.5
+      "fallen": 1.1
     },
     {
       "hero": "Warlock",
@@ -234,16 +234,16 @@
       "won": 98,
       "damage": 54,
       "blocked": 5,
-      "fallen": 0.9
+      "fallen": 0.5
     },
     {
       "hero": "Warlock",
       "prestige": "demonologist",
       "replaced": "Ranger",
-      "won": 94,
+      "won": 96,
       "damage": 50,
       "blocked": 8,
-      "fallen": 1
+      "fallen": 0.7
     },
     {
       "hero": "Warlock",
@@ -251,8 +251,8 @@
       "replaced": "Ranger",
       "won": 99,
       "damage": 56,
-      "blocked": 4,
-      "fallen": 0.2
+      "blocked": 5,
+      "fallen": 0.3
     },
     {
       "hero": "Barbarian",
@@ -312,91 +312,91 @@
       "hero": "Fighter",
       "prestige": "dragoon",
       "replaced": "Paladin",
-      "won": 48,
-      "damage": 35,
-      "blocked": 13,
-      "fallen": 5
+      "won": 86,
+      "damage": 42,
+      "blocked": 186,
+      "fallen": 2.3
     },
     {
       "hero": "Fighter",
       "prestige": "knight",
       "replaced": "Paladin",
-      "won": 82,
-      "damage": 26,
-      "blocked": 2143,
-      "fallen": 1.8
+      "won": 88,
+      "damage": 31,
+      "blocked": 2070,
+      "fallen": 1.4
     },
     {
       "hero": "Bard",
       "prestige": "",
       "replaced": "Cleric",
-      "won": 65,
+      "won": 70,
       "damage": 25,
       "blocked": 4,
-      "fallen": 3.4
+      "fallen": 2.7
     },
     {
       "hero": "Bard",
       "prestige": "skald",
       "replaced": "Cleric",
-      "won": 87,
+      "won": 95,
       "damage": 33,
       "blocked": 3,
-      "fallen": 1.7
+      "fallen": 0.8
     },
     {
       "hero": "Bard",
       "prestige": "virtuoso",
       "replaced": "Cleric",
-      "won": 80,
+      "won": 89,
       "damage": 30,
-      "blocked": 2,
-      "fallen": 2
+      "blocked": 3,
+      "fallen": 1.1
     },
     {
       "hero": "Bard",
       "prestige": "siren",
       "replaced": "Cleric",
-      "won": 93,
+      "won": 91,
       "damage": 37,
       "blocked": 3,
-      "fallen": 1.3
+      "fallen": 0.9
     },
     {
       "hero": "Shaman",
       "prestige": "",
       "replaced": "Cleric",
-      "won": 61,
+      "won": 70,
       "damage": 31,
-      "blocked": 6,
-      "fallen": 4.8
+      "blocked": 7,
+      "fallen": 3.4
     },
     {
       "hero": "Shaman",
       "prestige": "spiritwalker",
       "replaced": "Cleric",
-      "won": 95,
+      "won": 99,
       "damage": 30,
       "blocked": 5,
-      "fallen": 0.5
+      "fallen": 0.2
     },
     {
       "hero": "Shaman",
       "prestige": "elementalist",
       "replaced": "Cleric",
-      "won": 90,
+      "won": 93,
       "damage": 42,
       "blocked": 5,
-      "fallen": 2.3
+      "fallen": 1.4
     },
     {
       "hero": "Shaman",
       "prestige": "earthbinder",
       "replaced": "Cleric",
-      "won": 91,
+      "won": 93,
       "damage": 39,
       "blocked": 3,
-      "fallen": 1.2
+      "fallen": 0.8
     }
   ]
 }
