@@ -29,6 +29,10 @@ namespace DungeonCrawlers.Game
             return image;
         }
 
+        /// <summary>"Diamond", "Diamond and Square", or "Diamond, Square and Snake".</summary>
+        public static string ListOf(string[] names) => names.Length < 2 ? string.Concat(names)
+            : string.Join(", ", names, 0, names.Length - 1) + " and " + names[names.Length - 1];
+
         /// <summary>A picture from the sprite sheet, which keeps its pixels square and even.</summary>
         public Image Portrait(Transform parent, string label)
         {

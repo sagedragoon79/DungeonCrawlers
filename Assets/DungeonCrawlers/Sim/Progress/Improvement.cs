@@ -60,6 +60,8 @@ namespace DungeonCrawlers.Sim
     /// <summary>Forged at the blacksmith for gold. Every class has its own set.</summary>
     public sealed class Gear : Improvement<HeroStats>
     {
+        /// <summary>The weapon also decides how many runes a hero can use.</summary>
+        internal const string WeaponId = "weapon";
         private const float FirstCost = 60f;
         private const float CostGrowth = 1.45f;
 
@@ -72,7 +74,7 @@ namespace DungeonCrawlers.Sim
 
         public static readonly IReadOnlyList<Gear> All = new[]
         {
-            new Gear("weapon", "Weapon", "Damage and healing", 8, (s, factor) => s.ScalePower(factor)),
+            new Gear(WeaponId, "Weapon", "Damage and healing", 8, (s, factor) => s.ScalePower(factor)),
             new Gear("armour", "Armour", "Health", 8, (s, factor) => s.ScaleHealth(factor)),
             new Gear("charm", "Charm", "Ability recharge", 5, (s, factor) => s.SignatureCooldown /= factor)
         };

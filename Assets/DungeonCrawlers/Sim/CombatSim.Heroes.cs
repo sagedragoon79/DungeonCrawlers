@@ -55,7 +55,7 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
-                hero.SignatureWait = MathF.Max(0f, hero.SignatureWait - StepSeconds);
+                hero.SignatureWait = MathF.Max(0f, hero.SignatureWait - StepSeconds * (1f + TrinketBonus(i, TrinketKind.SageLantern)));
                 hero.TauntTime = MathF.Max(0f, hero.TauntTime - StepSeconds);
                 hero.RallyTime = MathF.Max(0f, hero.RallyTime - StepSeconds);
                 if (hero.SignatureTime <= 0f) continue;
@@ -340,8 +340,9 @@ namespace DungeonCrawlers.Sim
             {
                 Hero hero = Heroes[h];
                 if (hero.IsDown || hero.LeapTime > 0f) continue;
+                RechargeRunes(hero);
                 float haste = HasBoost(PickupType.Haste) ? Config.HasteAttack : 1f;
-                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + partyHaste);
+                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + partyHaste + TrinketBonus(h, TrinketKind.FlankerSpurs));
                 if (hero.Cooldown > 0f) continue;
 
                 int target = NearestEnemy(hero.Position, hero.Stats.Range);
@@ -350,7 +351,8 @@ namespace DungeonCrawlers.Sim
                 if (target < 0) continue;
 
                 hero.Cooldown = hero.Stats.Cooldown;
-                Vector2 direction = DirectionTo(hero.Position, _enemies[target].Position);
+                Vector2 at = _enemies[target].Position;
+                Vector2 direction = DirectionTo(hero.Position, at);
 
                 AttackStyle ranged = hero.Stats.PatchSeconds > 0f ? AttackStyle.Thorns : AttackStyle.Shoot;
                 switch (throws ? ranged : hero.Stats.Attack)
@@ -371,6 +373,8 @@ namespace DungeonCrawlers.Sim
                         Lightning(h, target);
                         break;
                 }
+
+                ReleaseRunes(h, target, at);
             }
         }
 
@@ -642,13 +646,14 @@ namespace DungeonCrawlers.Sim
             if (enemy.Health <= 0f) return 0f;
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
-            damage *= PartyDamage;
+            damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
-            if (stats.CritChance > 0f && _random.Next() < stats.CritChance)
+            float critChance = stats.CritChance + TrinketBonus(heroIndex, TrinketKind.RearguardCloak);
+            if (critChance > 0f && _random.Next() < critChance)
             {
                 damage *= stats.CritDamage;
                 Emit(SimEventType.CriticalHit, enemy.Position, Vector2.Zero, enemy.Radius, heroIndex);
@@ -658,7 +663,7 @@ namespace DungeonCrawlers.Sim
             hero.DamageDealt += dealt;
             if (stats.LifeSteal > 0f) Heal(hero, dealt * stats.LifeSteal, hero);
             float haste = RallyHaste(hero);
-            if (haste > 0f) Heroes[hero.RalliedBy].SignatureTotal += dealt * haste / (1f + haste + PartyHaste);
+            if (haste > 0f) Heroes[hero.RalliedBy].SignatureTotal += dealt * haste / (1f + haste + PartyHaste + TrinketBonus(heroIndex, TrinketKind.FlankerSpurs));
 
             enemy.Health -= damage;
             if (enemy.Health > 0f) Emit(SimEventType.EnemyHit, enemy.Position, Vector2.Zero, 0f, enemy.Id);

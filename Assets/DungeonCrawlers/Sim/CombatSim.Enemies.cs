@@ -89,6 +89,7 @@ namespace DungeonCrawlers.Sim
         private void OnEnemyDied(in Enemy dead)
         {
             Kills++;
+            Remember(dead);
             Emit(SimEventType.EnemyDied, dead.Position, Vector2.Zero, dead.Radius, dead.Id);
             if (dead.Type == EnemyType.Boss)
             {

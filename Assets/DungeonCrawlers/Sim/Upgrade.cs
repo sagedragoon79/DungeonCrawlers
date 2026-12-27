@@ -11,6 +11,9 @@ namespace DungeonCrawlers.Sim
         public readonly HeroClass Class;
         public readonly string Name;
         public readonly string Description;
+
+        /// <summary>Only on offer once a <see cref="Quest"/> has unlocked it.</summary>
+        public bool IsQuestCard { get; private set; }
         private readonly Action<HeroStats> _apply;
 
         private Upgrade(HeroClass heroClass, string name, string description, Action<HeroStats> apply)
@@ -156,7 +159,53 @@ namespace DungeonCrawlers.Sim
             {
                 s.EncoreSeconds += 1f;
                 s.SignatureCooldown *= 0.94f;
-            })
+            }),
+
+            // One for each class, in the order of HeroClass.
+            new Upgrade(HeroClass.Paladin, "Retribution", "Enemies that bite the Paladin are struck back. 10% more health", s =>
+            {
+                s.Thorns += 0.4f;
+                s.MaxHealth *= 1.1f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Ranger, "Heartseeker", "Arrows deal 15% more damage, and hit brutes and bosses even harder", s =>
+            {
+                s.BigEnemyDamage += 0.15f;
+                s.Damage *= 1.15f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Wizard, "Twin Flames", "One more bolt per cast, each 14% weaker", s =>
+            {
+                s.Shots++;
+                s.Damage *= 0.86f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Cleric, "Radiance", "Pulse pushes enemies back and comes 10% faster", s =>
+            {
+                s.Knockback += 0.2f;
+                s.Cooldown /= 1.1f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Rogue, "Fan of Knives", "One more dagger per throw, each 14% weaker", s =>
+            {
+                s.Shots++;
+                s.Damage *= 0.86f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Druid, "Heart of the Forest", "The whole party slowly regains health", s => s.PartyRegeneration += 0.4f * s.Power)
+                { IsQuestCard = true },
+            new Upgrade(HeroClass.Warlock, "Blood Pact", "1% of damage dealt returns as health. 5% more damage", s =>
+            {
+                s.LifeSteal += 0.01f;
+                s.Damage *= 1.05f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Barbarian, "Savage Blows", "10% more critical hits, and they hurt much more", s =>
+            {
+                s.CritChance += 0.1f;
+                s.CritDamage += 0.3f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Fighter, "Battle Hardened", "Takes 10% less damage and deals 10% more", s =>
+            {
+                s.DamageTaken *= 0.9f;
+                s.Damage *= 1.1f;
+            }) { IsQuestCard = true },
+            new Upgrade(HeroClass.Bard, "Grand Chorus", "The whole party attacks 5% faster", s => s.PartyHaste += 0.05f)
+                { IsQuestCard = true }
         };
     }
 

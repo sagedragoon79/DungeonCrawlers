@@ -238,12 +238,11 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EveryClassHasFourUpgradesThatChangeSomething()
+        public void EveryUpgradeChangesSomething()
         {
             foreach (HeroClass heroClass in Enum.GetValues<HeroClass>())
             {
                 Upgrade[] upgrades = Upgrade.All.Where(u => u.Class == heroClass).ToArray();
-                Assert.That(upgrades.Length, Is.EqualTo(4));
                 foreach (Upgrade upgrade in upgrades)
                 {
                     HeroStats before = new SimConfig().StatsFor(heroClass), after = before.Clone();

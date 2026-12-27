@@ -31,6 +31,7 @@ namespace DungeonCrawlers.Sim
             int round = RoundOf(depth);
             config.ChampionChance = ChampionsPerRound * round;
             if (round > 0) config.BossRageBelow = 0.5f;
+            config.RuneStones = 1 + round;
             config.EnemyHealthScale *= HealthAt(depth);
             config.EnemyDamageScale *= DamageAt(depth);
             config.GoldScale *= RewardAt(depth);

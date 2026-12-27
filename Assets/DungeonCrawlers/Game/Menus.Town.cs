@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The town between runs: the dungeon gate, blacksmith, training hall and guild hall.
+    // The town between runs: the dungeon gate, training hall and guild hall. The blacksmith, tavern and quest board have their own files.
     public sealed partial class Menus
     {
         private const int TalentRows = 4;
@@ -54,8 +54,7 @@ namespace DungeonCrawlers.Game
             public RectTransform Experience;
         }
 
-        private readonly Card[] _places = new Card[5];
-        private readonly Row[] _gear = new Row[Gear.All.Count];
+        private readonly Card[] _places = new Card[6];
         private readonly Row[] _skills = new Row[Skill.All.Count];
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
@@ -68,7 +67,6 @@ namespace DungeonCrawlers.Game
         private GameObject _townScreen;
         private GameObject _gateScreen;
         private GameObject _guildScreen;
-        private HeroPanel _smith;
         private HeroPanel _training;
         private HeroButton[] _gateClasses;
         private Text _townGold;
@@ -100,7 +98,7 @@ namespace DungeonCrawlers.Game
             Show(_townScreen, _places[0].Button);
         }
 
-        /// <summary>Goes to the gate, blacksmith, training hall or guild hall as if its card was pressed.</summary>
+        /// <summary>Goes to one of the places in town as if its card was pressed.</summary>
         public void OpenPlace(int index)
         {
             Show(_townScreen, _places[0].Button);
@@ -115,6 +113,7 @@ namespace DungeonCrawlers.Game
             BuildTrainingScreen();
             BuildGuildScreen();
             BuildTavernScreen();
+            BuildQuestScreen();
         }
 
         private void Show(GameObject screen, Button first)
@@ -142,6 +141,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _training.Screen) RefreshTraining();
             else if (_open == _guildScreen) RefreshGuild();
             else if (_open == _tavernScreen) RefreshTavern();
+            else if (_open == _questScreen) RefreshQuests();
         }
 
         // Town
@@ -159,11 +159,15 @@ namespace DungeonCrawlers.Game
             AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
             AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
             AddPlace(4, _kit.Art.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
+            AddPlace(5, _kit.Art.QuestBoard, "Quest board", OpenQuestBoard);
         }
 
         private void AddPlace(int index, Sprite picture, string title, Action onClick)
         {
-            _places[index] = AddCard(_townScreen.transform, (index - 2f) * 246f, new Vector2(234f, 360f), 20, onClick);
+            // Two rows of three.
+            var size = new Vector2(396f, 264f);
+            _places[index] = AddCard(_townScreen.transform, 0f, size, 20, onClick);
+            UiKit.Place((RectTransform)_places[index].Button.transform, Top, new Vector2((index % 3 - 1) * 408f, -148f - index / 3 * 276f), size);
             _places[index].Portrait.sprite = picture;
             _places[index].Title.text = title;
         }
@@ -175,8 +179,8 @@ namespace DungeonCrawlers.Game
             SetPlace(0, "Choose four heroes and enter the dungeon.",
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
-            int forgeable = _profile.Roster.Count(CanForge);
-            SetPlace(1, "Forge better weapons, armour and charms for each hero.",
+            int forgeable = _profile.Roster.Count(HasSmithNews);
+            SetPlace(1, "Forge gear, carve runes and buy trinkets for each hero.",
                 forgeable == 0 ? "Earn more gold first" : "Something to buy", forgeable > 0);
 
             int waiting = _profile.Roster.Count(_profile.CanTrain);
@@ -190,6 +194,11 @@ namespace DungeonCrawlers.Game
             bool hireable = _profile.Data.Offers.Any(_profile.CanHire);
             SetPlace(4, "Hire new heroes. Others wait in cages in the dungeons.",
                 hireable ? "Someone to hire" : $"{_profile.HeroCount} of {Profile.HeroesInTheWorld} heroes", hireable);
+
+            int rewards = Quest.All.Count(_profile.CanClaim);
+            SetPlace(5, "Goals for your runs that pay in gold, new cards and titles.",
+                rewards == 0 ? $"{Quest.All.Count(_profile.IsClaimed)} of {Quest.All.Count} done"
+                : rewards == 1 ? "1 reward to claim" : $"{rewards} rewards to claim", rewards > 0);
         }
 
         private void SetPlace(int index, string body, string news, bool isGood)
@@ -332,35 +341,6 @@ namespace DungeonCrawlers.Game
             button.Level.text = hero == null ? count > 0 ? "In party" : "Not found" : count > 1 ? $"Lv {hero.Level} ({count})" : $"Lv {hero.Level}";
             button.Dot.enabled = false;
         }
-
-        // Blacksmith
-
-        private void BuildSmithScreen()
-        {
-            _smith = AddHeroPanel("Blacksmith");
-            for (int i = 0; i < _gear.Length; i++)
-            {
-                Gear gear = Gear.All[i];
-                _gear[i] = AddRow(_smith.Body, new Vector2(320f, -230f - i * 132f), new Vector2(740f, 118f), 30, 22,
-                    () => Try(_profile.Forge(_chosen, gear)));
-            }
-        }
-
-        private void RefreshSmith()
-        {
-            RefreshHeroPanel(_smith, CanForge);
-            _smith.Details.text = $"Level {_chosen.Level}. Gear belongs to this hero alone.";
-            for (int i = 0; i < _gear.Length; i++)
-            {
-                Gear gear = Gear.All[i];
-                int rank = _profile.GearRank(_chosen, gear);
-                _gear[i].Title.text = rank == 0 ? $"Plain {gear.Name.ToLowerInvariant()}" : $"{gear.Name} +{rank}";
-                _gear[i].Body.text = gear.Describe(rank);
-                ShowGoldCost(_gear[i].Cost, rank >= gear.MaxRank, Gear.CostAfter(rank));
-            }
-        }
-
-        private bool CanForge(HeroProgress hero) => Gear.All.Any(g => _profile.CanForge(hero, g));
 
         // Training hall
 

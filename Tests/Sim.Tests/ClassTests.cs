@@ -214,9 +214,10 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EveryClassHasFourUpgradesAndThreePrestigeClasses([Values] HeroClass heroClass)
+        public void EveryClassHasFourUpgradesAQuestCardAndThreePrestigeClasses([Values] HeroClass heroClass)
         {
-            Assert.That(Upgrade.All.Count(u => u.Class == heroClass), Is.EqualTo(4));
+            Assert.That(Upgrade.All.Count(u => u.Class == heroClass && !u.IsQuestCard), Is.EqualTo(4));
+            Assert.That(Upgrade.All.Count(u => u.Class == heroClass && u.IsQuestCard), Is.EqualTo(1));
             Assert.That(PrestigeClass.For(heroClass).Count, Is.EqualTo(3));
             Assert.That(PrestigeClass.For(heroClass).All(p => p.Description.Length <= 90));
         }

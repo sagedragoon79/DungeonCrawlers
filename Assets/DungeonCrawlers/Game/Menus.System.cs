@@ -9,6 +9,7 @@ namespace DungeonCrawlers.Game
     public sealed partial class Menus
     {
         private readonly Image[] _mainPortraits = new Image[CombatSim.PartySize];
+        private readonly Text[] _mainNames = new Text[CombatSim.PartySize];
         private GameObject _mainScreen;
         private GameObject _pauseScreen;
         private GameObject _confirmScreen;
@@ -35,7 +36,12 @@ namespace DungeonCrawlers.Game
         public void ShowMain(Profile profile)
         {
             for (int i = 0; i < _mainPortraits.Length; i++)
-                _mainPortraits[i].sprite = PortraitOf(profile.Party[i]);
+            {
+                HeroProgress hero = profile.Party[i];
+                _mainPortraits[i].sprite = PortraitOf(hero);
+                _mainNames[i].text = $"{Profile.NameOf(hero)}\n<color=#ffd966>{Profile.EpithetOf(hero)}</color>";
+            }
+
             Open(_mainScreen, _play, 0f);
         }
 
@@ -59,6 +65,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _mainScreen) AskToQuit();
             else if (_open == _techniqueScreen) _leaveTechniques();
             else if (_open == _traitScreen) _leaveTraits();
+            else if (_open == _questScreen) _leaveQuests();
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
             // An upgrade has to be chosen, so there is no way back from the cards. The same goes for the gate.
             else if (_open != _upgradeScreen && _open != _exitScreen) Show(_townScreen, _places[0].Button);
@@ -73,7 +80,9 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _mainPortraits.Length; i++)
             {
                 _mainPortraits[i] = _kit.Portrait(_mainScreen.transform, "Portrait");
-                UiKit.Place(_mainPortraits[i].rectTransform, Top, new Vector2((i - 1.5f) * 130f, -230f), new Vector2(112f, 112f));
+                UiKit.Place(_mainPortraits[i].rectTransform, Top, new Vector2((i - 1.5f) * 190f, -218f), new Vector2(112f, 112f));
+                _mainNames[i] = _kit.Label(_mainScreen.transform, 22, TextAnchor.UpperCenter);
+                UiKit.Place(_mainNames[i].rectTransform, Top, new Vector2((i - 1.5f) * 190f, -334f), new Vector2(186f, 60f));
             }
 
             _play = TextButton(_mainScreen.transform, "Play", new Vector2(0f, 220f), 400f, () => TownClicked?.Invoke());
@@ -83,9 +92,10 @@ namespace DungeonCrawlers.Game
             Heading(_pauseScreen, 56, -70f).text = "Paused";
             _pauseDetails = Heading(_pauseScreen, 28, -154f);
             _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke());
-            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-155f, 292f), 300f,
+            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-280f, 292f), 270f,
                 () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));
-            TextButton(_pauseScreen.transform, "Party traits", new Vector2(155f, 292f), 300f, () => ShowTraits(_pausedRun.Traits, OpenPause));
+            TextButton(_pauseScreen.transform, "Party traits", new Vector2(0f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause));
+            TextButton(_pauseScreen.transform, "Quests", new Vector2(280f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause));
             TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,
                 () => Ask("Leave this run?", $"The party returns to town. {_keptText}", "Leave", () => LeaveClicked?.Invoke(), OpenPause));
             if (CanQuit)

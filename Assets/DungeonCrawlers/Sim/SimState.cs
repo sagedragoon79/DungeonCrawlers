@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace DungeonCrawlers.Sim
@@ -24,6 +25,13 @@ namespace DungeonCrawlers.Sim
         public readonly HeroStats Stats;
 
         public readonly Dictionary<Upgrade, int> Upgrades = new Dictionary<Upgrade, int>();
+
+        /// <summary>In this hero's weapon. Often empty.</summary>
+        public readonly IReadOnlyList<WeaponRune> Runes;
+
+        /// <summary>Null for a hero who wears none.</summary>
+        public readonly Trinket Trinket;
+        public readonly int TrinketRank;
 
         /// <summary>Kept between runs, unlike the level of the run itself.</summary>
         public int Level;
@@ -89,6 +97,9 @@ namespace DungeonCrawlers.Sim
             Prestige = setup.Prestige;
             Race = setup.Race;
             AutoCast = setup.AutoCast;
+            Runes = setup.Runes.Select(r => new WeaponRune(r.Rune, r.Rank)).ToArray();
+            Trinket = setup.Trinket;
+            TrinketRank = setup.TrinketRank;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
@@ -324,6 +335,12 @@ namespace DungeonCrawlers.Sim
         HoardTaken,
         WardenArrived,
         WardenBeaten,
+
+        /// <summary>A boss left rune stones behind. Subject is the <see cref="RuneKind"/> of its own.</summary>
+        RuneFound,
+
+        /// <summary>An attack set off a rune. Subject is the <see cref="RuneKind"/>.</summary>
+        RuneReleased,
         Eruption,
         EnemiesHealed,
 

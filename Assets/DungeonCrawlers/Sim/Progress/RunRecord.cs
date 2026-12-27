@@ -50,6 +50,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>The party traits that were on.</summary>
         public List<string> Traits = new List<string>();
 
+        /// <summary>The rune stones found, one name for each.</summary>
+        public List<string> RuneStones = new List<string>();
+
         public List<HeroRecord> Heroes = new List<HeroRecord>();
 
         /// <summary>The team techniques learned during the run.</summary>
@@ -81,7 +84,8 @@ namespace DungeonCrawlers.Sim
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice,
-                Traits = run.Traits.Active.Select(t => t.Name).ToList()
+                Traits = run.Traits.Active.Select(t => t.Name).ToList(),
+                RuneStones = run.RuneStones.Select(r => r.Name).ToList()
             };
             for (int i = 0; i < run.Heroes.Length; i++)
             {
@@ -96,6 +100,8 @@ namespace DungeonCrawlers.Sim
                     StartingLevel = hero.StartingLevel,
                     Level = hero.Level,
                     GearRanks = progress.Gear.Sum(g => g.Value),
+                    Runes = hero.Runes.Select(r => $"{r.Rune.Name} {r.Rank}").ToList(),
+                    Trinket = hero.Trinket == null ? "" : $"{hero.Trinket.Name} {hero.TrinketRank}",
                     Damage = hero.DamageDealt,
                     Healed = hero.HealthRestored,
                     Blocked = hero.DamageBlocked,
@@ -141,6 +147,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Weapon, armour and charm ranks added together.</summary>
         public int GearRanks;
+
+        /// <summary>Such as "Rune of Bone 2".</summary>
+        public List<string> Runes = new List<string>();
+
+        /// <summary>Such as "Vanguard Banner 1", or empty.</summary>
+        public string Trinket = "";
 
         public float Damage;
         public float Healed;

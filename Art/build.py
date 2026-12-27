@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
+from equipment import RUNES,TRINKETS
 from monsters import BOSSES,COMPANIONS,ENEMIES,bear
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,wall
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
@@ -31,6 +32,8 @@ for k in KINDS:
     for r in PILLAR_RADII: g=pillar(k,r).g; add(f'Pillar/{k}/{r}',[g],(g.shape[1]/2,r+1))
 for n,fn in PICKUPS.items(): add(f'Pickup/{n}',[fn().g])
 for n,fn in BLESSINGS.items(): add(f'Blessing/{n}',[fn().g])
+for n,fn in RUNES.items(): add(f'Rune/{n}',[fn().g])
+for n,fn in TRINKETS.items(): add(f'Trinket/{n}',[fn().g])
 for n,fn in THINGS.items(): add(n,[fn().g])
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'

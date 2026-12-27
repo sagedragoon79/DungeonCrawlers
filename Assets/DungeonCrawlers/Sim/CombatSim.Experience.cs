@@ -120,7 +120,7 @@ namespace DungeonCrawlers.Sim
             {
                 foreach (Upgrade upgrade in Upgrade.All)
                 {
-                    if (upgrade.Class != Heroes[h].Class) continue;
+                    if (upgrade.Class != Heroes[h].Class || upgrade.IsQuestCard && !Config.UnlockedCards.Contains(upgrade)) continue;
                     Heroes[h].Upgrades.TryGetValue(upgrade, out int level);
                     if (level < Upgrade.MaxLevel) _available.Add(new UpgradeChoice(h, upgrade, level + 1));
                 }

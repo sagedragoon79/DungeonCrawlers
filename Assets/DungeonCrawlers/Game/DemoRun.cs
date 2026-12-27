@@ -28,6 +28,8 @@ namespace DungeonCrawlers.Game
         /// </summary>
         public readonly Profile Profile = new Profile(new SaveData { Version = 1, Gold = 2400, DeepestDepth = 10, ChosenDepth = 1 });
 
+        private static readonly Trinket[] DemoTrinkets = { Trinket.All[0], Trinket.All[2], Trinket.All[4], Trinket.All[5] };
+
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
@@ -53,6 +55,29 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
+            foreach (Rune rune in Rune.All) Profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 2 });
+            for (int i = 0; i < Profile.Party.Length; i++)
+            {
+                HeroProgress hero = Profile.Party[i];
+                hero.Gear.Add(new Rank { Id = Gear.All[0].Id, Value = 4 });
+                hero.Runes.Add(new Rank { Id = Rune.All[i].Id, Value = 1 });
+                hero.Runes.Add(new Rank { Id = Rune.All[i + 2].Id, Value = 1 });
+                hero.SetRunes.AddRange(new[] { Rune.All[i].Id, Rune.All[i + 2].Id });
+                // One that works in front, two in the middle, and one that only wakes up in a Snake.
+                hero.Trinkets.Add(new Rank { Id = DemoTrinkets[i].Id, Value = 1 });
+                hero.Trinket = DemoTrinkets[i].Id;
+            }
+
+            // The quest board then has rewards to claim, one that was claimed, and titles.
+            foreach ((string id, int value) in new[] { ("first-steps", 1), ("locksmiths", 9), ("master-wizard", 3), ("nobody-falls", 1), ("bone-king", 2) })
+                Profile.Data.QuestProgress.Add(new Rank { Id = id, Value = value });
+            Profile.Claim(Quest.Find("first-steps"));
+            for (int i = 0; i < 3; i++)
+            {
+                Profile.Party[i].Titles.Add("nobody-falls");
+                Profile.NextTitle(Profile.Party[i]);
+            }
+
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
@@ -93,12 +118,19 @@ namespace DungeonCrawlers.Game
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
-            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern" };
+            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern", "Quests" };
             for (int i = 0; i < places.Length; i++)
             {
                 game.Menus.OpenPlace(i);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture(places[i]);
+                if (places[i] != "Blacksmith") continue;
+                game.Menus.ShowSmithPage(1);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("Runes");
+                game.Menus.ShowSmithPage(2);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("Trinkets");
             }
 
             yield return TourTechniques();
@@ -268,10 +300,17 @@ namespace DungeonCrawlers.Game
         {
             _touring = true;
             CombatSim sim = StartWithWeakBoss();
+            yield return PlayUntil(() => sim.Time >= sim.Config.BossSeconds - 2f);
+            // One hit would end this boss before the picture, so the party holds its fire.
+            float[] ranges = Array.ConvertAll(sim.Heroes, h => h.Stats.Range);
+            sim.AutoCast = false;
+            foreach (Hero hero in sim.Heroes) hero.Stats.Range = -10f;
             yield return PlayUntil(() => sim.BossHealth >= 0f);
             float arrived = sim.Time + 0.2f;
             yield return PlayUntil(() => sim.Time >= arrived);
             yield return Capture("BossArrives");
+            for (int i = 0; i < ranges.Length; i++) sim.Heroes[i].Stats.Range = ranges[i];
+            sim.AutoCast = true;
             yield return PlayUntil(() => sim.IsEscaping);
             float started = sim.Time + 0.4f;
             yield return PlayUntil(() => sim.Time >= started);

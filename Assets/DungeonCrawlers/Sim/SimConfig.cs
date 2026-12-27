@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace DungeonCrawlers.Sim
@@ -272,6 +273,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>How fast a webbed party walks, compared with normal.</summary>
         public float WebbedSpeed = 0.65f;
 
+        /// <summary>The quest cards that can turn up on level-ups. All other cards always can.</summary>
+        public readonly HashSet<Upgrade> UnlockedCards = new HashSet<Upgrade>();
+
         public float PartySpeed = 4.2f;
 
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
@@ -453,6 +457,23 @@ namespace DungeonCrawlers.Sim
         public int HoardPiles = 8;
         public float HoardSpacing = 4.5f;
         public float HoardReach = 1.6f;
+
+        /// <summary>How many rune stones a boss leaves behind.</summary>
+        public int RuneStones = 1;
+
+        // What runes do. Damage grows with the hero's level, skills and gear.
+        public float RuneRadius = 1.8f;
+        public float RuneBoneDamage = 22f;
+        public float RuneEmberDamage = 14f;
+        public float RuneWebSeconds = 1.5f;
+
+        /// <summary>Share of full health.</summary>
+        public float RuneLeechHeal = 0.03f;
+        public float RuneReapDamage = 45f;
+
+        /// <summary>Reaping hurts enemies with less than this share of their health this much more.</summary>
+        public float RuneReapBelow = 0.35f;
+        public float RuneReapWeak = 3f;
 
         /// <summary>What the Gravewarden carries, before <see cref="GoldScale"/>.</summary>
         public int WardenGold = 200;

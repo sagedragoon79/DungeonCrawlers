@@ -16,6 +16,10 @@ namespace DungeonCrawlers.Game
         private const float CaptiveSeconds = 4f;
         private const float BossBarWidth = 460f;
         private const int TechniqueRows = 4;
+        private const float HealthBar = 162f;
+
+        /// <summary>Leaves room for a trinket.</summary>
+        private const float ShortHealthBar = 126f;
 
         /// <summary>Letters that fit side by side in a round ability button.</summary>
         private const int LongestLine = 10;
@@ -32,6 +36,9 @@ namespace DungeonCrawlers.Game
         // The free corners around the ability buttons, measured from the middle of all four.
         private static readonly Vector2[] AutoOffsets =
             { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
+
+        /// <summary>Still easy to recognise. The light behind a working trinket shows the difference.</summary>
+        private static readonly Color TrinketAsleep = new Color(1f, 1f, 1f, 0.8f);
 
         private sealed class AbilityButton
         {
@@ -53,6 +60,11 @@ namespace DungeonCrawlers.Game
 
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
         private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
+        private readonly RectTransform[] _healthBacks = new RectTransform[CombatSim.PartySize];
+
+        /// <summary>At the end of the health bar, lit up while the trinket works where the hero stands now.</summary>
+        private readonly Image[] _trinkets = new Image[CombatSim.PartySize];
+        private readonly Image[] _trinketLights = new Image[CombatSim.PartySize];
         private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
 
@@ -144,6 +156,10 @@ namespace DungeonCrawlers.Game
                 HeroInfo info = HeroInfo.For(heroClass);
                 _portraits[i].sprite = _abilities[i].Portrait.sprite = _abilities[i].AutoPortrait.sprite = _kit.Art.Hero(heroClass, sim.Heroes[i].Race);
                 _heroBars[i].color = info.Color;
+                Trinket trinket = sim.Heroes[i].Trinket;
+                _trinkets[i].enabled = trinket != null;
+                if (trinket != null) _trinkets[i].sprite = _kit.Art.Trinkets[(int)trinket.Kind];
+                _healthBacks[i].sizeDelta = _heroBars[i].rectTransform.sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 24f);
                 bool isLong = info.Signature.Length > LongestLine;
                 _abilities[i].Name.text = isLong ? info.Signature.Replace(' ', '\n') : info.Signature;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
@@ -266,6 +282,9 @@ namespace DungeonCrawlers.Game
                 Hero hero = sim.Heroes[i];
                 _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
                 DrawAbility(_abilities[i], hero);
+                bool works = sim.TrinketWorks(i);
+                _trinkets[i].color = works ? Color.white : TrinketAsleep;
+                _trinketLights[i].enabled = works;
                 _heroNews[i].enabled = Time.time < _heroNewsUntil[i];
             }
 
@@ -394,9 +413,14 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(36f, 36f));
 
                 Image back = _kit.Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f));
-                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(162f, 24f));
+                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(HealthBar, 24f));
+                _healthBacks[i] = back.rectTransform;
+                _trinketLights[i] = _kit.Box(row.transform, "Trinket light", new Color(1f, 0.85f, 0.4f, 0.4f));
+                UiKit.Place(_trinketLights[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-3f, 0f), new Vector2(38f, 38f));
+                _trinkets[i] = _kit.Portrait(row.transform, "Trinket");
+                UiKit.Place(_trinkets[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(36f, 36f));
                 _heroBars[i] = _kit.Box(back.transform, "Health", Color.white);
-                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(162f, 24f));
+                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(HealthBar, 24f));
                 _heroLevels[i] = _kit.Label(back.transform, 18, TextAnchor.MiddleCenter);
                 _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_heroLevels[i].rectTransform);
@@ -404,12 +428,15 @@ namespace DungeonCrawlers.Game
                 _heroNews[i] = _kit.Label(row.transform, 22, TextAnchor.MiddleLeft);
                 _heroNews[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Place(_heroNews[i].rectTransform, middleLeft, new Vector2(230f, 0f), new Vector2(180f, 32f));
+                _covers.Add(row);
+                _covers.Add(_heroNews[i]);
             }
 
             for (int i = 0; i < TechniqueRows; i++)
             {
                 Image row = _kit.Box(_fight.transform, "Technique row", UiKit.Panel);
                 UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -214f - i * 36f), new Vector2(220f, 32f));
+                _covers.Add(row);
                 _techniqueBars[i] = _kit.Box(row.transform, "Ready", Color.white);
                 UiKit.Place(_techniqueBars[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(212f, 24f));
                 _techniqueNames[i] = _kit.Label(row.transform, 19, TextAnchor.MiddleCenter);
@@ -434,6 +461,7 @@ namespace DungeonCrawlers.Game
 
             Image statusBack = _kit.Box(_fight.transform, "Status back", UiKit.Panel);
             UiKit.Place(statusBack.rectTransform, top, new Vector2(0f, -18f), new Vector2(520f, 46f));
+            _covers.Add(statusBack);
             _status = _kit.Label(_fight.transform, 32, TextAnchor.UpperCenter);
             _status.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_status.rectTransform, top, new Vector2(0f, -22f), new Vector2(500f, 44f));
@@ -441,6 +469,7 @@ namespace DungeonCrawlers.Game
             Image bossBack = _kit.Box(_fight.transform, "Boss bar", UiKit.Panel);
             UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -68f), new Vector2(BossBarWidth + 12f, 54f));
             _bossBar = bossBack.gameObject;
+            _covers.Add(bossBack);
             _bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
             UiKit.Place(_bossName.rectTransform, top, new Vector2(0f, -2f), new Vector2(BossBarWidth, 28f));
             _bossFillImage = _kit.Box(bossBack.transform, "Boss health", BossRed);
@@ -452,10 +481,12 @@ namespace DungeonCrawlers.Game
             _boosts.color = UiKit.Gold;
             _boosts.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
+            _covers.Add(_boosts);
 
             // High enough for a shrine, and wide enough for the longest dungeon and boss.
             _captiveBanner = _kit.Box(_fight.transform, "Captive banner", UiKit.Panel);
             UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(580f, 52f));
+            _covers.Add(_captiveBanner);
             _captivePortrait = _kit.Portrait(_captiveBanner.transform, "Portrait");
             UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), Vector2.one * 48f);
             _captiveNews = _kit.Label(_captiveBanner.transform, 22, TextAnchor.MiddleCenter);
@@ -464,11 +495,12 @@ namespace DungeonCrawlers.Game
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
             _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -144f), new Vector2(420f, 60f));
-            _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(120f, 60f), 24,
-                () => PauseClicked?.Invoke()).text = "Pause";
-            _fillRoom = _kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -92f), new Vector2(180f, 46f), 18,
-                () => FillRoomClicked?.Invoke());
+            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -144f), new Vector2(260f, 44f));
+            _covers.Add(_performance);
+            CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(120f, 60f), 24,
+                () => PauseClicked?.Invoke())).text = "Pause";
+            _fillRoom = CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -92f), new Vector2(180f, 46f), 18,
+                () => FillRoomClicked?.Invoke()));
         }
 
         private void BuildButtons()
@@ -482,6 +514,7 @@ namespace DungeonCrawlers.Game
                 int index = i;
                 Image ring = _kit.Box(_fight.transform, "Ability", Color.white, circle);
                 ring.raycastTarget = true;
+                _covers.Add(ring);
                 ring.gameObject.AddComponent<PressButton>().Pressed += () => AbilityClicked?.Invoke(index);
                 UiKit.Place(ring.rectTransform, bottomRight, new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
                     Vector2.one * AbilitySize);
@@ -502,8 +535,8 @@ namespace DungeonCrawlers.Game
 
                 var autoSize = new Vector2(88f, 52f);
                 Vector2 centre = new Vector2(-edge - AbilitySize * 0.5f, edge + AbilitySize * 0.5f) + AutoOffsets[i];
-                Text auto = _kit.FightButton(_fight.transform, bottomRight, centre + new Vector2(autoSize.x, -autoSize.y) * 0.5f,
-                    autoSize, 18, () => HeroAutoCastClicked?.Invoke(index));
+                Text auto = CoverButton(_kit.FightButton(_fight.transform, bottomRight, centre + new Vector2(autoSize.x, -autoSize.y) * 0.5f,
+                    autoSize, 18, () => HeroAutoCastClicked?.Invoke(index)));
                 auto.rectTransform.offsetMin = new Vector2(36f, 0f);
                 Image autoPortrait = _kit.Portrait(auto.transform.parent, "Portrait");
                 UiKit.Place(autoPortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0f), Vector2.one * 36f);
@@ -514,10 +547,10 @@ namespace DungeonCrawlers.Game
                 };
             }
 
-            _formation = _kit.FightButton(_fight.transform, bottomRight, new Vector2(-360f, 20f), new Vector2(170f, 84f), 24,
-                () => FormationClicked?.Invoke());
-            _autoCast = _kit.FightButton(_fight.transform, bottomRight, new Vector2(-20f, 356f), new Vector2(170f, 56f), 20,
-                () => AutoCastClicked?.Invoke());
+            _formation = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-360f, 20f), new Vector2(170f, 84f), 24,
+                () => FormationClicked?.Invoke()));
+            _autoCast = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-20f, 356f), new Vector2(170f, 56f), 20,
+                () => AutoCastClicked?.Invoke()));
         }
 
         private static RectTransform NewLayer(Transform parent, string label)

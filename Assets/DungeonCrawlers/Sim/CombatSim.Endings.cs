@@ -50,6 +50,9 @@ namespace DungeonCrawlers.Sim
 
         public bool WardenCame { get; private set; }
         public bool WardenBeaten { get; private set; }
+
+        /// <summary>On all floors together.</summary>
+        public int WardensBeaten { get; private set; }
         public bool CanGoDeeper => Floor < Config.MaxFloors;
 
         /// <summary>Where the stairs down lead.</summary>
@@ -137,6 +140,7 @@ namespace DungeonCrawlers.Sim
             BossesBeaten++;
             Gold += Config.BossGold * Config.GoldScale;
             TeachHeroes(Config.BossHeroExperience);
+            FindRuneStones(Rune.OfBoss(Config.Dungeon), Config.RuneStones, boss.Position);
             foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.BossDefeatHeal);
 
             // Its last attack dies with it.
@@ -231,7 +235,9 @@ namespace DungeonCrawlers.Sim
         private void OnWardenDied(in Enemy warden)
         {
             WardenBeaten = true;
+            WardensBeaten++;
             Sack += Config.WardenGold * Config.GoldScale;
+            FindRuneStones(Rune.OfGravewarden, 1, warden.Position);
             Emit(SimEventType.WardenBeaten, warden.Position, Vector2.Zero, warden.Radius, warden.Id);
         }
 

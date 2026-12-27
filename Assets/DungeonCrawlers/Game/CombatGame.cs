@@ -106,7 +106,7 @@ namespace DungeonCrawlers.Game
                 else if (Sim.AtGate) _hud.Menus.ShowExit(Sim);
             }
 
-            _view.Draw(Sim, _unspentTime / CombatSim.StepSeconds);
+            _view.Draw(Sim, _unspentTime / CombatSim.StepSeconds, _hud.FindCovered());
             _hud.Refresh(Sim, _input, !_inTown);
         }
 

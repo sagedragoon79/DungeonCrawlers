@@ -43,7 +43,7 @@ namespace DungeonCrawlers.Game
         public static string Summary(CombatSim sim)
         {
             var parts = new List<string>();
-            if (sim.Blessings.Count > 0) parts.Add("Blessing of " + string.Join(" and ", sim.Blessings.Select(b => b.Name)));
+            if (sim.Blessings.Count > 0) parts.Add("Blessing of " + UiKit.ListOf(sim.Blessings.Select(b => b.Name).ToArray()));
             if (sim.Curses > 0) parts.Add(CountCurses(sim.Curses));
             return string.Join("     ", parts);
         }

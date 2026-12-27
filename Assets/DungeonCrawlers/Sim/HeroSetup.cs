@@ -27,6 +27,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Run upgrades the hero already knows. Their effect is included in <see cref="Stats"/>.</summary>
         public readonly List<Upgrade> KnownUpgrades = new List<Upgrade>();
 
+        /// <summary>The runes set in the weapon.</summary>
+        public readonly List<(Rune Rune, int Rank)> Runes = new List<(Rune Rune, int Rank)>();
+
+        /// <summary>The one the hero wears, or null.</summary>
+        public Trinket Trinket;
+        public int TrinketRank;
+
         public HeroSetup(HeroClass heroClass, HeroStats stats, PrestigeClass prestige = null)
         {
             Class = heroClass;
