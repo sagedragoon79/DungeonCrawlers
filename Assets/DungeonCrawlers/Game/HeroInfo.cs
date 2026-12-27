@@ -31,7 +31,7 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(0.75f, 0.78f, 0.88f), "Shadow Strike",
                 "Throws fast daggers that often hit critically.\n\nShadow Strike chains six heavy hits through a tight group or a single boss."),
             new HeroInfo(new Color(0.7f, 0.8f, 0.25f), "Entangle",
-                "Grows thorn patches that slow and hurt.\n\nEntangle roots a whole crowd to the spot."),
+                "Thorn patches slow and hurt. Healing blooms mend the whole party when it is hurt.\n\nEntangle roots a whole crowd to the spot."),
             new HeroInfo(new Color(0.95f, 0.35f, 0.75f), "Soul Drain",
                 "Curses enemies, who burst when they die. Strong against brutes and bosses.\n\nSoul Drain turns a crowd's life into healing."),
             new HeroInfo(new Color(1f, 0.42f, 0.3f), "Leap",
@@ -39,7 +39,7 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(1f, 0.65f, 0.3f), "Rally",
                 "Fights with a spear up close and throws more at the rest.\n\nRally makes the whole party attack faster."),
             new HeroInfo(new Color(0.8f, 0.5f, 1f), "Encore",
-                "Music that jumps between enemies. The party attacks 10% faster.\n\nEncore brings everyone else's abilities back 5 seconds sooner.")
+                "Music that jumps between enemies. The party attacks 10% faster.\n\nEncore heals the whole party and brings everyone else's abilities back 5 seconds sooner.")
         };
 
         /// <summary>Tells the player what a signature ability just achieved.</summary>
@@ -52,7 +52,7 @@ namespace DungeonCrawlers.Game
                 case Sim.Signature.FrostNova: return $"Froze {total}";
                 case Sim.Signature.Sanctuary: return $"Healed {total}";
                 case Sim.Signature.Rally: return $"+{total} damage";
-                case Sim.Signature.Encore: return $"Saved {total}s";
+                case Sim.Signature.Encore: return hero.EncoreHealed >= 1f ? $"Healed {System.Math.Round(hero.EncoreHealed)}" : $"Saved {total}s";
                 default: return $"Dealt {total}";
             }
         }

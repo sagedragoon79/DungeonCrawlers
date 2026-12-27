@@ -90,7 +90,11 @@ namespace DungeonCrawlers.Sim
             }),
 
             new Upgrade(HeroClass.Druid, "Wild Power", "Attacks deal 25% more damage", s => s.Damage *= 1.25f),
-            new Upgrade(HeroClass.Druid, "Fast Growth", "Attacks 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Druid, "Fast Growth", "Attacks and healing blooms come 14% faster", s =>
+            {
+                s.Cooldown *= 0.88f;
+                s.BloomCooldown *= 0.88f;
+            }),
             new Upgrade(HeroClass.Druid, "Spreading Reach", "Attacks reach further", s =>
             {
                 s.Radius *= 1.15f;
@@ -155,8 +159,9 @@ namespace DungeonCrawlers.Sim
                 s.Jumps++;
                 s.Radius *= 1.08f;
             }),
-            new Upgrade(HeroClass.Bard, "Showstopper", "Encore saves another second and returns sooner", s =>
+            new Upgrade(HeroClass.Bard, "Showstopper", "Encore saves another second, heals 20% more and returns sooner", s =>
             {
+                s.SignatureHeal *= 1.2f;
                 s.EncoreSeconds += 1f;
                 s.SignatureCooldown *= 0.94f;
             }),

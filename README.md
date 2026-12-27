@@ -31,11 +31,11 @@ Pick four of ten classes. Each fights on its own and has one signature ability:
 | Wizard | Firebolts that explode and burn | **Frost Nova:** freezes the biggest group in range |
 | Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
 | Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group |
-| Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot |
+| Druid | Thorn patches that slow and hurt, and blooms that heal the whole party when it is hurt | **Entangle:** roots a crowd to the spot |
 | Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing |
 | Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
 | Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster |
-| Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** everyone else's abilities return 5 seconds sooner |
+| Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** heals the whole party, and everyone else's abilities return 5 seconds sooner |
 
 Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
 

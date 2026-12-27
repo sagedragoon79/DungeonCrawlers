@@ -122,6 +122,7 @@ namespace DungeonCrawlers.Sim
             CastSignatures();
             HeroAttacks();
             LayOnHands();
+            Bloom();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();

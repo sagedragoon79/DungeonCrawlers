@@ -157,6 +157,48 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void EncoreHealsThePartyEvenWithNoAbilitiesToBringBack()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Bard), Fresh(HeroClass.Ranger), Fresh(HeroClass.Wizard), Fresh(HeroClass.Rogue));
+            foreach (Hero hero in sim.Heroes) hero.Health = 30f;
+            sim.Heroes[3].IsDown = true;
+            sim.Heroes[3].Health = 0f;
+            sim.Heroes[0].AutoCast = true;
+            Run(sim, 0.1f);
+
+            float heal = sim.Heroes[0].Stats.SignatureHeal;
+            Assert.That(sim.Heroes.Select(h => h.Health), Is.EqualTo(new[] { 30f + heal, 30f + heal, 30f + heal, 0f }).Within(0.01f));
+            Assert.That(sim.Heroes[0].EncoreHealed, Is.EqualTo(3f * heal).Within(0.01f));
+            Assert.That(sim.Heroes[0].HealthRestored, Is.EqualTo(3f * heal).Within(0.01f));
+            Assert.That(sim.Heroes[0].SignatureReady, Is.False);
+        }
+
+        [Test]
+        public void ADruidHealsEveryoneOnceThePartyIsHurt()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Druid), Fresh(HeroClass.Ranger), Fresh(HeroClass.Wizard), Fresh(HeroClass.Rogue));
+            HeroStats druid = sim.Heroes[0].Stats;
+            sim.Heroes[1].Health *= 0.7f;
+            Assert.That(Run(sim, 1f), Does.Not.Contain(SimEventType.Bloom), "one scratch is not worth a bloom");
+
+            foreach (Hero hero in sim.Heroes) hero.Health = 20f;
+            Run(sim, druid.BloomCooldown - 1f);
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.EqualTo(20f + druid.Bloom).Within(0.01f));
+            Run(sim, 1.1f);
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.EqualTo(20f + 2f * druid.Bloom).Within(0.01f));
+        }
+
+        [Test]
+        public void TheBloomsOfSeveralDruidsDoNotAddUp()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Druid), Fresh(HeroClass.Druid), Fresh(HeroClass.Druid), Fresh(HeroClass.Rogue));
+            HeroStats druid = sim.Heroes[0].Stats;
+            foreach (Hero hero in sim.Heroes) hero.Health = 20f;
+            Run(sim, druid.BloomCooldown - 1f);
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.EqualTo(20f + druid.Bloom).Within(0.01f));
+        }
+
+        [Test]
         public void ABardMakesTheWholePartyAttackFaster()
         {
             float cooldownAfterOneSecond(HeroClass fourth)

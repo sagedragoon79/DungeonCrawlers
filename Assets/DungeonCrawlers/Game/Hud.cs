@@ -242,7 +242,7 @@ namespace DungeonCrawlers.Game
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
                 Hero hero = sim.Heroes[simEvent.Subject];
-                if (!isLevel && hero.SignatureTotal < 1f) continue;
+                if (!isLevel && hero.SignatureTotal < 1f && hero.EncoreHealed < 1f) continue;
                 ShowNews(simEvent.Subject, isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero));
             }
         }
