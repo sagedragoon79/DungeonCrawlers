@@ -335,11 +335,15 @@ namespace DungeonCrawlers.Game
                     sim.Learn(technique);
                 }
 
-                // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
-                foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
                 TeamTechnique team = sim.Techniques[0];
-                // A technique of one beat is over in the step it begins, so the damage shows that it happened.
-                yield return PlayUntil(() => team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2);
+                yield return PlayUntil(() =>
+                {
+                    // A Dawn Aegis only helps a party that is hurt, and healers would mend it before it is ready.
+                    if (!team.IsActive && team.RunTotal <= 0f)
+                        foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, hero.Stats.MaxHealth * 0.6f);
+                    // A technique of one beat is over in the step it begins, so the damage shows that it happened.
+                    return team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2;
+                });
                 // Waves need a moment to spread.
                 float spread = sim.Time + 0.15f;
                 yield return PlayUntil(() => sim.Time >= spread);
