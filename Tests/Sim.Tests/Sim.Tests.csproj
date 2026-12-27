@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/DungeonCrawlers/Sim/**/*.cs" LinkBase="Sim" />
+    <Compile Include="../../Assets/DungeonCrawlers/Game/ThumbStick.cs" LinkBase="Game" />
   </ItemGroup>
 
   <ItemGroup>
