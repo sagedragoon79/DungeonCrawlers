@@ -70,9 +70,8 @@ namespace DungeonCrawlers.Sim
             new[] { HeroClass.Paladin, HeroClass.Cleric }, new[] { Race.Dragonkin }, s =>
             {
                 s.Heal *= 1.1f;
-                s.LayOnHands *= 1.1f;
                 s.LightningHeal *= 1.1f;
-                s.Bloom *= 1.1f;
+                s.AutoHeal *= 1.1f;
                 s.SignatureHeal *= 1.1f;
                 s.DrainShare *= 1.1f;
                 s.LifeSteal *= 1.1f;

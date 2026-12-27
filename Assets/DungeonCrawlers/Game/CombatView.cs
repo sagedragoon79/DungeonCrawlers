@@ -262,6 +262,19 @@ namespace DungeonCrawlers.Game
                     case SimEventType.SpiritTotem:
                         AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 0.4f, simEvent.Radius);
                         break;
+                    case SimEventType.AutoAbility:
+                        AddAutoAbility(sim, simEvent, position);
+                        break;
+                    case SimEventType.PrestigeAbility:
+                        AddPrestigeAbility(sim, simEvent, position);
+                        break;
+                    case SimEventType.FieldHit:
+                        AddFieldHit(sim, simEvent, position);
+                        break;
+                    case SimEventType.Spin:
+                        AddEffect(_art.Ring, position, 0f, Color.white, 0.22f, simEvent.Radius * 0.5f, simEvent.Radius);
+                        AddEffect(_art.Sweep, position, UnityEngine.Random.Range(0f, 360f), HeroColor(sim, simEvent, 0.8f), 0.22f, simEvent.Radius * 0.8f, simEvent.Radius);
+                        break;
                     case SimEventType.LightningHeal:
                         AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.45f, 1f, 0.5f, 0.9f), 0.25f, 0.12f);
                         break;
@@ -396,7 +409,7 @@ namespace DungeonCrawlers.Game
                 view.Ring.sprite = _art.Fit(_art.Ring, hero.IsDown ? revive : 1f);
                 view.Ring.transform.localScale = hero.IsDown
                     ? Vector3.one * revive
-                    : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f || hero.RallyTime > 0f ? 1.6f : 1f);
+                    : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f || hero.RallyTime > 0f || hero.GuardTime > 0f || hero.FrenzyTime > 0f ? 1.6f : 1f);
 
                 float health = hero.Health / hero.Stats.MaxHealth;
                 bool showBar = !hero.IsDown && health < 0.999f;
@@ -601,18 +614,22 @@ namespace DungeonCrawlers.Game
             Match(_zones, zones.Length, _art.Circle, "Zone", GroundOrder);
             int totems = 0;
             foreach (Zone zone in zones)
-                if (zone.Type == ZoneType.SpiritTotem) totems++;
+                if (zone.Type == ZoneType.SpiritTotem || zone.Type == ZoneType.Decoy) totems++;
             Match(_totems, totems, _art.Totem, "Totem", 0);
             for (int i = 0; i < zones.Length; i++)
             {
-                Color color = HeroInfo.For(sim.Heroes[zones[i].HeroIndex].Class).Color;
+                Hero owner = sim.Heroes[zones[i].HeroIndex];
+                Color color = zones[i].Type == ZoneType.Field ? ColorOf(owner.Stats.Signature) : HeroInfo.For(owner.Class).Color;
                 color.a = 0.22f * Mathf.Clamp01(zones[i].Life * 2f);
                 _zones[i].color = color;
                 _zones[i].transform.position = zones[i].Position.ToUnity();
                 _zones[i].sprite = _art.Fit(_art.Circle, zones[i].Radius);
                 _zones[i].transform.localScale = Vector3.one * zones[i].Radius;
-                if (zones[i].Type != ZoneType.SpiritTotem) continue;
+                bool isDecoy = zones[i].Type == ZoneType.Decoy;
+                if (!isDecoy && zones[i].Type != ZoneType.SpiritTotem) continue;
                 SpriteRenderer totem = _totems[--totems];
+                totem.sprite = isDecoy ? _heroes[zones[i].HeroIndex].Frames[0] : _art.Totem;
+                totem.color = isDecoy ? new Color(1f, 0.9f, 0.6f, 0.85f) : Color.white;
                 totem.transform.position = zones[i].Position.ToUnity();
                 totem.sortingOrder = OrderFor(zones[i].Position.ToUnity());
             }

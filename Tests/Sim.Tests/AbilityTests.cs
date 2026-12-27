@@ -66,7 +66,8 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd(c =>
             {
                 c.EnemyDamageScale = 0.01f;
-                c.Cleric.Heal = c.Paladin.LayOnHands = 0f;
+                c.Cleric.Heal = 0f;
+                c.Paladin.Auto = c.Cleric.Auto = AutoAbility.None;
             });
             // The Holy trait would heal a little all the time.
             foreach (Hero hero in sim.Heroes) hero.Stats.PartyRegeneration = 0f;
@@ -140,7 +141,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void SanctuaryHealsHeroesInside()
         {
-            var sim = new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, LayOnHandsBelow = 0f }, 1);
+            var sim = new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, HeroHurtBelow = 0f }, 1);
             // The Holy trait would heal a little all the time.
             foreach (Hero hero in sim.Heroes) hero.Stats.PartyRegeneration = 0f;
             sim.Heroes[Paladin].Health = 50f;
@@ -173,7 +174,7 @@ namespace DungeonCrawlers.Tests
                 c.EnemyDamageScale = 0.2f;
                 PrestigeClass.Find("cryomancer").ApplyTo(c.Wizard);
                 // Frost Novas freeze enemies too, outside of any ability.
-                c.Cleric.Heal = c.Wizard.NovaCooldown = 0f;
+                c.Cleric.Heal = c.Wizard.AutoCooldown = c.Cleric.AutoCooldown = 0f;
             });
             foreach (Hero hero in sim.Heroes) hero.Health *= 0.8f;
             for (int i = 0; i < 4; i++) sim.RequestCast(i);
@@ -253,7 +254,7 @@ namespace DungeonCrawlers.Tests
                 {
                     HeroStats before = new SimConfig().StatsFor(heroClass), after = before.Clone();
                     upgrade.ApplyTo(after);
-                    Assert.That(typeof(HeroStats).GetFields().Any(f => !f.GetValue(before)!.Equals(f.GetValue(after))), upgrade.Name);
+                    Assert.That(typeof(HeroStats).GetFields().Any(f => !Equals(f.GetValue(before), f.GetValue(after))), upgrade.Name);
                 }
             }
         }

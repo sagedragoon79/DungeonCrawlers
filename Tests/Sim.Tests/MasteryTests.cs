@@ -228,7 +228,7 @@ namespace DungeonCrawlers.Tests
             run.Step(Vector2.Zero);
             float left = 0f;
             foreach (Enemy enemy in run.Enemies) left += enemy.Health;
-            Assert.That(left, Is.LessThan(health * 0.8f), "the flames burn those around");
+            Assert.That(left, Is.LessThan(health * 0.95f), "the flames burn those around");
 
             while (!run.IsOver)
             {

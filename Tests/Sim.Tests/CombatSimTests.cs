@@ -131,7 +131,7 @@ namespace DungeonCrawlers.Tests
         {
             SimConfig config = SkeletonsOnly(health: 5000f, damage: 0f);
             config.Paladin.Range = config.Wizard.Range = config.Cleric.Range = -10f; // never attack
-            config.Wizard.Nova = NovaStyle.None;
+            config.Paladin.Auto = config.Ranger.Auto = config.Wizard.Auto = config.Cleric.Auto = AutoAbility.None;
             config.Ranger.Cooldown = 3f; // longer than a projectile lives, so hits belong to one arrow
             var sim = new CombatSim(config, 6) { FillRoom = true };
 
@@ -160,7 +160,7 @@ namespace DungeonCrawlers.Tests
         public void StandingBesideADownedHeroRevivesThem()
         {
             CombatSim sim = QuietRoom();
-            sim.Config.LayOnHandsBelow = 0f;
+            sim.Config.HeroHurtBelow = 0f;
             foreach (Hero hero in sim.Heroes)
             {
                 hero.Stats.PartyReviveSpeed = 1f;
@@ -182,7 +182,7 @@ namespace DungeonCrawlers.Tests
         public void WalkingAwayLosesReviveProgressAndLeavesTheHeroBehind()
         {
             CombatSim sim = QuietRoom();
-            sim.Config.LayOnHandsBelow = 0f;
+            sim.Config.HeroHurtBelow = 0f;
             foreach (Hero hero in sim.Heroes) hero.Stats.PartyReviveSpeed = 1f;
             Hero wizard = sim.Heroes[2];
             wizard.IsDown = true;

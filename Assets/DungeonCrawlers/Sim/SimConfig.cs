@@ -63,28 +63,29 @@ namespace DungeonCrawlers.Sim
         /// <summary>Projectiles per shot, fanned out around the target.</summary>
         public int Shots = 1;
 
-        /// <summary>Health given every so often to the most wounded hero, once someone is hurt badly enough.</summary>
-        public float LayOnHands;
-        public float LayOnHandsCooldown;
-
-        /// <summary>Health given every so often to every hero, wherever they stand, once the party is hurt.</summary>
-        public float Bloom;
-        public float BloomCooldown;
-
         /// <summary>Health the most wounded hero gains each time this hero's lightning strikes an enemy.</summary>
         public float LightningHeal;
 
-        /// <summary>
-        /// What this hero casts at enemies that crowd around them, without being asked, and the seconds
-        /// between two of those.
-        /// </summary>
-        public NovaStyle Nova;
-        public float NovaCooldown;
-        public float NovaDamage;
-        public float NovaRadius;
+        /// <summary>What this hero does without being asked, and the seconds between two of those.</summary>
+        public AutoAbility Auto;
+        public float AutoCooldown;
+        public float AutoDamage;
+        public float AutoRadius;
 
-        /// <summary>How long a Frost Nova freezes enemies.</summary>
-        public float NovaSeconds;
+        /// <summary>How long it freezes or stops enemies, or protects heroes.</summary>
+        public float AutoSeconds;
+
+        /// <summary>Health for whoever it helps, or for each enemy it hits.</summary>
+        public float AutoHeal;
+        public Ailments AutoAilments;
+        public float AutoPush;
+
+        /// <summary>Null when the ability goes by its usual name.</summary>
+        public string AutoName;
+
+        /// <summary>How many more times a Leap or an automatic ability strikes all around the hero, one after another.</summary>
+        public int SignatureSpins;
+        public int AutoSpins;
 
         /// <summary>Above zero, a Leap ends with a shout that draws and weakens enemies for this many seconds.</summary>
         public float ShoutSeconds;
@@ -150,6 +151,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Damage of one hit, or of each tick for abilities that last.</summary>
         public float SignatureDamage;
 
+        /// <summary>What a prestige class's button leaves on enemies, and how far it throws them. Below zero it pulls.</summary>
+        public Ailments SignatureAilments;
+        public float SignaturePush;
+
+        /// <summary>Null when the ability goes by its usual name.</summary>
+        public string SignatureName;
+
+        /// <summary>How many skeletons Raise the Dead calls.</summary>
+        public int Raised;
+
         /// <summary>Health per second in a Sanctuary, per enemy hit by a Leap, for every hero from an Encore, or for a roaring bear.</summary>
         public float SignatureHeal;
 
@@ -190,11 +201,10 @@ namespace DungeonCrawlers.Sim
             Power *= factor;
             Damage *= factor;
             Heal *= factor;
-            LayOnHands *= factor;
+            AutoHeal *= factor;
             LightningHeal *= factor;
-            Bloom *= factor;
             SignatureDamage *= factor;
-            NovaDamage *= factor;
+            AutoDamage *= factor;
             SignatureHeal *= factor;
             CurseDamage *= factor;
             BurnPower *= factor;
@@ -704,11 +714,32 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Damage taken by enemies marked by a Volley.</summary>
         public float MarkedDamage = 1.3f;
-        /// <summary>A Paladin lays on hands when someone has less than this share of their health.</summary>
-        public float LayOnHandsBelow = 0.7f;
 
-        /// <summary>A Druid's bloom opens when the standing heroes together have less than this share of their health.</summary>
-        public float BloomBelow = 0.85f;
+        /// <summary>A Paladin lays on hands, like others who help one hero, when someone has less than this share of their health.</summary>
+        public float HeroHurtBelow = 0.7f;
+
+        /// <summary>Help for the whole party comes when the standing heroes together have less than this share of their health.</summary>
+        public float PartyHurtBelow = 0.85f;
+
+        /// <summary>An ability that saves its own hero goes off below this share of their health.</summary>
+        public float SelfHurtBelow = 0.5f;
+
+        /// <summary>A Guardian Angel comes to a hero with less than this share of their health.</summary>
+        public float AngelBelow = 0.25f;
+
+        /// <summary>Share of damage heroes take after an Oracle's Foresight, or behind a Knight who Holds the Line, or while Unstoppable.</summary>
+        public float ForesightDamageTaken = 0.6f;
+        public float HoldTheLineDamageTaken = 0.4f;
+        public float UnstoppableDamageTaken = 0.5f;
+
+        /// <summary>Seconds between the swings of a hero who spins.</summary>
+        public float SpinSeconds = 0.3f;
+
+        /// <summary>How much faster a Frenzy makes attacks: 1 is twice as fast.</summary>
+        public float FrenzyHaste = 1f;
+
+        /// <summary>How close to a dummy enemies have to be to run after it.</summary>
+        public float DecoySight = 6f;
 
         public float MarkSeconds = 4f;
 
@@ -742,8 +773,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>How far away a Juggernaut's shout is heard.</summary>
         public float ShoutRadius = 6f;
 
-        /// <summary>Enemies that have to stand around a Wizard before their close spell goes off.</summary>
-        public int NovaCrowd = 3;
+        /// <summary>Enemies that have to stand around a hero before the hero strikes back.</summary>
+        public int AutoCrowd = 3;
 
         /// <summary>How wide a Flame Wave spreads.</summary>
         public float FlameWaveDegrees = 110f;
@@ -765,14 +796,15 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
             MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            HolyDamage = 1.3f, LayOnHands = 15f, LayOnHandsCooldown = 15f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
+            HolyDamage = 1.3f, Auto = AutoAbility.LayOnHands, AutoHeal = 15f, AutoCooldown = 15f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 
         public HeroStats Ranger = new HeroStats
         {
             Attack = AttackStyle.Shoot, Signature = Signature.Volley, Shot = ShotStyle.Arrow,
-            MaxHealth = 95f, Damage = 13f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
+            MaxHealth = 95f, Damage = 12.5f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
+            Auto = AutoAbility.Caltrops, AutoCooldown = 8f, AutoRadius = 2.4f, AutoDamage = 10f, AutoAilments = Ailments.Chill,
             SignatureCooldown = 12f, SignatureReach = 8f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f
         };
 
@@ -780,7 +812,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Shoot, Signature = Signature.IceStorm, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
             MaxHealth = 90f, Damage = 42f, Cooldown = 1f, Range = 7.5f, ProjectileSpeed = 12f, Radius = 0.2f,
-            Nova = NovaStyle.Arcane, NovaCooldown = 5f, NovaRadius = 2.6f, NovaDamage = 30f,
+            Auto = AutoAbility.ArcaneNova, AutoCooldown = 5f, AutoRadius = 2.6f, AutoDamage = 30f,
             ChestHelp = ChestHelp.Knock, ChestPower = 3f,
             SignatureCooldown = 12f, SignatureReach = 7.5f, SignatureRadius = 3f, SignatureDuration = 4f, SignatureDamage = 12f
         };
@@ -788,14 +820,16 @@ namespace DungeonCrawlers.Sim
         public HeroStats Cleric = new HeroStats
         {
             Attack = AttackStyle.Pulse, Signature = Signature.Sanctuary,
-            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3f, HolyDamage = 1.5f, PartyReviveSpeed = 1.5f, Prayer = 0.75f,
-            SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 7f
+            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 2.6f, HolyDamage = 1.5f, PartyReviveSpeed = 1.5f, Prayer = 0.75f,
+            Auto = AutoAbility.Prayer, AutoCooldown = 12f, AutoHeal = 12f,
+            SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 6f
         };
 
         public HeroStats Rogue = new HeroStats
         {
             Attack = AttackStyle.Shoot, Signature = Signature.ShadowStrike, Shot = ShotStyle.Dagger,
             MaxHealth = 90f, Damage = 15f, Cooldown = 0.4f, Range = 6f, ProjectileSpeed = 16f, Pierce = 1, Radius = 0.12f,
+            Auto = AutoAbility.SmokeBomb, AutoCooldown = 7f, AutoRadius = 2.4f, AutoDamage = 15f, AutoAilments = Ailments.Slow | Ailments.Weaken,
             CritChance = 0.25f, CritDamage = 2.5f, ChestHelp = ChestHelp.Lockpick, ChestPower = 1f,
             SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.2f, SignatureDamage = 60f, Strikes = 6
         };
@@ -804,7 +838,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Thorns, Signature = Signature.Entangle, OnHit = Ailments.Slow,
             MaxHealth = 105f, Damage = 7f, Cooldown = 1.3f, Range = 7f, Radius = 1.5f, PatchSeconds = 3f,
-            Bloom = 12f, BloomCooldown = 8f,
+            Auto = AutoAbility.HealingBloom, AutoHeal = 12f, AutoCooldown = 8f,
             ChestHelp = ChestHelp.Roots, ChestPower = 0.4f,
             SignatureCooldown = 13f, SignatureReach = 8f, SignatureRadius = 3f, SignatureDuration = 3.5f, SignatureDamage = 10f
         };
@@ -813,6 +847,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Shoot, Signature = Signature.SoulDrain, Shot = ShotStyle.ShadowBolt, OnHit = Ailments.Curse,
             MaxHealth = 90f, Damage = 20f, Cooldown = 0.9f, Range = 7.5f, ProjectileSpeed = 11f, Pierce = 2, Radius = 0.2f,
+            Auto = AutoAbility.Dread, AutoCooldown = 7f, AutoRadius = 2.6f, AutoDamage = 15f, AutoAilments = Ailments.Slow | Ailments.Weaken,
             CurseDamage = 20f, CurseRadius = 1.7f, BigEnemyDamage = 1.4f, ChestHelp = ChestHelp.Imp, ChestPower = 0.4f,
             SignatureCooldown = 14f, SignatureReach = 7.5f, SignatureRadius = 2.7f, SignatureDuration = 3f,
             SignatureDamage = 13f, DrainShare = 0.02f
@@ -822,6 +857,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Leap,
             MaxHealth = 150f, Damage = 31f, Cooldown = 1.1f, Range = 2.5f, ArcDegrees = 360f, Knockback = 0.5f, Rage = 0.6f,
+            Auto = AutoAbility.GroundStomp, AutoCooldown = 6f, AutoRadius = 2.8f, AutoDamage = 25f, AutoAilments = Ailments.Slow,
             ChestHelp = ChestHelp.Smash, ChestPower = 1f,
             SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.7f, SignatureDuration = 0.35f,
             SignatureDamage = 60f, SignatureHeal = 1.5f
@@ -830,7 +866,8 @@ namespace DungeonCrawlers.Sim
         public HeroStats Fighter = new HeroStats
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Rally, Shot = ShotStyle.Spear,
-            MaxHealth = 165f, Damage = 24f, Cooldown = 0.65f, Range = 2.4f, ArcDegrees = 140f, Knockback = 0.4f,
+            MaxHealth = 165f, Damage = 22.5f, Cooldown = 0.65f, Range = 2.4f, ArcDegrees = 140f, Knockback = 0.4f,
+            Auto = AutoAbility.Parry, AutoCooldown = 5f, AutoRadius = 2.2f, AutoDamage = 25f, AutoPush = 1f,
             ThrowRange = 6.5f, ProjectileSpeed = 13f, Pierce = 2, Radius = 0.15f,
             ChestHelp = ChestHelp.Pry, ChestPower = 0.4f,
             SignatureCooldown = 14f, SignatureRadius = 8f, SignatureDuration = 5f, RallyHaste = 0.45f
@@ -840,16 +877,18 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Lightning, Signature = Signature.Encore,
             MaxHealth = 100f, Damage = 18f, Cooldown = 0.75f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyHaste = 0.1f,
+            Auto = AutoAbility.SoothingSong, AutoCooldown = 12f, AutoHeal = 20f,
             ChestHelp = ChestHelp.Lockpick, ChestPower = 0.75f,
-            SignatureCooldown = 16f, EncoreSeconds = 5f, SignatureHeal = 34f
+            SignatureCooldown = 16f, EncoreSeconds = 5f, SignatureHeal = 8f
         };
 
         public HeroStats Shaman = new HeroStats
         {
             Attack = AttackStyle.Lightning, Signature = Signature.SpiritTotem,
             MaxHealth = 115f, Damage = 21f, Cooldown = 0.95f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyReviveSpeed = 1.25f,
+            Auto = AutoAbility.ThunderWard, AutoCooldown = 7f, AutoRadius = 2.6f, AutoDamage = 12f,
             ChestHelp = ChestHelp.Spirits, ChestPower = 0.4f,
-            SignatureCooldown = 15f, SignatureRadius = 3.2f, SignatureDuration = 7f, SignatureDamage = 8f, SignatureHeal = 4.5f
+            SignatureCooldown = 15f, SignatureRadius = 3.2f, SignatureDuration = 7f, SignatureDamage = 7f, SignatureHeal = 4.3f
         };
 
         public HeroStats StatsFor(HeroClass heroClass)

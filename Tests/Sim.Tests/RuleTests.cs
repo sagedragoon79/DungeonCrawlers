@@ -349,7 +349,7 @@ namespace DungeonCrawlers.Tests
                 for (int i = 0; i < level; i++) sim.Receive(Get(PatronCardKind.SmokeAndMirrors));
                 foreach (Hero hero in sim.Heroes)
                 {
-                    hero.Stats.Damage = hero.Stats.NovaDamage = hero.Stats.BurnPower = 0f;
+                    hero.Stats.Damage = hero.Stats.AutoDamage = hero.Stats.BurnPower = 0f;
                     hero.Stats.MaxHealth = hero.Health = 1e6f;
                 }
 

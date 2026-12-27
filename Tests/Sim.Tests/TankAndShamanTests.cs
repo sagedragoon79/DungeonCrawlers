@@ -27,6 +27,7 @@ namespace DungeonCrawlers.Tests
             {
                 HeroStats idle = config.StatsFor(other).Clone();
                 idle.Range = -10f;
+                idle.Auto = AutoAbility.None;
                 party.Add(new HeroSetup(other, idle));
             }
 
@@ -69,7 +70,10 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AJuggernautsShoutWeakensThoseWhoHearIt()
         {
-            CombatSim sim = Crowd(HeroClass.Barbarian, "juggernaut");
+            CombatSim sim = Crowd(HeroClass.Barbarian, "juggernaut", seconds: 0f);
+            // The axe weakens as well.
+            sim.Heroes[0].Stats.OnHit = Ailments.None;
+            Run(sim, 7f);
             Assert.That(Count(sim, e => e.WeakenTime > 0f), Is.Zero);
             sim.RequestCast(0);
             Assert.That(Run(sim, 1f), Does.Contain(SimEventType.Shout));
@@ -94,7 +98,7 @@ namespace DungeonCrawlers.Tests
             var spells = new[] { SimEventType.ArcaneNova, SimEventType.FlameWave, SimEventType.FrostNova };
             CombatSim sim = Crowd(HeroClass.Wizard, prestige, seconds: 0f);
             Assert.That(Run(sim, 10f).Intersect(spells), Is.EqualTo(new[] { spell }));
-            Assert.That(sim.Heroes[0].EnemiesFrozen, spell == SimEventType.FrostNova ? (NUnit.Framework.Constraints.IResolveConstraint)Is.GreaterThanOrEqualTo(sim.Config.NovaCrowd) : Is.Zero);
+            Assert.That(sim.Heroes[0].EnemiesFrozen, spell == SimEventType.FrostNova ? (NUnit.Framework.Constraints.IResolveConstraint)Is.GreaterThanOrEqualTo(sim.Config.AutoCrowd) : Is.Zero);
         }
 
         [Test]
@@ -184,7 +188,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(Card("Quick Casting").DescriptionFor(archmage), Does.Contain("One more"));
             Assert.That(With(null, "Quick Casting").Shots, Is.EqualTo(1));
             Assert.That(With("pyromancer", "Big Blast").BlastRadius, Is.GreaterThan(1.8f));
-            Assert.That(With(null, "Big Blast").NovaDamage, Is.GreaterThan(new SimConfig().Wizard.NovaDamage));
+            Assert.That(With(null, "Big Blast").AutoDamage, Is.GreaterThan(new SimConfig().Wizard.AutoDamage));
         }
 
         [Test]

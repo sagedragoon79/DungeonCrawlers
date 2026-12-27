@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Game
         private CombatGame _game;
         private bool _shownCards;
         private bool _touring;
+        private float _leastHealth = 0.6f;
         private bool _takesCards = true;
 
         /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
@@ -354,17 +355,20 @@ namespace DungeonCrawlers.Game
             var party = (HeroProgress[])Profile.Party.Clone();
             yield return ShowPrestige(HeroClass.Fighter, "TrainingFighter");
             yield return ShowPrestige(HeroClass.Shaman, "TrainingShaman");
-            yield return CaptureAbility(HeroClass.Fighter, "knight", "ShieldWall");
-            yield return CaptureAbility(HeroClass.Barbarian, "juggernaut", "JuggernautShout");
-            yield return CaptureAbility(HeroClass.Druid, "shapeshifter", "BearRoar");
-            yield return CaptureAbility(HeroClass.Shaman, null, "SpiritTotem");
+            foreach (PrestigeClass prestige in PrestigeClass.All)
+            {
+                if (prestige.Class == HeroClass.Wizard) continue;
+                yield return CaptureAbility(prestige.Class, prestige.Id, "Button-" + prestige.Id);
+                yield return WaitForAuto(prestige.Class, "Auto-" + prestige.Id);
+            }
+
             yield return CaptureAbility(HeroClass.Wizard, null, "IceStorm");
-            yield return CaptureCloseSpell(null, "ArcaneNova");
+            yield return CaptureAuto(HeroClass.Wizard, null, "ArcaneNova");
             yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "Blastnova");
-            yield return CaptureCloseSpell("pyromancer", "FlameWave");
+            yield return CaptureAuto(HeroClass.Wizard, "pyromancer", "FlameWave");
             yield return CaptureShot("Fireball");
             yield return CaptureAbility(HeroClass.Wizard, "cryomancer", "Blizzard");
-            yield return CaptureCloseSpell("cryomancer", "FrostNova");
+            yield return CaptureAuto(HeroClass.Wizard, "cryomancer", "FrostNova");
             yield return CaptureAbility(HeroClass.Wizard, "archmage", "TimeStop");
             yield return CaptureShot("MagicMissile");
             party.CopyTo(Profile.Party, 0);
@@ -403,12 +407,32 @@ namespace DungeonCrawlers.Game
             yield return Capture(label);
         }
 
-        /// <summary>The spell a Wizard casts by themselves when enemies come close.</summary>
-        private IEnumerator CaptureCloseSpell(string prestige, string label)
+        /// <summary>The ability a hero uses by themselves, soon after it goes off.</summary>
+        private IEnumerator CaptureAuto(HeroClass heroClass, string prestige, string label)
         {
-            int index = StartAs(HeroClass.Wizard, prestige);
-            Hero wizard = _game.Sim.Heroes[index];
-            yield return PlayUntil(() => wizard.NovaWait > 0f && wizard.NovaWait < wizard.Stats.NovaCooldown - 0.2f);
+            StartAs(heroClass, prestige);
+            yield return PlayUntil(() => _game.Sim.Time >= 4f);
+            yield return WaitForAuto(heroClass, label);
+        }
+
+        /// <summary>The same, in the run that is already going on.</summary>
+        private IEnumerator WaitForAuto(HeroClass heroClass, string label)
+        {
+            CombatSim sim = _game.Sim;
+            Hero hero = Array.Find(sim.Heroes, h => h.Class == heroClass);
+            bool helps = CombatSim.MomentOf(hero.Stats.Auto) != AutoMoment.EnemiesClose;
+            // Some of them wait for someone to be hurt. PlayUntil keeps them just alive then.
+            if (helps)
+            {
+                _leastHealth = 0.2f;
+                foreach (Hero ally in sim.Heroes) ally.Health = ally.Stats.MaxHealth * 0.2f;
+            }
+
+            // The pictures go on without this one if its moment does not come.
+            float patience = sim.Time + hero.Stats.AutoCooldown + 10f;
+            yield return PlayUntil(() => sim.Time > patience ||
+                                         hero.AutoWait < hero.Stats.AutoCooldown - 0.2f && hero.AutoWait > hero.Stats.AutoCooldown - 0.4f);
+            _leastHealth = 0.6f;
             yield return Capture(label);
         }
 
@@ -416,7 +440,7 @@ namespace DungeonCrawlers.Game
         private IEnumerator CaptureShot(string label)
         {
             CombatSim sim = _game.Sim;
-            int index = Array.FindIndex(sim.Heroes.ToArray(), h => h.Class == HeroClass.Wizard);
+            int index = Array.FindIndex(sim.Heroes, h => h.Class == HeroClass.Wizard);
             yield return PlayUntil(() =>
             {
                 foreach (Projectile shot in sim.Projectiles)
@@ -809,7 +833,7 @@ namespace DungeonCrawlers.Game
                 }
 
                 // Standing in a corner is deadly, so there the heroes stay at full health.
-                float health = _heading.HasValue ? 1f : 0.6f;
+                float health = _heading.HasValue ? 1f : _leastHealth;
                 foreach (Hero hero in sim.Heroes)
                     if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * health);
 

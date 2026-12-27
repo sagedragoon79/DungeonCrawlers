@@ -68,22 +68,144 @@ namespace DungeonCrawlers.Sim
         ShieldWall,
 
         /// <summary>A Shaman's. Heals the whole party and hurts enemies around it for as long as it stands.</summary>
-        SpiritTotem
+        SpiritTotem,
+
+        // The rest come with prestige classes.
+
+        /// <summary>Holy fire on the floor around the hero.</summary>
+        Consecration,
+
+        /// <summary>A Taunt during which nothing hurts the hero.</summary>
+        DivineShield,
+
+        /// <summary>A Taunt that strikes back at everyone who hits the hero.</summary>
+        DayOfWrath,
+
+        /// <summary>One enormous hit on the healthiest enemy in reach.</summary>
+        KillingShot,
+        Assassinate,
+        CallOfThePack,
+        Starfall,
+
+        /// <summary>Heals everyone and raises the fallen.</summary>
+        Miracle,
+        HolyWrath,
+
+        /// <summary>A dummy that enemies run after until it blows up.</summary>
+        Decoy,
+        Tempest,
+
+        /// <summary>Hurts and holds enemies, and heals heroes inside.</summary>
+        AncientGrove,
+
+        /// <summary>Skeletons that fight for a while.</summary>
+        RaiseTheDead,
+        SummonDemon,
+
+        /// <summary>A curse on everyone far around.</summary>
+        Doom,
+
+        /// <summary>The hero attacks much faster.</summary>
+        Frenzy,
+
+        /// <summary>Pulls a crowd together and holds it. Heals the party too.</summary>
+        SirensCall
     }
 
-    /// <summary>The spell a Wizard casts without being asked when enemies crowd around them.</summary>
-    public enum NovaStyle
+    /// <summary>
+    /// The third ability of a hero. It goes off by itself when its <see cref="AutoMoment"/> comes. What most of
+    /// them do is only a matter of numbers and ailments in <see cref="HeroStats"/>.
+    /// </summary>
+    public enum AutoAbility
     {
         None,
 
-        /// <summary>Only damage, all around.</summary>
-        Arcane,
+        // Paladin
+        LayOnHands,
+        HolyFlare,
+        Rebuke,
+
+        // Ranger
+        Caltrops,
+        BearTrap,
+        WolfGuard,
+        ArcaneBurst,
+
+        // Wizard
+        ArcaneNova,
 
         /// <summary>A short cone of fire towards the most enemies. It leaves them burning.</summary>
-        Flame,
+        FlameWave,
 
         /// <summary>Little damage, but it freezes everyone around.</summary>
-        Frost
+        FrostNova,
+
+        // Cleric
+        Prayer,
+
+        /// <summary>Waits until a hero has almost fallen.</summary>
+        GuardianAngel,
+        Smite,
+
+        /// <summary>Every hero takes less damage for a moment.</summary>
+        Foresight,
+
+        // Rogue
+        SmokeBomb,
+
+        /// <summary>A sure critical hit on the healthiest enemy close by.</summary>
+        Backstab,
+        Shadowstep,
+        FlashPowder,
+
+        // Druid
+        HealingBloom,
+        Regrowth,
+        Thunderclap,
+
+        // Warlock
+        Dread,
+        BoneSpikes,
+        Hellfire,
+        Hex,
+
+        // Barbarian
+        GroundStomp,
+        Bloodlust,
+
+        /// <summary>The hero takes half damage for a while.</summary>
+        Unstoppable,
+        BloodNova,
+
+        // Fighter
+        Parry,
+
+        /// <summary>Several swings all around, one after another.</summary>
+        BladeStorm,
+        SpearSweep,
+
+        /// <summary>The hurt hero takes less damage for a while.</summary>
+        HoldTheLine,
+
+        // Bard
+        SoothingSong,
+        BattleShout,
+        Lullaby,
+
+        // Shaman
+        ThunderWard,
+        SpiritLink,
+        LavaBurst,
+        StoneSpikes
+    }
+
+    /// <summary>What an automatic ability waits for.</summary>
+    public enum AutoMoment
+    {
+        EnemiesClose,
+        HeroHurt,
+        PartyHurt,
+        SelfHurt
     }
 
     public enum ShotStyle

@@ -79,14 +79,18 @@ namespace DungeonCrawlers.Sim
             {
                 s.SignatureRadius *= 1.1f;
                 s.SignatureDamage *= 1.25f;
+            }).When(s => s.Signature == Signature.KillingShot, "Killing Shot hits 35% harder and returns sooner", s =>
+            {
+                s.SignatureDamage *= 1.35f;
+                s.SignatureCooldown *= 0.93f;
             }),
 
             new Upgrade(HeroClass.Wizard, "Hot Flames", "Firebolt deals 25% more damage", s => s.Damage *= 1.25f),
             new Upgrade(HeroClass.Wizard, "Big Blast", "Arcane Nova reaches further and is 25% stronger", s =>
             {
-                s.NovaRadius *= 1.1f;
-                s.NovaDamage *= 1.25f;
-                s.NovaSeconds *= 1.15f;
+                s.AutoRadius *= 1.1f;
+                s.AutoDamage *= 1.25f;
+                s.AutoSeconds *= 1.15f;
             }).When(s => s.Shot == ShotStyle.Fireball, "Fireball explodes 15% wider", s => s.BlastRadius *= 1.15f),
             new Upgrade(HeroClass.Wizard, "Quick Casting", "Casts 14% faster", s => s.Cooldown *= 0.88f)
                 .When(s => s.Shot == ShotStyle.Missile, "One more Magic Missile per cast", s => s.Shots++),
@@ -117,6 +121,14 @@ namespace DungeonCrawlers.Sim
             {
                 s.SignatureDuration += 0.8f;
                 s.SignatureHeal *= 1.2f;
+            }).When(s => s.Signature == Signature.Miracle, "Miracle heals 25% more and returns sooner", s =>
+            {
+                s.SignatureHeal *= 1.25f;
+                s.SignatureCooldown *= 0.92f;
+            }).When(s => s.Signature == Signature.HolyWrath, "Holy Wrath is wider and hits 25% harder", s =>
+            {
+                s.SignatureRadius *= 1.08f;
+                s.SignatureDamage *= 1.25f;
             }),
 
             new Upgrade(HeroClass.Rogue, "Keen Edge", "Attacks deal 25% more damage", s => s.Damage *= 1.25f),
@@ -130,13 +142,21 @@ namespace DungeonCrawlers.Sim
             {
                 s.Strikes++;
                 s.SignatureDamage *= 1.15f;
+            }).When(s => s.Signature == Signature.Assassinate, "Assassinate hits 30% harder and returns sooner", s =>
+            {
+                s.SignatureDamage *= 1.3f;
+                s.SignatureCooldown *= 0.93f;
+            }).When(s => s.Signature == Signature.Decoy, "Decoy lasts longer and blows up 25% harder", s =>
+            {
+                s.SignatureDuration += 0.5f;
+                s.SignatureDamage *= 1.25f;
             }),
 
             new Upgrade(HeroClass.Druid, "Wild Power", "Attacks deal 25% more damage", s => s.Damage *= 1.25f),
-            new Upgrade(HeroClass.Druid, "Fast Growth", "Attacks and healing blooms come 14% faster", s =>
+            new Upgrade(HeroClass.Druid, "Fast Growth", "Attacks and Healing Bloom come 14% faster", s =>
             {
                 s.Cooldown *= 0.88f;
-                s.BloomCooldown *= 0.88f;
+                s.AutoCooldown *= 0.88f;
             }),
             new Upgrade(HeroClass.Druid, "Spreading Reach", "Attacks reach further", s =>
             {
@@ -162,6 +182,18 @@ namespace DungeonCrawlers.Sim
             {
                 s.SignatureRadius *= 1.08f;
                 s.SignatureDamage *= 1.25f;
+            }).When(s => s.Signature == Signature.RaiseTheDead, "Raise the Dead calls one more skeleton, for longer", s =>
+            {
+                s.Raised++;
+                s.SignatureDuration += 0.5f;
+            }).When(s => s.Signature == Signature.SummonDemon, "Summon Demon is wider and hits 25% harder", s =>
+            {
+                s.SignatureRadius *= 1.08f;
+                s.SignatureDamage *= 1.25f;
+            }).When(s => s.Signature == Signature.Doom, "Doom is wider and hits 25% harder", s =>
+            {
+                s.SignatureRadius *= 1.08f;
+                s.SignatureDamage *= 1.25f;
             }),
 
             new Upgrade(HeroClass.Barbarian, "Great Axe", "Axe deals 25% more damage", s => s.Damage *= 1.25f),
@@ -179,6 +211,10 @@ namespace DungeonCrawlers.Sim
             {
                 s.SignatureCooldown *= 0.9f;
                 s.SignatureDamage *= 1.25f;
+            }).When(s => s.Signature == Signature.Frenzy, "Frenzy lasts longer and returns sooner", s =>
+            {
+                s.SignatureDuration += 0.5f;
+                s.SignatureCooldown *= 0.94f;
             }),
 
             new Upgrade(HeroClass.Fighter, "Weapon Drill", "Thrusts and throws deal 25% more damage", s => s.Damage *= 1.25f),
@@ -202,11 +238,22 @@ namespace DungeonCrawlers.Sim
                 s.Jumps++;
                 s.Radius *= 1.08f;
             }),
-            new Upgrade(HeroClass.Bard, "Showstopper", "Encore saves another second, heals 20% more and returns sooner", s =>
+            new Upgrade(HeroClass.Bard, "Showstopper", "Encore saves another second and returns sooner. Songs heal 15% more", s =>
             {
-                s.SignatureHeal *= 1.2f;
+                s.SignatureHeal *= 1.15f;
+                s.AutoHeal *= 1.15f;
                 s.EncoreSeconds += 1f;
                 s.SignatureCooldown *= 0.94f;
+            }).When(s => s.Signature == Signature.Rally, "War Song is stronger, lasts longer and heals 15% more", s =>
+            {
+                s.RallyHaste += 0.08f;
+                s.SignatureDuration += 0.4f;
+                s.SignatureHeal *= 1.15f;
+            }).When(s => s.Signature == Signature.SirensCall, "Siren's Call reaches further, hits 25% harder and heals 15% more", s =>
+            {
+                s.SignatureRadius *= 1.08f;
+                s.SignatureDamage *= 1.25f;
+                s.SignatureHeal *= 1.15f;
             }),
 
             new Upgrade(HeroClass.Shaman, "Thunderstruck", "Lightning deals 25% more damage", s => s.Damage *= 1.25f),
