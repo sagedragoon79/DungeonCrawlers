@@ -229,7 +229,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadEndingEvent(sim, simEvent)) continue;
+                if (ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {

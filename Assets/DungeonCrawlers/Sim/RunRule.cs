@@ -108,7 +108,7 @@ namespace DungeonCrawlers.Sim
 
         public static readonly RunRule Silence = Oath("silence", "Oath of Silence", 50, "No signature abilities.");
 
-        public static readonly RunRule Poverty = Oath("poverty", "Oath of Poverty", 25, "No chests appear.",
+        public static readonly RunRule Poverty = Oath("poverty", "Oath of Poverty", 25, "No chests appear, and no vault is found.",
             c => c.Chests = Array.Empty<ChestStats>());
 
         public static readonly RunRule LongRoad = Oath("long-road", "Oath of the Long Road", 25, "The party walks in Snake and nothing else.");

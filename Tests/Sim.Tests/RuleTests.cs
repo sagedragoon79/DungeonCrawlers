@@ -423,6 +423,16 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void PovertyLeavesNoVaultBehindTheWall()
+        {
+            Profile profile = Veteran();
+            bool FindsVaults() => Enumerable.Range(1, 60).Any(seed => profile.StartRun(new SimConfig(), seed).Config.Surprises.Contains(SurpriseKind.CrackedWall));
+            Assert.That(FindsVaults(), Is.True);
+            profile.SwitchOath(RunRule.Poverty);
+            Assert.That(FindsVaults(), Is.False);
+        }
+
+        [Test]
         public void NewOmensCostGold()
         {
             Profile profile = Veteran(Profile.NewOmensPrice);

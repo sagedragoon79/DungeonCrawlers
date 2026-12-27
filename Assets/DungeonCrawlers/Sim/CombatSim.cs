@@ -57,6 +57,7 @@ namespace DungeonCrawlers.Sim
             _runeRandom = new SimRandom(seed ^ 0x7A55);
             _ruleRandom = new SimRandom(seed ^ 0x6D21);
             Patron = config.Rules.Find(r => r.Kind == RunRuleKind.Patron);
+            _surpriseRandom = new SimRandom(seed ^ 0x60B1);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -117,6 +118,7 @@ namespace DungeonCrawlers.Sim
             UpdateCage();
             UpdateShrines();
             UpdateRules();
+            UpdateSurprises();
             CastSignatures();
             HeroAttacks();
             LayOnHands();
@@ -333,6 +335,7 @@ namespace DungeonCrawlers.Sim
             hero.ReviveProgress = 0f;
             hero.TauntTime = hero.RallyTime = 0f;
             HeroesFallen++;
+            Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
             if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
         }
@@ -352,7 +355,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>A standing hero whose full health has grown gets the difference at once. This is not healing.</summary>
         private static void GrowInto(Hero hero, float healthBefore)
         {
-            if (!hero.IsDown) hero.Health = MathF.Min(hero.Stats.MaxHealth, hero.Health + hero.Stats.MaxHealth - healthBefore);
+            if (!hero.IsDown) hero.Health = MathF.Min(hero.Stats.MaxHealth, hero.Health + (hero.Stats.MaxHealth - healthBefore));
         }
 
         /// <summary>A Paladin and a Warlock in one party do not accept healing from each other.</summary>
@@ -367,7 +370,10 @@ namespace DungeonCrawlers.Sim
         private Vector2 ClampToWalls(Vector2 point, float margin)
         {
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
-            return Vector2.Clamp(point, -limit, limit);
+            Vector2 inRoom = Vector2.Clamp(point, -limit, limit);
+            if (!VaultIsOpen || inRoom == point) return inRoom;
+            Vector2 inVault = ClampToVault(point, margin);
+            return Vector2.DistanceSquared(inVault, point) < Vector2.DistanceSquared(inRoom, point) ? inVault : inRoom;
         }
 
         private static Vector2 DirectionTo(Vector2 from, Vector2 to)

@@ -15,6 +15,7 @@ from equipment import RUNES,TRINKETS
 from monsters import BOSSES,COMPANIONS,ENEMIES,bear
 from rules import PLACES,RULES
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,wall
+from surprises import SURPRISES,crackedwall,goblin
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
 SIZE=2048; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
 
@@ -36,7 +37,8 @@ for n,fn in BLESSINGS.items(): add(f'Blessing/{n}',[fn().g])
 for n,fn in RUNES.items(): add(f'Rune/{n}',[fn().g])
 for n,fn in TRINKETS.items(): add(f'Trinket/{n}',[fn().g])
 for n,s in RULES.items(): add(f'Rule/{n}',[s.g])
-for n,fn in {**THINGS,**PLACES}.items(): add(n,[fn().g])
+for n,fn in {**THINGS,**PLACES,**SURPRISES}.items(): add(n,[fn().g])
+add('Enemy/Goblin',[goblin(f).g for f in range(4)]); add('GoblinLoot',[goblin(f,True).g for f in range(4)],(16,16)); add('CrackedWall',[crackedwall().g],(16,80))
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'
 sheet=np.zeros((SIZE,SIZE,4),np.uint8); lines=[]; x=y=row=0

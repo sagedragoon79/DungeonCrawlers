@@ -105,6 +105,7 @@ namespace DungeonCrawlers.Game
             BuildPointers();
             BuildTreasure();
             BuildEndings();
+            BuildSurprises();
 
             for (int i = 0; i < _heroes.Length; i++)
             {
@@ -305,6 +306,7 @@ namespace DungeonCrawlers.Game
             DrawHeroes(sim, blend);
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
+            DrawSurprises(sim, blend);
             DrawBossPointer(sim);
             DrawLockPointer(sim);
             DrawProjectiles(sim, blend);
@@ -428,7 +430,8 @@ namespace DungeonCrawlers.Game
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
                 bool isBoss = enemy.Type == EnemyType.Boss;
-                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind] : _art.Enemies[type];
+                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
+                    : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
                 view.sprite = enemy.FreezeTime > 0f ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
                 view.flipX = !isBoss && position.x > sim.PartyPosition.X;
@@ -467,7 +470,7 @@ namespace DungeonCrawlers.Game
             if (enemy.MarkTime > 0f) return Marked;
             if (enemy.CurseTime > 0f) return Cursed;
             if (enemy.SlowTime > 0f) return Slowed;
-            return Color.white;
+            return enemy.IsRisen ? Risen : Color.white;
         }
 
         private void DrawEnemyShots(CombatSim sim, float blend)
@@ -646,7 +649,7 @@ namespace DungeonCrawlers.Game
             float limitX = Mathf.Max(0f, half.x - viewHalfWidth);
             float limitY = Mathf.Max(0f, half.y - viewHalfHeight);
             Vector3 position = PixelCamera.Snap(new Vector2(
-                Mathf.Clamp(target.x, -limitX, Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth)),
+                Mathf.Clamp(target.x, -limitX - VaultWidth(sim, -1f), Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth) + VaultWidth(sim, 1f)),
                 Mathf.Clamp(target.y, -Mathf.Max(limitY, half.y - viewHalfHeight + FormationHeight),
                     Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))) + Shake());
             position.z = -10f;

@@ -47,6 +47,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Stress tests are kept apart from normal play.</summary>
         public bool Practice;
 
+        /// <summary>The surprises that were planned for the run, and what came of them.</summary>
+        public List<string> Surprises = new List<string>();
+        public int GoblinsCaught;
+        public int SoulsFreed;
+        public bool VaultOpened;
+        public int TimesWoken;
+
         /// <summary>The party traits that were on.</summary>
         public List<string> Traits = new List<string>();
 
@@ -94,6 +101,11 @@ namespace DungeonCrawlers.Sim
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice,
+                Surprises = run.Config.Surprises?.Select(s => s.ToString()).ToList() ?? new List<string>(),
+                GoblinsCaught = run.GoblinsCaught,
+                SoulsFreed = run.SoulsFreed,
+                VaultOpened = run.VaultOpened,
+                TimesWoken = run.TimesWoken,
                 Traits = run.Traits.Active.Select(t => t.Name).ToList(),
                 RuneStones = run.RuneStones.Select(r => r.Name).ToList(),
                 Omen = run.Rules.FirstOrDefault(r => r.Kind == RunRuleKind.Omen)?.Name ?? "",

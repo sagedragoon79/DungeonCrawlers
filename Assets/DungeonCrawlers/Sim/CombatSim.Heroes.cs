@@ -659,6 +659,7 @@ namespace DungeonCrawlers.Sim
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
+            if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
@@ -747,8 +748,8 @@ namespace DungeonCrawlers.Sim
             return reach > 0f && Vector2.DistanceSquared(enemy.Position, centre) <= reach * reach;
         }
 
-        private bool IsOutside(Vector2 position) =>
-            MathF.Abs(position.X) > Config.RoomHalfSize.X || MathF.Abs(position.Y) > Config.RoomHalfSize.Y;
+        /// <summary>Behind a wall, and not in an open vault.</summary>
+        private bool IsOutside(Vector2 position) => ClampToWalls(position, 0f) != position;
 
         private static Vector2 Rotate(Vector2 value, float radians)
         {
