@@ -239,6 +239,7 @@ namespace DungeonCrawlers.Tests
                 config.Chests = config.Chests.Take(1).ToArray();
                 config.Chests[0].AppearsAt = 0f;
                 var sim = new CombatSim(config, seed, NoPrayer);
+                Bots.RevealMap(sim);
                 for (int i = 0; i < 5; i++) sim.Step(Vector2.Zero);
 
                 Assert.That(sim.Shrines.Count, Is.EqualTo(2));

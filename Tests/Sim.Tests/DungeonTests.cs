@@ -99,6 +99,7 @@ namespace DungeonCrawlers.Tests
                 config.EnemyDamageScale = 0f;
                 config.BossSeconds = 9999f;
                 var sim = new CombatSim(config, seed) { AutoCast = true };
+                Bots.RevealMap(sim);
                 Within(sim, config.Chests.Max(c => c.AppearsAt) + 1f, s =>
                 {
                     foreach (Pickup pickup in s.Pickups)

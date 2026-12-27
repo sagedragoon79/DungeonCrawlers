@@ -246,7 +246,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.IsDone(Find("not-a-coin-left")), Is.EqualTo(run.Hoard.Count == 0));
 
             CombatSim hasty = profile.StartRun(Easy(), 1);
-            Play(hasty, 1, r => r.IsEscaping ? Vector2.Normalize(r.GatePosition - r.PartyPosition) : Vector2.Zero);
+            Play(hasty, 1, r => r.IsEscaping ? Bots.Toward(r, r.GatePosition) : Vector2.Zero);
             Assert.That(hasty.Hoard, Is.Not.Empty);
             Assert.That(Find("not-a-coin-left").CountIn(hasty), Is.Zero);
         }

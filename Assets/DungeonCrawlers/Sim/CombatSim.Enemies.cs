@@ -113,7 +113,7 @@ namespace DungeonCrawlers.Sim
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 
-            if (stats.PoolDamage > 0f) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage);
+            if (stats.PoolDamage > 0f && !HasPoolAt(dead.Position)) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage);
             if (dead.Trait == ChampionTrait.Volatile)
                 AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * 1.5f, Config.WindUpSeconds);
 
@@ -156,16 +156,24 @@ namespace DungeonCrawlers.Sim
                 if (enemy.Type == EnemyType.Boss && UpdateBoss(ref enemy, target)) continue;
 
                 EnemyStats stats = Config.StatsFor(enemy.Type);
+                if (HasLostTheParty(enemy, stats))
+                {
+                    enemy.Position = enemy.PreviousPosition = FindSpawnPoint();
+                    enemy.Action = EnemyAction.Walk;
+                    continue;
+                }
+
                 if (enemy.Action != EnemyAction.Walk)
                 {
                     Act(i, stats);
                     continue;
                 }
 
-                float gap = Vector2.Distance(enemy.Position, target.Position);
+                // Nobody shoots or jumps at a hero they cannot see.
+                float gap = Sees(enemy.Position, target.Position) ? Vector2.Distance(enemy.Position, target.Position) : float.MaxValue;
                 float reach = stats.ShootRange > 0f ? stats.ShootRange : enemy.Radius + Config.HeroRadius + 0.08f;
                 if (enemy.HoldTime <= 0f && WindsUp(ref enemy, stats, target.Position, gap)) continue;
-                Vector2 chase = gap > reach && enemy.HoldTime <= 0f ? DirectionTo(enemy.Position, target.Position) : Vector2.Zero;
+                Vector2 chase = gap > reach && enemy.HoldTime <= 0f ? Chase(enemy, stats, target.Position) : Vector2.Zero;
                 // Taunted enemies rush in, which bunches them up around the hero.
                 float hurry = target.TauntTime > 0f && !enemy.IsBoss ? Config.TauntRush : 1f;
                 if (enemy.SlowTime > 0f) hurry *= Config.SlowedSpeed;
@@ -182,9 +190,12 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private Vector2 KeepInRoom(in Enemy enemy, Vector2 position) => Config.StatsFor(enemy.Type).Flies
-            ? ClampToWalls(position, enemy.Radius)
-            : ClampToRoom(position, enemy.Radius);
+        private Vector2 KeepInRoom(in Enemy enemy, Vector2 position)
+        {
+            EnemyStats stats = Config.StatsFor(enemy.Type);
+            if (Map != null && stats.PassesWalls) return Vector2.Clamp(position, -Map.HalfSize, Map.HalfSize);
+            return stats.Flies ? ClampToWalls(position, enemy.Radius) : ClampToRoom(position, enemy.Radius);
+        }
 
         private void AttackFromAfar(int index, EnemyStats stats, Vector2 target)
         {
@@ -307,7 +318,7 @@ namespace DungeonCrawlers.Sim
             switch (BossAction)
             {
                 case BossAction.Chase:
-                    if (_bossTimer > 0f) return false;
+                    if (_bossTimer > 0f || !Sees(boss.Position, target.Position)) return false;
                     StartBossAttack(ref boss, target);
                     return true;
 
@@ -416,7 +427,7 @@ namespace DungeonCrawlers.Sim
                     {
                         float angle = _random.Angle();
                         Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _random.Range(0f, Config.EruptionSpread);
-                        AddPool(ClampToRoom(PartyPosition + offset, 0f), Config.BossPoolDamage);
+                        if (Map == null || !IsOutside(PartyPosition + offset)) AddPool(ClampToRoom(PartyPosition + offset, 0f), Config.BossPoolDamage);
                     }
 
                     ReturnToChase();
@@ -555,6 +566,7 @@ namespace DungeonCrawlers.Sim
 
         private Vector2 FindSpawnPoint(float distance)
         {
+            if (Map != null) return FindSpawnPointOnMap(distance);
             // Near a wall most of a ring around the party is outside the room, so try several angles
             // and fall back to the far side, which always has space.
             const float margin = 1.1f;

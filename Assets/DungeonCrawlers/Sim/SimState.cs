@@ -447,7 +447,21 @@ namespace DungeonCrawlers.Sim
         TorchPassed,
 
         /// <summary>Subject is how many champions the dungeon sent.</summary>
-        DungeonWoke
+        DungeonWoke,
+
+        KeyFound,
+        KeyTaken,
+
+        /// <summary>For these three, Subject is the index of the door on the map.</summary>
+        DoorFound,
+        SecretFound,
+        DoorOpened,
+
+        /// <summary>For these four, Subject is the index of the trap.</summary>
+        TrapFound,
+        TrapTriggered,
+        TrapSprung,
+        TrapDisarmed
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

@@ -13,6 +13,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Distance between the shots of one volley. A careful party fits through.</summary>
         private const float VolleyGap = 2.6f;
         private const int VolleyShots = 9;
+
+        /// <summary>On a map, volleys come from no further away than this.</summary>
+        private const float VolleyReach = 11f;
         private const int CrackLength = 5;
 
         /// <summary>Separate, so the endings do not change which enemies come.</summary>
@@ -95,6 +98,7 @@ namespace DungeonCrawlers.Sim
             ClearFloor();
 
             NextDungeon.ReplaceIn(Config);
+            BuildMap();
             _grid = new SpatialGrid(Config.RoomHalfSize, GridCellSize);
             _grid.Rebuild(_enemies, EnemyCount);
             PlacePillars();
@@ -169,7 +173,7 @@ namespace DungeonCrawlers.Sim
             for (int attempt = 0; attempt < 40; attempt++)
             {
                 Vector2 point = RandomPoint(GateMargin);
-                float distance = Vector2.Distance(point, PartyPosition);
+                float distance = WalkTo(point);
                 if (distance <= best) continue;
                 best = distance;
                 GatePosition = point;
@@ -189,16 +193,17 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>Anywhere in the room, but never inside a pillar.</summary>
+        /// <summary>Anywhere in the room, but never inside a pillar. On a map, not too far to get there in time.</summary>
         private Vector2 RandomPoint(float margin)
         {
+            if (Map != null) return RandomPlace(_endingRandom, margin, Config.EscapeDistance);
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
             return ClampToRoom(new Vector2(_endingRandom.Range(-limit.X, limit.X), _endingRandom.Range(-limit.Y, limit.Y)), margin);
         }
 
         private void UpdateEnding()
         {
-            if (Time >= _lowerChestAt && Config.Chests.Length > 0)
+            if (Map == null && Time >= _lowerChestAt && Config.Chests.Length > 0)
             {
                 _lowerChestAt = float.PositiveInfinity;
                 AddChest(Config.Chests[Config.Chests.Length - 1]);
@@ -283,10 +288,13 @@ namespace DungeonCrawlers.Sim
                 default:
                     // From the wall that is further away, so there is time to see it coming.
                     float side = PartyPosition.Y > 0f ? -1f : 1f;
+                    if (Map != null) side = Map.Reach(PartyPosition, 1f, VolleyReach) > Map.Reach(PartyPosition, -1f, VolleyReach) ? 1f : -1f;
                     float start = PartyPosition.X + _endingRandom.Range(-0.5f, 0.5f) * VolleyGap;
                     for (int i = 0; i < VolleyShots; i++)
                     {
-                        var from = new Vector2(start + (i - VolleyShots / 2) * VolleyGap, side * (Config.RoomHalfSize.Y - 0.3f));
+                        float x = start + (i - VolleyShots / 2) * VolleyGap;
+                        var from = new Vector2(x, side * (Config.RoomHalfSize.Y - 0.3f));
+                        if (Map != null) from.Y = PartyPosition.Y + side * Map.Reach(new Vector2(x, PartyPosition.Y), side, VolleyReach);
                         if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage);
                     }
 
