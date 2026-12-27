@@ -43,9 +43,14 @@ namespace DungeonCrawlers.Tests
 
             Vector2 half = sim.Config.RoomHalfSize;
             Vector2 fromCentre = party / half;
-            move -= fromCentre * fromCentre.LengthSquared() * 3f;
-            // Circling stops the bot from pinning itself against a wall.
-            move += new Vector2(-fromCentre.Y, fromCentre.X) * 1.5f;
+            Vector2? wall = ToVault(sim);
+            if (wall.HasValue) move += wall.Value;
+            else
+            {
+                move -= fromCentre * fromCentre.LengthSquared() * 3f;
+                // Circling stops the bot from pinning itself against a wall.
+                move += new Vector2(-fromCentre.Y, fromCentre.X) * 1.5f;
+            }
 
             float nearest = 8f;
             Vector2 toGem = Vector2.Zero;
@@ -88,6 +93,8 @@ namespace DungeonCrawlers.Tests
                 if (toCage.Length() > sim.Config.ChestRadius * 0.6f) move += Vector2.Normalize(toCage) * 1.5f;
             }
 
+            if (health > full * 0.6f) move += ToSurprise(sim);
+
             foreach (Hero hero in sim.Heroes)
             {
                 if (!hero.IsDown) continue;
@@ -96,6 +103,56 @@ namespace DungeonCrawlers.Tests
             }
 
             return Limit(move);
+        }
+
+        /// <summary>Breaks into the vault, empties it and leaves again. Null when there is nothing to do there, or while it is too dangerous.</summary>
+        private static Vector2? ToVault(CombatSim sim)
+        {
+            if (sim.CrackedWall == null || sim.BossHealth >= 0f) return null;
+            float health = 0f, full = 0f;
+            foreach (Hero hero in sim.Heroes)
+            {
+                health += hero.Health;
+                full += hero.Stats.MaxHealth;
+            }
+
+            Vector2 inside = new Vector2(sim.CrackedWall.Side, 0f);
+            Vector2 door = sim.CrackedWall.Position - inside * 2f;
+            bool isInside = MathF.Abs(sim.PartyPosition.X) > sim.Config.RoomHalfSize.X - 1f;
+            Chest treasure = null;
+            foreach (Chest chest in sim.Chests)
+                if (!chest.IsOpen && MathF.Abs(chest.Position.X) > sim.Config.RoomHalfSize.X) treasure = chest;
+            if (sim.VaultIsOpen && treasure == null) return isInside ? -inside * 3f : null;
+            if (health < full * 0.6f) return isInside && sim.VaultIsOpen ? -inside * 3f : null;
+
+            Vector2 goal = !sim.VaultIsOpen || !isInside && MathF.Abs(sim.PartyPosition.Y - door.Y) > 1.5f ? door : treasure.Position;
+            Vector2 way = goal - sim.PartyPosition;
+            return way.Length() > 0.5f ? Vector2.Normalize(way) * 3f : Vector2.Zero;
+        }
+
+        /// <summary>Chases goblins, frees souls and keeps the torch burning.</summary>
+        private static Vector2 ToSurprise(CombatSim sim)
+        {
+            Vector2 party = sim.PartyPosition;
+            foreach (Enemy enemy in sim.Enemies)
+                if (enemy.Type == EnemyType.Goblin && Vector2.Distance(enemy.Position, party) > 2f)
+                    return Vector2.Normalize(enemy.Position - party) * 2f;
+
+            bool needsLight = sim.IsDark && sim.LightRadius < 4.5f;
+            Vector2 goal = party;
+            float nearest = float.MaxValue;
+            if (needsLight)
+                foreach (Vector2 brazier in sim.Braziers) Consider(brazier);
+            foreach (Soul soul in sim.Souls) Consider(soul.Position);
+            return nearest is > 0.1f and < float.MaxValue ? Vector2.Normalize(goal - party) * 1.5f : Vector2.Zero;
+
+            void Consider(Vector2 place)
+            {
+                float distance = Vector2.Distance(place, party);
+                if (distance >= nearest) return;
+                nearest = distance;
+                goal = place;
+            }
         }
 
         private static Vector2 Limit(Vector2 move) => move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;

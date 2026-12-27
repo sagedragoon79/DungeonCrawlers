@@ -55,6 +55,7 @@ namespace DungeonCrawlers.Sim
             FirstDungeon = config.Dungeon;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _runeRandom = new SimRandom(seed ^ 0x7A55);
+            _surpriseRandom = new SimRandom(seed ^ 0x60B1);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -116,6 +117,7 @@ namespace DungeonCrawlers.Sim
             UpdateChests();
             UpdateCage();
             UpdateShrines();
+            UpdateSurprises();
             CastSignatures();
             HeroAttacks();
             LayOnHands();
@@ -329,6 +331,7 @@ namespace DungeonCrawlers.Sim
             hero.ReviveProgress = 0f;
             hero.TauntTime = hero.RallyTime = 0f;
             HeroesFallen++;
+            Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
             if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
         }
@@ -355,7 +358,10 @@ namespace DungeonCrawlers.Sim
         private Vector2 ClampToWalls(Vector2 point, float margin)
         {
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
-            return Vector2.Clamp(point, -limit, limit);
+            Vector2 inRoom = Vector2.Clamp(point, -limit, limit);
+            if (!VaultIsOpen || inRoom == point) return inRoom;
+            Vector2 inVault = ClampToVault(point, margin);
+            return Vector2.DistanceSquared(inVault, point) < Vector2.DistanceSquared(inRoom, point) ? inVault : inRoom;
         }
 
         private static Vector2 DirectionTo(Vector2 from, Vector2 to)

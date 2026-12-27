@@ -376,6 +376,7 @@ namespace DungeonCrawlers.Sim
             bool meetsCaptive = Data.CaptiveDue || AllClasses.Any(c => CountOf(c) == 0);
             _captive = meetsCaptive ? FindStranger(new SimRandom(seed), Data.ChosenDepth, false) : null;
             config.Captive = _captive == null ? null : new Captive(_captive.Type, _captive.People);
+            config.Surprises ??= Surprise.Draw(Data.ChosenDepth, new SimRandom(seed ^ 0x51B7));
             _captiveKept = _offersRenewed = false;
             _runHeroes = Party.ToArray();
             _keptGold = _keptStones = 0;
