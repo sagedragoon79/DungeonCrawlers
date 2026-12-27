@@ -50,13 +50,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
 .list{display:grid;gap:12px;align-content:start;margin:0;padding:0;list-style:none}.list li{display:flex;gap:12px;align-items:flex-start}.list li>div{flex:1}
 .list b{display:block}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 40px}
 
-#cut{background:var(--bone);color:var(--dark)}#cut .soft{color:#6b4450}
-#cut table th,#cut table td{border-color:#b98f6a}
-.choice{padding:20px;background:#f7e8c8;display:grid;gap:12px;align-content:start}
-.choice ul{margin:0;padding-left:20px;display:grid;gap:6px}
-.duel{display:grid;gap:10px}.duel div{display:grid;grid-template-columns:minmax(0,130px) 1fr;gap:4px 14px;align-items:center}
-.duel i{display:flex;align-items:center;height:26px;background:#c0394a;color:#fff;font-style:normal;font-weight:700;padding-left:8px}.duel i.b{background:#4a5a86}
-#planned{background:var(--plum)}#planned details{border-top:1px solid #8a5f92}#planned summary{padding:12px 0;font-weight:700;font-size:18px;cursor:pointer}#planned details p{margin-bottom:8px}#planned th,#planned td{border-color:#8a5f92}
+#new{background:var(--plum)}
 .tag{display:inline-block;background:var(--ink);color:var(--plum);font-weight:700;padding:3px 10px}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:4px 14px;border:2px solid var(--line);font-weight:700}
@@ -82,7 +76,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
   <div id="crypt" role="group" aria-label="Classes"></div>
 </header>
 <nav class="scroll" aria-label="Sections">
-  <a href="#classes">Classes</a><a href="#tanks">Tanks</a><a href="#cut">Fighter</a><a href="#planned">Planned</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
+  <a href="#classes">Classes</a><a href="#new">What is new</a><a href="#tanks">Tanks</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
 </nav>
 <main id="main"><section><p id="wait">Loading the guide.</p></section></main>
 <script>
@@ -123,41 +117,84 @@ const attack = s => {
   if (s.Attack === 'Pulse') return `Pulse that hurts everyone within ${r1(s.Radius)} and heals each hero there for ${r1(s.Heal)}.${s.Knockback ? ' Pushes enemies back.' : ''}${after}`;
   if (isPatch(s)) return `Patch of thorns ${r1(s.Radius * 2)} wide, up to ${r1(s.Range)} away. Hurts twice a second for ${s.PatchSeconds} seconds.${after}`;
   if (s.Attack === 'Lightning') return `Strikes ${s.Jumps + 1} enemies in a row, starting up to ${r1(s.Range)} away and jumping up to ${r1(s.Radius)}.${after}`;
-  const blast = ['Firebolt', 'Fireball', 'Frostbolt', 'Missile'].includes(s.Shot) ? s.Radius : s.BlastRadius;
+  const blast = s.BlastRadius;
   return `${shots(s.Shots).replace(/^./, c => c.toUpperCase())}, up to ${r1(s.Range)} away. ${blast ? `Explodes with a radius of ${r1(blast)}.` : s.Pierce > 1 ? `Goes through ${s.Pierce} enemies.` : 'Hits one enemy.'}${after}`;
 };
 
+const sentence = text => text ? ` ${text.replace(/^./, c => c.toUpperCase())}.` : '';
+const push = distance => distance ? ' Throws them back.' : '';
+
 const button = s => {
-  const c = G.config, r = r1(s.SignatureRadius), d = r1(s.SignatureDamage || 0), t = r1(s.SignatureDuration || 0);
-  const draws = `Draws enemies within ${r} for ${t} seconds and takes only ${pct(c.TauntDamageTaken)} of the damage meanwhile.`;
+  const c = G.config, r = r1(s.SignatureRadius || 0), d = r1(s.SignatureDamage || 0), t = r1(s.SignatureDuration || 0), h = r1(s.SignatureHeal || 0);
+  const leaves = sentence(effects(s.SignatureAilments)), reach = r1(s.SignatureReach || 0);
+  const draws = `Draws enemies within ${r} for ${t} seconds and takes `, taunt = `${draws}only ${pct(c.TauntDamageTaken)} of the damage meanwhile.`;
+  const field = `${d} damage twice a second for ${t} seconds, radius ${r}.`;
   switch (s.Signature) {
-    case 'Taunt': return draws;
-    case 'ShieldWall': return `${draws} The other heroes take ${pct(1 - c.ShieldWallDamageTaken)} less.`;
-    case 'Roar': return `${draws} Hits enemies for ${d} and heals the bear for ${r1(s.SignatureHeal)}.`;
+    case 'Taunt': return taunt;
+    case 'ShieldWall': return `${taunt} The other heroes take ${pct(1 - c.ShieldWallDamageTaken)} less.`;
+    case 'Roar': return `${taunt} Hits enemies for ${d} and heals the bear for ${h}.`;
+    case 'DivineShield': return `${draws}no damage at all meanwhile.`;
+    case 'DayOfWrath': return `${taunt} Strikes back for ${d} at everyone who hits.`;
+    case 'Consecration': return `Holy fire on the floor: ${field}${leaves}`;
     case 'Volley': return `Arrows rain on a crowd for ${t} seconds, ${d} damage four times a second, radius ${r}. Marks enemies to take ${pct(c.MarkedDamage - 1)} more damage.`;
+    case 'Starfall': return `Exploding arrows rain on a crowd: ${field}${leaves}`;
+    case 'CallOfThePack': return `A pack runs through a crowd: ${field}${leaves}`;
+    case 'KillingShot': case 'Assassinate': return `One hit of ${d} on the healthiest enemy within ${reach}.${leaves}`;
+    case 'IceStorm': return `Storm over a crowd: ${field} Slows a little.`;
     case 'Blizzard': return `Freezes a crowd for ${t} seconds and deals ${d}, radius ${r}. Bosses freeze for a third of that.`;
-    case 'BlastWave': return `Hits everyone within ${r} for ${d}, throws them back, slows them and sets them on fire.`;
-    case 'ArcaneNova': return `Hits everyone within ${r} for ${d}.`;
-    case 'Sanctuary': return `Circle with a radius of ${r} that heals ${r1(s.SignatureHeal)} a second for ${t} seconds.${s.SanctuaryDamageTaken < 1 ? ` Heroes inside take ${pct(1 - s.SanctuaryDamageTaken)} less damage.` : ''}`;
+    case 'Blastnova': return `Hits everyone within ${r} for ${d}, throws them back, slows them and sets them on fire.`;
+    case 'TimeStop': return `Stops everyone within ${r} completely for ${t} seconds. Bosses are only slowed.`;
+    case 'Sanctuary': return `Circle with a radius of ${r} that heals ${h} a second for ${t} seconds.${s.SanctuaryDamageTaken < 1 ? ` Heroes inside take ${pct(1 - s.SanctuaryDamageTaken)} less damage.` : ''}`;
+    case 'Miracle': return `Heals everyone for ${h} and raises every fallen hero.`;
+    case 'HolyWrath': case 'SummonDemon': return `Hits a crowd up to ${reach} away for ${d}, radius ${r}.${leaves}`;
     case 'ShadowStrike': return `${s.Strikes} hits of ${d} that jump through a tight group, up to ${r} at a time.`;
+    case 'Decoy': return `Enemies run after a dummy for ${t} seconds. Then it blows up for ${d}, radius ${r}.`;
     case 'Entangle': return `Holds a crowd in place for ${t} seconds and deals ${d} twice a second, radius ${r}.`;
+    case 'Tempest': return `Storm cloud over a crowd: ${field}${leaves} Its rain heals everyone for ${h}.`;
+    case 'AncientGrove': return `Grove on a crowd: ${field}${leaves} Heals heroes inside for ${h} a second.`;
     case 'SoulDrain': return `Drains a crowd for ${t} seconds, ${d} damage twice a second, radius ${r}. Every hero gains ${pct(s.DrainShare)} of the damage as health.`;
-    case 'Leap': return `Jumps into a crowd up to ${r1(s.SignatureReach)} away: ${d} damage, radius ${r}, and ${r1(s.SignatureHeal)} health for each enemy hit.${s.ShoutSeconds ? ` Then a shout draws enemies within ${c.ShoutRadius} for ${s.ShoutSeconds} seconds and weakens their blows by ${pct(1 - c.WeakenedDamage)}.` : ''}`;
-    case 'Rally': return `The whole party attacks ${pct(s.RallyHaste)} faster for ${t} seconds.`;
-    case 'Encore': return `Heals everyone for ${r1(s.SignatureHeal)} and brings the others' abilities back ${s.EncoreSeconds} seconds sooner.`;
-    default: return `Totem that stands for ${t} seconds. Heals the whole party ${r1(s.SignatureHeal)} a second and strikes enemies within ${r} for ${d} twice a second. ${effects(s.TotemAilments).replace(/^./, c => c.toUpperCase())}.`;
+    case 'RaiseTheDead': return `Calls ${s.Raised} more skeletons for ${t} seconds.`;
+    case 'Doom': return `Hits everyone within ${r} for ${d}.${leaves}`;
+    case 'Frenzy': return `Attacks ${pct(c.FrenzyHaste)} faster for ${t} seconds.`;
+    case 'SirensCall': return `Pulls a crowd together for ${d} damage, radius ${r}.${leaves} Heals everyone for ${h}.`;
+    case 'Leap': return `Jumps into a crowd up to ${reach} away: ${d} damage, radius ${r}${h ? `, and ${h} health for each enemy hit` : ''}.${s.SignatureSpins ? ` Then ${s.SignatureSpins} more spins for the same damage.` : ''}${s.ShoutSeconds ? ` Then a shout draws enemies within ${c.ShoutRadius} for ${s.ShoutSeconds} seconds and weakens their blows by ${pct(1 - c.WeakenedDamage)}.` : ''}`;
+    case 'Rally': return `The whole party attacks ${pct(s.RallyHaste)} faster for ${t} seconds.${h ? ` Heals everyone for ${h}.` : ''}`;
+    case 'Encore': return `Brings the others' abilities back ${s.EncoreSeconds} seconds sooner and heals everyone for ${h}.`;
+    case 'SpiritTotem': return `Totem that stands for ${t} seconds. Heals the whole party ${h} a second and strikes enemies within ${r} for ${d} twice a second.${sentence(effects(s.TotemAilments))}`;
+    default: throw Error('No text for ' + s.Signature);
+  }
+};
+
+// The ability that goes off by itself. Most only differ in their numbers.
+const automatic = s => {
+  const c = G.config, h = r1(s.AutoHeal || 0), t = r1(s.AutoSeconds || 0), d = r1(s.AutoDamage || 0), r = r1(s.AutoRadius || 0);
+  const every = ` Every ${r1(s.AutoCooldown)} seconds at most.`, leaves = sentence(effects(s.AutoAilments));
+  const crowd = `When ${c.AutoCrowd} enemies are within ${r}, `;
+  switch (s.Auto) {
+    case 'LayOnHands': case 'Prayer': case 'SpiritLink': return `Heals a hero below ${pct(c.HeroHurtBelow)} health for ${h}.${every}`;
+    case 'GuardianAngel': return `Heals a hero below ${pct(c.AngelBelow)} health for ${h}.${every}`;
+    case 'HoldTheLine': return `A hero below ${pct(c.HeroHurtBelow)} health takes ${pct(1 - c.HoldTheLineDamageTaken)} less damage for ${t} seconds.${every}`;
+    case 'HealingBloom': case 'SoothingSong': return `Heals everyone for ${h} when the party is below ${pct(c.PartyHurtBelow)} health.${every}`;
+    case 'Foresight': return `Everyone takes ${pct(1 - c.ForesightDamageTaken)} less damage for ${t} seconds when the party is below ${pct(c.PartyHurtBelow)} health.${every}`;
+    case 'Regrowth': return `Below ${pct(c.SelfHurtBelow)} health, heals the bear for ${h}.${every}`;
+    case 'Unstoppable': return `Below ${pct(c.SelfHurtBelow)} health, takes ${pct(1 - c.UnstoppableDamageTaken)} less damage for ${t} seconds.${every}`;
+    case 'Bloodlust': return `Below ${pct(c.SelfHurtBelow)} health, spins for ${d} damage within ${r}.${every}`;
+    case 'Backstab': return `${crowd}a sure critical hit of ${r1(s.AutoDamage * s.CritDamage)} on the healthiest one.${every}`;
+    case 'FlameWave': return `${crowd}a cone of fire for ${d} damage that leaves them burning.${every}`;
+    case 'FrostNova': return `${crowd}freezes them for ${t} seconds and deals ${d}.${every}`;
+    case 'Lullaby': case 'FlashPowder': return `${crowd}stops them for ${t} seconds${d ? ` and deals ${d}` : ''}. Bosses are only slowed.${every}`;
+    case 'BladeStorm': return `${crowd}${s.AutoSpins + 1} spins of ${d} damage each.${every}`;
+    default:
+      if (!s.AutoDamage) throw Error('No text for ' + s.Auto);
+      return `${crowd}hits them all for ${d}${h ? ` and regains ${h} health for each` : ''}.${leaves}${push(s.AutoPush)}${every}`;
   }
 };
 
 const always = s => {
-  const c = G.config, lines = [];
-  if (s.LayOnHands) lines.push(`Heals a hero below ${pct(c.LayOnHandsBelow)} health for ${r1(s.LayOnHands)}, every ${s.LayOnHandsCooldown} seconds`);
-  if (s.Bloom) lines.push(`Heals everyone for ${r1(s.Bloom)} every ${s.BloomCooldown} seconds while the party is below ${pct(c.BloomBelow)}`);
-  if (s.NovaCooldown) lines.push(`Frost Nova: freezes enemies within ${r1(s.NovaRadius)} for ${s.NovaSeconds} seconds when ${c.NovaCrowd} come close, every ${s.NovaCooldown} seconds`);
+  const lines = [];
   if (s.LightningHeal) lines.push(`Each lightning strike heals the most hurt hero for ${r1(s.LightningHeal)}`);
   if (s.Companions) lines.push(`${s.Companions} ${s.Companion === 'Wolf' ? 'wolves' : 'skeletons'}, each biting for ${r1(s.Damage * s.CompanionDamage)}`);
   if (s.PartyHaste) lines.push(`Party attacks ${pct(s.PartyHaste)} faster`);
-  if (s.PartyDamage > 1) lines.push(`Party deals ${pct(s.PartyDamage - 1)} more damage`);
   if (s.PartyDamageTaken < 1) lines.push(`Party takes ${pct(1 - s.PartyDamageTaken)} less damage`);
   if (s.PartyRegeneration) lines.push(`Party regains ${r1(s.PartyRegeneration)} health a second`);
   if (s.DamageTaken < 1) lines.push(`Takes ${pct(1 - s.DamageTaken)} less damage`);
@@ -179,9 +216,10 @@ const perSecond = s => {
     + (s.Companions || 0) * s.Damage * (s.CompanionDamage || 0) / G.config.CompanionCooldown;
 };
 const toughness = s => s.MaxHealth / s.DamageTaken / s.PartyDamageTaken;
-const bot = (c, id, replaced, second = '') => B.results.find(b => b.hero === c && b.prestige === id && b.second === second && (!replaced || b.replaced === replaced));
+const bot = (c, id) => B.results.find(b => b.hero === c && b.prestige === id);
 
-const textRows = [['Normal attack', attack], ['Button', button, s => N.signatures[s.Signature] || words(s.Signature)], ['By itself or always on', always]];
+const named = id => N.names[id] || words(id).replace(/\b(Of|The|On)\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase());
+const textRows = [['Normal attack', attack], ['Button', button, s => s.SignatureName || named(s.Signature)], ['By itself', automatic, s => s.AutoName || named(s.Auto)], ['Always on', always]];
 const numberRows = [
   ['Health', s => s.MaxHealth, 1],
   ['Damage it can take before falling', toughness, 1],
@@ -204,7 +242,7 @@ const compare = () => {
     const v = f(p.stats), b = f(base), change = Math.round((v / b - 1) * 100);
     return `<td><span class="n${p.Id && !change ? ' same' : ''}">${num(r1(v) < 10 ? Math.round(v * 100) / 100 : r1(v))}</span>${p.Id && change ? `<small class="${change * sign > 0 ? 'good' : 'bad'}">${change > 0 ? '+' : ''}${change}%</small>` : ''}</td>`;
   };
-  const tests = [...new Set(B.results.filter(b => b.hero === c.name && !b.second).map(b => b.replaced))];
+  const tests = [...new Set(B.results.filter(b => b.hero === c.name).map(b => b.replaced))];
   $('detail').innerHTML = `
   <div class="who">${hero(c, 5)}<div><h2>${esc(c.name)}</h2><p>${esc(c.summary)}</p>
     <p class="soft">Party trait: ${esc(c.trait)}. ${esc(N.chestHelp[c.stats.ChestHelp])}</p></div></div>
@@ -213,22 +251,13 @@ const compare = () => {
   <tr><th class="name">In short</th>${map(forms, p => `<td>${esc(p.Description)}</td>`)}</tr>
   ${map(textRows.filter(r => varies(s => (r[2] ? r[2](s) : '') + r[1](s))), r => `<tr><th class="name">${r[0]}</th>${map(forms, p => cell(p, r[1], r[2]))}</tr>`)}
   ${map(numberRows.filter(r => r[1](base) && varies(r[1])), r => `<tr><th class="name">${r[0]}</th>${map(forms, p => number(p, r[1], r[2]))}</tr>`)}
-  ${map(tests, t => `<tr><th class="name">Runs won by bots ${t === c.name ? '' : 'in the ' + esc(t) + "'s place"}</th>${map(forms, p => { const b = bot(c.name, p.Id, t); return `<td><span class="n">${b.won}%</span><small class="soft">${b.damage}% of party damage</small><div class="bar"><i style="width:${b.won}%"></i></div></td>`; })}</tr>`)}
+  ${map(tests, t => `<tr><th class="name">Runs won by bots ${t === c.name ? '' : 'in the ' + esc(t) + "'s place"}</th>${map(forms, p => { const b = bot(c.name, p.Id); return `<td><span class="n">${b.won}%</span><small class="soft">${b.damage}% of party damage</small><div class="bar"><i style="width:${b.won}%"></i></div></td>`; })}</tr>`)}
   </tbody></table></div>
   <p class="soft">Numbers are for a level 1 hero without race, skills, gear or upgrades. Every level adds 2% health and power. Damage a second counts burning, companions and average critical hits, and assumes every shot lands. ${esc(N.botNote.replace('{runs}', B.runs).replace('{difficulty}', B.difficulty))}</p>
   <div class="cols"><div class="list"><h3>Upgrade cards in a run</h3><ul class="list">${map(c.upgrades, u => `<li><div><b>${esc(u.Name)}${u.quest ? ' (quest card)' : ''}</b>${esc(u.Description)}</div></li>`)}</ul></div>
   <div class="list"><h3>Team techniques</h3><ul class="list">${map(G.techniques.filter(t => [t.first.hero, t.second.hero].includes(c.name)), t => { const [me, other] = t.first.hero === c.name ? [t.first, t.second] : [t.second, t.first]; return `<li><div><b>${esc(t.Name)}, with a ${esc(other.hero)}</b><span class="soft">${esc(me.card)} and ${esc(other.card)}</span></div></li>`; })}</ul></div></div>`;
   $('diff').onchange = e => { onlyDifferent = e.target.checked; compare(); $('diff').focus(); };
   for (const b of $('crypt').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.c === chosen);
-};
-
-const fighter = () => {
-  const f = N.fighter, ids = G.classes.find(c => c.name === 'Fighter').prestiges;
-  const bars = map(ids, p => { const a = bot('Fighter', p.Id, 'Paladin'), b = bot('Fighter', p.Id, 'Ranger'); return `<div><b>${esc(p.Name)}</b><span><i style="width:${a.won}%">${a.won}%</i><i class="b" style="width:${b.won}%">${b.won}%</i></span></div>`; });
-  return `<section id="cut"><h2>${esc(f.title)}</h2><p>${esc(f.intro)}</p>
-  <div class="cols">${map(f.after, o => `<div class="choice"><h3>${esc(o.name)}</h3><p><b>${esc(o.role)}</b></p><p>${esc(o.what)}</p></div>`)}</div>
-  <div class="cols"><div class="duel"><h3>How often bots win with each</h3><p>${esc(f.botNote)}</p>${bars}</div>
-  <div class="list"><h3>What else changes</h3><ul class="list">${map(f.gone, o => `<li><div>${line(o[0], o[1])}</div></li>`)}</ul></div></div></section>`;
 };
 
 const tanks = () => {
@@ -245,9 +274,8 @@ const tanks = () => {
   <ul class="list two">${map(t.findings, f => `<li><div>${line(f[0], f[1])}</div></li>`)}</ul><p class="soft">${fill(t.note)}</p></section>`;
 };
 
-const planned = () => `<section id="planned"><div><span class="tag">Not in the game yet</span></div><h2>${esc(N.planned.title)}</h2><p>${esc(N.planned.intro)}</p>
-  ${map(N.planned.tables, t => `<details data-c="${esc(t.name)}"><summary>${esc(t.name)}</summary>${t.open ? `<p>${esc(t.open)}</p>` : ''}<div class="scroll"><table class="stack"><thead><tr><th>Class</th><th>Normal attack</th><th>Button</th><th>By itself</th></tr></thead><tbody>${map(t.rows, r => `<tr>${map(r, (v, i) => `<td data-l="${['Class', 'Attack', 'Button', 'By itself'][i]}">${i ? esc(v) : `<b>${esc(v)}</b>`}</td>`)}</tr>`)}</tbody></table></div></details>`)}
-  <ul class="list two">${map(N.planned.notes, n => `<li><div>${esc(n)}</div></li>`)}</ul></section>`;
+const fresh = () => `<section id="new"><div><span class="tag">Not in your build yet</span></div><h2>${esc(N.fresh.title)}</h2><p>${esc(N.fresh.intro)}</p>
+  <ul class="list two">${map(N.fresh.changes, x => `<li><div>${line(x[0], x[1])}</div></li>`)}</ul></section>`;
 
 const wanted = new Set();
 const techniques = () => {
@@ -262,7 +290,7 @@ const line = (name, text) => `<b>${esc(name)}</b>${esc(text)}`;
 
 const page = () => {
   const c = G.config, L = G.levels, at = d => G.depths[d - 1], sum = n => L.experience.slice(0, n - 1).reduce((a, b) => a + b, 0);
-  return `<section id="classes"><div id="detail" style="display:grid;gap:22px"></div></section>${tanks()}${fighter()}${planned()}
+  return `<section id="classes"><div id="detail" style="display:grid;gap:22px"></div></section>${fresh()}${tanks()}
   <section id="techniques"><h2>Team techniques</h2><p>When two heroes each raise the right card to level 5 in the same run, they learn a shared attack that works by itself while both stand. Any four different classes can learn six. Choose one class to see all of its techniques, or a whole party to see what it can learn.</p>
   <div class="chips" id="mix" role="group" aria-label="Classes in the party">${map(G.classes, x => `<button type="button" data-c="${esc(x.name)}">${esc(x.name)}</button>`)}</div><p class="soft" id="found" aria-live="polite"></p><ul class="list two" id="techs"></ul></section>
   <section id="heroes"><h2>Races and party traits</h2><p>There is one named hero for every race and class, ${G.races.length * G.classes.length} in all. Four are there from the start: a Paladin, a Ranger, a Wizard and a Cleric. The rest wait in cages in the dungeon or in the tavern.</p>
@@ -302,9 +330,7 @@ const page = () => {
   <ul class="list two">${map(G.quests, q => `<li><div>${line(q.Name, q.Goal + '.')} <span class="soft">${[q.Gold ? num(q.Gold) + ' gold' : '', q.card ? 'New card: ' + esc(q.card) : '', q.Title ? 'Title: ' + esc(q.Title) : ''].filter(Boolean).join('. ')}.</span></div></li>`)}</ul></section>`;
 };
 
-// The planned table of the chosen class is the one that is open.
-const unfold = () => { for (const d of document.querySelectorAll('#planned details')) d.open = d.dataset.c === chosen; };
-const choose = (name, move) => { chosen = name; compare(); unfold(); if (move) $('classes').scrollIntoView(); };
+const choose = (name, move) => { chosen = name; compare(); if (move) $('classes').scrollIntoView(); };
 const follow = () => {
   const id = location.hash.slice(1), named = G.classes.find(c => c.name.toLowerCase() === id);
   if (named) choose(named.name, true); else if (id) $(id)?.scrollIntoView();
@@ -328,7 +354,6 @@ Promise.all(['guide.json', 'bots.json', 'notes.json', 'sprites.json', 'tanks.jso
   $('crypt').innerHTML = map(G.classes, c => `<button type="button" data-c="${esc(c.name)}">${hero(c, innerWidth >= 1000 ? 3 : 2)}${esc(c.name)}</button>`);
   $('main').innerHTML = page();
   compare();
-  unfold();
   techniques();
   $('crypt').onclick = e => { const b = e.target.closest('button'); if (b) { choose(b.dataset.c, true); history.replaceState(null, '', '#' + b.dataset.c.toLowerCase()); } };
   $('mix').onclick = e => { const n = e.target.dataset.c; if (n) { wanted.has(n) ? wanted.delete(n) : wanted.add(n); techniques(); } };

@@ -136,6 +136,7 @@ internal static class Program
             if (value is float number && number != 0f) fields[field.Name] = Math.Round(number, 3);
             else if (value is int whole && whole != 0) fields[field.Name] = whole;
             else if (value is true) fields[field.Name] = true;
+            else if (value is string text) fields[field.Name] = text;
             else if (value is Enum) fields[field.Name] = value.ToString();
         }
 
@@ -154,20 +155,9 @@ internal static class Program
             foreach (PrestigeClass prestige in PrestigeClass.For(heroClass).Prepend(null))
             {
                 results.Add(Compare(heroClass, prestige, PlaceOf(heroClass)));
-                // Whether a Fighter is any good beside a tank is another question than whether it replaces one.
-                if (heroClass == HeroClass.Fighter) results.Add(Compare(heroClass, prestige, 1));
             }
 
             Console.WriteLine(heroClass);
-        }
-
-        // What is left of a Fighter when two of the four prestige classes become one.
-        PrestigeClass[] fighters = PrestigeClass.For(HeroClass.Fighter).ToArray();
-        for (int a = 0; a < fighters.Length; a++)
-        for (int b = a + 1; b < fighters.Length; b++)
-        {
-            results.Add(Compare(HeroClass.Fighter, fighters[a], 0, fighters[b]));
-            results.Add(Compare(HeroClass.Fighter, fighters[a], 1, fighters[b]));
         }
 
         return new { runs = BotRuns, difficulty = BotDifficulty, results };
@@ -190,7 +180,7 @@ internal static class Program
         }
     }
 
-    private static object Compare(HeroClass heroClass, PrestigeClass prestige, int place, PrestigeClass second = null)
+    private static object Compare(HeroClass heroClass, PrestigeClass prestige, int place)
     {
         var party = new[] { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
         HeroClass replaced = party[place];
@@ -201,7 +191,7 @@ internal static class Program
             HeroSetup[] heroes = party.Select((c, i) =>
             {
                 HeroStats stats = config.StatsFor(c).Clone();
-                if (i == place) PrestigeClass.ApplyTo(stats, prestige, second);
+                if (i == place) PrestigeClass.ApplyTo(stats, prestige, null);
                 return new HeroSetup(c, stats, i == place ? prestige : null);
             }).ToArray();
             var sim = new CombatSim(config, seed, heroes) { AutoCast = true };
@@ -217,7 +207,7 @@ internal static class Program
 
         return new
         {
-            hero = heroClass.ToString(), prestige = prestige?.Id ?? "", second = second?.Id ?? "", replaced = replaced.ToString(),
+            hero = heroClass.ToString(), prestige = prestige?.Id ?? "", replaced = replaced.ToString(),
             won = runs.Count(r => r.Outcome == RunOutcome.Won) * 100 / BotRuns,
             damage = (int)MathF.Round(100f * runs.Sum(r => r.Heroes[place].DamageDealt) / runs.Sum(r => r.Heroes.Sum(h => h.DamageDealt))),
             blocked = (int)MathF.Round(runs.Average(r => r.Heroes[place].DamageBlocked)),
