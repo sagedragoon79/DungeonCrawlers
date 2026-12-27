@@ -40,15 +40,20 @@ namespace DungeonCrawlers.Sim
             }
 
             UpgradeChoice choice = _choices[choiceIndex];
+            _choices.Clear();
+            if (choice.PatronCard != null) Receive(choice.PatronCard);
+            else Improve(choice);
+            LevelUpIfReady();
+        }
+
+        private void Improve(in UpgradeChoice choice)
+        {
             Hero hero = Heroes[choice.HeroIndex];
             float healthBefore = hero.Stats.MaxHealth;
             choice.Upgrade.ApplyTo(hero.Stats);
             hero.Upgrades[choice.Upgrade] = choice.NextLevel;
-            Heal(hero, hero.Stats.MaxHealth - healthBefore);
+            GrowInto(hero, healthBefore);
             LearnFrom(choice.Upgrade);
-
-            _choices.Clear();
-            LevelUpIfReady();
         }
 
         private void DropGem(Vector2 position, int value)
@@ -96,7 +101,7 @@ namespace DungeonCrawlers.Sim
                     float healthBefore = hero.Stats.MaxHealth;
                     HeroLevels.Grow(hero.Stats, hero.Level, hero.Level + 1);
                     hero.Level++;
-                    Heal(hero, hero.Stats.MaxHealth - healthBefore);
+                    GrowInto(hero, healthBefore);
                     Emit(SimEventType.HeroLevelUp, hero.Position, Vector2.Zero, 1f, i);
                 }
 
@@ -133,7 +138,7 @@ namespace DungeonCrawlers.Sim
                 _available.RemoveAt(pick);
             }
 
-            OfferTechniqueCard();
+            OfferPatronCard(OfferTechniqueCard());
         }
     }
 }

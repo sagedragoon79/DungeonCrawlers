@@ -103,7 +103,10 @@ namespace DungeonCrawlers.Sim
                     hazard.Warning -= StepSeconds;
                     if (hazard.Warning > 0f) continue;
                     if (hazard.Type == HazardType.Eruption)
+                    {
                         Emit(SimEventType.Eruption, hazard.Position, Vector2.Zero, hazard.Radius, 0);
+                        if (hazard.IsStar) _landedStars.Add(hazard.Position);
+                    }
                 }
 
                 if ((hazard.NextTick -= StepSeconds) <= 0f)

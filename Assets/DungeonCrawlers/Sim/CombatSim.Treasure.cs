@@ -161,8 +161,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Tougher enemies are worth more experience and drop something more often.</summary>
         private void MaybeDropBoost(Vector2 position, int experience)
         {
-            if (_treasureRandom.Next() >= experience * Config.DropChancePerExperience || Time < _nextDrop) return;
-            _nextDrop = Time + Config.SecondsBetweenDrops;
+            float luck = 1f + PatronCard.StickyShare(LevelOf(PatronCardKind.StickyFingers));
+            if (_treasureRandom.Next() >= experience * Config.DropChancePerExperience * luck || Time < _nextDrop) return;
+            _nextDrop = Time + Config.SecondsBetweenDrops / luck;
             bool coins = _treasureRandom.Next() < Config.CoinShareOfDrops;
             Drop(coins ? PickupType.Coins : BoostTypes[(int)(_treasureRandom.Next() * BoostTypes.Length)], position);
         }

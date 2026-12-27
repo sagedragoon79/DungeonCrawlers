@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 
@@ -133,6 +134,7 @@ namespace DungeonCrawlers.Game
                 yield return Capture("Trinkets");
             }
 
+            yield return TourRules();
             yield return TourTechniques();
             yield return TourDungeons();
             yield return TourEnding();
@@ -195,6 +197,64 @@ namespace DungeonCrawlers.Game
             yield return Capture("Defeat");
             yield return TourVictory();
             Application.Quit();
+        }
+
+        /// <summary>The omens, gods and oaths to choose from, and the start of a run with one of each kind.</summary>
+        private IEnumerator TourRules()
+        {
+            Profile.Data.Omens.Clear();
+            Profile.Data.Omens.AddRange(new[] { RunRule.FallingStars.Id, RunRule.BloodMoon.Id, RunRule.Giants.Id });
+            void Switch()
+            {
+                Profile.SwitchOmen(RunRule.FallingStars);
+                Profile.SwitchPatron(RunRule.War);
+                Profile.SwitchOath(RunRule.Silence);
+                Profile.SwitchOath(RunRule.Valor);
+            }
+
+            Switch();
+            _game.Menus.OpenPlace(6);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Omens");
+            _game.Menus.OpenPlace(7);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Temple");
+            _game.Menus.OpenOaths();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Oaths");
+            _game.Menus.OpenPlace(0);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PartySworn");
+
+            _touring = true;
+            _game.StartRun();
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => sim.Time >= 1f);
+            yield return Capture("RulesBegin");
+            // The first level-up always brings a card of the god.
+            _takesCards = false;
+            yield return PlayUntil(() => sim.IsChoosing);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("PatronCard");
+            _takesCards = true;
+            _game.ChooseUpgrade(sim.Choices.TakeWhile(c => c.PatronCard == null).Count());
+            yield return PlayUntil(() => HasStar(sim));
+            yield return Capture("FallingStar");
+            _game.Pause();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PauseRules");
+            _game.Resume();
+            _touring = false;
+            // The rest of the demo shows the plain game.
+            Switch();
+        }
+
+        /// <summary>True while a falling star is about to land.</summary>
+        private static bool HasStar(CombatSim sim)
+        {
+            foreach (Hazard hazard in sim.Hazards)
+                if (hazard.IsStar && hazard.Warning < hazard.WarningSeconds * 0.5f) return true;
+            return false;
         }
 
         /// <summary>The list of techniques, the way to learn one, and then every one of them in a full room.</summary>

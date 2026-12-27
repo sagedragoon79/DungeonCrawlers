@@ -105,7 +105,7 @@ namespace DungeonCrawlers.Sim
             {
                 float healthBefore = hero.Stats.MaxHealth;
                 blessing.ApplyTo(hero.Stats);
-                Heal(hero, hero.Stats.MaxHealth - healthBefore);
+                GrowInto(hero, healthBefore);
             }
         }
 

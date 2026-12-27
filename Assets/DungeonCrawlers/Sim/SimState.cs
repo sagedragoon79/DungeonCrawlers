@@ -233,6 +233,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds until it starts to hurt, out of <see cref="WarningSeconds"/>.</summary>
         public float Warning;
         public float WarningSeconds;
+
+        /// <summary>Falls from the sky and hurts enemies too.</summary>
+        public bool IsStar;
         public float Life;
         public float NextTick;
     }
@@ -368,7 +371,16 @@ namespace DungeonCrawlers.Sim
         ShrineHelped,
 
         /// <summary>Subject is the index of the shrine.</summary>
-        ShrineCharged
+        ShrineCharged,
+
+        /// <summary>An omen struck enemies. Subject is the index in <see cref="RunRule.All"/>.</summary>
+        RuleStruck,
+
+        /// <summary>A gift of the patron did something. Subject is the <see cref="PatronCardKind"/>.</summary>
+        PatronHelped,
+
+        /// <summary>A hero stayed on their feet after a deadly blow.</summary>
+        DeathCheated
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

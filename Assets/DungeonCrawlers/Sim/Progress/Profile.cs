@@ -42,6 +42,7 @@ namespace DungeonCrawlers.Sim
         {
             bool isNew = data == null || data.Version < SaveData.CurrentVersion;
             _random = new SimRandom(seed);
+            _fortune = new SimRandom(seed ^ 0x57A2);
             Data = data ?? new SaveData();
             Data.DeepestDepth = Math.Clamp(Data.DeepestDepth, 1, Depths.Max);
             Data.ChosenDepth = Math.Clamp(Data.ChosenDepth, 1, Data.DeepestDepth);
@@ -56,6 +57,7 @@ namespace DungeonCrawlers.Sim
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);
             Data.Offers.RemoveAll(o => !IsKnown(o) || Race.Find(o.Race) == null || IsTaken(o.Type, o.People));
             if (isNew) RenewOffers();
+            LoadRules();
 
             for (int i = 0; i < Party.Length && i < Data.Party.Count; i++)
             {
@@ -371,6 +373,7 @@ namespace DungeonCrawlers.Sim
         {
             Depths.ApplyTo(config, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
+            FollowRules(config);
             BeginQuests(config);
             // Every run until all classes are found. After that, a rescue is followed by a run without a captive.
             bool meetsCaptive = Data.CaptiveDue || AllClasses.Any(c => CountOf(c) == 0);
@@ -447,6 +450,7 @@ namespace DungeonCrawlers.Sim
             else if (run.IsOver && _captive == null) Data.CaptiveDue = true;
 
             KeepQuests(run);
+            SpendOmen(run);
             // Falling on the way out costs the hoard, not the victory over the boss.
             if (run.BossesBeaten > 0)
                 Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);

@@ -89,6 +89,7 @@ namespace DungeonCrawlers.Sim
         private void OnEnemyDied(in Enemy dead)
         {
             Kills++;
+            CountKill(dead);
             Remember(dead);
             Emit(SimEventType.EnemyDied, dead.Position, Vector2.Zero, dead.Radius, dead.Id);
             if (dead.Type == EnemyType.Boss)
@@ -518,12 +519,13 @@ namespace DungeonCrawlers.Sim
             return Config.Spawns[0];
         }
 
-        private void AddEnemy(EnemyType type, Vector2 position, ChampionTrait trait = ChampionTrait.None)
+        internal void AddEnemy(EnemyType type, Vector2 position, ChampionTrait trait = ChampionTrait.None)
         {
             if (EnemyCount == _enemies.Length) return;
             EnemyStats stats = Config.StatsFor(type);
             int growth = type == EnemyType.Boss || type == EnemyType.Gravewarden ? 0 : Wave - 1;
             float health = stats.Health * (1f + Config.EnemyHealthGrowthPerWave * growth) * Config.EnemyHealthScale * FloorHealth * CursedHealth;
+            if (type == EnemyType.Boss || type == EnemyType.Gravewarden) health *= Config.BossHealthScale;
             float speed = stats.Speed * (1f + Config.EnemySpeedGrowthPerWave * growth) * _random.Range(0.85f, 1.2f);
             if (trait != ChampionTrait.None) health *= Config.ChampionHealth;
             if (trait == ChampionTrait.Swift) speed *= SwiftSpeed;

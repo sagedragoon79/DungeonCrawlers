@@ -48,7 +48,7 @@ namespace DungeonCrawlers.Game
         public void ShowPause(CombatSim sim)
         {
             _pausedRun = sim;
-            _pauseDetails.text = $"Time {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {(int)sim.Gold:N0} gold\n{ShrineInfo.Summary(sim)}";
+            _pauseDetails.text = $"Time {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {(int)sim.Gold:N0} gold\n<size=22>{RuleInfo.Summary(sim)}\n{ShrineInfo.Summary(sim)}</size>";
             _keptText = sim.IsPractice ? "Stress tests earn nothing." : "You keep the gold and experience earned so far.";
             if (sim.Sack >= 1f && !sim.IsPractice) _keptText = $"You keep what you earned, but not the {sim.Sack:N0} gold in the sack.";
             OpenPause();
@@ -66,6 +66,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _techniqueScreen) _leaveTechniques();
             else if (_open == _traitScreen) _leaveTraits();
             else if (_open == _questScreen) _leaveQuests();
+            else if (_open == _oathScreen) Show(_gateScreen, _start);
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
             // An upgrade has to be chosen, so there is no way back from the cards. The same goes for the gate.
             else if (_open != _upgradeScreen && _open != _exitScreen) Show(_townScreen, _places[0].Button);
@@ -90,7 +91,7 @@ namespace DungeonCrawlers.Game
 
             _pauseScreen = Screen("Pause screen", 0.8f);
             Heading(_pauseScreen, 56, -70f).text = "Paused";
-            _pauseDetails = Heading(_pauseScreen, 28, -154f);
+            _pauseDetails = Heading(_pauseScreen, 28, -140f);
             _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke());
             TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-280f, 292f), 270f,
                 () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));

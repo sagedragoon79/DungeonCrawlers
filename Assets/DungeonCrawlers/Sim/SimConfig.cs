@@ -276,6 +276,33 @@ namespace DungeonCrawlers.Sim
         /// <summary>The quest cards that can turn up on level-ups. All other cards always can.</summary>
         public readonly HashSet<Upgrade> UnlockedCards = new HashSet<Upgrade>();
 
+        /// <summary>What the player chose for this run. Add to it with <see cref="Follow"/>.</summary>
+        public readonly List<RunRule> Rules = new List<RunRule>();
+
+        /// <summary>What all oaths together add to the gold, in percent.</summary>
+        public int OathReward { get; private set; }
+
+        /// <summary>Every time the oaths reach this much, each boss leaves one more rune stone.</summary>
+        public const int RewardPerRuneStone = 100;
+
+        /// <summary>Share of any healing that is left under the Oath of Fasting.</summary>
+        public float FastingHeal = 0.5f;
+
+        /// <summary>
+        /// Makes this run follow a rule. Call it after the dungeon is known and before the run begins.
+        /// </summary>
+        public void Follow(RunRule rule)
+        {
+            if (Rules.Contains(rule)) return;
+            Rules.Add(rule);
+            rule.ApplyTo(this);
+            // Rewards add up instead of multiplying, so the total is what the player was promised.
+            int before = OathReward;
+            OathReward += rule.Reward;
+            GoldScale *= (100f + OathReward) / (100f + before);
+            RuneStones += OathReward / RewardPerRuneStone - before / RewardPerRuneStone;
+        }
+
         public float PartySpeed = 4.2f;
 
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
@@ -322,6 +349,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Multiplies every enemy's health. 1 is the intended difficulty.</summary>
         public float EnemyHealthScale = 1f;
+
+        /// <summary>Multiplies the health of bosses and the Gravewarden, on top of <see cref="EnemyHealthScale"/>.</summary>
+        public float BossHealthScale = 1f;
 
         /// <summary>Multiplies all damage heroes take. 1 is the intended difficulty.</summary>
         public float EnemyDamageScale = 1f;

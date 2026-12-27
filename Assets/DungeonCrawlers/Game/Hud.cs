@@ -170,6 +170,7 @@ namespace DungeonCrawlers.Game
             _pickupCallout.ShownAt = _techniqueCallout.ShownAt = float.NegativeInfinity;
             _captiveUntil = 0f;
             _nextTextUpdate = 0f;
+            if (sim.Rules.Count > 0) ShowBanner(_kit.Art.Of(sim.Rules[0]), RuleInfo.ColorOf(sim.Rules[0]), RuleInfo.Announce(sim));
         }
 
         /// <summary>Call after each simulation step, because events only last one step.</summary>
@@ -229,6 +230,12 @@ namespace DungeonCrawlers.Game
                 }
 
                 if (ReadEndingEvent(sim, simEvent)) continue;
+
+                if (simEvent.Type == SimEventType.DeathCheated)
+                {
+                    ShowNews(simEvent.Subject, "Not yet!");
+                    continue;
+                }
 
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;

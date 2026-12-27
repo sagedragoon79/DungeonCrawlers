@@ -107,6 +107,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>A new round of adventurers in the tavern.</summary>
         public const int NewOffers = 250;
 
+        /// <summary>Three other omens at the fortune teller.</summary>
+        public const int NewOmens = 150;
+
         /// <summary>What the next hero asks. Fame makes heroes expensive.</summary>
         public static int HeroAfter(int heroes) => RoundDown(600f * MathF.Pow(1.06f, Math.Max(0, heroes - CombatSim.PartySize)));
 

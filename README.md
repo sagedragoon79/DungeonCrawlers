@@ -172,6 +172,40 @@ Any four different classes share at least one. The pause menu and the dungeon ga
 | **War Drums** | Barbarian's Thick Hide, Bard's Sharp Notes | Three thundering beats throw enemies back and stop them in their tracks. |
 | **Blighted Grove** | Warlock's Spite, Druid's Deep Roots | Cursed roots hold a whole crowd and feed its life to the party. |
 
+## Omens, gods and oaths
+
+Three ways to change a whole run. All of them open once the first boss is beaten.
+
+**Omens** come from the fortune teller in town, who draws three. Take one for the next run, or none. The next run uses up the draw, and gold buys three others.
+
+| Omen | What it does |
+|---|---|
+| **Blood Moon** | Healing also burns enemies close by, the undead most of all. Enemies hit harder. |
+| **Falling Stars** | Stars crash down on the horde. Heroes who stay in the circle are hurt too. |
+| **Year of the Swarm** | A third more enemies, each with less health. |
+| **Rise of Giants** | Champions roam every depth and drop coins. |
+| **Eclipse** | Signature abilities return much sooner, and all other attacks are slower. |
+| **Burning Comet** | Heroes deal and heal more, but have less health. |
+| **The Long Night** | The first boss comes later. |
+| **Open Graves** | Fallen heroes stand up without help. Enemies hit harder. |
+
+**Gods** wait in the temple. The party can follow one, for as many runs as it likes. On every second level, one of the cards on offer is a gift from that god, which helps all four heroes and has three levels.
+
+- **Korrag**, god of war: Bloodlust, First Blood, Last Stand and Battle Drill, which turns a change of formation into a shockwave.
+- **Nim**, the trickster: Loaded Dice, Smoke and Mirrors, Double or Nothing and Sticky Fingers.
+- **Morwen**, keeper of graves: Grave Chill, Corpse Burst, Soul Harvest and Not Yet, which saves a hero from a deadly blow.
+
+**Oaths** are sworn at the dungeon gate, in any combination, and hold until they are taken back. They add up: every 100% also brings one more rune stone from every boss.
+
+| Oath | What it forbids | Gold |
+|---|---|---|
+| **Silence** | Signature abilities | +50% |
+| **Poverty** | Chests | +25% |
+| **The Long Road** | Every formation but the Snake | +25% |
+| **Fasting** | Half of all healing | +50% |
+| **Valor** | Weak enemies: they have 30% more health and deal 15% more damage | +60% |
+| **Sacrifice** | Reviving anyone before the next floor | +40% |
+
 ## Between runs
 
 Every run earns gold and hero experience, won or lost. Heroes level up in the middle of a fight and keep their levels, but a fallen hero earns no experience until revived.
@@ -184,10 +218,12 @@ Every hero has their own level, skills, prestige class and gear. Two Rangers in 
 - **Guild hall:** gold buys improvements that help every party.
 - **Tavern:** gold hires new heroes.
 - **Quest board:** goals for your runs, with rewards to collect.
+- **Fortune teller:** omens for the next run.
+- **Temple:** gods to follow.
 
 ### Quests
 
-All 38 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
+All 41 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
 
 - **Gold:** most quests pay some, from 300 for a first win to 10,000 for winning at the last depth.
 - **New cards:** winning three runs with a class unlocks a fifth upgrade card for it, for good. A Wizard, for example, gets Twin Flames, which adds one more bolt to every cast.

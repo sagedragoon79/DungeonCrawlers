@@ -209,19 +209,34 @@ namespace DungeonCrawlers.Sim
         };
     }
 
-    /// <summary>One card on the level-up screen.</summary>
+    /// <summary>One card on the level-up screen: an upgrade for a hero, or a gift of the patron to everyone.</summary>
     public readonly struct UpgradeChoice
     {
+        /// <summary>-1 for a patron's card.</summary>
         public readonly int HeroIndex;
+
+        /// <summary>Null for a patron's card.</summary>
         public readonly Upgrade Upgrade;
 
-        /// <summary>The level the hero will have after taking it.</summary>
+        /// <summary>Null for an upgrade.</summary>
+        public readonly PatronCard PatronCard;
+
+        /// <summary>The level it will have after taking it.</summary>
         public readonly int NextLevel;
 
         public UpgradeChoice(int heroIndex, Upgrade upgrade, int nextLevel)
         {
             HeroIndex = heroIndex;
             Upgrade = upgrade;
+            PatronCard = null;
+            NextLevel = nextLevel;
+        }
+
+        public UpgradeChoice(PatronCard patronCard, int nextLevel)
+        {
+            HeroIndex = -1;
+            Upgrade = null;
+            PatronCard = patronCard;
             NextLevel = nextLevel;
         }
     }

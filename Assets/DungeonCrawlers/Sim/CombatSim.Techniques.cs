@@ -76,7 +76,8 @@ namespace DungeonCrawlers.Sim
         /// Once a technique is begun, one of the cards always leads to it. Without this, luck would decide
         /// whether a run ever sees one. The technique the party has put the most into goes first.
         /// </summary>
-        private void OfferTechniqueCard()
+        /// <returns>The place of that card, or -1 if there is none.</returns>
+        private int OfferTechniqueCard()
         {
             Technique closest = null;
             float most = 0f;
@@ -93,17 +94,18 @@ namespace DungeonCrawlers.Sim
                 closest = technique;
             }
 
-            if (closest == null) return;
+            if (closest == null) return -1;
             BestPair(closest, out int first, out int second);
             bool firstDone = LevelOf(Heroes[first], closest.First) >= Upgrade.MaxLevel;
             bool secondDone = LevelOf(Heroes[second], closest.Second) >= Upgrade.MaxLevel;
             bool wantsFirst = secondDone || !firstDone && _techniqueRandom.Next() < 0.5f;
             int hero = wantsFirst ? first : second;
             Upgrade upgrade = wantsFirst ? closest.First : closest.Second;
-            foreach (UpgradeChoice choice in _choices)
-                if (choice.HeroIndex == hero && choice.Upgrade == upgrade) return;
-            _choices[(int)(_techniqueRandom.Next() * _choices.Count)] =
-                new UpgradeChoice(hero, upgrade, LevelOf(Heroes[hero], upgrade) + 1);
+            int place = _choices.FindIndex(c => c.HeroIndex == hero && c.Upgrade == upgrade);
+            if (place >= 0) return place;
+            place = (int)(_techniqueRandom.Next() * _choices.Count);
+            _choices[place] = new UpgradeChoice(hero, upgrade, LevelOf(Heroes[hero], upgrade) + 1);
+            return place;
         }
 
         private void UpdateTechniques()

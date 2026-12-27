@@ -55,6 +55,16 @@ namespace DungeonCrawlers.Sim
 
         public List<HeroRecord> Heroes = new List<HeroRecord>();
 
+        /// <summary>The omen and the patron of the run, or empty.</summary>
+        public string Omen = "";
+        public string Patron = "";
+
+        /// <summary>The oaths the party had sworn.</summary>
+        public List<string> Oaths = new List<string>();
+
+        /// <summary>The patron's cards, such as "Bloodlust 2".</summary>
+        public List<string> PatronCards = new List<string>();
+
         /// <summary>The team techniques learned during the run.</summary>
         public List<TechniqueRecord> Techniques = new List<TechniqueRecord>();
 
@@ -85,7 +95,11 @@ namespace DungeonCrawlers.Sim
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice,
                 Traits = run.Traits.Active.Select(t => t.Name).ToList(),
-                RuneStones = run.RuneStones.Select(r => r.Name).ToList()
+                RuneStones = run.RuneStones.Select(r => r.Name).ToList(),
+                Omen = run.Rules.FirstOrDefault(r => r.Kind == RunRuleKind.Omen)?.Name ?? "",
+                Patron = run.Patron?.Name ?? "",
+                Oaths = run.Rules.Where(r => r.Kind == RunRuleKind.Oath).Select(r => r.Name).ToList(),
+                PatronCards = PatronCard.All.Where(c => run.LevelOf(c) > 0).Select(c => $"{c.Name} {run.LevelOf(c)}").ToList()
             };
             for (int i = 0; i < run.Heroes.Length; i++)
             {

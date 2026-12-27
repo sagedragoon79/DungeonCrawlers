@@ -61,6 +61,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Indexed by <see cref="Sim.RuneKind"/>.</summary>
         public readonly Sprite[] Runes;
 
+        /// <summary>In the order of <see cref="Sim.RunRule.All"/>.</summary>
+        private readonly Sprite[] _rules;
+
         /// <summary>Indexed by <see cref="Sim.TrinketKind"/>.</summary>
         public readonly Sprite[] Trinkets;
 
@@ -87,6 +90,8 @@ namespace DungeonCrawlers.Game
         public readonly Sprite GuildHall;
         public readonly Sprite Tavern;
         public readonly Sprite QuestBoard;
+        public readonly Sprite FortuneTeller;
+        public readonly Sprite Temple;
 
         public readonly Sprite Square;
 
@@ -110,6 +115,9 @@ namespace DungeonCrawlers.Game
         private int _y;
         private int _rowHeight;
 
+        /// <summary>The fortune card of an omen, the face of a god or the seal of an oath.</summary>
+        public Sprite Of(RunRule rule) => _rules[RunRule.All.TakeWhile(r => r != rule).Count()];
+
         public GameArt(float sweepDegrees, float coneDegrees)
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
@@ -132,6 +140,7 @@ namespace DungeonCrawlers.Game
             Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Runes = Names<RuneKind>().Select(n => _sheet.One("Rune/" + n)).ToArray();
             Trinkets = Names<TrinketKind>().Select(n => _sheet.One("Trinket/" + n)).ToArray();
+            _rules = RunRule.All.Select(r => _sheet.One("Rule/" + r.Id)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");
             Arrow = _sheet.One("Arrow");
@@ -148,6 +157,8 @@ namespace DungeonCrawlers.Game
             GuildHall = _sheet.One("TownBanner");
             Tavern = _sheet.One("TownMug");
             QuestBoard = _sheet.One("TownBoard");
+            FortuneTeller = _sheet.One("TownFortune");
+            Temple = _sheet.One("TownTemple");
 
             _atlas = new Texture2D(AtlasWidth, AtlasHeight, TextureFormat.RGBA32, false)
             {

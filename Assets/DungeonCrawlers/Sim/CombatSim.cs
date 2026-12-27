@@ -55,6 +55,8 @@ namespace DungeonCrawlers.Sim
             FirstDungeon = config.Dungeon;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _runeRandom = new SimRandom(seed ^ 0x7A55);
+            _ruleRandom = new SimRandom(seed ^ 0x6D21);
+            Patron = config.Rules.Find(r => r.Kind == RunRuleKind.Patron);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -65,6 +67,7 @@ namespace DungeonCrawlers.Sim
             Traits = new PartyTraits(party.Select(h => (h.Class, h.Race)));
             foreach (Hero hero in Heroes)
             foreach (PartyTrait trait in Traits.Active) trait.ApplyTo(hero.Class, hero.Stats);
+            BeginRules();
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
@@ -81,9 +84,6 @@ namespace DungeonCrawlers.Sim
 
         public Vector2 PartyPosition { get; private set; }
         public Vector2 PreviousPartyPosition { get; private set; }
-
-        /// <summary>Can change at any moment; heroes walk to their new places.</summary>
-        public Formation Formation { get; set; }
 
         /// <summary>Direction the front of the formation points, in radians.</summary>
         public float Facing { get; private set; }
@@ -116,6 +116,7 @@ namespace DungeonCrawlers.Sim
             UpdateChests();
             UpdateCage();
             UpdateShrines();
+            UpdateRules();
             CastSignatures();
             HeroAttacks();
             LayOnHands();
@@ -225,7 +226,9 @@ namespace DungeonCrawlers.Sim
                 Hero hero = Heroes[i];
                 if (!hero.IsDown) continue;
 
-                bool helped = Vector2.Distance(PartyPosition, hero.Position) <= Config.ReviveRadius;
+                // The oath is stronger than any omen.
+                if (Follows(RunRule.Sacrifice)) continue;
+                bool helped = Follows(RunRule.OpenGraves) || Vector2.Distance(PartyPosition, hero.Position) <= Config.ReviveRadius;
                 // A healer speeds up the revive, but progress is never lost faster because of one.
                 float change = StepSeconds / Config.ReviveSeconds * (helped ? PartyReviveSpeed : 1f);
                 hero.ReviveProgress = Math.Clamp(hero.ReviveProgress + (helped ? change : -change), 0f, 1f);
@@ -303,12 +306,13 @@ namespace DungeonCrawlers.Sim
         private void HurtHero(int index, float damage, int biter = -1)
         {
             Hero hero = Heroes[index];
-            if (hero.IsDown || hero.LeapTime > 0f) return;
+            if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
+            damage *= 1f - LastStand(hero);
             float banner = TrinketBonus(index, TrinketKind.VanguardBanner);
             if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
@@ -322,7 +326,7 @@ namespace DungeonCrawlers.Sim
 
             hero.Health -= damage;
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
-            if (hero.Health > 0f) return;
+            if (hero.Health > 0f || CheatsDeath(index)) return;
 
             hero.Health = 0f;
             hero.IsDown = true;
@@ -337,10 +341,18 @@ namespace DungeonCrawlers.Sim
         private float Heal(Hero hero, float amount, Hero healer = null)
         {
             if (hero.IsDown || Refuses(hero, healer)) return 0f;
+            if (Follows(RunRule.Fasting)) amount *= Config.FastingHeal;
             float gained = MathF.Min(amount, hero.Stats.MaxHealth - hero.Health);
             hero.Health += gained;
+            if (Follows(RunRule.BloodMoon)) _moonlight[Array.IndexOf(Heroes, hero)] += gained;
             if (healer != null) healer.HealthRestored += gained;
             return gained;
+        }
+
+        /// <summary>A standing hero whose full health has grown gets the difference at once. This is not healing.</summary>
+        private static void GrowInto(Hero hero, float healthBefore)
+        {
+            if (!hero.IsDown) hero.Health = MathF.Min(hero.Stats.MaxHealth, hero.Health + hero.Stats.MaxHealth - healthBefore);
         }
 
         /// <summary>A Paladin and a Warlock in one party do not accept healing from each other.</summary>
