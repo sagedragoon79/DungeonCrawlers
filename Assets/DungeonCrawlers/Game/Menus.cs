@@ -221,7 +221,7 @@ namespace DungeonCrawlers.Game
             var card = new Card
             {
                 Button = button,
-                Portrait = _kit.Box(button.transform, "Portrait", Color.white),
+                Portrait = _kit.Portrait(button.transform, "Portrait"),
                 Title = _kit.Label(button.transform, 32, TextAnchor.UpperCenter),
                 Subtitle = _kit.Label(button.transform, 22, TextAnchor.UpperCenter),
                 Body = _kit.Label(button.transform, bodySize, TextAnchor.UpperCenter, true)

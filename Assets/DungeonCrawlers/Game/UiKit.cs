@@ -28,6 +28,16 @@ namespace DungeonCrawlers.Game
             return image;
         }
 
+        /// <summary>A picture from the sprite sheet, which keeps its pixels square and even.</summary>
+        public Image Portrait(Transform parent, string label)
+        {
+            var child = new GameObject(label, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            var image = child.AddComponent<PixelImage>();
+            image.raycastTarget = false;
+            return image;
+        }
+
         public Text Label(Transform parent, int size, TextAnchor alignment, bool wrap = false)
         {
             var child = new GameObject("Label", typeof(RectTransform));

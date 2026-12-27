@@ -70,7 +70,7 @@ namespace DungeonCrawlers.Game
             title.color = UiKit.Gold;
             for (int i = 0; i < _mainPortraits.Length; i++)
             {
-                _mainPortraits[i] = _kit.Box(_mainScreen.transform, "Portrait", Color.white);
+                _mainPortraits[i] = _kit.Portrait(_mainScreen.transform, "Portrait");
                 UiKit.Place(_mainPortraits[i].rectTransform, Top, new Vector2((i - 1.5f) * 130f, -230f), new Vector2(112f, 112f));
             }
 

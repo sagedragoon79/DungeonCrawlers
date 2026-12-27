@@ -175,7 +175,7 @@ def spiderling(f=0):
     s=S(24,20); k=f%2
     for d in(-1,1):
         for i,(a,h,e) in enumerate(((7,4,17),(8,8,14),(7,13,10))):
-            j=(i+k)%2; s.line([(11.5+d*3,11),(11.5+d*a,h-1+j if i<2 else 14),(11.5+d*(a+3),e+2-j)],'violet',1)
+            j=(i+k)%2; s.line([(11.5+d*3,11),(11.5+d*a,h-1+j if i<2 else 14),(11.5+d*(a+3),e+2-j)],'purple',1)
     s.ell(11.5,9,5.4,4.8,'violet'); s.rows(7,[(11,12),(10,13),(11,12)],'red',edge=False); s.ell(11.5,14,3.6,2.8,'violet')
     s.px(26,(9,14),(14,14)); s.px(29,(11,13),(12,13)); return s.done()
 def webspinner(f=0):

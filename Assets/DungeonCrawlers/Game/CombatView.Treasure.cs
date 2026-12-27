@@ -128,6 +128,7 @@ namespace DungeonCrawlers.Game
                 ring.a = 0.35f;
                 _lockRings[i].color = ring;
                 _lockRings[i].transform.position = position;
+                _lockRings[i].sprite = _art.Fit(_art.Ring, sim.Config.ChestRadius);
                 _lockRings[i].transform.localScale = Vector3.one * sim.Config.ChestRadius;
 
                 float height = target is Cage ? 1.15f : 0.95f;
@@ -181,7 +182,9 @@ namespace DungeonCrawlers.Game
                 color.a = 0.6f;
                 _boostRings[i].color = color;
                 _boostRings[i].transform.position = party;
-                _boostRings[i].transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 2f, left / sim.Config.BoostSeconds);
+                float radius = Mathf.Lerp(0.5f, 2f, left / sim.Config.BoostSeconds);
+                _boostRings[i].sprite = _art.Fit(_art.Ring, radius);
+                _boostRings[i].transform.localScale = Vector3.one * radius;
             }
         }
 

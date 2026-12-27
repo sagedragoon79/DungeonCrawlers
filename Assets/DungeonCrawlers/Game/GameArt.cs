@@ -12,8 +12,14 @@ namespace DungeonCrawlers.Game
     /// </summary>
     public sealed class GameArt
     {
-        private const int AtlasSize = 512;
-        private const int ShapeSize = 64;
+        private const int AtlasWidth = 2048;
+        private const int AtlasHeight = 1024;
+
+        /// <summary>
+        /// Shapes are painted for each of these radii, in units. <see cref="Fit"/> picks the closest one, so that a big
+        /// ring doesn't get bigger pixels than the characters.
+        /// </summary>
+        private static readonly int[] ShapeRadii = { 1, 2, 3, 4, 6 };
 
         private readonly SpriteSheet _sheet = new SpriteSheet();
 
@@ -61,6 +67,8 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Tavern;
 
         public readonly Sprite Square;
+
+        /// <summary>One unit in radius, like the three below. Draw them with <see cref="Fit"/>.</summary>
         public readonly Sprite Circle;
         public readonly Sprite Ring;
         public readonly Sprite Sweep;
@@ -73,8 +81,12 @@ namespace DungeonCrawlers.Game
 
         private static readonly int[] PillarRadii = { 22, 26, 30, 34, 38, 42 };
 
+        private readonly Dictionary<Sprite, Sprite[]> _shapes = new Dictionary<Sprite, Sprite[]>();
         private readonly Texture2D _atlas;
+        private readonly Color32[] _pixels;
         private int _x;
+        private int _y;
+        private int _rowHeight;
 
         public GameArt(float sweepDegrees, float coneDegrees)
         {
@@ -104,13 +116,13 @@ namespace DungeonCrawlers.Game
             GuildHall = _sheet.One("TownBanner");
             Tavern = _sheet.One("TownMug");
 
-            _atlas = new Texture2D(AtlasSize, ShapeSize + 2, TextureFormat.RGBA32, false)
+            _atlas = new Texture2D(AtlasWidth, AtlasHeight, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
                 name = "Shapes"
             };
-            _atlas.SetPixels32(new Color32[_atlas.width * _atlas.height]);
+            _pixels = new Color32[AtlasWidth * AtlasHeight];
             Circle = Shape((x, y) => x * x + y * y <= 1f);
             Ring = Shape((x, y) => x * x + y * y <= 1f && x * x + y * y >= 0.8f);
             float halfSweep = sweepDegrees * 0.5f * Mathf.Deg2Rad;
@@ -121,7 +133,9 @@ namespace DungeonCrawlers.Game
             });
             float halfCone = coneDegrees * 0.5f * Mathf.Deg2Rad;
             Cone = Shape((x, y) => x * x + y * y <= 1f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfCone);
-            Square = Paint(4, 4f, (x, y) => Color.white);
+            Square = Paint(4, 4f, (x, y) => true);
+            _atlas.SetPixels32(_pixels);
+            _pixels = null;
             _atlas.Apply(false, true);
         }
 
@@ -145,23 +159,49 @@ namespace DungeonCrawlers.Game
             return _sheet.One($"Pillar/{kind}/{nearest}");
         }
 
-        /// <summary>A shape one unit in radius, tested on coordinates from -1 to 1.</summary>
-        private Sprite Shape(Func<float, float, bool> inside) =>
-            Paint(ShapeSize, ShapeSize * 0.5f, (x, y) =>
-            {
-                float half = ShapeSize * 0.5f;
-                return inside((x + 0.5f - half) / half, (y + 0.5f - half) / half) ? Color.white : Color.clear;
-            });
-
-        private Sprite Paint(int size, float pixelsPerUnit, Func<int, int, Color> pixel)
+        /// <summary>The version of a shape whose pixels come closest to the size of all others at this radius.</summary>
+        /// <returns>The sprite itself if it isn't a shape.</returns>
+        public Sprite Fit(Sprite sprite, float radius)
         {
+            if (!_shapes.TryGetValue(sprite, out Sprite[] sizes)) return sprite;
+            int best = 0;
+            while (best < sizes.Length - 1 && radius * 2f > ShapeRadii[best] + ShapeRadii[best + 1]) best++;
+            return sizes[best];
+        }
+
+        /// <summary>A shape one unit in radius, tested on coordinates from -1 to 1.</summary>
+        private Sprite Shape(Func<float, float, bool> inside)
+        {
+            var sizes = new Sprite[ShapeRadii.Length];
+            // Big ones first, because that fills the rows of the texture better.
+            for (int i = sizes.Length - 1; i >= 0; i--)
+            {
+                float half = ShapeRadii[i] * SpriteSheet.PixelsPerUnit;
+                sizes[i] = Paint((int)half * 2, half, (x, y) => inside((x + 0.5f - half) / half, (y + 0.5f - half) / half));
+            }
+
+            _shapes[sizes[0]] = sizes;
+            return sizes[0];
+        }
+
+        private Sprite Paint(int size, float pixelsPerUnit, Func<int, int, bool> isWhite)
+        {
+            if (_x + size + 2 > AtlasWidth)
+            {
+                _x = 0;
+                _y += _rowHeight;
+                _rowHeight = 0;
+            }
+
             // A border of repeated edge pixels keeps the neighbours from showing.
             for (int y = -1; y <= size; y++)
             for (int x = -1; x <= size; x++)
-                _atlas.SetPixel(_x + 1 + x, 1 + y, pixel(Mathf.Clamp(x, 0, size - 1), Mathf.Clamp(y, 0, size - 1)));
+                if (isWhite(Mathf.Clamp(x, 0, size - 1), Mathf.Clamp(y, 0, size - 1)))
+                    _pixels[(_y + 1 + y) * AtlasWidth + _x + 1 + x] = new Color32(255, 255, 255, 255);
 
-            var rect = new Rect(_x + 1, 1, size, size);
+            var rect = new Rect(_x + 1, _y + 1, size, size);
             _x += size + 2;
+            _rowHeight = Mathf.Max(_rowHeight, size + 2);
             return Sprite.Create(_atlas, rect, new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
     }

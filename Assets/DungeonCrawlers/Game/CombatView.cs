@@ -23,6 +23,9 @@ namespace DungeonCrawlers.Game
         private const float ButtonsWidth = 5.5f;
         private const float BarsHeight = 2f;
         private const float FormationHeight = 1.7f;
+        /// <summary>Just above the head, because the next hero may stand right behind.</summary>
+        private const float HealthBarHeight = 0.56f;
+
         private const float HitFlashSeconds = 0.08f;
         private const float BossRadius = 1.1f;
 
@@ -45,6 +48,7 @@ namespace DungeonCrawlers.Game
         private struct Effect
         {
             public SpriteRenderer Renderer;
+            public Sprite Shape;
             public Color Color;
             public float Age;
             public float Duration;
@@ -328,16 +332,18 @@ namespace DungeonCrawlers.Game
                 ring.a = hero.IsDown ? 0.9f : 0.75f;
                 view.Ring.color = ring;
                 view.Ring.transform.position = position + new Vector2(0f, hero.IsDown ? 0f : -0.3f);
+                float revive = Mathf.Lerp(sim.Config.ReviveRadius, 0.4f, hero.ReviveProgress);
+                view.Ring.sprite = _art.Fit(_art.Ring, hero.IsDown ? revive : 1f);
                 view.Ring.transform.localScale = hero.IsDown
-                    ? Vector3.one * Mathf.Lerp(sim.Config.ReviveRadius, 0.4f, hero.ReviveProgress)
+                    ? Vector3.one * revive
                     : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f || hero.RallyTime > 0f ? 1.6f : 1f);
 
                 float health = hero.Health / hero.Stats.MaxHealth;
                 bool showBar = !hero.IsDown && health < 0.999f;
                 view.BarBack.enabled = view.BarFill.enabled = showBar;
                 if (!showBar) continue;
-                view.BarBack.transform.position = position + new Vector2(0f, 0.72f);
-                view.BarFill.transform.position = position + new Vector2(-0.45f * (1f - health), 0.72f);
+                view.BarBack.transform.position = position + new Vector2(0f, HealthBarHeight);
+                view.BarFill.transform.position = position + new Vector2(-0.45f * (1f - health), HealthBarHeight);
                 view.BarFill.transform.localScale = new Vector3(0.9f * health, 0.11f, 1f);
                 view.BarFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), health);
             }
@@ -433,6 +439,7 @@ namespace DungeonCrawlers.Game
         {
             if (index == _championRings.Count) _championRings.Add(NewRenderer(_art.Ring, "Champion ring", GroundOrder + 4));
             SpriteRenderer ring = _championRings[index];
+            ring.sprite = _art.Fit(_art.Ring, enemy.Radius * 1.7f);
             ring.color = ChampionColors[(int)enemy.Trait];
             ring.transform.position = position + new Vector2(0f, -enemy.Radius * 0.8f);
             ring.transform.localScale = new Vector3(1.7f, 0.95f, 1f) * enemy.Radius;
@@ -484,6 +491,7 @@ namespace DungeonCrawlers.Game
                 color.a = 0.22f * Mathf.Clamp01(zones[i].Life * 2f);
                 _zones[i].color = color;
                 _zones[i].transform.position = zones[i].Position.ToUnity();
+                _zones[i].sprite = _art.Fit(_art.Circle, zones[i].Radius);
                 _zones[i].transform.localScale = Vector3.one * zones[i].Radius;
             }
         }
@@ -502,6 +510,7 @@ namespace DungeonCrawlers.Game
                 color.a = warns ? 0.2f : 0.45f * Mathf.Clamp01(hazard.Life * 2f);
                 _hazards[i].color = color;
                 _hazards[i].transform.position = _hazardWarnings[i].transform.position = hazard.Position.ToUnity();
+                _hazards[i].sprite = _hazardWarnings[i].sprite = _art.Fit(_art.Circle, hazard.Radius);
                 _hazards[i].transform.localScale = Vector3.one * hazard.Radius;
 
                 color.a = 0.3f;
@@ -527,7 +536,7 @@ namespace DungeonCrawlers.Game
             Vector2 position = _bossAttack.Position.ToUnity();
             if (burst)
             {
-                _bossWarning.sprite = _art.Circle;
+                _bossWarning.sprite = _art.Fit(_art.Circle, _bossAttack.Radius);
                 _bossWarning.transform.SetPositionAndRotation(position, Quaternion.identity);
                 _bossWarning.transform.localScale = Vector3.one * _bossAttack.Radius;
                 return;
@@ -537,7 +546,7 @@ namespace DungeonCrawlers.Game
             Quaternion rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
             if (fan)
             {
-                _bossWarning.sprite = _art.Cone;
+                _bossWarning.sprite = _art.Fit(_art.Cone, _bossAttack.Radius);
                 _bossWarning.transform.SetPositionAndRotation(position, rotation);
                 _bossWarning.transform.localScale = Vector3.one * _bossAttack.Radius;
                 return;
@@ -582,6 +591,7 @@ namespace DungeonCrawlers.Game
                 color.a *= 1f - progress;
                 effect.Renderer.color = color;
                 float scale = Mathf.Lerp(effect.StartScale, effect.EndScale, progress);
+                effect.Renderer.sprite = _art.Fit(effect.Shape, scale);
                 effect.Renderer.transform.localScale = effect.Length > 0f ? new Vector3(effect.Length, scale, 1f) : Vector3.one * scale;
                 _effects[i] = effect;
             }
@@ -677,13 +687,13 @@ namespace DungeonCrawlers.Game
         {
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(sprite, "Effect", EffectOrder);
             view.enabled = true;
-            view.sprite = sprite;
+            view.sprite = _art.Fit(sprite, startScale);
             view.color = color;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
             view.transform.localScale = length > 0f ? new Vector3(length, startScale, 1f) : Vector3.one * startScale;
             _effects.Add(new Effect
             {
-                Renderer = view, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale,
+                Renderer = view, Shape = sprite, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale,
                 Length = length
             });
         }

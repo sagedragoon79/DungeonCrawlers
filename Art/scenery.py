@@ -118,13 +118,15 @@ def biggem():
 def cage(open=False):
     s=S(56,60)
     if not open:
-        for x in range(4,52,8): s.rows(12,[(x,x+2)]*40,'steel')
+        # The middle stays open for the captive, who is drawn behind the bars.
+        for x in(4,11,42,49): s.rows(12,[(x,x+2)]*40,'steel')
+        for x in(18,37): s.rows(12,[(x,x)]*40,'steel')
     else:
         for x in(4,48): s.rows(12,[(x,x+3)]*40,'steel')
         for i in range(3): s.rows(16+i*2,[(50+i*2,50+i*2)]*34,'steel')
     s.rows(50,[(2,53)]*6,'iron'); s.rows(8,[(2,53)]*5,'iron'); s.poly([(8,8),(20,3),(35,3),(47,8)],'iron'); s.ell(27.5,3,3.5,2.6,'steel')
     for x in(4,27,50): s.px(20,(x,52),(x+1,52),(x,9),(x+1,9))
-    if not open: s.rows(29,[(24,32)]*8,'gold'); s.px(INK,(28,31),(28,32),(28,33),(27,31),(29,31))
+    if not open: s.rows(50,[(24,31)]*7,'gold'); s.px(INK,(27,52),(28,52),(27,53),(28,53),(27,54),(28,54))
     return s.done()
 
 # Shots point right, because the game turns them.

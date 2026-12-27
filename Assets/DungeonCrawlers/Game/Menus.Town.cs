@@ -614,7 +614,7 @@ namespace DungeonCrawlers.Game
                 {
                     Button = button,
                     Frame = frame,
-                    Portrait = _kit.Box(button.transform, "Portrait", Color.white),
+                    Portrait = _kit.Portrait(button.transform, "Portrait"),
                     Name = _kit.Label(button.transform, isColumn ? 22 : 18, isColumn ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter),
                     Level = _kit.Label(button.transform, isColumn ? 20 : 18, isColumn ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter),
                     Dot = _kit.Box(button.transform, "News", UiKit.Gold, _kit.Art.Circle)
@@ -630,9 +630,9 @@ namespace DungeonCrawlers.Game
                 }
                 else
                 {
-                    UiKit.Place(item.Portrait.rectTransform, Top, new Vector2(0f, -4f), Vector2.one * 48f);
-                    UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -54f), new Vector2(cell.x - 10f, 24f));
-                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -76f), new Vector2(cell.x - 10f, 22f));
+                    UiKit.Place(item.Portrait.rectTransform, Top, Vector2.zero, Vector2.one * 60f);
+                    UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -56f), new Vector2(cell.x - 10f, 24f));
+                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -78f), new Vector2(cell.x - 10f, 22f));
                     UiKit.Place(item.Dot.rectTransform, TopRight, new Vector2(-6f, -6f), Vector2.one * 12f);
                 }
 

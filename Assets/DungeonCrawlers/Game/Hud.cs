@@ -371,7 +371,7 @@ namespace DungeonCrawlers.Game
             {
                 Image row = _kit.Box(_fight.transform, "Hero row", UiKit.Panel);
                 UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -24f - i * 46f), new Vector2(220f, 42f));
-                _portraits[i] = _kit.Box(row.transform, "Portrait", Color.white);
+                _portraits[i] = _kit.Portrait(row.transform, "Portrait");
                 UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(36f, 36f));
 
                 Image back = _kit.Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f));
@@ -435,7 +435,7 @@ namespace DungeonCrawlers.Game
 
             _captiveBanner = _kit.Box(_fight.transform, "Captive banner", UiKit.Panel);
             UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(520f, 42f));
-            _captivePortrait = _kit.Box(_captiveBanner.transform, "Portrait", Color.white);
+            _captivePortrait = _kit.Portrait(_captiveBanner.transform, "Portrait");
             UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(6f, 0f), Vector2.one * 36f);
             _captiveNews = _kit.Label(_captiveBanner.transform, 22, TextAnchor.MiddleCenter);
             _captiveNews.gameObject.AddComponent<Outline>().effectColor = Color.black;
@@ -455,20 +455,21 @@ namespace DungeonCrawlers.Game
             var bottomRight = new Vector2(1f, 0f);
             var middle = new Vector2(0.5f, 0.5f);
             float edge = 20f + AbilitySpread;
+            Sprite circle = _kit.Art.Fit(_kit.Art.Circle, AbilitySize / SpriteSheet.PixelsPerUnit);
             for (int i = 0; i < _abilities.Length; i++)
             {
                 int index = i;
-                Image ring = _kit.Box(_fight.transform, "Ability", Color.white, _kit.Art.Circle);
+                Image ring = _kit.Box(_fight.transform, "Ability", Color.white, circle);
                 ring.raycastTarget = true;
                 ring.gameObject.AddComponent<PressButton>().Pressed += () => AbilityClicked?.Invoke(index);
                 UiKit.Place(ring.rectTransform, bottomRight, new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
                     Vector2.one * AbilitySize);
 
-                Image face = _kit.Box(ring.transform, "Face", new Color(0.14f, 0.12f, 0.2f), _kit.Art.Circle);
+                Image face = _kit.Box(ring.transform, "Face", new Color(0.14f, 0.12f, 0.2f), circle);
                 UiKit.Place(face.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
-                Image portrait = _kit.Box(ring.transform, "Portrait", Color.white);
-                UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 16f), Vector2.one * 52f);
-                Image shade = _kit.Box(ring.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), _kit.Art.Circle);
+                Image portrait = _kit.Portrait(ring.transform, "Portrait");
+                UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 16f), Vector2.one * 56f);
+                Image shade = _kit.Box(ring.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), circle);
                 UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
                 shade.type = Image.Type.Filled;
                 shade.fillMethod = Image.FillMethod.Radial360;
@@ -483,8 +484,8 @@ namespace DungeonCrawlers.Game
                 Text auto = _kit.FightButton(_fight.transform, bottomRight, centre + new Vector2(autoSize.x, -autoSize.y) * 0.5f,
                     autoSize, 18, () => HeroAutoCastClicked?.Invoke(index));
                 auto.rectTransform.offsetMin = new Vector2(36f, 0f);
-                Image autoPortrait = _kit.Box(auto.transform.parent, "Portrait", Color.white);
-                UiKit.Place(autoPortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(5f, 0f), Vector2.one * 32f);
+                Image autoPortrait = _kit.Portrait(auto.transform.parent, "Portrait");
+                UiKit.Place(autoPortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0f), Vector2.one * 36f);
 
                 _abilities[i] = new AbilityButton
                 {
