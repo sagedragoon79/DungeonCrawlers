@@ -28,7 +28,7 @@ Pick four of eleven classes. Each fights on its own and has one signature abilit
 | --- | --- | --- |
 | Paladin | Holy sword sweeps, and a small heal for badly hurt heroes | **Taunt:** enemies rush in, and most of their damage is blocked |
 | Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage |
-| Wizard | Firebolts that explode and burn | **Blizzard:** freezes the biggest group in range. A Frost Nova also freezes enemies that come too close |
+| Wizard | Burning firebolts, and an Arcane Nova at enemies that come too close | **Ice Storm:** hurts the biggest group in range and slows it a little |
 | Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
 | Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group |
 | Druid | Thorn patches that slow and hurt, and blooms that heal the whole party when it is hurt | **Entangle:** roots a crowd to the spot |
@@ -47,9 +47,9 @@ At hero level 10 each class can take one of three prestige classes (the Fighter 
 | Fighter: Knight | **Shield Wall** draws enemies to the Knight and protects the whole party. Much tougher |
 | Barbarian: Juggernaut | Leap ends in a shout that draws enemies and weakens their blows. Takes 30% less damage |
 | Druid: Shapeshifter | A bear that **roars** to draw enemies and heals itself |
-| Wizard: Pyromancer | **Fireballs** that burst wider and burn hotter. **Blast Wave** burns everyone close by and throws them back |
-| Wizard: Cryomancer | Frostbolts, a bigger **Blizzard** and more Frost Novas |
-| Wizard: Archmage | Magic missiles that seek their target, and **Arcane Nova** |
+| Wizard: Pyromancer | **Fireballs** that explode and burn hotter. **Blastnova** burns everyone around and throws them back. **Flame Wave** is a cone of fire at enemies that come close |
+| Wizard: Cryomancer | **Frostbolts** that slow, a **Blizzard** that freezes a wide area, and a **Frost Nova** that freezes enemies that come close |
+| Wizard: Archmage | **Magic Missiles** that seek their target and grow in number, a **Time Stop** that stops everyone around, and a stronger **Arcane Nova** |
 | Shaman: Spiritwalker | Lightning heals the most hurt hero, and the totem heals more |
 | Shaman: Elementalist | Lightning hits harder and jumps further, and the totem sets enemies on fire |
 | Shaman: Earthbinder | Lightning slows, and the totem holds enemies in place |

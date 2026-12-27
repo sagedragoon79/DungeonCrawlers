@@ -69,7 +69,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>How far the current Taunt reaches.</summary>
         public float TauntRadius;
 
-        /// <summary>Seconds until this hero's Frost Nova is ready again.</summary>
+        /// <summary>Seconds until this hero's close spell is ready again.</summary>
         public float NovaWait;
 
         /// <summary>Seconds left in the air. Nothing can hurt a leaping hero.</summary>
@@ -89,7 +89,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// What the latest signature ability has achieved: damage blocked by a Taunt, enemies frozen by a
-        /// Blizzard, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
+        /// Blizzard or stopped by a Time Stop, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
         /// Rally, the extra damage).
         /// </summary>
         public float SignatureTotal;
@@ -163,6 +163,10 @@ namespace DungeonCrawlers.Sim
         public int BurnedBy;
         public float MarkTime;
         public float SlowTime;
+        public float ChillTime;
+
+        /// <summary>Like a freeze, but there is no ice to shatter.</summary>
+        public float StopTime;
         public float HoldTime;
         public float CurseTime;
         public float WeakenTime;
@@ -281,7 +285,8 @@ namespace DungeonCrawlers.Sim
         Thorns,
         Entangle,
         SoulDrain,
-        SpiritTotem
+        SpiritTotem,
+        IceStorm
     }
 
     /// <summary>An area on the floor that keeps working after the ability is cast.</summary>
@@ -322,12 +327,18 @@ namespace DungeonCrawlers.Sim
         HeroRevived,
         Taunt,
         VolleyHit,
+        /// <summary>Each time the storm hurts those inside it.</summary>
+        IceStorm,
         Blizzard,
+        Blastnova,
+        TimeStop,
 
-        /// <summary>The small one that goes off by itself.</summary>
-        FrostNova,
-        BlastWave,
+        // These go off by themselves when enemies come close.
         ArcaneNova,
+        FrostNova,
+
+        /// <summary>Direction leads through the middle of the flames.</summary>
+        FlameWave,
         Shout,
         SpiritTotem,
 

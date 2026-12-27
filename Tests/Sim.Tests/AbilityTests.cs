@@ -39,16 +39,16 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd();
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
-            Assert.That(Saw(sim, SimEventType.Blizzard));
+            Assert.That(Saw(sim, SimEventType.IceStorm));
 
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
-            Assert.That(Saw(sim, SimEventType.Blizzard), Is.False);
+            Assert.That(Saw(sim, SimEventType.IceStorm), Is.False);
 
             Run(sim, sim.Config.Wizard.SignatureCooldown);
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
-            Assert.That(Saw(sim, SimEventType.Blizzard));
+            Assert.That(Saw(sim, SimEventType.IceStorm));
         }
 
         [Test]
@@ -98,7 +98,11 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void FrozenEnemiesDoNotMove()
         {
-            CombatSim sim = Crowd(c => c.Paladin.Range = -10f);
+            CombatSim sim = Crowd(c =>
+            {
+                c.Paladin.Range = -10f;
+                PrestigeClass.Find("cryomancer").ApplyTo(c.Wizard);
+            });
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
             var frozen = sim.Enemies.ToArray().Where(e => e.FreezeTime > 0f).ToDictionary(e => e.Id, e => e.Position);
@@ -112,7 +116,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void PaladinShattersFrozenEnemies()
         {
-            CombatSim sim = Crowd();
+            CombatSim sim = Crowd(c => PrestigeClass.Find("cryomancer").ApplyTo(c.Wizard));
             sim.RequestCast(Wizard);
             bool shattered = false;
             for (int i = 0; i < 120; i++)
@@ -167,6 +171,7 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd(c =>
             {
                 c.EnemyDamageScale = 0.2f;
+                PrestigeClass.Find("cryomancer").ApplyTo(c.Wizard);
                 // Frost Novas freeze enemies too, outside of any ability.
                 c.Cleric.Heal = c.Wizard.NovaCooldown = 0f;
             });

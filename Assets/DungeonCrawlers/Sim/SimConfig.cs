@@ -24,7 +24,7 @@ namespace DungeonCrawlers.Sim
         public float Range;
 
         /// <summary>
-        /// Size of a pulse, a patch of thorns, a firebolt's blast or a plain projectile. For lightning, how far
+        /// Size of a pulse, a patch of thorns or a projectile. For lightning, how far
         /// it can jump.
         /// </summary>
         public float Radius;
@@ -75,11 +75,15 @@ namespace DungeonCrawlers.Sim
         public float LightningHeal;
 
         /// <summary>
-        /// Seconds between Frost Novas, which freeze enemies that crowd around this hero without being asked.
-        /// Zero for a hero who has none.
+        /// What this hero casts at enemies that crowd around them, without being asked, and the seconds
+        /// between two of those.
         /// </summary>
+        public NovaStyle Nova;
         public float NovaCooldown;
+        public float NovaDamage;
         public float NovaRadius;
+
+        /// <summary>How long a Frost Nova freezes enemies.</summary>
         public float NovaSeconds;
 
         /// <summary>Above zero, a Leap ends with a shout that draws and weakens enemies for this many seconds.</summary>
@@ -190,6 +194,7 @@ namespace DungeonCrawlers.Sim
             LightningHeal *= factor;
             Bloom *= factor;
             SignatureDamage *= factor;
+            NovaDamage *= factor;
             SignatureHeal *= factor;
             CurseDamage *= factor;
             BurnPower *= factor;
@@ -715,6 +720,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How fast slowed enemies walk, compared with normal.</summary>
         public float SlowedSpeed = 0.55f;
+        public float ChilledSpeed = 0.75f;
         public float SlowSeconds = 2f;
         public float CurseSeconds = 5f;
 
@@ -736,8 +742,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>How far away a Juggernaut's shout is heard.</summary>
         public float ShoutRadius = 6f;
 
-        /// <summary>Enemies that have to stand around a Wizard before their Frost Nova goes off.</summary>
+        /// <summary>Enemies that have to stand around a Wizard before their close spell goes off.</summary>
         public int NovaCrowd = 3;
+
+        /// <summary>How wide a Flame Wave spreads.</summary>
+        public float FlameWaveDegrees = 110f;
 
         /// <summary>How quickly missiles turn, in radians per second, and how far they look for someone to hit.</summary>
         public float MissileTurn = 7f;
@@ -769,11 +778,11 @@ namespace DungeonCrawlers.Sim
 
         public HeroStats Wizard = new HeroStats
         {
-            Attack = AttackStyle.Shoot, Signature = Signature.Blizzard, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
-            MaxHealth = 90f, Damage = 30f, Cooldown = 1.4f, Range = 7.5f, ProjectileSpeed = 10f, Radius = 1.8f,
-            NovaCooldown = 12f, NovaRadius = 2.4f, NovaSeconds = 1.5f,
+            Attack = AttackStyle.Shoot, Signature = Signature.IceStorm, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
+            MaxHealth = 90f, Damage = 42f, Cooldown = 1f, Range = 7.5f, ProjectileSpeed = 12f, Radius = 0.2f,
+            Nova = NovaStyle.Arcane, NovaCooldown = 5f, NovaRadius = 2.6f, NovaDamage = 30f,
             ChestHelp = ChestHelp.Knock, ChestPower = 3f,
-            SignatureCooldown = 12f, SignatureReach = 7.5f, SignatureRadius = 3f, SignatureDuration = 2.5f, SignatureDamage = 25f
+            SignatureCooldown = 12f, SignatureReach = 7.5f, SignatureRadius = 3f, SignatureDuration = 4f, SignatureDamage = 12f
         };
 
         public HeroStats Cleric = new HeroStats

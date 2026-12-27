@@ -142,7 +142,7 @@ namespace DungeonCrawlers.Sim
             int count = EnemyCount;
             for (int i = 0; i < count && !IsOver; i++)
             {
-                if (_enemies[i].FreezeTime > 0f) continue;
+                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f) continue;
                 ref Enemy enemy = ref _enemies[i];
                 enemy.AttackCooldown -= StepSeconds;
                 if (enemy.Type == EnemyType.Goblin)
@@ -168,7 +168,7 @@ namespace DungeonCrawlers.Sim
                 Vector2 chase = gap > reach && enemy.HoldTime <= 0f ? DirectionTo(enemy.Position, target.Position) : Vector2.Zero;
                 // Taunted enemies rush in, which bunches them up around the hero.
                 float hurry = target.TauntTime > 0f && !enemy.IsBoss ? Config.TauntRush : 1f;
-                if (enemy.SlowTime > 0f) hurry *= Config.SlowedSpeed;
+                hurry *= PaceOf(enemy);
                 if (IsInTheDark(enemy.Position)) hurry *= Config.DarkSpeed;
                 if (!stats.Flies) chase = AroundPillars(enemy.Position, chase, enemy.Radius);
                 Vector2 velocity = chase * (enemy.Speed * hurry);
@@ -181,6 +181,10 @@ namespace DungeonCrawlers.Sim
                 else HurtHero(targetIndex, DamageOf(enemy), i);
             }
         }
+
+        /// <summary>The share of its speed that a slowed or chilled enemy has left.</summary>
+        private float PaceOf(in Enemy enemy) =>
+            enemy.SlowTime > 0f ? Config.SlowedSpeed : enemy.ChillTime > 0f ? Config.ChilledSpeed : 1f;
 
         private Vector2 KeepInRoom(in Enemy enemy, Vector2 position) => Config.StatsFor(enemy.Type).Flies
             ? ClampToWalls(position, enemy.Radius)

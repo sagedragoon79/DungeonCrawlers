@@ -30,6 +30,7 @@ namespace DungeonCrawlers.Tests
                 HeroExperienceScale = 0f, Spawns = new[] { new SpawnRule(EnemyType.Skeleton, 1, 1f) }
             };
             config.Ranger.Range = config.Wizard.Range = config.Cleric.Range = -10f;
+            config.Wizard.Nova = NovaStyle.None;
             change?.Invoke(config);
             CombatSim sim = Party(config, first, prestige);
             sim.FillRoom = true;
@@ -56,9 +57,10 @@ namespace DungeonCrawlers.Tests
         [TestCase(HeroClass.Warlock, SimEventType.SoulDrain)]
         [TestCase(HeroClass.Barbarian, SimEventType.LeapLanded)]
         [TestCase(HeroClass.Fighter, SimEventType.Rally)]
-        [TestCase(HeroClass.Wizard, SimEventType.Blizzard)]
-        [TestCase(HeroClass.Wizard, SimEventType.BlastWave, "pyromancer")]
-        [TestCase(HeroClass.Wizard, SimEventType.ArcaneNova, "archmage")]
+        [TestCase(HeroClass.Wizard, SimEventType.IceStorm)]
+        [TestCase(HeroClass.Wizard, SimEventType.Blizzard, "cryomancer")]
+        [TestCase(HeroClass.Wizard, SimEventType.Blastnova, "pyromancer")]
+        [TestCase(HeroClass.Wizard, SimEventType.TimeStop, "archmage")]
         public void EverySignatureAchievesSomethingAndEnds(HeroClass heroClass, SimEventType shows, string prestige = null)
         {
             CombatSim sim = Crowd(heroClass, prestige);
@@ -120,7 +122,7 @@ namespace DungeonCrawlers.Tests
             sim.Heroes[2].AutoCast = true;
             Assert.That(sim.AutoCast, Is.False);
             HashSet<SimEventType> seen = Run(sim, 2f);
-            Assert.That(seen, Does.Contain(SimEventType.Blizzard));
+            Assert.That(seen, Does.Contain(SimEventType.IceStorm));
             Assert.That(seen, Does.Not.Contain(SimEventType.Taunt));
             Assert.That(seen, Does.Not.Contain(SimEventType.VolleyHit));
         }

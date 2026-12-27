@@ -125,7 +125,7 @@ namespace DungeonCrawlers.Sim
             HeroAttacks();
             LayOnHands();
             Bloom();
-            FrostNovas();
+            CloseSpells();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();

@@ -28,6 +28,7 @@ namespace DungeonCrawlers.Tests
                 Spawns = new[] { new SpawnRule(type, 1, 1f) }
             };
             foreach (HeroClass heroClass in Standard) config.StatsFor(heroClass).Range = -10f;
+            config.Wizard.Nova = NovaStyle.None;
             change?.Invoke(config);
             return new CombatSim(config, 4);
         }

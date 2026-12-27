@@ -104,48 +104,47 @@ namespace DungeonCrawlers.Sim
                     s.Damage *= 1.5f;
                 }),
             new PrestigeClass("pyromancer", HeroClass.Wizard, "Pyromancer",
-                "Fireballs burst wider and burn three times as hot. Blast Wave throws everyone back.", s =>
+                "Exploding Fireballs, a Blastnova all around, and a Flame Wave at whoever comes close.", s =>
                 {
                     s.OnHit |= Ailments.Burn;
                     s.BurnPower *= 3f;
-                    s.Radius *= 1.15f;
                 })
                 {
                     _form = s =>
                     {
                         s.Shot = ShotStyle.Fireball;
-                        s.Radius *= 1.15f;
-                        SetSignature(s, Signature.BlastWave, 10f, 4.5f, 60f);
+                        s.BlastRadius = 1.8f;
+                        s.Damage *= 0.85f;
+                        SetSignature(s, Signature.Blastnova, 10f, 4.5f, 55f);
+                        SetNova(s, NovaStyle.Flame, 5f, 3.2f, 25f);
                     }
                 },
             new PrestigeClass("cryomancer", HeroClass.Wizard, "Cryomancer",
-                "Frostbolts slow enemies. Blizzard is wider and longer, and Frost Nova comes sooner.", s =>
+                "Frostbolts slow, Blizzard freezes a wide area, and Frost Nova freezes whoever is close.", s =>
                 {
                     s.OnHit = Ailments.Slow;
                     s.Damage *= 1.5f;
-                    s.NovaCooldown = 7f;
-                    s.NovaSeconds = 2f;
                 })
                 {
                     _form = s =>
                     {
                         s.Shot = ShotStyle.Frostbolt;
-                        s.SignatureRadius *= 1.25f;
-                        s.SignatureDuration += 1f;
+                        SetSignature(s, Signature.Blizzard, 12f, 3.75f, 60f, 2.5f);
+                        SetNova(s, NovaStyle.Frost, 6f, 2.6f, 30f, 2f);
                     }
                 },
             new PrestigeClass("archmage", HeroClass.Wizard, "Archmage",
-                "Three Magic Missiles seek out enemies. Arcane Nova hits everyone around very hard.", s =>
+                "Magic Missiles that grow in number, Time Stop, and a far stronger Arcane Nova.", s =>
                 {
                     s.Shots += 2;
-                    s.Damage *= 0.65f;
+                    s.Damage *= 0.6f;
                 })
                 {
                     _form = s =>
                     {
                         s.Shot = ShotStyle.Missile;
-                        s.Radius *= 0.6f;
-                        SetSignature(s, Signature.ArcaneNova, 8f, 5f, 120f);
+                        SetSignature(s, Signature.TimeStop, 20f, 6f, 0f, 3.5f);
+                        SetNova(s, NovaStyle.Arcane, 5f, 3.2f, 80f);
                     }
                 },
             new PrestigeClass("high-priest", HeroClass.Cleric, "High Priest",
@@ -338,8 +337,15 @@ namespace DungeonCrawlers.Sim
             s.SignatureRadius = radius;
             s.SignatureDamage = damage;
             s.SignatureDuration = duration;
-            // Only a Blizzard is followed by Frost Novas.
-            if (signature != Signature.Blizzard) s.NovaCooldown = 0f;
+        }
+
+        private static void SetNova(HeroStats s, NovaStyle nova, float cooldown, float radius, float damage, float seconds = 0f)
+        {
+            s.Nova = nova;
+            s.NovaCooldown = cooldown;
+            s.NovaRadius = radius;
+            s.NovaDamage = damage;
+            s.NovaSeconds = seconds;
         }
 
         public static IReadOnlyList<PrestigeClass> For(HeroClass heroClass) =>

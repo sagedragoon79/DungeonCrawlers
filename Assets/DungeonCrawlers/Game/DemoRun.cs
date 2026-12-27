@@ -358,12 +358,15 @@ namespace DungeonCrawlers.Game
             yield return CaptureAbility(HeroClass.Barbarian, "juggernaut", "JuggernautShout");
             yield return CaptureAbility(HeroClass.Druid, "shapeshifter", "BearRoar");
             yield return CaptureAbility(HeroClass.Shaman, null, "SpiritTotem");
-            yield return CaptureAbility(HeroClass.Wizard, null, "Blizzard");
-            Hero wizard = Array.Find(_game.Sim.Heroes, h => h.Class == HeroClass.Wizard);
-            yield return PlayUntil(() => wizard.NovaWait > wizard.Stats.NovaCooldown - 0.2f);
-            yield return Capture("FrostNova");
-            yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "BlastWave");
-            yield return CaptureAbility(HeroClass.Wizard, "archmage", "ArcaneNova");
+            yield return CaptureAbility(HeroClass.Wizard, null, "IceStorm");
+            yield return CaptureCloseSpell(null, "ArcaneNova");
+            yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "Blastnova");
+            yield return CaptureCloseSpell("pyromancer", "FlameWave");
+            yield return CaptureShot("Fireball");
+            yield return CaptureAbility(HeroClass.Wizard, "cryomancer", "Blizzard");
+            yield return CaptureCloseSpell("cryomancer", "FrostNova");
+            yield return CaptureAbility(HeroClass.Wizard, "archmage", "TimeStop");
+            yield return CaptureShot("MagicMissile");
             party.CopyTo(Profile.Party, 0);
             _game.EnterTown();
         }
@@ -385,15 +388,8 @@ namespace DungeonCrawlers.Game
         /// <param name="prestige">Null for none.</param>
         private IEnumerator CaptureAbility(HeroClass heroClass, string prestige, string label)
         {
-            Invite(heroClass);
-            int index = Array.FindIndex(Profile.Party, h => h.Type == heroClass);
-            string before = Profile.Party[index].Prestige;
-            Profile.Party[index].Prestige = prestige;
-            _game.StartRun();
-            Profile.Party[index].Prestige = before;
+            int index = StartAs(heroClass, prestige);
             CombatSim sim = _game.Sim;
-            sim.FillRoom = true;
-            sim.AutoCast = false;
             yield return PlayUntil(() => sim.Time >= 4f);
             Hero hero = sim.Heroes[index];
             yield return PlayUntil(() =>
@@ -405,6 +401,44 @@ namespace DungeonCrawlers.Game
             float spread = sim.Time + 0.15f;
             yield return PlayUntil(() => sim.Time >= spread);
             yield return Capture(label);
+        }
+
+        /// <summary>The spell a Wizard casts by themselves when enemies come close.</summary>
+        private IEnumerator CaptureCloseSpell(string prestige, string label)
+        {
+            int index = StartAs(HeroClass.Wizard, prestige);
+            Hero wizard = _game.Sim.Heroes[index];
+            yield return PlayUntil(() => wizard.NovaWait > 0f && wizard.NovaWait < wizard.Stats.NovaCooldown - 0.2f);
+            yield return Capture(label);
+        }
+
+        /// <summary>The Wizard's shots on their way, in the run that is already going on.</summary>
+        private IEnumerator CaptureShot(string label)
+        {
+            CombatSim sim = _game.Sim;
+            int index = Array.FindIndex(sim.Heroes.ToArray(), h => h.Class == HeroClass.Wizard);
+            yield return PlayUntil(() =>
+            {
+                foreach (Projectile shot in sim.Projectiles)
+                    if (shot.HeroIndex == index && System.Numerics.Vector2.Distance(shot.Position, sim.Heroes[index].Position) > 2f) return true;
+                return false;
+            });
+            yield return Capture(label);
+        }
+
+        /// <summary>Starts a run in which one hero has this prestige class.</summary>
+        /// <returns>Their place in the party.</returns>
+        private int StartAs(HeroClass heroClass, string prestige)
+        {
+            Invite(heroClass);
+            int index = Array.FindIndex(Profile.Party, h => h.Type == heroClass);
+            string before = Profile.Party[index].Prestige;
+            Profile.Party[index].Prestige = prestige;
+            _game.StartRun();
+            Profile.Party[index].Prestige = before;
+            _game.Sim.FillRoom = true;
+            _game.Sim.AutoCast = false;
+            return index;
         }
 
         /// <summary>Makes room for a class that is not in the party yet, without sending its partners home.</summary>

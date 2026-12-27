@@ -23,7 +23,7 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(0.4f, 0.9f, 0.45f),
                 "Shoots piercing arrows from afar.\n\nVolley rains arrows and marks enemies to take more damage."),
             new HeroInfo(new Color(0.3f, 0.85f, 0.95f),
-                "Throws firebolts that explode and burn.\n\nBlizzard freezes the biggest group in range. A Frost Nova freezes enemies that come too close."),
+                "Throws burning firebolts. An Arcane Nova strikes enemies that come too close.\n\nIce Storm hurts and slows the biggest group in range."),
             new HeroInfo(new Color(1f, 0.85f, 0.4f),
                 "Heals the party, burns the undead and revives 50% faster.\n\nSanctuary heals inside it. Burning enemies that die there heal more."),
             new HeroInfo(new Color(0.75f, 0.78f, 0.88f),
@@ -49,21 +49,25 @@ namespace DungeonCrawlers.Game
             {
                 case Signature.ShadowStrike: return "Shadow Strike";
                 case Signature.SoulDrain: return "Soul Drain";
-                case Signature.BlastWave: return "Blast Wave";
-                case Signature.ArcaneNova: return "Arcane Nova";
+                case Signature.IceStorm: return "Ice Storm";
+                case Signature.TimeStop: return "Time Stop";
                 case Signature.ShieldWall: return "Shield Wall";
                 case Signature.SpiritTotem: return "Spirit Totem";
                 default: return signature.ToString();
             }
         }
 
+        private static string NameOf(NovaStyle nova) =>
+            nova == NovaStyle.Flame ? "Flame Wave" : nova == NovaStyle.Frost ? "Frost Nova" : "Arcane Nova";
+
         private static string NameOf(ShotStyle shot) => shot == ShotStyle.Missile ? "Magic Missile" : shot.ToString();
 
-        /// <summary>What a card does, with the names of the ability and the shot this hero really has.</summary>
+        /// <summary>What a card does, with the names of the spells this hero really has.</summary>
         public static string Describe(Upgrade upgrade, HeroStats stats)
         {
             HeroStats plain = BaseStats.StatsFor(upgrade.Class);
-            return upgrade.Description.Replace(NameOf(plain.Signature), NameOf(stats.Signature)).Replace(NameOf(plain.Shot), NameOf(stats.Shot));
+            return upgrade.DescriptionFor(stats).Replace(NameOf(plain.Signature), NameOf(stats.Signature))
+                .Replace(NameOf(plain.Shot), NameOf(stats.Shot)).Replace(NameOf(plain.Nova), NameOf(stats.Nova));
         }
 
         private static readonly SimConfig BaseStats = new SimConfig();
@@ -77,6 +81,7 @@ namespace DungeonCrawlers.Game
                 case Signature.Taunt:
                 case Signature.Roar:
                 case Signature.ShieldWall: return $"Blocked {total}";
+                case Signature.TimeStop: return $"Stopped {total}";
                 case Signature.Blizzard: return $"Froze {total}";
                 case Signature.Sanctuary:
                 case Signature.SpiritTotem: return $"Healed {total}";

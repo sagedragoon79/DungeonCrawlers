@@ -24,7 +24,34 @@ namespace DungeonCrawlers.Sim
             _apply = apply;
         }
 
-        public void ApplyTo(HeroStats stats) => _apply(stats);
+        // What the card does instead for a hero whose prestige class changed the attack or ability it improves.
+        private readonly List<(Func<HeroStats, bool> Fits, string Description, Action<HeroStats> Apply)> _others =
+            new List<(Func<HeroStats, bool>, string, Action<HeroStats>)>();
+
+        private Upgrade When(Func<HeroStats, bool> fits, string description, Action<HeroStats> apply)
+        {
+            _others.Add((fits, description, apply));
+            return this;
+        }
+
+        public string DescriptionFor(HeroStats stats)
+        {
+            foreach (var other in _others)
+                if (other.Fits(stats)) return other.Description;
+            return Description;
+        }
+
+        public void ApplyTo(HeroStats stats)
+        {
+            foreach (var other in _others)
+            {
+                if (!other.Fits(stats)) continue;
+                other.Apply(stats);
+                return;
+            }
+
+            _apply(stats);
+        }
 
         public static readonly IReadOnlyList<Upgrade> All = new[]
         {
@@ -55,13 +82,28 @@ namespace DungeonCrawlers.Sim
             }),
 
             new Upgrade(HeroClass.Wizard, "Hot Flames", "Firebolt deals 25% more damage", s => s.Damage *= 1.25f),
-            new Upgrade(HeroClass.Wizard, "Big Blast", "Firebolt explodes 15% wider", s => s.Radius *= 1.15f),
-            new Upgrade(HeroClass.Wizard, "Quick Casting", "Casts 14% faster", s => s.Cooldown *= 0.88f),
-            new Upgrade(HeroClass.Wizard, "Deep Freeze", "Blizzard is wider, lasts longer and hits 10% harder", s =>
+            new Upgrade(HeroClass.Wizard, "Big Blast", "Arcane Nova reaches further and is 25% stronger", s =>
+            {
+                s.NovaRadius *= 1.1f;
+                s.NovaDamage *= 1.25f;
+                s.NovaSeconds *= 1.15f;
+            }).When(s => s.Shot == ShotStyle.Fireball, "Fireball explodes 15% wider", s => s.BlastRadius *= 1.15f),
+            new Upgrade(HeroClass.Wizard, "Quick Casting", "Casts 14% faster", s => s.Cooldown *= 0.88f)
+                .When(s => s.Shot == ShotStyle.Missile, "One more Magic Missile per cast", s => s.Shots++),
+            new Upgrade(HeroClass.Wizard, "Deep Freeze", "Ice Storm is wider, lasts longer and hits 10% harder", s =>
             {
                 s.SignatureDamage *= 1.1f;
                 s.SignatureRadius *= 1.1f;
                 s.SignatureDuration += 0.4f;
+            }).When(s => s.Signature == Signature.Blastnova, "Blastnova reaches further and hits 25% harder", s =>
+            {
+                s.SignatureDamage *= 1.25f;
+                s.SignatureRadius *= 1.1f;
+            }).When(s => s.Signature == Signature.TimeStop, "Time Stop reaches further, lasts longer and returns sooner", s =>
+            {
+                s.SignatureRadius *= 1.1f;
+                s.SignatureDuration += 0.3f;
+                s.SignatureCooldown *= 0.93f;
             }),
 
             new Upgrade(HeroClass.Cleric, "Holy Might", "Pulse deals 30% more damage", s => s.Damage *= 1.3f),

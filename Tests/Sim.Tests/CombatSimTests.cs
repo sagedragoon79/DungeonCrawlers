@@ -114,14 +114,14 @@ namespace DungeonCrawlers.Tests
         public void EveryClassAttacksOnItsOwn()
         {
             var sim = new CombatSim(new SimConfig(), 5);
-            bool sweep = false, explosion = false, pulse = false, arrow = false;
+            bool sweep = false, bolt = false, pulse = false, arrow = false;
             RunUntil(sim, s =>
             {
                 sweep |= s.Events.Any(e => e.Type == SimEventType.Sweep);
-                explosion |= s.Events.Any(e => e.Type == SimEventType.Explosion);
+                bolt |= s.Projectiles.ToArray().Any(p => p.Style == ShotStyle.Firebolt);
                 pulse |= s.Events.Any(e => e.Type == SimEventType.Pulse);
                 arrow |= s.Projectiles.ToArray().Any(p => p.Style == ShotStyle.Arrow);
-                return sweep && explosion && pulse && arrow;
+                return sweep && bolt && pulse && arrow;
             });
             Assert.That(sim.Kills, Is.GreaterThan(0));
         }
@@ -131,6 +131,7 @@ namespace DungeonCrawlers.Tests
         {
             SimConfig config = SkeletonsOnly(health: 5000f, damage: 0f);
             config.Paladin.Range = config.Wizard.Range = config.Cleric.Range = -10f; // never attack
+            config.Wizard.Nova = NovaStyle.None;
             config.Ranger.Cooldown = 3f; // longer than a projectile lives, so hits belong to one arrow
             var sim = new CombatSim(config, 6) { FillRoom = true };
 
@@ -235,7 +236,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void FillRoomReachesTheEnemyTarget()
         {
-            var sim = new CombatSim(new SimConfig { EnemyDamageScale = 0f, FirstLevelExperience = int.MaxValue }, 11) { FillRoom = true };
+            var sim = new CombatSim(new SimConfig { EnemyHealthScale = 5f, EnemyDamageScale = 0f, FirstLevelExperience = int.MaxValue }, 11) { FillRoom = true };
             Run(sim, 5f);
             Assert.That(sim.EnemyCount, Is.GreaterThan(190));
         }

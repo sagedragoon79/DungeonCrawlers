@@ -28,6 +28,7 @@ namespace DungeonCrawlers.Tests
                 config.StatsFor(heroClass).Range = -10f;
                 config.StatsFor(heroClass).ThrowRange = 0f;
                 config.StatsFor(heroClass).LayOnHands = 0f;
+                config.StatsFor(heroClass).Nova = NovaStyle.None;
             }
 
             return new CombatSim(config, 4, PartyFor(technique)) { FillRoom = true };

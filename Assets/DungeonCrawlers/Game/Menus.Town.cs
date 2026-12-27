@@ -366,13 +366,13 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _skills.Length; i++)
             {
                 Skill skill = Skill.All[i];
-                _skills[i] = AddRow(body, new Vector2(320f, -192f - i * 86f), size, 22, 18, () => Try(_profile.Learn(_chosen, skill)));
+                _skills[i] = AddRow(body, new Vector2(320f, -192f - i * 86f), size, 20, 17, () => Try(_profile.Learn(_chosen, skill)));
             }
 
             for (int i = 0; i < _talents.Length; i++)
             {
                 int index = i;
-                _talents[i] = AddRow(body, new Vector2(696f, -192f - i * 86f), size, 22, 18,
+                _talents[i] = AddRow(body, new Vector2(696f, -192f - i * 86f), size, 20, 17,
                     () => Try(_profile.LearnTalent(_chosen, Profile.Talents(_chosen.Type).ElementAt(index))));
             }
 

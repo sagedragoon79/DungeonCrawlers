@@ -42,7 +42,10 @@ namespace DungeonCrawlers.Sim
         Taunt,
         Volley,
 
-        /// <summary>Freezes the biggest group in reach.</summary>
+        /// <summary>Snows on the biggest group in reach for a while, which hurts and slows a little.</summary>
+        IceStorm,
+
+        /// <summary>A Cryomancer's. Freezes the biggest group in reach.</summary>
         Blizzard,
         Sanctuary,
         ShadowStrike,
@@ -53,10 +56,10 @@ namespace DungeonCrawlers.Sim
         Encore,
 
         /// <summary>A Pyromancer's. Throws everyone around the hero back and sets them on fire.</summary>
-        BlastWave,
+        Blastnova,
 
-        /// <summary>An Archmage's. Hits everyone around the hero hard.</summary>
-        ArcaneNova,
+        /// <summary>An Archmage's. Stops every enemy around the hero completely, and slows bosses.</summary>
+        TimeStop,
 
         /// <summary>A Shapeshifter's Taunt. It hurts enemies and heals the bear.</summary>
         Roar,
@@ -66,6 +69,21 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>A Shaman's. Heals the whole party and hurts enemies around it for as long as it stands.</summary>
         SpiritTotem
+    }
+
+    /// <summary>The spell a Wizard casts without being asked when enemies crowd around them.</summary>
+    public enum NovaStyle
+    {
+        None,
+
+        /// <summary>Only damage, all around.</summary>
+        Arcane,
+
+        /// <summary>A short cone of fire towards the most enemies. It leaves them burning.</summary>
+        Flame,
+
+        /// <summary>Little damage, but it freezes everyone around.</summary>
+        Frost
     }
 
     public enum ShotStyle
@@ -110,6 +128,9 @@ namespace DungeonCrawlers.Sim
         Curse = 16,
 
         /// <summary>Deals less damage.</summary>
-        Weaken = 32
+        Weaken = 32,
+
+        /// <summary>Walks a little slower.</summary>
+        Chill = 64
     }
 }
