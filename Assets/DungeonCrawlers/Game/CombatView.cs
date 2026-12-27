@@ -281,6 +281,10 @@ namespace DungeonCrawlers.Game
                     case SimEventType.HeroRevived:
                         AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
                         break;
+                    case SimEventType.PhoenixRose:
+                        AddEffect(_art.Ring, position, 0f, Fire, 0.9f, 0.5f, simEvent.Radius);
+                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.6f), 0.5f, 0.5f, simEvent.Radius * 0.8f);
+                        break;
                     default:
                         if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;

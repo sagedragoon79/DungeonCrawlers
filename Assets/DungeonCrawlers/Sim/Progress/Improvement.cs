@@ -27,9 +27,12 @@ namespace DungeonCrawlers.Sim
             _apply = apply;
         }
 
-        public string Describe(int rank) =>
+        public string Describe(int rank) => Describe(rank, MaxRank);
+
+        /// <param name="maxRank">The highest rank that can be reached for now.</param>
+        public string Describe(int rank, int maxRank) =>
             rank == 0 ? $"{_effect} +{_percentPerRank}%"
-            : rank >= MaxRank ? $"{_effect} +{rank * _percentPerRank}%"
+            : rank >= maxRank ? $"{_effect} +{rank * _percentPerRank}%"
             : $"{_effect} +{rank * _percentPerRank}%, next +{(rank + 1) * _percentPerRank}%";
 
         public void ApplyTo(T target, int rank) => _apply(target, 1f + rank * _percentPerRank / 100f);
@@ -38,14 +41,25 @@ namespace DungeonCrawlers.Sim
     /// <summary>Learnt in the training hall for skill points, one point per rank.</summary>
     public sealed class Skill : Improvement<HeroStats>
     {
-        /// <summary>What it costs to always start with one of the class's run upgrades.</summary>
+        /// <summary>The most ranks before <see cref="HeroLevels.MasteryLevel"/>.</summary>
+        public const int BasicRanks = 5;
+        private const int MasteredRanks = 10;
+
+        /// <summary>What it costs to always start with one more level of one of the class's run upgrades.</summary>
         public const int TalentPoints = 2;
         public const int TalentLevel = 5;
 
         private Skill(string id, string name, string effect, int percentPerRank, Action<HeroStats, float> apply)
-            : base(id, name, effect, percentPerRank, 5, apply)
+            : base(id, name, effect, percentPerRank, MasteredRanks, apply)
         {
         }
+
+        /// <summary>The highest rank a hero of this level can learn.</summary>
+        public static int RanksAt(int level) => level < HeroLevels.MasteryLevel ? BasicRanks : MasteredRanks;
+
+        /// <summary>How many levels of one run upgrade a hero of this level can start with.</summary>
+        public static int TalentRanksAt(int level) =>
+            level < TalentLevel ? 0 : level < HeroLevels.DeepTalentLevel ? 1 : 2;
 
         // Only numbers that mean the same thing for every class belong here.
         public static readonly IReadOnlyList<Skill> All = new[]
@@ -62,11 +76,15 @@ namespace DungeonCrawlers.Sim
     {
         /// <summary>The weapon also decides how many runes a hero can use.</summary>
         internal const string WeaponId = "weapon";
+
+        /// <summary>Ranks above this one are masterwork, for heroes who have been deep down.</summary>
+        public const int PlainRanks = 10;
+        private const int MasterworkRanks = 20;
         private const float FirstCost = 60f;
         private const float CostGrowth = 1.45f;
 
         private Gear(string id, string name, string effect, int percentPerRank, Action<HeroStats, float> apply)
-            : base(id, name, effect, percentPerRank, 10, apply)
+            : base(id, name, effect, percentPerRank, MasterworkRanks, apply)
         {
         }
 

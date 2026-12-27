@@ -122,7 +122,8 @@ namespace DungeonCrawlers.Game
             {
                 Gear gear = Gear.All[i];
                 int rank = _profile.GearRank(_chosen, gear);
-                _gear[i].Title.text = rank == 0 ? $"Plain {gear.Name.ToLowerInvariant()}" : $"{gear.Name} +{rank}";
+                _gear[i].Title.text = rank == 0 ? $"Plain {gear.Name.ToLowerInvariant()}"
+                    : rank <= Gear.PlainRanks ? $"{gear.Name} +{rank}" : $"Masterwork {gear.Name.ToLowerInvariant()} +{rank}";
                 _gear[i].Body.text = gear.Describe(rank);
                 ShowGoldCost(_gear[i].Cost, rank >= gear.MaxRank, Gear.CostAfter(rank));
             }

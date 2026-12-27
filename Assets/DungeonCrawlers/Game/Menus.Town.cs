@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The town between runs: the dungeon gate, training hall and guild hall. The other places have their own files.
+    // The town between runs: the dungeon gate and training hall. The other places have their own files.
     public sealed partial class Menus
     {
         private const int TalentRows = 4;
@@ -58,7 +58,6 @@ namespace DungeonCrawlers.Game
         private readonly Row[] _skills = new Row[Skill.All.Count];
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
-        private readonly Row[] _guild = new Row[GuildUpgrade.All.Count];
         private readonly Card[] _slots = new Card[CombatSim.PartySize];
         private readonly TraitNames[] _slotTraits = new TraitNames[CombatSim.PartySize];
         private readonly Image[] _slotFrames = new Image[CombatSim.PartySize];
@@ -66,11 +65,9 @@ namespace DungeonCrawlers.Game
         private Profile _profile;
         private GameObject _townScreen;
         private GameObject _gateScreen;
-        private GameObject _guildScreen;
         private HeroPanel _training;
         private HeroButton[] _gateClasses;
         private Text _townGold;
-        private Text _guildGold;
         private Text _prestigeTitle;
         private Text _gateSummary;
         private Text _techniqueCount;
@@ -194,8 +191,8 @@ namespace DungeonCrawlers.Game
             SetPlace(2, "Learn skills and, from level 10, take a prestige class.",
                 waiting == 0 ? "Level up a hero first" : waiting == 1 ? "1 hero can train" : $"{waiting} heroes can train", waiting > 0);
 
-            bool buyable = GuildUpgrade.All.Any(_profile.CanBuy);
-            SetPlace(3, "Buy improvements that help every party.",
+            bool buyable = HasGuildNews;
+            SetPlace(3, "Improvements for every party, and great works.",
                 buyable ? "Something to buy" : "Earn more gold first", buyable);
 
             bool hireable = _profile.Data.Offers.Any(_profile.CanHire);
@@ -331,10 +328,12 @@ namespace DungeonCrawlers.Game
             _dungeon.text = $"{dungeon.Name}: {dungeon.Hint}";
             _depthDetails.text = depth == 1
                 ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest dungeon"
-                : $"Enemy health x{Depths.HealthAt(depth):0.0}\nRewards x{Depths.RewardAt(depth):0.0}";
+                : $"Enemy health x{Depths.HealthAt(depth):0.0}\nGold {Times(Depths.GoldAt(depth))}, XP {Times(Depths.ExperienceAt(depth))}";
             _shallower.gameObject.SetActive(depth > 1);
             _deeper.gameObject.SetActive(depth < deepest);
         }
+
+        private static string Times(float factor) => factor < 10f ? $"x{factor:0.0}" : $"x{factor:0}";
 
         private void Describe(HeroProgress hero)
         {
@@ -400,10 +399,11 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _skills.Length; i++)
             {
                 Skill skill = Skill.All[i];
-                int rank = _profile.SkillRank(_chosen, skill);
-                _skills[i].Title.text = $"{skill.Name} {rank}/{skill.MaxRank}";
-                _skills[i].Body.text = skill.Describe(rank);
-                ShowPointCost(_skills[i].Cost, rank >= skill.MaxRank, 1, points);
+                int rank = _profile.SkillRank(_chosen, skill), most = Skill.RanksAt(_chosen.Level);
+                _skills[i].Title.text = $"{skill.Name} {rank}/{most}";
+                _skills[i].Body.text = skill.Describe(rank, most);
+                if (rank == Skill.BasicRanks && most == rank) ShowLevelNeeded(_skills[i].Cost, HeroLevels.MasteryLevel);
+                else ShowPointCost(_skills[i].Cost, rank >= most, 1, points);
             }
 
             Upgrade[] talents = Profile.Talents(_chosen.Type).ToArray();
@@ -411,14 +411,14 @@ namespace DungeonCrawlers.Game
             {
                 _talents[i].Button.gameObject.SetActive(i < talents.Length);
                 if (i >= talents.Length) continue;
-                _talents[i].Title.text = $"Start with {talents[i].Name}";
+                int rank = _profile.TalentRank(_chosen, talents[i]);
+                // Once it is learnt, the level it starts at matters more.
+                _talents[i].Title.text = rank == 0 ? $"Start with {talents[i].Name}" : $"{talents[i].Name} {rank}/{Skill.TalentRanksAt(HeroLevels.Max)}";
                 _talents[i].Body.text = talents[i].Description;
-                if (_chosen.Level < Skill.TalentLevel)
-                {
-                    _talents[i].Cost.text = $"Level {Skill.TalentLevel}";
-                    _talents[i].Cost.color = UiKit.Muted;
-                }
-                else ShowPointCost(_talents[i].Cost, _profile.KnowsTalent(_chosen, talents[i]), Skill.TalentPoints, points);
+                bool isFinished = rank == Skill.TalentRanksAt(HeroLevels.Max);
+                if (!isFinished && rank == Skill.TalentRanksAt(_chosen.Level))
+                    ShowLevelNeeded(_talents[i].Cost, rank == 0 ? Skill.TalentLevel : HeroLevels.DeepTalentLevel);
+                else ShowPointCost(_talents[i].Cost, isFinished, Skill.TalentPoints, points);
             }
 
             RefreshPrestige();
@@ -427,11 +427,12 @@ namespace DungeonCrawlers.Game
         private void RefreshPrestige()
         {
             IReadOnlyList<PrestigeClass> choices = PrestigeClass.For(_chosen.Type);
-            PrestigeClass taken = _profile.PrestigeOf(_chosen);
+            PrestigeClass taken = _profile.PrestigeOf(_chosen), second = _profile.SecondPrestigeOf(_chosen);
             _prestigeTitle.text = choices.Count == 0 ? ""
-                : taken != null ? "Prestige class"
-                : _confirming != null ? $"Press again to become a {_confirming.Name}. This is permanent."
-                : _chosen.Level >= HeroLevels.PrestigeLevel ? "Choose a prestige class. This is permanent."
+                : _confirming != null ? $"Press again to choose {_confirming.Name}. This is permanent."
+                : second != null ? "Prestige classes"
+                : _profile.CanPrestige(_chosen) ? $"Choose a {(taken == null ? "" : "second ")}prestige class. This is permanent."
+                : taken != null ? $"Prestige class. A second one opens at level {HeroLevels.SecondPrestigeLevel}."
                 : $"Prestige classes, from level {HeroLevels.PrestigeLevel}";
             for (int i = 0; i < _prestiges.Length; i++)
             {
@@ -439,16 +440,17 @@ namespace DungeonCrawlers.Game
                 if (i >= choices.Count) continue;
                 PrestigeClass choice = choices[i];
                 _prestiges[i].Title.text = choice.Name;
-                _prestiges[i].Title.color = choice == taken ? Done
+                _prestiges[i].Title.color = choice == taken || choice == second ? Done
                     : choice == _confirming ? UiKit.Gold
-                    : _profile.CanPrestige(_chosen) ? Color.white : UiKit.Muted;
-                _prestiges[i].Body.text = choice.Description;
+                    : _profile.CanChoose(_chosen, choice) ? Color.white : UiKit.Muted;
+                bool clashes = taken != null && choice != taken && !choice.GoesWith(taken);
+                _prestiges[i].Body.text = clashes ? $"Fights in a different way than a {taken.Name}. No hero can be both." : choice.Description;
             }
         }
 
         private void ClickPrestige(PrestigeClass choice)
         {
-            if (!_profile.CanPrestige(_chosen)) return;
+            if (!_profile.CanChoose(_chosen, choice)) return;
             if (_confirming == choice)
             {
                 Try(_profile.ChoosePrestige(_chosen, choice));
@@ -457,33 +459,6 @@ namespace DungeonCrawlers.Game
 
             _confirming = choice;
             RefreshTown();
-        }
-
-        // Guild hall
-
-        private void BuildGuildScreen()
-        {
-            _guildScreen = Screen("Guild screen", 1f);
-            _guildGold = AddHeader(_guildScreen, "Guild hall");
-            for (int i = 0; i < _guild.Length; i++)
-            {
-                GuildUpgrade upgrade = GuildUpgrade.All[i];
-                _guild[i] = AddRow(_guildScreen.transform, Vector2.zero, new Vector2(860f, 118f), 30, 22, () => Try(_profile.Buy(upgrade)));
-                UiKit.Place((RectTransform)_guild[i].Button.transform, Top, new Vector2(0f, -130f - i * 134f), new Vector2(860f, 118f));
-            }
-        }
-
-        private void RefreshGuild()
-        {
-            _guildGold.text = GoldText;
-            for (int i = 0; i < _guild.Length; i++)
-            {
-                GuildUpgrade upgrade = GuildUpgrade.All[i];
-                int rank = _profile.GuildRank(upgrade);
-                _guild[i].Title.text = $"{upgrade.Name} {rank}/{upgrade.MaxRank}";
-                _guild[i].Body.text = upgrade.Describe(rank);
-                ShowGoldCost(_guild[i].Cost, rank >= upgrade.MaxRank, GuildUpgrade.CostAfter(rank));
-            }
         }
 
         // Shared pieces
@@ -500,6 +475,12 @@ namespace DungeonCrawlers.Game
         {
             label.text = isFinished ? "Done" : cost;
             label.color = isFinished ? Done : canAfford ? UiKit.Gold : CannotAfford;
+        }
+
+        private static void ShowLevelNeeded(Text label, int level)
+        {
+            label.text = $"Level {level}";
+            label.color = UiKit.Muted;
         }
 
         /// <summary>The title, the way back to town and the gold.</summary>

@@ -29,6 +29,9 @@ namespace DungeonCrawlers.Sim
         public bool WardenBeaten;
         public int BoostsTaken;
 
+        /// <summary>The phoenix raised the party after all of them had fallen.</summary>
+        public bool PhoenixRose;
+
         /// <summary>From an altar, or empty.</summary>
         public string Blessing = "";
 
@@ -90,6 +93,7 @@ namespace DungeonCrawlers.Sim
                 Gold = (int)run.Gold,
                 ChestsOpened = run.ChestsOpened,
                 BoostsTaken = run.BoostsTaken,
+                PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,
                 BossesBeaten = run.BossesBeaten,
                 Hoard = (int)run.Sack,
@@ -123,6 +127,7 @@ namespace DungeonCrawlers.Sim
                     Class = hero.Class.ToString(),
                     Race = progress.People.Name,
                     Prestige = hero.Prestige?.Name ?? "",
+                    SecondPrestige = profile.SecondPrestigeOf(progress)?.Name ?? "",
                     StartingLevel = hero.StartingLevel,
                     Level = hero.Level,
                     GearRanks = progress.Gear.Sum(g => g.Value),
@@ -168,6 +173,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Empty for a hero without one.</summary>
         public string Prestige;
+        public string SecondPrestige = "";
         public int StartingLevel;
         public int Level;
 

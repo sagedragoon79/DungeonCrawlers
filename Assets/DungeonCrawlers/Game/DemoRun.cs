@@ -145,8 +145,10 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(2);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("Trinkets");
+                game.Menus.ShowSmithPage(0);
             }
 
+            yield return TourMastery();
             yield return TourRules();
             yield return TourTechniques();
             yield return TourDungeons();
@@ -211,6 +213,32 @@ namespace DungeonCrawlers.Game
             yield return Capture("Defeat");
             yield return TourVictory();
             Application.Quit();
+        }
+
+        /// <summary>What there is to buy and learn for a party that has been deep down.</summary>
+        private IEnumerator TourMastery()
+        {
+            HeroProgress veteran = Profile.Party[0];
+            (int level, int gold, string prestige) before = (veteran.Level, Profile.Data.Gold, veteran.Prestige);
+            Rank weapon = veteran.Gear.Find(g => g.Id == Gear.All[0].Id);
+            int plain = weapon.Value;
+            veteran.Level = HeroLevels.SecondPrestigeLevel + 2;
+            veteran.Prestige = PrestigeClass.For(veteran.Type)[0].Id;
+            weapon.Value = Gear.PlainRanks + 4;
+            Profile.Data.Gold = 1080000;
+            _game.Menus.OpenPlace(1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Masterwork");
+            _game.Menus.OpenPlace(2);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Mastery");
+            _game.Menus.OpenPlace(3);
+            _game.Menus.ShowGuildPage(1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GreatWorks");
+            _game.Menus.ShowGuildPage(0);
+            weapon.Value = plain;
+            (veteran.Level, Profile.Data.Gold, veteran.Prestige) = before;
         }
 
         /// <summary>The omens, gods and oaths to choose from, and the start of a run with one of each kind.</summary>

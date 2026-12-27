@@ -53,11 +53,11 @@ The depths take turns through five dungeons, each with its own room, enemies and
 
 | Depths | Dungeon | New enemies | Boss |
 | --- | --- | --- | --- |
-| 1, 6, 11, 16 | The Crypt | The original five | **The Bone King:** bursts, charges, calls skeletons |
-| 2, 7, 12, 17 | Spider Caverns | Spiderling packs; Webspinners, whose webs slow the party | **The Broodmother:** fans of webs, double charges, hatches spiderlings |
-| 3, 8, 13, 18 | The Ember Forge | Imps throw fire at your feet; Embers blow themselves up; Shieldbearers shrug off plain shots | **The Cinder Golem:** the floor erupts under every hero |
-| 4, 9, 14, 19 | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
-| 5, 10, 15, 20 | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
+| 1, 6, 11 and so on | The Crypt | The original five | **The Bone King:** bursts, charges, calls skeletons |
+| 2, 7, 12 and so on | Spider Caverns | Spiderling packs; Webspinners, whose webs slow the party | **The Broodmother:** fans of webs, double charges, hatches spiderlings |
+| 3, 8, 13 and so on | The Ember Forge | Imps throw fire at your feet; Embers blow themselves up; Shieldbearers shrug off plain shots | **The Cinder Golem:** the floor erupts under every hero |
+| 4, 9, 14 and so on | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
+| 5, 10, 15 and so on | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
 
 From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
 
@@ -252,10 +252,28 @@ Every run earns gold and hero experience, won or lost. Heroes level up in the mi
 
 Every hero has their own level, skills, prestige class and gear. Two Rangers in the party are two heroes who share nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
 
+Heroes stop at level 60, and the dungeon at depth 30. Later levels bring more than a skill point:
+
+| Level | What opens |
+| --- | --- |
+| 10 | A prestige class |
+| 30 | Mastery: every skill goes up to rank 10 instead of 5 |
+| 40 | A second prestige class on top of the first. A Shapeshifter cannot be a Stormcaller too |
+| 50 | Runs can start with the second level of an upgrade |
+
+Gold is worth 25% more with each depth down to 10, and 15% more after that. The blacksmith's gear becomes masterwork above rank 10 and goes up to 20, with every rank 45% dearer than the last. The great works help every hero in every run:
+
+| Great work | Price | What it does |
+| --- | --- | --- |
+| War room | 75,000, then 187,500 and 468,750 | Runs begin with one, two or three free upgrade cards |
+| Runic anvil | 300,000 | Every weapon holds one more rune |
+| Phoenix statue | 1,000,000 | Once per run, a party that has fallen rises again in a burst of flame. The Oath of Sacrifice forbids it |
+| Hall of heroes | 50,000, and 15% more each time | 2% more health, damage and healing per rank, up to rank 50 |
+
 - **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
 - **Blacksmith:** gold buys a better weapon, armour and charm for each hero, and also runes and trinkets.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
-- **Guild hall:** gold buys improvements that help every party.
+- **Guild hall:** gold buys improvements that help every party, and great works that cost a fortune.
 - **Tavern:** gold hires new heroes.
 - **Quest board:** goals for your runs, with rewards to collect.
 - **Fortune teller:** omens for the next run.
@@ -263,9 +281,9 @@ Every hero has their own level, skills, prestige class and gear. Two Rangers in 
 
 ### Quests
 
-All 41 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
+All 43 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
 
-- **Gold:** most quests pay some, from 300 for a first win to 10,000 for winning at the last depth.
+- **Gold:** most quests pay some, from 300 for a first win to 250,000 for winning at the last depth.
 - **New cards:** winning three runs with a class unlocks a fifth upgrade card for it, for good. A Wizard, for example, gets Twin Flames, which adds one more bolt to every cast.
 - **Titles:** the four heroes who finish a hard quest earn its title, such as "Mara the Unbroken" for a win in which nobody fell. The quest board is also the place to choose between a hero's titles.
 

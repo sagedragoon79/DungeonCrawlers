@@ -116,7 +116,11 @@ namespace DungeonCrawlers.Sim
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
             Health = Stats.MaxHealth;
-            foreach (Upgrade upgrade in setup.KnownUpgrades) Upgrades[upgrade] = 1;
+            foreach (Upgrade upgrade in setup.KnownUpgrades)
+            {
+                Upgrades.TryGetValue(upgrade, out int level);
+                Upgrades[upgrade] = level + 1;
+            }
         }
 
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
@@ -414,6 +418,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>A hero stayed on their feet after a deadly blow.</summary>
         DeathCheated,
+
+        /// <summary>The whole party had fallen and stands again.</summary>
+        PhoenixRose,
 
         /// <summary>Subject is the <see cref="SurpriseKind"/>.</summary>
         SurpriseStarted,

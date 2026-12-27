@@ -5,8 +5,7 @@ using System.Linq;
 namespace DungeonCrawlers.Sim
 {
     /// <summary>
-    /// A stronger form a hero class can take for good once it reaches <see cref="HeroLevels.PrestigeLevel"/>. One that
-    /// brings its own signature ability or attack sets all of its numbers, so it can also follow another prestige class.
+    /// A stronger form a hero class can take for good once it reaches <see cref="HeroLevels.PrestigeLevel"/>.
     /// </summary>
     public sealed class PrestigeClass
     {
@@ -18,6 +17,16 @@ namespace DungeonCrawlers.Sim
         public readonly string Description;
         private readonly Action<HeroStats> _apply;
 
+        /// <summary>
+        /// Gives the hero a signature ability of its own, and a new kind of shot if it has one. A hero with two such
+        /// classes keeps what the first one brought.
+        /// </summary>
+        private Action<HeroStats> _form;
+        public bool BringsAbility => _form != null;
+
+        /// <summary>The hero attacks in another way, instead of better in the same way.</summary>
+        private bool _replacesAttack;
+
         private PrestigeClass(string id, HeroClass heroClass, string name, string description, Action<HeroStats> apply)
         {
             Id = id;
@@ -27,7 +36,28 @@ namespace DungeonCrawlers.Sim
             _apply = apply;
         }
 
-        public void ApplyTo(HeroStats stats) => _apply(stats);
+        public void ApplyTo(HeroStats stats)
+        {
+            _form?.Invoke(stats);
+            _apply(stats);
+        }
+
+        /// <summary>Applies the two prestige classes of one hero.</summary>
+        /// <param name="first">The one the hero took first. Null for a hero without any.</param>
+        /// <param name="second">Null for a hero who has only one.</param>
+        public static void ApplyTo(HeroStats stats, PrestigeClass first, PrestigeClass second)
+        {
+            Ailments ownAilments = stats.OnHit;
+            (first != null && first.BringsAbility ? first : second)?._form?.Invoke(stats);
+            // Always in the same order, so apart from the ability it does not matter which one came first.
+            foreach (PrestigeClass prestige in All)
+                if (prestige == first || prestige == second) prestige._apply(stats);
+            // One of the two may trade an ailment for something else, but the other one can still need it.
+            if (second != null) stats.OnHit |= ownAilments;
+        }
+
+        /// <summary>Whether one hero can take both.</summary>
+        public bool GoesWith(PrestigeClass other) => other != this && !(_replacesAttack && other._replacesAttack);
 
         public static readonly IReadOnlyList<PrestigeClass> All = new[]
         {
@@ -76,31 +106,40 @@ namespace DungeonCrawlers.Sim
             new PrestigeClass("pyromancer", HeroClass.Wizard, "Pyromancer",
                 "Fireballs burn three times as hot. Blast Wave throws back and burns all around.", s =>
                 {
-                    s.Shot = ShotStyle.Firebolt;
                     s.OnHit |= Ailments.Burn;
-                    SetSignature(s, Signature.BlastWave, 10f, 4.5f, 60f);
                     s.BurnPower *= 3f;
                     s.Radius *= 1.15f;
-                }),
+                }) { _form = s => SetSignature(s, Signature.BlastWave, 10f, 4.5f, 60f) },
             new PrestigeClass("cryomancer", HeroClass.Wizard, "Cryomancer",
                 "Frostbolts slow enemies. Blizzard is wider and longer, and Frost Nova comes sooner.", s =>
                 {
-                    s.Shot = ShotStyle.Frostbolt;
                     s.OnHit = Ailments.Slow;
                     s.Damage *= 1.5f;
-                    SetSignature(s, Signature.Blizzard, 12f, 3.75f, 25f, 3.5f);
                     s.NovaCooldown = 7f;
                     s.NovaSeconds = 2f;
-                }),
+                })
+                {
+                    _form = s =>
+                    {
+                        s.Shot = ShotStyle.Frostbolt;
+                        s.SignatureRadius *= 1.25f;
+                        s.SignatureDuration += 1f;
+                    }
+                },
             new PrestigeClass("archmage", HeroClass.Wizard, "Archmage",
                 "Three Magic Missiles seek out enemies. Arcane Nova hits everyone around very hard.", s =>
                 {
-                    s.Shot = ShotStyle.Missile;
                     s.Shots += 2;
                     s.Damage *= 0.65f;
-                    s.Radius *= 0.6f;
-                    SetSignature(s, Signature.ArcaneNova, 9f, 4.5f, 95f);
-                }),
+                })
+                {
+                    _form = s =>
+                    {
+                        s.Shot = ShotStyle.Missile;
+                        s.Radius *= 0.6f;
+                        SetSignature(s, Signature.ArcaneNova, 9f, 4.5f, 95f);
+                    }
+                },
             new PrestigeClass("high-priest", HeroClass.Cleric, "High Priest",
                 "Heals 60% more and revives fallen heroes 2.5 times as fast.", s =>
                 {
@@ -156,7 +195,7 @@ namespace DungeonCrawlers.Sim
                     s.MaxHealth *= 2f;
                     SetSignature(s, Signature.Roar, 12f, 7f, 20f, 3.5f);
                     s.SignatureHeal = 30f;
-                }),
+                }) { _replacesAttack = true },
             new PrestigeClass("stormcaller", HeroClass.Druid, "Stormcaller",
                 "Calls lightning that jumps between enemies instead of growing thorns.", s =>
                 {
@@ -165,7 +204,7 @@ namespace DungeonCrawlers.Sim
                     s.Radius = 2.8f;
                     s.Jumps = 4;
                     s.OnHit = Ailments.None;
-                }),
+                }) { _replacesAttack = true },
             new PrestigeClass("grove-keeper", HeroClass.Druid, "Grove Keeper",
                 "Heroes slowly regain health and revive 25% faster. Thorns spread wider.", s =>
                 {
@@ -237,12 +276,11 @@ namespace DungeonCrawlers.Sim
                     s.Damage *= 1.15f;
                 }),
             new PrestigeClass("knight", HeroClass.Fighter, "Knight",
-                "Shield Wall draws enemies and shields everyone. 30% more health, 15% less damage taken.", s =>
+                "Shield Wall draws enemies and protects everyone. Much tougher.", s =>
                 {
                     s.MaxHealth *= 1.3f;
                     s.DamageTaken *= 0.85f;
-                    SetSignature(s, Signature.ShieldWall, 12f, 7f, 0f, 3.5f);
-                }),
+                }) { _form = s => SetSignature(s, Signature.ShieldWall, 12f, 7f, 0f, 3.5f) },
             new PrestigeClass("skald", HeroClass.Bard, "Skald",
                 "War songs make the whole party attack 25% faster instead of 10%.",
                 s => s.PartyHaste = 0.25f),
