@@ -112,6 +112,9 @@ namespace DungeonCrawlers.Game
             if (sim.Cage != null) _locks.Add(sim.Cage);
             _locks.AddRange(sim.Shrines);
             if (sim.CrackedWall != null) _locks.Add(sim.CrackedWall);
+            if (sim.Map != null)
+                foreach (MapDoor door in sim.Map.Doors)
+                    if (door.IsFound && !door.IsSecret && !door.IsOpen) _locks.Add(door);
             Match(_lockRings, _locks.Count, _art.Ring, "Lock reach", GroundOrder + 1);
             Match(_lockBacks, _locks.Count, _art.Square, "Lock back", EffectOrder + 10);
             Match(_lockFills, _locks.Count, _art.Square, "Lock", EffectOrder + 11);
@@ -192,10 +195,17 @@ namespace DungeonCrawlers.Game
             float best = float.MaxValue;
             foreach (Locked target in _locks)
             {
-                float distance = Vector2.Distance(target.Position.ToUnity(), _party);
+                // Around walls, or the pointer would lead to a chest that is close but a long walk away.
+                float distance = sim.WalkTo(MapInfo.InFrontOf(target, sim));
                 if (target.IsOpen || distance >= best) continue;
                 best = distance;
                 nearest = target;
+            }
+
+            if (sim.KeyIsHere && sim.KeyIsFound && sim.WalkTo(sim.KeyPosition) < best && !sim.IsOver && !IsOnScreen(sim.KeyPosition.ToUnity()))
+            {
+                PointToLock(sim.KeyPosition.ToUnity(), _art.Key);
+                return;
             }
 
             if (nearest == null || sim.IsOver || IsOnScreen(nearest.Position.ToUnity()))
@@ -205,8 +215,8 @@ namespace DungeonCrawlers.Game
             }
 
             Sprite icon = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine)
-                : nearest is CrackedWall ? _art.Rubble : _captive.sprite;
-            PointToLock(nearest.Position.ToUnity(), icon);
+                : nearest is CrackedWall ? _art.Rubble : nearest is MapDoor ? _art.Padlock : _captive.sprite;
+            PointToLock(MapInfo.InFrontOf(nearest, sim).ToUnity(), icon);
         }
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
@@ -218,6 +228,7 @@ namespace DungeonCrawlers.Game
 
         private bool IsOnScreen(Vector2 position)
         {
+            if (IsUnseen(position)) return false;
             Vector3 point = _camera.WorldToViewportPoint(position);
             return point.x > 0.02f && point.x < 0.98f && point.y > 0.02f && point.y < 0.98f;
         }

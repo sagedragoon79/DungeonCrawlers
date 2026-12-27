@@ -58,6 +58,8 @@ namespace DungeonCrawlers.Sim
 
         private void DropGem(Vector2 position, int value)
         {
+            // Ghosts can die inside a wall.
+            if (Map != null) position = ClampToRoom(position, 0.3f);
             if (GemCount == _gems.Length)
             {
                 // Too many on the floor: enrich one instead of losing the experience.

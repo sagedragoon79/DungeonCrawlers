@@ -20,6 +20,9 @@ namespace DungeonCrawlers.Sim
         public int Kills;
         public int Gold;
         public int ChestsOpened;
+        public int SecretsFound;
+        public int TrapsDisarmed;
+        public int DoorsOpened;
 
         /// <summary>How far down the run went, and what came of it. The hoard only counts in a run that was won.</summary>
         public int Floors;
@@ -92,6 +95,9 @@ namespace DungeonCrawlers.Sim
                 Kills = run.Kills,
                 Gold = (int)run.Gold,
                 ChestsOpened = run.ChestsOpened,
+                SecretsFound = run.SecretsFound,
+                TrapsDisarmed = run.TrapsDisarmed,
+                DoorsOpened = run.DoorsOpened,
                 BoostsTaken = run.BoostsTaken,
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,

@@ -16,6 +16,9 @@ namespace DungeonCrawlers.Sim
         public float MaxHealth;
         public float Damage;
 
+        /// <summary>How good the hero is at noticing secret passages and traps, and at disarming them.</summary>
+        public int Scouting;
+
         /// <summary>How much level, skills and gear add to everything the hero does. Team techniques use it.</summary>
         public float Power = 1f;
         public float Cooldown;
@@ -265,6 +268,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Pillars do not stop it.</summary>
         public bool Flies;
 
+        /// <summary>Not even walls stop it.</summary>
+        public bool PassesWalls;
+
         public int Experience;
         public bool IsUndead;
     }
@@ -299,6 +305,50 @@ namespace DungeonCrawlers.Sim
         /// <summary>The room is centred on the origin.</summary>
         public Vector2 RoomHalfSize = new Vector2(20f, 13f);
 
+        /// <summary>
+        /// What the hallways and rooms of the dungeon look like. Null for one open room of the size above. With a map,
+        /// that size becomes the size of the whole map.
+        /// </summary>
+        public MapPlan Map;
+
+        /// <summary>One open room, whatever the dungeon says. The demo shows most things there, because nothing can hide behind a wall.</summary>
+        public bool IsOneRoom;
+
+        /// <summary>From how far away a party notices traps and secret passages, and how much each point of scouting adds.</summary>
+        public float NoticeRadius = 2.6f;
+        public float NoticePerScouting = 2f;
+        public int MaxScouting = 3;
+
+        public float TrapRadius = 1.6f;
+        public float TrapWarningSeconds = 0.55f;
+        public float TrapRestSeconds = 3f;
+        public float TrapDamage = 18f;
+
+        /// <summary>Seconds that webs and frost hold enemies and slow the party.</summary>
+        public float TrapHoldSeconds = 2.5f;
+
+        /// <summary>Share of its health an enemy loses in a trap.</summary>
+        public float TrapEnemyShare = 0.4f;
+        public float TrapBossShare = 0.03f;
+
+        /// <summary>Seconds to disarm a trap without a scout, and how much faster each point of scouting is.</summary>
+        public float DisarmSeconds = 6f;
+        public float DisarmPerScouting = 2f;
+        public float DisarmReach = 4.4f;
+
+        /// <summary>Times a trap rebuilt by a scout goes off, and how many enemies it waits for.</summary>
+        public int TrapCharges = 6;
+        public int TrapCrowd = 3;
+
+        /// <summary>Enemies this many steps away from the party come back from somewhere closer.</summary>
+        public float LostDistance = 30f;
+
+        /// <summary>On a map, enemies arrive at most this much further away than the nearest they can.</summary>
+        public float SpawnDepth = 7f;
+
+        /// <summary>On a map, the gate and the hoard are at most this many steps away.</summary>
+        public float EscapeDistance = 45f;
+
         /// <summary>Pillars stand in different places every run.</summary>
         public int PillarCount;
         public float MinPillarRadius = 0.7f;
@@ -313,6 +363,9 @@ namespace DungeonCrawlers.Sim
 
         public float PoolRadius = 1.3f;
         public float PoolSeconds = 4f;
+
+        /// <summary>On a map, the least distance between the pools of dead enemies, compared with their size.</summary>
+        public float PoolGap = 2.6f;
         public float PoolWarningSeconds = 0.6f;
 
         /// <summary>How fast a webbed party walks, compared with normal.</summary>
@@ -496,12 +549,12 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Sporecap = new EnemyStats { Health = 22f, Speed = 1.7f, Damage = 4f, Radius = 0.35f, Experience = 1, PoolDamage = 2f };
         public EnemyStats WitchDoctor = new EnemyStats { Health = 40f, Speed = 1.6f, Damage = 5f, Radius = 0.35f, Experience = 3, ShootRange = 6.5f, AttackCooldown = 3f, HealRadius = 3.5f };
         public EnemyStats Shieldbearer = new EnemyStats { Health = 42f, Speed = 1.6f, Damage = 9f, Radius = 0.38f, Experience = 2, IsUndead = true, KnockbackTaken = 0.5f, ShotDamageTaken = 0.4f };
-        public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 11f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true };
+        public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 11f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true, PassesWalls = true };
         public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
 
         public EnemyStats Goblin = new EnemyStats { Health = 260f, Speed = 3.6f, Radius = 0.35f, Experience = 3, KnockbackTaken = 0.3f };
 
-        public EnemyStats Gravewarden = new EnemyStats { Health = 3000f, Speed = 3.1f, Damage = 26f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true };
+        public EnemyStats Gravewarden = new EnemyStats { Health = 3000f, Speed = 3.1f, Damage = 26f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true, PassesWalls = true };
 
         /// <summary>The boss of this dungeon. These numbers are the Bone King's.</summary>
         public EnemyStats Boss = new EnemyStats { Health = 3400f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
@@ -812,7 +865,8 @@ namespace DungeonCrawlers.Sim
             Attack = AttackStyle.Shoot, Signature = Signature.Volley, Shot = ShotStyle.Arrow,
             MaxHealth = 95f, Damage = 12.5f, Cooldown = 0.55f, Range = 8f, ProjectileSpeed = 14f, Pierce = 3, Radius = 0.12f,
             Auto = AutoAbility.Caltrops, AutoCooldown = 8f, AutoRadius = 2.4f, AutoDamage = 10f, AutoAilments = Ailments.Chill,
-            SignatureCooldown = 12f, SignatureReach = 8f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f
+            SignatureCooldown = 12f, SignatureReach = 8f, SignatureRadius = 2.4f, SignatureDuration = 1.5f, SignatureDamage = 10f,
+            Scouting = 1
         };
 
         public HeroStats Wizard = new HeroStats
@@ -838,7 +892,8 @@ namespace DungeonCrawlers.Sim
             MaxHealth = 90f, Damage = 15f, Cooldown = 0.4f, Range = 6f, ProjectileSpeed = 16f, Pierce = 1, Radius = 0.12f,
             Auto = AutoAbility.SmokeBomb, AutoCooldown = 7f, AutoRadius = 2.4f, AutoDamage = 15f, AutoAilments = Ailments.Slow | Ailments.Weaken,
             CritChance = 0.25f, CritDamage = 2.5f, ChestHelp = ChestHelp.Lockpick, ChestPower = 1f,
-            SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.2f, SignatureDamage = 60f, Strikes = 6
+            SignatureCooldown = 11f, SignatureReach = 7f, SignatureRadius = 2.2f, SignatureDamage = 60f, Strikes = 6,
+            Scouting = 1
         };
 
         public HeroStats Druid = new HeroStats
@@ -886,7 +941,8 @@ namespace DungeonCrawlers.Sim
             MaxHealth = 100f, Damage = 18f, Cooldown = 0.75f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyHaste = 0.1f,
             Auto = AutoAbility.SoothingSong, AutoCooldown = 12f, AutoHeal = 20f,
             ChestHelp = ChestHelp.Lockpick, ChestPower = 0.75f,
-            SignatureCooldown = 16f, EncoreSeconds = 5f, SignatureHeal = 8f
+            SignatureCooldown = 16f, EncoreSeconds = 5f, SignatureHeal = 8f,
+            Scouting = 1
         };
 
         public HeroStats Shaman = new HeroStats

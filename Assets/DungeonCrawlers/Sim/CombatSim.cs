@@ -58,6 +58,8 @@ namespace DungeonCrawlers.Sim
             _ruleRandom = new SimRandom(seed ^ 0x6D21);
             Patron = config.Rules.Find(r => r.Kind == RunRuleKind.Patron);
             _surpriseRandom = new SimRandom(seed ^ 0x60B1);
+            _mapRandom = new SimRandom(seed ^ 0x4D9B);
+            BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -114,6 +116,7 @@ namespace DungeonCrawlers.Sim
 
             MoveParty(move);
             MoveHeroes();
+            UpdateMap();
             UpdateRevives();
             UpdateChests();
             UpdateCage();
@@ -219,7 +222,16 @@ namespace DungeonCrawlers.Sim
 
                 Heal(hero, (PartyRegeneration + hero.Stats.MaxHealth * (hero.Stats.Renewal + TrinketBonus(i, TrinketKind.FieldSatchel))) * StepSeconds);
                 Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
-                hero.Position = MoveTowards(hero.Position, target, Config.HeroSpeed * StepSeconds);
+                float step = Config.HeroSpeed * StepSeconds;
+                if (Map != null && !Map.Fits(hero.Position, target, Config.HeroRadius * 0.5f))
+                {
+                    // Left behind around a corner.
+                    Vector2 way = _toParty.Toward(hero.Position, Config.HeroRadius);
+                    if (way != Vector2.Zero) target = hero.Position + way * step;
+                }
+
+                hero.Position = MoveTowards(hero.Position, target, step);
+                if (Map != null) hero.Position = ClampToRoom(hero.Position, Config.HeroRadius);
             }
         }
 
@@ -394,6 +406,7 @@ namespace DungeonCrawlers.Sim
 
         private Vector2 ClampToWalls(Vector2 point, float margin)
         {
+            if (Map != null) return Map.PushOutOfWalls(point, margin);
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
             Vector2 inRoom = Vector2.Clamp(point, -limit, limit);
             if (!VaultIsOpen || inRoom == point) return inRoom;

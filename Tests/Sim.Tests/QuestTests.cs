@@ -122,7 +122,7 @@ namespace DungeonCrawlers.Tests
         private static HashSet<Upgrade> Offered(Profile profile)
         {
             var seen = new HashSet<Upgrade>();
-            for (int seed = 1; seed <= 3; seed++)
+            for (int seed = 1; seed <= 6; seed++)
             {
                 CombatSim run = profile.StartRun(new SimConfig { EnemyDamageScale = 0f, FirstLevelExperience = 1, ExtraExperiencePerLevel = 0 }, seed);
                 while (run.Time < 60f)
@@ -246,7 +246,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.IsDone(Find("not-a-coin-left")), Is.EqualTo(run.Hoard.Count == 0));
 
             CombatSim hasty = profile.StartRun(Easy(), 1);
-            Play(hasty, 1, r => r.IsEscaping ? Vector2.Normalize(r.GatePosition - r.PartyPosition) : Vector2.Zero);
+            Play(hasty, 1, r => r.IsEscaping ? Bots.Toward(r, r.GatePosition) : Vector2.Zero);
             Assert.That(hasty.Hoard, Is.Not.Empty);
             Assert.That(Find("not-a-coin-left").CountIn(hasty), Is.Zero);
         }
