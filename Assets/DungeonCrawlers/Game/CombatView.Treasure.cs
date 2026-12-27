@@ -183,23 +183,26 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Points from the party to the nearest chest, cage or shrine that still waits, if that is not on screen.</summary>
-        private void DrawLockPointer(CombatSim sim, float blend)
+        private void DrawLockPointer(CombatSim sim)
         {
-            Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
             Locked nearest = null;
             float best = float.MaxValue;
             foreach (Locked target in _locks)
             {
-                float distance = Vector2.Distance(target.Position.ToUnity(), party);
+                float distance = Vector2.Distance(target.Position.ToUnity(), _party);
                 if (target.IsOpen || distance >= best) continue;
                 best = distance;
                 nearest = target;
             }
 
-            _lockPointer.Hide();
-            if (nearest == null || sim.IsOver || IsOnScreen(nearest.Position.ToUnity())) return;
+            if (nearest == null || sim.IsOver || IsOnScreen(nearest.Position.ToUnity()))
+            {
+                _lockPointer.Hide();
+                return;
+            }
+
             Sprite icon = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine) : _captive.sprite;
-            PointToLock(party, nearest.Position.ToUnity(), icon);
+            PointToLock(nearest.Position.ToUnity(), icon);
         }
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color

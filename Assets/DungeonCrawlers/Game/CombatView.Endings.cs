@@ -59,7 +59,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        private void DrawEnding(CombatSim sim, float blend)
+        private void DrawEnding(CombatSim sim)
         {
             Match(_hoardGlows, sim.Hoard.Count, _art.Circle, "Hoard glow", GroundOrder + 4);
             Match(_hoard, sim.Hoard.Count, _art.Hoard, "Hoard", GroundOrder + 5);
@@ -73,8 +73,11 @@ namespace DungeonCrawlers.Game
             }
 
             _gate.enabled = _gateRing.enabled = sim.IsEscaping;
-            _gatePointer.Hide();
-            if (!sim.IsEscaping) return;
+            if (!sim.IsEscaping)
+            {
+                _gatePointer.Hide();
+                return;
+            }
 
             Vector2 gate = sim.GatePosition.ToUnity();
             _gate.transform.position = gate + new Vector2(0f, GateHeight);
@@ -83,10 +86,8 @@ namespace DungeonCrawlers.Game
             _gateRing.transform.position = gate;
             _gateRing.transform.localScale = Vector3.one * sim.Config.GateReach;
             _gateRing.color = new Color(1f, 0.85f, 0.4f, 0.6f + 0.3f * Mathf.Sin(Time.time * 6f));
-            if (sim.IsOver || IsInClearView(gate)) return;
-
-            Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
-            PointToMain(_gatePointer, party, gate, _art.GateIcon);
+            if (sim.IsOver || IsInClearView(gate)) _gatePointer.Hide();
+            else PointToMain(_gatePointer, gate, _art.GateIcon);
         }
 
         /// <summary>Stones from the ceiling land in dust, everything else that erupts is fire.</summary>

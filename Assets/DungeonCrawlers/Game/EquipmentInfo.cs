@@ -34,7 +34,7 @@ namespace DungeonCrawlers.Game
             if (slot < 0) return "This hero is not in the party now.";
             var config = new SimConfig();
             string[] names = Formations.Where(f => trinket.WorksIn(config, f, slot)).Select(f => f.ToString()).ToArray();
-            return names.Length == 0 ? $"{trinket.Name}: never works from this hero's place." : $"{trinket.Name}: works in {string.Join(" and ", names)}.";
+            return names.Length == 0 ? $"{trinket.Name}: never works from this hero's place." : $"{trinket.Name}: works in {UiKit.ListOf(names)}.";
         }
     }
 }

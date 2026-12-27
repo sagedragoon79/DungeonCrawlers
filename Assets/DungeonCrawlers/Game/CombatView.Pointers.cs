@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using DungeonCrawlers.Sim;
 using UnityEngine;
 
 namespace DungeonCrawlers.Game
@@ -11,17 +13,26 @@ namespace DungeonCrawlers.Game
         /// <summary>Further out than the other, so both can be read at once. A boss and the gate are never there together.</summary>
         private const float MainPointerDistance = 3.6f;
 
-        /// <summary>With less than this between them, the badges and arrows of two pointers would touch.</summary>
-        private const float DegreesApart = 40f;
-
         private const float ArrowGap = 0.35f;
+
+        /// <summary>From the middle of an arrow to its tip, at its normal size.</summary>
+        private const float ArrowRadius = 0.25f;
+
+        /// <summary>How fast a badge glides to a new spot. Higher is faster.</summary>
+        private const float GlideSpeed = 12f;
 
         private PointerBadge _lockPointer;
         private PointerBadge _bossPointer;
         private PointerBadge _gatePointer;
 
-        /// <summary>Where the boss or gate pointer shows, or null when neither does.</summary>
-        private Vector2? _mainDirection;
+        /// <summary>The boss or gate pointer and where it goes, or null when neither shows.</summary>
+        private (Vector2 Position, PointerPlacement.Shape Shape)? _mainSpot;
+
+        private Vector2 _party;
+
+        /// <summary>What the camera shows, and the parts of it behind bars and buttons, both measured from the party.</summary>
+        private Rect _view;
+        private readonly List<Rect> _covered = new List<Rect>();
 
         private void BuildPointers()
         {
@@ -31,25 +42,37 @@ namespace DungeonCrawlers.Game
             _gatePointer = new PointerBadge(this, "Gate pointer", 0.75f, UiKit.Gold, 1.6f);
         }
 
-        private void PointToMain(PointerBadge pointer, Vector2 party, Vector2 target, Sprite icon)
+        /// <summary>Call once the camera is in place, and before any pointer is drawn.</summary>
+        /// <param name="covered">In screen pixels.</param>
+        private void FindFreeView(CombatSim sim, float blend, List<Rect> covered)
         {
-            Vector2 direction = (target - party).normalized;
-            _mainDirection = direction;
-            pointer.Show(party + direction * MainPointerDistance, direction, icon);
+            _party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
+            _view = FromParty(new Rect(0f, 0f, Screen.width, Screen.height));
+            _covered.Clear();
+            foreach (Rect area in covered) _covered.Add(FromParty(area));
         }
 
-        /// <summary>Call after the other pointers. The badge steps aside for them, but its arrow still shows the true way.</summary>
-        private void PointToLock(Vector2 party, Vector2 target, Sprite icon)
+        private Rect FromParty(Rect pixels)
         {
-            Vector2 direction = (target - party).normalized;
-            Vector2 side = direction;
-            if (_mainDirection is Vector2 main)
-            {
-                float angle = Vector2.SignedAngle(main, direction);
-                if (Mathf.Abs(angle) < DegreesApart) side = Quaternion.Euler(0f, 0f, angle < 0f ? -DegreesApart : DegreesApart) * main;
-            }
+            Vector2 min = (Vector2)_camera.ScreenToWorldPoint(pixels.min) - _party;
+            Vector2 max = (Vector2)_camera.ScreenToWorldPoint(pixels.max) - _party;
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
 
-            _lockPointer.Show(party + side * LockPointerDistance, direction, icon);
+        private void PointToMain(PointerBadge pointer, Vector2 target, Sprite icon) =>
+            _mainSpot = (Point(pointer, MainPointerDistance, target, icon), pointer.Shape);
+
+        /// <summary>Call after the other pointers, because this one steps aside for them.</summary>
+        private void PointToLock(Vector2 target, Sprite icon) => Point(_lockPointer, LockPointerDistance, target, icon);
+
+        /// <summary>The badge keeps clear of whatever covers the screen, but its arrow always shows the true way.</summary>
+        /// <returns>Where the badge goes, measured from the party.</returns>
+        private Vector2 Point(PointerBadge pointer, float distance, Vector2 target, Sprite icon)
+        {
+            Vector2 direction = (target - _party).normalized;
+            Vector2 spot = PointerPlacement.Find(direction * distance, direction, pointer.Shape, pointer.Offset, _view, _covered, _mainSpot);
+            pointer.Show(_party, spot, direction, icon, 1f - Mathf.Exp(-GlideSpeed * _frameSeconds));
+            return spot;
         }
 
         /// <summary>
@@ -62,11 +85,15 @@ namespace DungeonCrawlers.Game
             private readonly SpriteRenderer _edge;
             private readonly SpriteRenderer _icon;
             private readonly SpriteRenderer _arrow;
-            private readonly float _radius;
+
+            public readonly PointerPlacement.Shape Shape;
+
+            /// <summary>From the party to the badge, or null while it is hidden.</summary>
+            public Vector2? Offset { get; private set; }
 
             public PointerBadge(CombatView view, string label, float radius, Color color, float arrowScale)
             {
-                _radius = radius;
+                Shape = new PointerPlacement.Shape(radius, radius + ArrowGap, ArrowRadius * arrowScale);
                 _back = view.NewRenderer(view._art.Fit(view._art.Circle, radius), label + " back", EffectOrder + 11);
                 _back.color = new Color(0.08f, 0.07f, 0.12f, 0.92f);
                 _edge = view.NewRenderer(view._art.Fit(view._art.Ring, radius), label + " edge", EffectOrder + 12);
@@ -79,16 +106,23 @@ namespace DungeonCrawlers.Game
                 Hide();
             }
 
-            public void Hide() => SetVisible(false);
+            public void Hide()
+            {
+                SetVisible(false);
+                Offset = null;
+            }
 
-            public void Show(Vector2 position, Vector2 direction, Sprite icon)
+            /// <param name="glide">How much of the way to the spot the badge moves now, 0 to 1. One that was hidden starts there.</param>
+            public void Show(Vector2 party, Vector2 spot, Vector2 direction, Sprite icon, float glide)
             {
                 SetVisible(true);
+                Offset = Vector2.Lerp(Offset ?? spot, spot, glide);
+                Vector2 position = party + Offset.Value;
                 _back.transform.position = _edge.transform.position = _icon.transform.position = position;
                 _icon.sprite = icon;
                 // Only by half, which keeps the pixels even.
                 _icon.transform.localScale = Vector3.one * (icon.rect.width > SpriteSheet.PixelsPerUnit ? 0.5f : 1f);
-                _arrow.transform.SetPositionAndRotation(position + direction * (_radius + ArrowGap),
+                _arrow.transform.SetPositionAndRotation(position + direction * Shape.ArrowDistance,
                     Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
             }
 

@@ -300,10 +300,17 @@ namespace DungeonCrawlers.Game
         {
             _touring = true;
             CombatSim sim = StartWithWeakBoss();
+            yield return PlayUntil(() => sim.Time >= sim.Config.BossSeconds - 2f);
+            // One hit would end this boss before the picture, so the party holds its fire.
+            float[] ranges = Array.ConvertAll(sim.Heroes, h => h.Stats.Range);
+            sim.AutoCast = false;
+            foreach (Hero hero in sim.Heroes) hero.Stats.Range = -10f;
             yield return PlayUntil(() => sim.BossHealth >= 0f);
             float arrived = sim.Time + 0.2f;
             yield return PlayUntil(() => sim.Time >= arrived);
             yield return Capture("BossArrives");
+            for (int i = 0; i < ranges.Length; i++) sim.Heroes[i].Stats.Range = ranges[i];
+            sim.AutoCast = true;
             yield return PlayUntil(() => sim.IsEscaping);
             float started = sim.Time + 0.4f;
             yield return PlayUntil(() => sim.Time >= started);

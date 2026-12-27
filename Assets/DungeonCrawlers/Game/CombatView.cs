@@ -284,9 +284,13 @@ namespace DungeonCrawlers.Game
         }
 
         /// <param name="blend">How far this frame sits between the previous and latest step, 0 to 1.</param>
-        public void Draw(CombatSim sim, float blend)
+        /// <param name="covered">The parts of the screen behind bars, messages and buttons, in pixels.</param>
+        public void Draw(CombatSim sim, float blend, List<Rect> covered)
         {
             PixelCamera.Fit(_camera);
+            // First, because the pointers have to know what is on screen.
+            MoveCamera(sim, blend);
+            FindFreeView(sim, blend, covered);
             // Measured in the fight's own time, so nobody walks on the spot while it is paused.
             float time = sim.Time + blend * CombatSim.StepSeconds;
             _frameSeconds = Mathf.Clamp(time - _time, 0f, 0.1f);
@@ -295,18 +299,17 @@ namespace DungeonCrawlers.Game
             DrawHazards(sim);
             DrawBossWarning(sim);
             DrawGems(sim, blend);
-            _mainDirection = null;
+            _mainSpot = null;
             DrawTreasure(sim, blend);
-            DrawEnding(sim, blend);
+            DrawEnding(sim);
             DrawHeroes(sim, blend);
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
-            DrawBossPointer(sim, blend);
-            DrawLockPointer(sim, blend);
+            DrawBossPointer(sim);
+            DrawLockPointer(sim);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
             DrawEffects();
-            MoveCamera(sim, blend);
         }
 
         private void DrawHeroes(CombatSim sim, float blend)
@@ -607,7 +610,7 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Points from the party to a boss that is off screen, so its attacks never come from nowhere.</summary>
-        private void DrawBossPointer(CombatSim sim, float blend)
+        private void DrawBossPointer(CombatSim sim)
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
             int boss = -1;
@@ -615,10 +618,13 @@ namespace DungeonCrawlers.Game
                 if (enemies[i].Type == EnemyType.Boss) boss = i;
 
             bool show = boss >= 0 && !sim.IsOver && !IsInClearView(enemies[boss].Position.ToUnity());
-            _bossPointer.Hide();
-            if (!show) return;
-            Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
-            PointToMain(_bossPointer, party, enemies[boss].Position.ToUnity(), _enemies[boss].sprite);
+            if (!show)
+            {
+                _bossPointer.Hide();
+                return;
+            }
+
+            PointToMain(_bossPointer, enemies[boss].Position.ToUnity(), _enemies[boss].sprite);
         }
 
         /// <summary>On screen and not behind the timer and boss health bar at the top.</summary>
