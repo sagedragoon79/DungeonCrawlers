@@ -96,6 +96,7 @@ namespace DungeonCrawlers.Game
                 }
 
                 if (Sim.IsOver && !_runFinished) FinishRun();
+                else if (Sim.Offer != null) _hud.Menus.ShowOffer(Sim);
                 else if (Sim.IsChoosing) _hud.Menus.ShowUpgrades(Sim);
             }
 
@@ -121,7 +122,7 @@ namespace DungeonCrawlers.Game
                 return;
             }
 
-            // One big gem can be worth two levels, and then the next cards are already waiting.
+            // One big gem can be worth two levels, or a shrine was charged at the same moment, and then the next cards are already waiting.
             if (!Sim.IsChoosing) CloseMenu();
         }
 

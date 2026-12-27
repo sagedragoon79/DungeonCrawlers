@@ -43,7 +43,7 @@ namespace DungeonCrawlers.Sim
 
             if (_nextChest < Config.Chests.Length && Time >= Config.Chests[_nextChest].AppearsAt)
             {
-                var chest = new Chest(Config.Chests[_nextChest++], FindChestPoint());
+                var chest = new Chest(Config.Chests[_nextChest++], FindChestPoint(_treasureRandom));
                 _chests.Add(chest);
                 Emit(SimEventType.ChestAppeared, chest.Position, Vector2.Zero, 1f, _chests.Count - 1);
             }
@@ -56,7 +56,7 @@ namespace DungeonCrawlers.Sim
         {
             if (Cage == null && Config.Captive != null && Time >= Config.CaptiveAppearsAt)
             {
-                Cage = new Cage(Config.Captive, FindChestPoint(), Config.CageLockSeconds);
+                Cage = new Cage(Config.Captive, FindChestPoint(_treasureRandom), Config.CageLockSeconds);
                 Emit(SimEventType.CageAppeared, Cage.Position, Vector2.Zero, 1f, 0);
             }
 
@@ -102,10 +102,13 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Two heroes of the same class do not add up, which rewards a mixed party.</summary>
-        private bool CanHelp(int heroIndex)
+        private bool CanHelp(int heroIndex) => Heroes[heroIndex].Stats.ChestHelp != ChestHelp.None && IsFirstOfClass(heroIndex);
+
+        /// <summary>False for a fallen hero, and for one with a standing hero of the same class before them.</summary>
+        private bool IsFirstOfClass(int heroIndex)
         {
             Hero hero = Heroes[heroIndex];
-            if (hero.IsDown || hero.Stats.ChestHelp == ChestHelp.None) return false;
+            if (hero.IsDown) return false;
             for (int i = 0; i < heroIndex; i++)
                 if (!Heroes[i].IsDown && Heroes[i].Class == hero.Class) return false;
             return true;
@@ -131,7 +134,8 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private Vector2 FindChestPoint()
+        /// <summary>A place for a chest, cage or shrine.</summary>
+        private Vector2 FindChestPoint(SimRandom random)
         {
             // Far enough to be a detour, and never in a corner where the party would be trapped.
             const float margin = 3f, apart = 5f;
@@ -139,9 +143,10 @@ namespace DungeonCrawlers.Sim
             Vector2 point = Vector2.Zero;
             for (int attempt = 0; attempt < 20; attempt++)
             {
-                point = new Vector2(_treasureRandom.Range(-limit.X, limit.X), _treasureRandom.Range(-limit.Y, limit.Y));
+                point = new Vector2(random.Range(-limit.X, limit.X), random.Range(-limit.Y, limit.Y));
                 if (ClampToRoom(point, margin) != point || Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
                 if (Cage != null && Vector2.Distance(Cage.Position, point) < apart) continue;
+                if (_shrines.Exists(s => Vector2.Distance(s.Position, point) < apart)) continue;
                 if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
             }
 

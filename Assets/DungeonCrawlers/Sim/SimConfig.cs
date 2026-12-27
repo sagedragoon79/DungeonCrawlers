@@ -152,6 +152,12 @@ namespace DungeonCrawlers.Sim
         public ChestHelp ChestHelp;
         public float ChestPower;
 
+        /// <summary>Seconds of extra work per second while an altar charges.</summary>
+        public float Prayer;
+
+        /// <summary>Share of full health this hero regains per second.</summary>
+        public float Renewal;
+
         /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
         public void ScalePower(float factor)
         {
@@ -322,7 +328,7 @@ namespace DungeonCrawlers.Sim
         public float WaveSeconds = 20f;
         public float FirstWaveSpawnsPerSecond = 1.6f;
         public float SpawnsPerSecondPerWave = 0.55f;
-        public float EnemyHealthGrowthPerWave = 0.07f;
+        public float EnemyHealthGrowthPerWave = 0.08f;
         public float EnemyDamageGrowthPerWave = 0.05f;
         public float EnemySpeedGrowthPerWave = 0.03f;
 
@@ -460,6 +466,28 @@ namespace DungeonCrawlers.Sim
         public float ChestRadius = 3f;
         public float MinChestDistance = 7f;
 
+        /// <summary>
+        /// In the order they appear, between the chests and the cage. They charge at the same distance as chests open.
+        /// </summary>
+        public ShrineStats[] Shrines =
+        {
+            new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 45f, ChargeSeconds = 7f },
+            new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 125f, ChargeSeconds = 4f }
+        };
+
+        public int BlessingsPerAltar = 3;
+
+        /// <summary>What an idol offers, from modest to greedy. Leaving it alone is always possible.</summary>
+        public Bargain[] Bargains =
+        {
+            new Bargain { Name = "A handful of gold", Gold = 250, Curses = 1 },
+            new Bargain { Name = "The whole hoard", Gold = 900, Curses = 3 }
+        };
+
+        /// <summary>How much one curse adds to every enemy.</summary>
+        public float CurseEnemyHealth = 0.1f;
+        public float CurseEnemyDamage = 0.08f;
+
         /// <summary>Gold in one pile of coins, before <see cref="GoldScale"/>.</summary>
         public int CoinGold = 10;
 
@@ -529,7 +557,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
             MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            HolyDamage = 1.3f, LayOnHands = 15f, LayOnHandsCooldown = 15f, PartyReviveSpeed = 1.25f,
+            HolyDamage = 1.3f, LayOnHands = 15f, LayOnHandsCooldown = 15f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 
@@ -551,7 +579,7 @@ namespace DungeonCrawlers.Sim
         public HeroStats Cleric = new HeroStats
         {
             Attack = AttackStyle.Pulse, Signature = Signature.Sanctuary,
-            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3f, HolyDamage = 1.5f, PartyReviveSpeed = 1.5f,
+            MaxHealth = 110f, Damage = 15f, Cooldown = 1.4f, Range = 2.9f, Radius = 2.9f, Heal = 3f, HolyDamage = 1.5f, PartyReviveSpeed = 1.5f, Prayer = 0.75f,
             SignatureCooldown = 16f, SignatureRadius = 2.6f, SignatureDuration = 5f, SignatureHeal = 7f
         };
 

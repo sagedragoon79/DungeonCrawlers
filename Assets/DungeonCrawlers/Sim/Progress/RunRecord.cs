@@ -22,6 +22,12 @@ namespace DungeonCrawlers.Sim
         public int ChestsOpened;
         public int BoostsTaken;
 
+        /// <summary>From an altar, or empty.</summary>
+        public string Blessing = "";
+
+        /// <summary>How many the party took from an idol. A Warlock's own is not counted.</summary>
+        public int Curses;
+
         /// <summary>Who was set free, such as "Pip, Halfling Rogue", or empty.</summary>
         public string Rescued = "";
 
@@ -57,6 +63,8 @@ namespace DungeonCrawlers.Sim
                 Gold = (int)run.Gold,
                 ChestsOpened = run.ChestsOpened,
                 BoostsTaken = run.BoostsTaken,
+                Blessing = string.Join(", ", run.Blessings.Select(b => b.Name)),
+                Curses = run.Curses,
                 Rescued = run.Cage?.IsOpen == true ? $"{run.Cage.Captive.Name}, {run.Cage.Captive.Race.Name} {run.Cage.Captive.Class}" : "",
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),

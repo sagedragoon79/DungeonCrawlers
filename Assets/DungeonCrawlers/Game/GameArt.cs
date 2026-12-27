@@ -50,6 +50,14 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Cage;
         public readonly Sprite OpenCage;
 
+        public readonly Sprite Altar;
+        public readonly Sprite SpentAltar;
+        public readonly Sprite Idol;
+        public readonly Sprite SpentIdol;
+
+        /// <summary>Indexed by <see cref="Sim.BlessingKind"/>.</summary>
+        public readonly Sprite[] Blessings;
+
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
         public readonly Sprite Arrow;
@@ -103,6 +111,11 @@ namespace DungeonCrawlers.Game
             OpenChest = _sheet.One("OpenChest");
             Cage = _sheet.One("Cage");
             OpenCage = _sheet.One("OpenCage");
+            Altar = _sheet.One("Altar");
+            SpentAltar = _sheet.One("SpentAltar");
+            Idol = _sheet.One("Idol");
+            SpentIdol = _sheet.One("SpentIdol");
+            Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");
             Arrow = _sheet.One("Arrow");

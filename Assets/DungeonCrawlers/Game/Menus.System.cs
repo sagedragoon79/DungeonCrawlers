@@ -42,7 +42,7 @@ namespace DungeonCrawlers.Game
         public void ShowPause(CombatSim sim)
         {
             _pausedRun = sim;
-            _pauseDetails.text = $"Time {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {(int)sim.Gold:N0} gold";
+            _pauseDetails.text = $"Time {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {(int)sim.Gold:N0} gold\n{ShrineInfo.Summary(sim)}";
             _keptText = sim.IsPractice ? "Stress tests earn nothing." : "You keep the gold and experience earned so far.";
             OpenPause();
         }

@@ -27,7 +27,7 @@ namespace DungeonCrawlers.Game
             public Text Subtitle;
             public Text Body;
 
-            /// <summary>Only used by the upgrade cards.</summary>
+            /// <summary>Only used by the upgrade and shrine cards.</summary>
             public Text Hint;
         }
 
@@ -69,7 +69,8 @@ namespace DungeonCrawlers.Game
 
         public void ShowUpgrades(CombatSim sim)
         {
-            if (_open == _upgradeScreen && _shownLevel == sim.Level) return;
+            if (_open == _upgradeScreen && _shownLevel == sim.Level && _shownShrine == null) return;
+            _shownShrine = null;
             _shownLevel = sim.Level;
             _upgradeTitle.text = "Choose an upgrade for this run";
             for (int i = 0; i < _upgrades.Length; i++)
@@ -119,7 +120,7 @@ namespace DungeonCrawlers.Game
                 _totals[i + 1, 5].color = grew ? UiKit.Gold : Color.white;
             }
 
-            _endTechniques.text = DescribeTechniques(sim);
+            _endTechniques.text = $"{DescribeTechniques(sim)}\n{ShrineInfo.Summary(sim)}".Trim();
             Open(_endScreen, _again, GuardSeconds * 2f);
         }
 
@@ -182,7 +183,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 500f));
             _endTitle = Heading(_endScreen, 56, -60f);
             _endDetails = Heading(_endScreen, 28, -140f);
-            _endTechniques = Heading(_endScreen, 24, -488f);
+            _endTechniques = Heading(_endScreen, 24, -478f);
             _endTechniques.color = UiKit.Gold;
             for (int row = 0; row < _totals.GetLength(0); row++)
             for (int column = 0; column < TotalColumns.Length; column++)
