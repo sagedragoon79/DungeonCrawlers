@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
@@ -43,6 +42,25 @@ namespace DungeonCrawlers.Tests
         {
             Run(sim, 60f, s => s.AtGate, s => Vector2.Normalize(s.GatePosition - s.PartyPosition + new Vector2(0.001f)));
             Assert.That(sim.AtGate);
+        }
+
+        [Test]
+        public void ShrinesStayBehindButBlessingsComeAlong()
+        {
+            CombatSim sim = AfterTheBoss(change: config => config.Shrines = new[]
+            {
+                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 0f, ChargeSeconds = 0.1f }
+            });
+            Shrine altar = sim.Shrines[0];
+            Run(sim, 60f, s => s.Blessings.Count > 0, s => Vector2.Normalize(altar.Position - s.PartyPosition + new Vector2(0.001f)));
+            Assert.That(sim.Blessings.Count, Is.EqualTo(1));
+
+            WalkToGate(sim);
+            sim.GoDeeper();
+            Assert.That(sim.Shrines, Is.Empty);
+            Assert.That(sim.Blessings.Count, Is.EqualTo(1));
+            Run(sim, 1f, s => false);
+            Assert.That(sim.Shrines, Is.Empty);
         }
 
         [Test]
@@ -208,10 +226,14 @@ namespace DungeonCrawlers.Tests
 
         private static void AssertSame(object actual, object expected, string name)
         {
-            if (expected is EnemyStats or HeroStats)
+            if (expected is EnemyStats or HeroStats or ChestStats or ShrineStats or Bargain)
                 foreach (FieldInfo field in expected.GetType().GetFields())
-                    Assert.That(field.GetValue(actual), Is.EqualTo(field.GetValue(expected)), $"{name}.{field.Name}");
-            else if (expected is ChestStats[]) Assert.That(((IList)actual).Count, Is.EqualTo(((IList)expected).Count));
+                    AssertSame(field.GetValue(actual), field.GetValue(expected), $"{name}.{field.Name}");
+            else if (expected is Array list)
+            {
+                Assert.That(((Array)actual).Length, Is.EqualTo(list.Length), name);
+                for (int i = 0; i < list.Length; i++) AssertSame(((Array)actual).GetValue(i), list.GetValue(i), $"{name}[{i}]");
+            }
             else Assert.That(actual, Is.EqualTo(expected), name);
         }
 

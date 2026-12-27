@@ -12,7 +12,7 @@ from PIL import Image
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
 from monsters import BOSSES,COMPANIONS,ENEMIES,bear
-from scenery import KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,wall
+from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,wall
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
 SIZE=2048; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
 
@@ -30,6 +30,7 @@ for k in KINDS:
     add(f'Floor/{k}',[floor(k).g],tiled=True); add(f'Wall/{k}',[wall(k).g],tiled=True)
     for r in PILLAR_RADII: g=pillar(k,r).g; add(f'Pillar/{k}/{r}',[g],(g.shape[1]/2,r+1))
 for n,fn in PICKUPS.items(): add(f'Pickup/{n}',[fn().g])
+for n,fn in BLESSINGS.items(): add(f'Blessing/{n}',[fn().g])
 for n,fn in THINGS.items(): add(n,[fn().g])
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'

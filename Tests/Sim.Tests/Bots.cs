@@ -10,7 +10,7 @@ namespace DungeonCrawlers.Tests
     {
         public static Vector2 StandStill(CombatSim sim) => Vector2.Zero;
 
-        /// <summary>Backs away from danger, picks up gems, opens chests and goes back for downed heroes.</summary>
+        /// <summary>Backs away from danger, picks up gems, opens chests, visits shrines and goes back for downed heroes.</summary>
         public static Vector2 Kite(CombatSim sim)
         {
             // A party with only short attacks has to let enemies come close, or it never hits anything.
@@ -76,6 +76,12 @@ namespace DungeonCrawlers.Tests
                 if (!chest.IsOpen && health > full * 0.6f && toChest.Length() > sim.Config.ChestRadius * 0.6f) move += Vector2.Normalize(toChest) * 1.5f;
             }
 
+            foreach (Shrine shrine in sim.Shrines)
+            {
+                Vector2 toShrine = shrine.Position - party;
+                if (!shrine.IsOpen && health > full * 0.6f && toShrine.Length() > sim.Config.ChestRadius * 0.6f) move += Vector2.Normalize(toShrine) * 1.5f;
+            }
+
             if (sim.Cage != null && !sim.Cage.IsOpen && health > full * 0.6f)
             {
                 Vector2 toCage = sim.Cage.Position - party;
@@ -119,7 +125,7 @@ namespace DungeonCrawlers.Tests
             else sim.Leave();
         }
 
-        /// <summary>Plays a whole run with automatic abilities, always taking the first card.</summary>
+        /// <summary>Plays a whole run with automatic abilities, always taking the first card, which leaves an idol alone.</summary>
         public static CombatSim Play(Func<CombatSim, Vector2> bot, int seed, Formation formation = Formation.Diamond,
             IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f, int floors = 1)
         {
@@ -145,7 +151,7 @@ namespace DungeonCrawlers.Tests
             float nextDecision = 0f;
             while (!sim.IsOver && sim.Time < 400f * floors)
             {
-                if (sim.IsChoosing) sim.Choose(random.Next(sim.Choices.Count));
+                if (sim.IsChoosing) sim.Choose(random.Next(sim.Offer != null ? sim.Offer.Blessings.Count : sim.Choices.Count));
                 DecideAtGate(sim, floors);
                 if (sim.Time >= nextDecision)
                 {

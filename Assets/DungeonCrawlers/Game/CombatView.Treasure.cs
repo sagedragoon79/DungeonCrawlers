@@ -38,6 +38,7 @@ namespace DungeonCrawlers.Game
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
         {
+            if (ReadShrineEvent(sim, simEvent)) return;
             Vector2 position = simEvent.Position.ToUnity();
             switch (simEvent.Type)
             {
@@ -72,6 +73,7 @@ namespace DungeonCrawlers.Game
             Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
             DrawChests(sim);
             DrawCage(sim);
+            DrawShrines(sim);
             DrawLocks(sim);
             DrawPickups(sim, blend);
             DrawBoosts(sim, party);
@@ -116,6 +118,7 @@ namespace DungeonCrawlers.Game
             _locks.Clear();
             _locks.AddRange(sim.Chests);
             if (sim.Cage != null) _locks.Add(sim.Cage);
+            _locks.AddRange(sim.Shrines);
             Match(_lockRings, _locks.Count, _art.Ring, "Lock reach", GroundOrder + 1);
             Match(_lockBacks, _locks.Count, _art.Square, "Lock back", EffectOrder + 10);
             Match(_lockFills, _locks.Count, _art.Square, "Lock", EffectOrder + 11);
@@ -124,21 +127,21 @@ namespace DungeonCrawlers.Game
                 Locked target = _locks[i];
                 Vector2 position = target.Position.ToUnity();
                 _lockRings[i].enabled = !target.IsOpen;
-                Color ring = target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color : UiKit.Gold;
+                Color ring = ColorOf(target);
                 ring.a = 0.35f;
                 _lockRings[i].color = ring;
                 _lockRings[i].transform.position = position;
                 _lockRings[i].sprite = _art.Fit(_art.Ring, sim.Config.ChestRadius);
                 _lockRings[i].transform.localScale = Vector3.one * sim.Config.ChestRadius;
 
-                float height = target is Cage ? 1.15f : 0.95f;
+                float height = target is Chest ? 0.95f : 1.15f;
                 bool showLock = !target.IsOpen && target.Progress > 0f;
                 _lockBacks[i].enabled = _lockFills[i].enabled = showLock;
                 if (!showLock) continue;
                 _lockBacks[i].color = new Color(0f, 0f, 0f, 0.75f);
                 _lockBacks[i].transform.position = position + new Vector2(0f, height);
                 _lockBacks[i].transform.localScale = new Vector3(1.6f, 0.26f, 1f);
-                _lockFills[i].color = UiKit.Gold;
+                _lockFills[i].color = target is Shrine ? ColorOf(target) : UiKit.Gold;
                 _lockFills[i].transform.position = position + new Vector2(-0.75f * (1f - target.Progress), height);
                 _lockFills[i].transform.localScale = new Vector3(1.5f * target.Progress, 0.16f, 1f);
             }
@@ -188,7 +191,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Points from the party to the nearest locked chest or cage, if that is not on screen.</summary>
+        /// <summary>Points from the party to the nearest chest, cage or shrine that still waits, if that is not on screen.</summary>
         private void DrawPointer(CombatSim sim, Vector2 party)
         {
             Locked nearest = null;
@@ -205,11 +208,14 @@ namespace DungeonCrawlers.Game
             _pointer.enabled = _pointerIcon.enabled = show;
             if (!show) return;
             Vector2 direction = (nearest.Position.ToUnity() - party).normalized;
-            _pointerIcon.sprite = nearest is Chest chest ? SpriteOf(chest) : _captive.sprite;
+            _pointerIcon.sprite = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine) : _captive.sprite;
             _pointerIcon.transform.position = party + direction * PointerDistance;
             _pointer.transform.SetPositionAndRotation(party + direction * (PointerDistance + 0.75f),
                 Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
         }
+
+        private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
+            : target is Shrine shrine ? ShrineInfo.ColorOf(shrine.Kind) : UiKit.Gold;
 
         private Sprite SpriteOf(Chest chest) =>
             chest.IsOpen ? _art.OpenChest : chest.Stats.IsGolden ? _art.GoldenChest : _art.Chest;

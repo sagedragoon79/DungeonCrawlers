@@ -68,7 +68,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Says what the party just picked up.</summary>
         private readonly Callout _pickupCallout = new Callout();
 
-        // A banner for a captive who calls for help, and later joins. The portrait matches the hero in the cage.
+        // A banner for a captive who calls for help, and later joins, and for shrines. The portrait shows who or what it is.
         private Image _captiveBanner;
         private Image _captivePortrait;
         private Text _captiveNews;
@@ -175,11 +175,21 @@ namespace DungeonCrawlers.Game
                 {
                     bool isFree = simEvent.Type == SimEventType.CageOpened;
                     Captive captive = sim.Cage.Captive;
-                    _captivePortrait.sprite = _kit.Art.Hero(captive.Class, captive.Race);
-                    _captiveNews.color = HeroInfo.For(captive.Class).Color;
-                    _captiveNews.text = isFree ? $"{HeroInfo.Introduce(captive)} joins you!"
-                        : $"A captive {captive.Race.Name} {captive.Class} calls for help!";
-                    _captiveUntil = Time.time + CaptiveSeconds;
+                    ShowBanner(_kit.Art.Hero(captive.Class, captive.Race), HeroInfo.For(captive.Class).Color,
+                        isFree ? $"{HeroInfo.Introduce(captive)} joins you!" : $"A captive {captive.Race.Name} {captive.Class} calls for help!");
+                    continue;
+                }
+
+                if (simEvent.Type == SimEventType.ShrineAppeared)
+                {
+                    ShrineKind kind = sim.Shrines[simEvent.Subject].Kind;
+                    ShowBanner(kind == ShrineKind.Altar ? _kit.Art.Altar : _kit.Art.Idol, ShrineInfo.ColorOf(kind), ShrineInfo.Announce(kind));
+                    continue;
+                }
+
+                if (simEvent.Type == SimEventType.ShrineHelped)
+                {
+                    ShowNews(simEvent.Subject, "Praying");
                     continue;
                 }
 
@@ -210,6 +220,14 @@ namespace DungeonCrawlers.Game
                 if (!isLevel && hero.SignatureTotal < 1f) continue;
                 ShowNews(simEvent.Subject, isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero));
             }
+        }
+
+        private void ShowBanner(Sprite portrait, Color color, string text)
+        {
+            _captivePortrait.sprite = portrait;
+            _captiveNews.color = color;
+            _captiveNews.text = text;
+            _captiveUntil = Time.time + CaptiveSeconds;
         }
 
         private void ShowNews(int hero, string text)

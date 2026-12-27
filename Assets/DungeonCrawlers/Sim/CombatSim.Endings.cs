@@ -120,6 +120,7 @@ namespace DungeonCrawlers.Sim
             _hoard.Clear();
             _chestsAbove += _chests.Count;
             _chests.Clear();
+            _shrines.Clear();
             // A captive nobody freed is dragged along and shows up again below.
             if (Cage != null && !Cage.IsOpen) Cage = null;
             foreach (TeamTechnique team in _techniques) team.BeatsLeft = 0;
