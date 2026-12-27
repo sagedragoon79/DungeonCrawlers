@@ -7,10 +7,10 @@ namespace DungeonCrawlers.Sim
     // Team techniques: how two heroes learn one, and what each of them does.
     public sealed partial class CombatSim
     {
-        /// <summary>A Dawn Aegis waits until the party has lost this much health.</summary>
-        private const float AegisBelow = 0.75f;
-        private const float StampedeStep = 1.5f;
-        private const float WhirlwindSpeed = 5f;
+        /// <summary>A shelter waits until the party has lost this much health.</summary>
+        private const float ShelterBelow = 0.75f;
+        private const float ChargeStep = 1.5f;
+        private const float ChaseSpeed = 5f;
 
         private readonly List<TeamTechnique> _techniques = new List<TeamTechnique>();
 
@@ -67,9 +67,9 @@ namespace DungeonCrawlers.Sim
 
         private void LearnFrom(Upgrade upgrade)
         {
-            Technique technique = Technique.With(upgrade);
-            if (technique != null && LevelOf(technique.First) >= Technique.Mastery && LevelOf(technique.Second) >= Technique.Mastery)
-                Learn(technique);
+            foreach (Technique technique in Technique.With(upgrade))
+                if (LevelOf(technique.First) >= Technique.Mastery && LevelOf(technique.Second) >= Technique.Mastery)
+                    Learn(technique);
         }
 
         /// <summary>
@@ -146,24 +146,29 @@ namespace DungeonCrawlers.Sim
             team.Position = PartyPosition;
             team.Direction = Vector2.Zero;
             Vector2 crowd;
-            switch (technique.Kind)
+            switch (technique.Shape)
             {
-                case TechniqueKind.DawnAegis:
-                    return PartyHealth < AegisBelow;
+                case TechniqueShape.Shelter:
+                    return PartyHealth < ShelterBelow;
 
-                case TechniqueKind.Sunlance:
+                case TechniqueShape.Beam:
+                case TechniqueShape.Spin:
                     if (FindCrowd(PartyPosition, technique.Reach, technique.Radius * 2f, out crowd) == 0) return false;
                     team.Direction = DirectionTo(PartyPosition, crowd) * technique.Reach;
                     return true;
 
-                case TechniqueKind.Stampede:
+                case TechniqueShape.Star:
+                    team.Direction = Vector2.UnitX * technique.Reach;
+                    return NearestEnemy(PartyPosition, technique.Reach) >= 0;
+
+                case TechniqueShape.Charge:
                     if (FindCrowd(PartyPosition, technique.Reach, technique.Radius, out crowd) == 0) return false;
                     team.Direction = DirectionTo(PartyPosition, crowd);
-                    // The beasts come from behind the party.
-                    team.Position = PartyPosition - team.Direction * (StampedeStep * 2f);
+                    // They come from behind the party.
+                    team.Position = PartyPosition - team.Direction * (ChargeStep * 2f);
                     return true;
 
-                case TechniqueKind.BlightedGrove:
+                case TechniqueShape.Crowd:
                     if (FindCrowd(PartyPosition, technique.Reach, technique.Radius, out crowd) == 0) return false;
                     team.Position = crowd;
                     return true;
@@ -180,6 +185,9 @@ namespace DungeonCrawlers.Sim
             float before = first.DamageDealt;
             float healed = Act(team, index, (first.Stats.Power + second.Stats.Power) * 0.5f);
             float dealt = first.DamageDealt - before;
+            Technique technique = team.Technique;
+            if (technique.Heal > 0f && technique.Shape != TechniqueShape.Shelter)
+                foreach (Hero hero in Heroes) Heal(hero, dealt * technique.Heal, first);
             first.DamageDealt -= dealt * 0.5f;
             second.DamageDealt += dealt * 0.5f;
             CountFor(team, dealt + healed);
@@ -191,117 +199,121 @@ namespace DungeonCrawlers.Sim
             team.RunTotal += amount;
         }
 
-        /// <returns>The health restored by a technique that is there to heal.</returns>
+        /// <returns>The health restored by a shelter. All others count by their damage.</returns>
         private float Act(TeamTechnique team, int index, float power)
         {
             Technique technique = team.Technique;
             float damage = technique.Damage * power, radius = technique.Radius;
             int beat = technique.Beats - team.BeatsLeft;
-            // From the first beat to the last, a wave grows to its full size.
-            float wave = radius * (beat + 1f) / technique.Beats;
-            switch (technique.Kind)
+            int target;
+            switch (technique.Shape)
             {
-                case TechniqueKind.MeteorVolley:
-                    int struck = RandomEnemy(technique.Reach);
-                    if (struck >= 0) Blast(team, index, _enemies[struck].Position, radius, damage, Ailments.Burn);
+                case TechniqueShape.Rain:
+                    target = RandomEnemy(technique.Reach);
+                    if (target >= 0) Blast(team, index, _enemies[target].Position, radius, damage);
                     return 0f;
 
-                case TechniqueKind.SunfireBlade:
-                    Blast(team, index, PartyPosition, wave, damage, Ailments.Burn, 0.4f);
+                case TechniqueShape.Wave:
+                    // From the first beat to the last, it grows to its full size.
+                    Blast(team, index, PartyPosition, radius * (beat + 1f) / technique.Beats, damage);
                     return 0f;
 
-                case TechniqueKind.DawnAegis:
-                    Emit(SimEventType.TechniqueHit, PartyPosition, Vector2.Zero, 2f, index);
-                    float healed = 0f;
-                    foreach (Hero hero in Heroes) healed += Heal(hero, technique.Heal * power, Heroes[team.First]);
-                    return healed;
-
-                case TechniqueKind.Sunlance:
-                    Emit(SimEventType.TechniqueHit, PartyPosition, team.Direction, radius, index);
-                    DamageLine(PartyPosition, team.Direction, radius, damage, team.First);
-                    return 0f;
-
-                case TechniqueKind.BlessedBarrage:
-                    Blast(team, index, PartyPosition, radius, damage, Ailments.Mark);
-                    return 0f;
-
-                case TechniqueKind.Judgement:
-                    int judged = StrongestEnemy(technique.Reach);
-                    if (judged >= 0) Blast(team, index, _enemies[judged].Position, radius, damage);
-                    return 0f;
-
-                case TechniqueKind.DaggerDance:
+                case TechniqueShape.Field:
                     Blast(team, index, PartyPosition, radius, damage);
                     return 0f;
 
-                case TechniqueKind.KissOfDeath:
-                    int doomed = StrongestEnemy(technique.Reach);
-                    if (doomed < 0) return 0f;
-                    // Everyone nearby is cursed first, so the blow can set off a chain of bursts.
-                    Blast(team, index, _enemies[doomed].Position, radius, damage * 0.1f, Ailments.Curse);
-                    DamageEnemy(doomed, damage, team.First);
+                case TechniqueShape.Ground:
+                case TechniqueShape.Crowd:
+                    Blast(team, index, team.Position, radius, damage);
                     return 0f;
 
-                case TechniqueKind.FuneralSong:
-                    Blast(team, index, PartyPosition, wave, damage, Ailments.Curse | Ailments.Slow);
+                case TechniqueShape.Beam:
+                    Line(team, index, team.Direction, damage);
                     return 0f;
 
-                case TechniqueKind.Stampede:
-                    Blast(team, index, team.Position, radius, damage, Ailments.Slow, 0.3f);
-                    team.Position += team.Direction * StampedeStep;
+                case TechniqueShape.Star:
+                    float turned = 1f / Technique.Rays * beat / technique.Beats;
+                    for (int i = 0; i < Technique.Rays; i++)
+                        Line(team, index, Turn(team.Direction, turned + (float)i / Technique.Rays), damage);
                     return 0f;
 
-                case TechniqueKind.Thornwall:
-                    Blast(team, index, team.Position, radius, damage, Ailments.Hold);
+                case TechniqueShape.Spin:
+                    Line(team, index, Turn(team.Direction, (float)beat / technique.Beats), damage);
                     return 0f;
 
-                case TechniqueKind.Whirlwind:
-                    int prey = NearestEnemy(team.Position, technique.Reach);
-                    if (prey >= 0)
-                        team.Position = MoveTowards(team.Position, _enemies[prey].Position, WhirlwindSpeed * technique.BeatSeconds);
-                    Blast(team, index, team.Position, radius, damage, Ailments.None, -0.35f);
+                case TechniqueShape.Smite:
+                    target = StrongestEnemy(technique.Reach);
+                    if (target >= 0) Blast(team, index, _enemies[target].Position, radius, damage);
                     return 0f;
 
-                case TechniqueKind.ThousandCuts:
-                    int cut = RandomEnemy(technique.Reach);
-                    if (cut < 0) return 0f;
-                    Vector2 to = _enemies[cut].Position;
+                case TechniqueShape.Execute:
+                    target = StrongestEnemy(technique.Reach);
+                    if (target < 0) return 0f;
+                    // Everyone nearby is hit first, so the great blow can set off a chain of curses.
+                    Blast(team, index, _enemies[target].Position, radius, damage * 0.1f);
+                    DamageEnemy(target, damage, team.First);
+                    return 0f;
+
+                case TechniqueShape.Charge:
+                    Blast(team, index, team.Position, radius, damage);
+                    team.Position += team.Direction * ChargeStep;
+                    return 0f;
+
+                case TechniqueShape.Chase:
+                    target = NearestEnemy(team.Position, technique.Reach);
+                    if (target >= 0)
+                        team.Position = MoveTowards(team.Position, _enemies[target].Position, ChaseSpeed * technique.BeatSeconds);
+                    Blast(team, index, team.Position, radius, damage);
+                    return 0f;
+
+                case TechniqueShape.Cuts:
+                    target = RandomEnemy(technique.Reach);
+                    if (target < 0) return 0f;
+                    Vector2 to = _enemies[target].Position;
                     Emit(SimEventType.TechniqueHit, team.Position, to - team.Position, 0f, index);
-                    DamageEnemy(cut, damage, team.First);
+                    Afflict(ref _enemies[target], technique.Ailments, team.First);
+                    DamageEnemy(target, damage, team.First);
                     team.Position = to;
                     return 0f;
 
-                case TechniqueKind.WarDrums:
-                    Blast(team, index, PartyPosition, radius, damage, Ailments.Hold, 1.2f);
-                    return 0f;
-
                 default:
-                    float drained = Blast(team, index, team.Position, radius, damage, Ailments.Hold | Ailments.Curse);
-                    foreach (Hero hero in Heroes) Heal(hero, drained * technique.Heal, Heroes[team.First]);
-                    return 0f;
+                    if (damage > 0f) Blast(team, index, PartyPosition, radius, damage);
+                    else Emit(SimEventType.TechniqueHit, PartyPosition, Vector2.Zero, 2f, index);
+                    float healed = 0f;
+                    foreach (Hero hero in Heroes) healed += Heal(hero, technique.Heal * power, Heroes[team.First]);
+                    return healed;
             }
         }
 
-        private float Blast(TeamTechnique team, int index, Vector2 centre, float radius, float damage,
-            Ailments ailments = Ailments.None, float push = 0f)
+        private void Blast(TeamTechnique team, int index, Vector2 centre, float radius, float damage)
         {
             Emit(SimEventType.TechniqueHit, centre, Vector2.Zero, radius, index);
-            return DamageArea(centre, radius, damage, team.First, ailments, push);
+            DamageArea(centre, radius, damage, team.First, team.Technique.Ailments, team.Technique.Push);
         }
 
-        /// <summary>Hurts everything along a line, up to a distance on either side of it.</summary>
-        private void DamageLine(Vector2 from, Vector2 along, float halfWidth, float damage, int heroIndex)
+        /// <summary>Hits everything along a line from the party, up to the technique's radius on either side.</summary>
+        private void Line(TeamTechnique team, int index, Vector2 along, float damage)
         {
+            Technique technique = team.Technique;
+            Vector2 from = PartyPosition;
+            Emit(SimEventType.TechniqueHit, from, along, technique.Radius, index);
             float length = along.Length();
             Vector2 direction = along / length;
-            _grid.Query(from + along * 0.5f, length * 0.5f + halfWidth + MaxEnemyRadius, _inArea);
+            _grid.Query(from + along * 0.5f, length * 0.5f + technique.Radius + MaxEnemyRadius, _inArea);
             foreach (int i in _inArea)
             {
-                Vector2 offset = _enemies[i].Position - from;
-                float distance = Math.Clamp(Vector2.Dot(offset, direction), 0f, length);
-                if (Touches(_enemies[i], from + direction * distance, halfWidth)) DamageEnemy(i, damage, heroIndex);
+                ref Enemy enemy = ref _enemies[i];
+                float distance = Math.Clamp(Vector2.Dot(enemy.Position - from, direction), 0f, length);
+                if (enemy.Health <= 0f || !Touches(enemy, from + direction * distance, technique.Radius)) continue;
+                Afflict(ref enemy, technique.Ailments, team.First);
+                if (technique.Push != 0f) Push(ref enemy, from, technique.Push);
+                DamageEnemy(i, damage, team.First);
             }
         }
+
+        /// <param name="rounds">1 is all the way round.</param>
+        private static Vector2 Turn(Vector2 direction, float rounds) =>
+            Vector2.Transform(direction, Matrix3x2.CreateRotation(rounds * MathF.PI * 2f));
 
         /// <summary>An index, or -1 if no enemy is within reach of the party.</summary>
         private int RandomEnemy(float reach)
@@ -332,12 +344,12 @@ namespace DungeonCrawlers.Sim
             return strongest;
         }
 
-        /// <returns>The damage that still gets through while a Dawn Aegis lasts.</returns>
+        /// <returns>The damage that still gets through while a shield lasts.</returns>
         private float ShieldFromAegis(float damage)
         {
             foreach (TeamTechnique team in _techniques)
             {
-                if (!team.IsActive || team.Technique.Kind != TechniqueKind.DawnAegis) continue;
+                if (!team.IsActive || !team.Technique.Shields) continue;
                 CountFor(team, damage * (1f - Config.AegisDamageTaken));
                 return Block(Heroes[team.Second], damage, Config.AegisDamageTaken);
             }

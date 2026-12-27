@@ -16,7 +16,8 @@ namespace DungeonCrawlers.Game
         private const float CalloutSeconds = 1.6f;
         private const float CaptiveSeconds = 4f;
         private const float BossBarWidth = 460f;
-        private const int TechniqueRows = 4;
+        /// <summary>As many as four different classes can learn.</summary>
+        private const int TechniqueRows = 6;
         private const float HealthBar = 162f;
 
         /// <summary>Leaves room for a trinket.</summary>
