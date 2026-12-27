@@ -1,0 +1,570 @@
+{
+ "version": "Shows the game as built on the afternoon of December 27, 2026, with the Shaman, the tanks and the first new Wizard spells. Choose a class to see its abilities and compare its prestige classes.",
+ "signatures": {
+  "ShadowStrike": "Shadow Strike",
+  "SoulDrain": "Soul Drain"
+ },
+ "shots": {
+  "Arrow": "arrow",
+  "Firebolt": "firebolt",
+  "Frostbolt": "frostbolt",
+  "Dagger": "dagger",
+  "ShadowBolt": "shadow bolt",
+  "Spear": "spear",
+  "Missile": "magic missile",
+  "Fireball": "fireball"
+ },
+ "ailments": {
+  "Burn": "burns",
+  "Mark": "marks",
+  "Slow": "slows",
+  "Hold": "holds in place",
+  "Curse": "curses",
+  "Weaken": "weakens"
+ },
+ "chestHelp": {
+  "None": "No help with chests.",
+  "Lockpick": "Picks locks on chests.",
+  "Knock": "Casts Knock on chests, which undoes three seconds of the lock at once.",
+  "Smash": "Smashes chests open.",
+  "Pry": "Pries chests open, which helps a little.",
+  "Roots": "Roots help a little with chests.",
+  "Imp": "An imp helps a little with chests.",
+  "Spirits": "Spirits help a little with chests."
+ },
+ "botNote": "Bots played each version {runs} times at {difficulty} times the normal difficulty, with three plain level 1 heroes from the Paladin, Ranger, Wizard and Cleric party. Ten points either way can be luck, and bots don't play like you.",
+ "fighter": {
+  "title": "Fighter: combine Blademaster and Dragoon",
+  "intro": "That is my suggestion for getting from four prestige classes to three. Both are about dealing damage, one up close and one at a distance, so together they make one attacker beside a protector (Knight) and a leader (Warlord). Nothing changes until you decide.",
+  "options": [
+   {
+    "name": "Suggested: one Dragoon out of two",
+    "pair": [
+     "blademaster",
+     "dragoon"
+    ],
+    "what": "Merge Blademaster into Dragoon. Two spears fly at distant enemies, and a whirl hits everyone when they crowd in.",
+    "left": [
+     "Knight protects",
+     "Warlord leads",
+     "Dragoon attacks, near and far"
+    ],
+    "why": "It fits your new format, since the spears are the normal attack and the whirl is the part that goes off by itself. The button still needs a new idea, because Rally suits the Warlord best."
+   },
+   {
+    "name": "Cut Blademaster",
+    "what": "Drop it, and give the plain Fighter a small whirl as the ability that goes off by itself.",
+    "left": [
+     "Knight protects",
+     "Warlord leads",
+     "Dragoon attacks from a distance"
+    ],
+    "why": "The simplest change. But Blademaster does better than Dragoon when the Fighter stands alone in front, so Dragoon would need to get stronger up close."
+   },
+   {
+    "name": "Combine Knight and Warlord",
+    "pair": [
+     "warlord",
+     "knight"
+    ],
+    "what": "One commander whose Shield Wall protects the party while a banner makes it hit harder.",
+    "left": [
+     "Commander protects and leads",
+     "Blademaster attacks up close",
+     "Dragoon attacks from a distance"
+    ],
+    "why": "Keeps both attackers, but the only tank would also be the only support, and Rally and Shield Wall would compete for one button."
+   }
+  ],
+  "overlap": [
+   [
+    "Blademaster and Barbarian",
+    "Both swing all around. The Barbarian already does it as a plain class, and hits harder when wounded."
+   ],
+   [
+    "Blademaster and Dragoon",
+    "Both only make the Fighter's own attacks better. Neither changes the button."
+   ],
+   [
+    "Warlord and Skald",
+    "Both lift the whole party, but Warlord adds damage and Skald adds attack speed."
+   ],
+   [
+    "Knight and Guardian",
+    "Both protect everyone. Guardian always does, and Knight only while Shield Wall is up."
+   ]
+  ],
+  "save": "Your save is safe with any of these. In today's code, a hero whose prestige class disappears simply gets to choose again."
+ },
+ "planned": {
+  "title": "Three abilities for every class",
+  "intro": "You agreed to this format on December 27: a normal attack, one ability on a button and one that goes off by itself, for the plain class and for each prestige class. Only the Wizard is your design. All other new names and ideas are my proposals, so change what you like.",
+  "tables": [
+   {
+    "name": "Paladin",
+    "rows": [
+     [
+      "Paladin",
+      "Holy Sweep (in the game)",
+      "Taunt (in the game)",
+      "Lay on Hands (a hero is badly hurt) (in the game)"
+     ],
+     [
+      "Crusader",
+      "Burning Blade: sets enemies on fire",
+      "Consecration: holy fire covers the floor all around, worst for the undead",
+      "Holy Flare (close): a flash that hurts and weakens"
+     ],
+     [
+      "Guardian",
+      "Shield Bash: pushes back and weakens",
+      "Divine Shield: draws enemies and takes no damage at all",
+      "Greater Lay on Hands (a hero is badly hurt): heals more, sooner"
+     ],
+     [
+      "Avenger",
+      "Vengeful Blade: harder the more hurt the Avenger is",
+      "Day of Wrath: draws enemies and strikes back at everyone who hits",
+      "Rebuke (close): hits and throws enemies back"
+     ]
+    ]
+   },
+   {
+    "name": "Ranger",
+    "rows": [
+     [
+      "Ranger",
+      "Arrows (in the game)",
+      "Volley (in the game)",
+      "Caltrops (close): hurt and slow"
+     ],
+     [
+      "Monster Hunter",
+      "Hunter's Arrows: mark targets, more damage to big enemies",
+      "Killing Shot: one enormous shot at the strongest enemy",
+      "Bear Trap (close): holds everyone in place"
+     ],
+     [
+      "Beastmaster",
+      "Arrows, with two wolves",
+      "Call of the Pack: a pack rushes through the biggest crowd",
+      "Wolf Guard (close): wolves bite and drive enemies back"
+     ],
+     [
+      "Arcane Archer",
+      "Exploding Arrows",
+      "Starfall: a wide rain of exploding arrows",
+      "Arcane Burst (close): throws enemies far back"
+     ]
+    ]
+   },
+   {
+    "name": "Wizard",
+    "rows": [
+     [
+      "Wizard",
+      "Firebolt, without an explosion",
+      "Ice Storm, a ranged area with a slight slow",
+      "Arcane Nova, all around"
+     ],
+     [
+      "Pyromancer",
+      "Fireball, with an explosion",
+      "Blastnova, a big blast all around",
+      "Flame Wave, a short cone that leaves enemies burning"
+     ],
+     [
+      "Cryomancer",
+      "Frostbolt, which slows",
+      "Blizzard, a wide area with a short freeze",
+      "Frost Nova, all around"
+     ],
+     [
+      "Archmage",
+      "Magic Missile, which grows like the Ranger's Split Shot",
+      "Time Stop, rare, stops enemies completely and only slows bosses",
+      "Arcane Nova, stronger, with no other effect"
+     ]
+    ],
+    "open": "Your design. It is built and will be in the next build."
+   },
+   {
+    "name": "Cleric",
+    "rows": [
+     [
+      "Cleric",
+      "Healing Pulse (in the game)",
+      "Sanctuary (in the game)",
+      "Prayer (a hero is badly hurt): heals that hero"
+     ],
+     [
+      "High Priest",
+      "Pulse that heals much more",
+      "Miracle: heals everyone at once and raises the fallen",
+      "Guardian Angel (a hero is about to fall): saves them, with a long wait"
+     ],
+     [
+      "War Priest",
+      "Hammer Pulse: hits hard and pushes",
+      "Holy Wrath: pillars of light strike the biggest crowd",
+      "Smite (close): hurts and weakens"
+     ],
+     [
+      "Oracle",
+      "Pulse that slows",
+      "Hallowed Sanctuary: wide, and heroes inside take half damage",
+      "Foresight (party is hurt): everyone takes less damage for a moment"
+     ]
+    ]
+   },
+   {
+    "name": "Rogue",
+    "rows": [
+     [
+      "Rogue",
+      "Daggers (in the game)",
+      "Shadow Strike (in the game)",
+      "Smoke Bomb (close): slows and weakens"
+     ],
+     [
+      "Assassin",
+      "Deadly Daggers: more and stronger critical hits",
+      "Assassinate: one giant blow to the strongest enemy",
+      "Backstab (close): a sure critical hit on the strongest one near"
+     ],
+     [
+      "Shadowdancer",
+      "Shadow Daggers: pass through enemies",
+      "Shadow Dance: ten strikes, back sooner",
+      "Shadowstep (close): cuts everyone around"
+     ],
+     [
+      "Trickster",
+      "Fan of three slowing daggers",
+      "Decoy: enemies run after a dummy",
+      "Flash Powder (close): stuns everyone near"
+     ]
+    ]
+   },
+   {
+    "name": "Druid",
+    "rows": [
+     [
+      "Druid",
+      "Thorns (in the game)",
+      "Entangle (in the game)",
+      "Healing Bloom (party is hurt) (in the game)"
+     ],
+     [
+      "Shapeshifter",
+      "Bear Claws (in the game)",
+      "Roar (in the game)",
+      "Regrowth (the bear is badly hurt): heals the bear"
+     ],
+     [
+      "Stormcaller",
+      "Lightning (in the game)",
+      "Tempest: a storm cloud strikes the biggest crowd",
+      "Thunderclap (close): hurts and pushes back"
+     ],
+     [
+      "Grove Keeper",
+      "Wider Thorns (in the game)",
+      "Ancient Grove: roots enemies and heals heroes inside",
+      "Great Bloom (party is hurt): heals more"
+     ]
+    ]
+   },
+   {
+    "name": "Warlock",
+    "rows": [
+     [
+      "Warlock",
+      "Cursed Bolts (in the game)",
+      "Soul Drain (in the game)",
+      "Dread (close): weakens and slows"
+     ],
+     [
+      "Necromancer",
+      "Cursed Bolts, with two skeletons",
+      "Raise the Dead: more skeletons fight for a while",
+      "Bone Spikes (close): hurt and hold"
+     ],
+     [
+      "Demonologist",
+      "Hellfire Bolts: explode and burn",
+      "Summon Demon: a demon lands on the biggest crowd and burns it",
+      "Hellfire (close): burns everyone around"
+     ],
+     [
+      "Hexer",
+      "Spreading Curses",
+      "Doom: curses everyone in a very wide area, who take more damage",
+      "Hex (close): curses and weakens"
+     ]
+    ]
+   },
+   {
+    "name": "Barbarian",
+    "rows": [
+     [
+      "Barbarian",
+      "Axe Spin (in the game)",
+      "Leap (in the game)",
+      "Ground Stomp (close): slows"
+     ],
+     [
+      "Berserker",
+      "Frenzied Axe: faster, with more rage",
+      "Frenzy: attacks twice as fast for a while",
+      "Bloodlust (Berserker is badly hurt): a savage spin"
+     ],
+     [
+      "Juggernaut",
+      "Heavy Axe: weakens",
+      "Leap with a drawing shout (in the game)",
+      "Unstoppable (Juggernaut is badly hurt): takes half damage for a while"
+     ],
+     [
+      "Blood Reaver",
+      "Draining Axe",
+      "Crimson Leap: drains life from everyone it lands on",
+      "Blood Nova (close): hurts and heals"
+     ]
+    ]
+   },
+   {
+    "name": "Fighter",
+    "rows": [
+     [
+      "Fighter",
+      "Spear (in the game)",
+      "Rally (in the game)",
+      "Parry (close): hits and pushes back"
+     ]
+    ],
+    "open": "The three prestige classes wait for your choice."
+   },
+   {
+    "name": "Bard",
+    "rows": [
+     [
+      "Bard",
+      "Music (in the game)",
+      "Encore: brings abilities back sooner (in the game)",
+      "Soothing Song (party is hurt): heals everyone, taking over Encore's healing"
+     ],
+     [
+      "Skald",
+      "War Music: hits harder",
+      "War Song: the whole party attacks much faster",
+      "Battle Shout (close): weakens"
+     ],
+     [
+      "Virtuoso",
+      "Fast Music: jumps to more enemies",
+      "Grand Encore: saves more time",
+      "Soothing Song (party is hurt): sooner"
+     ],
+     [
+      "Siren",
+      "Luring Music: slows",
+      "Siren's Call: pulls a crowd together and holds it",
+      "Lullaby (close): puts enemies to sleep"
+     ]
+    ]
+   },
+   {
+    "name": "Shaman",
+    "rows": [
+     [
+      "Shaman",
+      "Lightning (in the game)",
+      "Spirit Totem (in the game)",
+      "Thunder Ward (close): shocks everyone around"
+     ],
+     [
+      "Spiritwalker",
+      "Mending Lightning (in the game)",
+      "Greater Spirit Totem: heals more",
+      "Spirit Link (a hero is badly hurt): heals that hero"
+     ],
+     [
+      "Elementalist",
+      "Strong Lightning, more jumps",
+      "Fire Totem: burns enemies around it",
+      "Lava Burst (close): hurts and burns"
+     ],
+     [
+      "Earthbinder",
+      "Slowing Lightning",
+      "Earth Totem: holds enemies around it",
+      "Stone Spikes (close): hurt and slow"
+     ]
+    ]
+   }
+  ],
+  "notes": [
+   "The third ability takes over part of a class's power instead of adding to it. Words in brackets say when it goes off, and close means enemies crowd around the hero.",
+   "Bonuses that define a prestige class stay, such as the Necromancer's skeletons or the Skald's faster party.",
+   "The Crusader would lose Taunt, which leaves Guardian and Avenger as the Paladin's tanks.",
+   "Encore's healing would move to the Bard's Soothing Song, so it no longer waits for the button."
+  ]
+ },
+ "run": [
+  [
+   "0:00",
+   "The first enemies arrive. Gems give upgrade cards: choose one of three each time"
+  ],
+  [
+   "0:25",
+   "The first of four chests"
+  ],
+  [
+   "0:45",
+   "An altar with a blessing"
+  ],
+  [
+   "0:50",
+   "The first surprise"
+  ],
+  [
+   "1:25",
+   "A captive in a cage, in some runs"
+  ],
+  [
+   "2:05",
+   "A cursed idol"
+  ],
+  [
+   "3:00",
+   "The boss arrives"
+  ],
+  [
+   "After",
+   "Grab the hoard and reach the gate within 25 seconds"
+  ]
+ ],
+ "formations": [
+  [
+   "Diamond",
+   "One hero in front, one on each side and one at the back."
+  ],
+  [
+   "Square",
+   "Two in front and two behind."
+  ],
+  [
+   "Snake",
+   "Single file and 15% faster, but everyone is exposed."
+  ]
+ ],
+ "escape": "The boss spills eight piles of gold and a gate opens. After 25 seconds the Gravewarden hunts whoever is still inside. At the gate, climb out with the gold, or go deeper for up to four floors in one run. Each floor makes enemies tougher and its boss doubles the sack, but a party that falls loses all of it.",
+ "surprises": [
+  [
+   "Treasure goblin",
+   "Grabs a chest and runs. Catch it within 16 seconds and the chest opens at once, with extra coins.",
+   "Enemy/Goblin"
+  ],
+  [
+   "Restless souls",
+   "For 40 seconds, half of the dead leave a soul. Walk over it within 8 seconds or it rises as a Wraith.",
+   "Soul"
+  ],
+  [
+   "Cracked wall",
+   "Break through to a vault with a golden chest. The ceiling comes down after 7 seconds.",
+   "CrackedWall"
+  ],
+  [
+   "Darkness",
+   "For 45 seconds one hero carries a torch. Enemies in the dark are stronger but drop three times the gold.",
+   "Torch"
+  ],
+  [
+   "Waking dungeon",
+   "Every kill disturbs the dungeon. When it wakes, it sends champions that carry treasure.",
+   "WakingEye"
+  ]
+ ],
+ "moves": {
+  "Burst": "shoots in every direction",
+  "Charge": "charges along a marked lane",
+  "Fan": "fires a cone of shots",
+  "Eruptions": "makes the floor erupt under every hero",
+  "Pools": "fills the floor with poison pools",
+  "Spiral": "fires a turning stream of shots",
+  "Blink": "vanishes and reappears with a cone of shots"
+ },
+ "dangers": {
+  "FallingStones": "stones fall from the ceiling.",
+  "Hatching": "spider eggs hatch.",
+  "Cracks": "lines of eruptions cross the floor.",
+  "Flood": "poison rises everywhere.",
+  "Volleys": "rows of shots cross the room."
+ },
+ "enemies": {
+  "Skeleton": "Walks up and bites.",
+  "Bat": "Weak but quick.",
+  "Archer": "Keeps its distance and shoots.",
+  "Slime": "Splits into two slimelets.",
+  "Slimelet": "Half of a slime.",
+  "Brute": "Slow, tough and hard to push.",
+  "Spiderling": "Tiny, and comes in packs.",
+  "Webspinner": "Its webs slow the whole party.",
+  "Imp": "Throws fire at the spot where a hero stands.",
+  "Ember": "Runs up and blows itself up.",
+  "Boar": "Lowers its head, then dashes in a straight line.",
+  "Sporecap": "Leaves a poison pool where it dies.",
+  "WitchDoctor": "Heals the enemies around it.",
+  "Shieldbearer": "Its shield stops most of a plain shot, but not blades, blasts or pulses.",
+  "Wraith": "Drifts through pillars.",
+  "Necromancer": "Raises skeletons from a distance.",
+  "Gravewarden": "Hunts a party that lingers after the boss.",
+  "Goblin": "Hurts nobody, but runs off with a chest."
+ },
+ "locks": [
+  [
+   "Rogue, Bard",
+   "Pick the lock"
+  ],
+  [
+   "Wizard",
+   "Casts Knock, which undoes three seconds at once"
+  ],
+  [
+   "Barbarian",
+   "Smashes the chest every second"
+  ],
+  [
+   "Fighter, Druid, Warlock, Shaman",
+   "Help a little"
+  ]
+ ],
+ "boosts": [
+  [
+   "Potion",
+   "Heals every standing hero for 25%"
+  ],
+  [
+   "Might",
+   "40% more damage for 8 seconds"
+  ],
+  [
+   "Haste",
+   "Attacks 40% faster and walks 20% faster for 8 seconds"
+  ],
+  [
+   "Shield",
+   "Half damage for 8 seconds"
+  ],
+  [
+   "Magnet",
+   "Pulls in every gem"
+  ],
+  [
+   "Hourglass",
+   "Makes all abilities ready"
+  ]
+ ]
+}

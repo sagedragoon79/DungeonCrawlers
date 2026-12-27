@@ -32,3 +32,7 @@ crashlytics-build.properties
 
 # Python
 __pycache__/
+
+# Game guide exporter
+/Docs/Guide/Export/bin/
+/Docs/Guide/Export/obj/
