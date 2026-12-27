@@ -160,7 +160,12 @@ namespace DungeonCrawlers.Tests
         {
             CombatSim sim = QuietRoom();
             sim.Config.LayOnHandsBelow = 0f;
-            foreach (Hero hero in sim.Heroes) hero.Stats.PartyReviveSpeed = 1f;
+            foreach (Hero hero in sim.Heroes)
+            {
+                hero.Stats.PartyReviveSpeed = 1f;
+                hero.Stats.PartyRegeneration = 0f;
+            }
+
             Hero wizard = sim.Heroes[2];
             wizard.IsDown = true;
             wizard.Health = 0f;

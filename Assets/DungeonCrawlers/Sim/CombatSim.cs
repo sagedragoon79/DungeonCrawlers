@@ -20,6 +20,9 @@ namespace DungeonCrawlers.Sim
         public readonly SimConfig Config;
         public readonly Hero[] Heroes;
 
+        /// <summary>Bonuses for who is in the party. They last the whole run.</summary>
+        public readonly PartyTraits Traits;
+
         private readonly SimRandom _random;
 
         /// <summary>Separate, so changing the treasure does not change which enemies come.</summary>
@@ -55,6 +58,9 @@ namespace DungeonCrawlers.Sim
             _trail = new PathTrail(PartyPosition, -Vector2.UnitX, config.SnakeSpacing * PartySize);
             Heroes = new Hero[PartySize];
             for (int i = 0; i < PartySize; i++) Heroes[i] = new Hero(party[i]);
+            Traits = new PartyTraits(party.Select(h => (h.Class, h.Race)));
+            foreach (Hero hero in Heroes)
+            foreach (PartyTrait trait in Traits.Active) trait.ApplyTo(hero.Class, hero.Stats);
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
@@ -141,6 +147,7 @@ namespace DungeonCrawlers.Sim
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
             float speed = Config.PartySpeed * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            if (Traits.Has(PartyTrait.Wild)) speed *= Config.WildSpeed;
             if (WebTime > 0f) speed *= Config.WebbedSpeed;
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
             PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
@@ -315,14 +322,20 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <returns>The health actually gained.</returns>
-        private static float Heal(Hero hero, float amount, Hero healer = null)
+        private float Heal(Hero hero, float amount, Hero healer = null)
         {
-            if (hero.IsDown) return 0f;
+            if (hero.IsDown || Refuses(hero, healer)) return 0f;
             float gained = MathF.Min(amount, hero.Stats.MaxHealth - hero.Health);
             hero.Health += gained;
             if (healer != null) healer.HealthRestored += gained;
             return gained;
         }
+
+        /// <summary>A Paladin and a Warlock in one party do not accept healing from each other.</summary>
+        /// <param name="healer">Null for healing that comes from nobody.</param>
+        private bool Refuses(Hero hero, Hero healer) =>
+            healer != null && healer.Class != hero.Class && Traits.Has(PartyTrait.UneasyTruce) &&
+            PartyTrait.UneasyTruce.Classes.Contains(hero.Class) && PartyTrait.UneasyTruce.Classes.Contains(healer.Class);
 
         /// <summary>The nearest place inside the walls and outside the pillars.</summary>
         private Vector2 ClampToRoom(Vector2 point, float margin) => PushOutOfPillars(ClampToWalls(point, margin), margin);
