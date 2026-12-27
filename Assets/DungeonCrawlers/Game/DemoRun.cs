@@ -268,6 +268,10 @@ namespace DungeonCrawlers.Game
         {
             _touring = true;
             CombatSim sim = StartWithWeakBoss();
+            yield return PlayUntil(() => sim.BossHealth >= 0f);
+            float arrived = sim.Time + 0.2f;
+            yield return PlayUntil(() => sim.Time >= arrived);
+            yield return Capture("BossArrives");
             yield return PlayUntil(() => sim.IsEscaping);
             float started = sim.Time + 0.4f;
             yield return PlayUntil(() => sim.Time >= started);

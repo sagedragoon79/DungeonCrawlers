@@ -13,9 +13,6 @@ namespace DungeonCrawlers.Game
         /// <summary>The arch stands on the spot the party has to reach, so its picture is drawn higher.</summary>
         private const float GateHeight = 0.85f;
 
-        /// <summary>The dark badge around the icon, so nobody takes the pointer for the gate itself.</summary>
-        private const float BadgeRadius = 0.65f;
-
         private static readonly Color Dust = new Color(0.72f, 0.68f, 0.62f);
         private static readonly Color WardenGreen = new Color(0.45f, 0.95f, 0.4f);
 
@@ -23,26 +20,12 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _hoardGlows = new List<SpriteRenderer>();
         private SpriteRenderer _gate;
         private SpriteRenderer _gateRing;
-        private SpriteRenderer _gatePointer;
-        private SpriteRenderer _gatePointerIcon;
-        private SpriteRenderer _gateBadge;
-        private SpriteRenderer _gateBadgeEdge;
         private float _shakeUntil;
 
         private void BuildEndings()
         {
             _gate = NewRenderer(_art.Gate, "Gate");
             _gateRing = NewRenderer(_art.Ring, "Gate ring", GroundOrder + 1);
-            // The boss's own pointer is free by now, so this takes its place around the party.
-            _gatePointer = NewRenderer(_art.Pointer, "Gate pointer", EffectOrder + 13);
-            _gatePointer.color = UiKit.Gold;
-            _gatePointer.transform.localScale = Vector3.one * 1.6f;
-            _gatePointerIcon = NewRenderer(_art.GateIcon, "Gate pointer icon", EffectOrder + 13);
-            _gateBadge = NewRenderer(_art.Fit(_art.Circle, BadgeRadius), "Gate badge", EffectOrder + 11);
-            _gateBadge.color = new Color(0.08f, 0.07f, 0.12f, 0.92f);
-            _gateBadgeEdge = NewRenderer(_art.Fit(_art.Ring, BadgeRadius), "Gate badge edge", EffectOrder + 12);
-            _gateBadgeEdge.color = UiKit.Gold;
-            _gateBadge.transform.localScale = _gateBadgeEdge.transform.localScale = Vector3.one * BadgeRadius;
         }
 
         /// <returns>False if the event is about something else.</returns>
@@ -87,7 +70,7 @@ namespace DungeonCrawlers.Game
             }
 
             _gate.enabled = _gateRing.enabled = sim.IsEscaping;
-            ShowGatePointer(false);
+            _gatePointer.Hide();
             if (!sim.IsEscaping) return;
 
             Vector2 gate = sim.GatePosition.ToUnity();
@@ -100,15 +83,8 @@ namespace DungeonCrawlers.Game
             if (sim.IsOver || IsInClearView(gate)) return;
 
             Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
-            Vector2 direction = (gate - party).normalized;
-            ShowGatePointer(true);
-            _gatePointerIcon.transform.position = _gateBadge.transform.position = _gateBadgeEdge.transform.position = party + direction * BossPointerDistance;
-            _gatePointer.transform.SetPositionAndRotation(party + direction * (BossPointerDistance + 1f),
-                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+            PointToMain(_gatePointer, party, gate, _art.GateIcon);
         }
-
-        private void ShowGatePointer(bool show) =>
-            _gatePointer.enabled = _gatePointerIcon.enabled = _gateBadge.enabled = _gateBadgeEdge.enabled = show;
 
         /// <summary>Stones from the ceiling land in dust, everything else that erupts is fire.</summary>
         private static Color EruptionColor(CombatSim sim) =>
