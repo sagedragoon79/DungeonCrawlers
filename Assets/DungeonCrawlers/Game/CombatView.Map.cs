@@ -1,0 +1,448 @@
+using System;
+using System.Collections.Generic;
+using DungeonCrawlers.Sim;
+using UnityEngine;
+
+namespace DungeonCrawlers.Game
+{
+    // Walls, doors, the key and traps of a dungeon with more than one room, and the dark over what nobody has seen yet.
+    public sealed partial class CombatView
+    {
+        /// <summary>Below the darkness of a torch run and every bar, but over everything that stands in the dungeon.</summary>
+        private const int FogOrder = EffectOrder - 2;
+
+        /// <summary>Cells around the map that are always dark, so the edge of the picture never shows.</summary>
+        private const int FogBorder = 16;
+
+        /// <summary>How dark it is where the party has been but cannot see now, from 0 to 1.</summary>
+        private const float RememberedFog = 0.5f;
+
+        /// <summary>How much of the dark lifts in a second.</summary>
+        private const float FogSpeed = 4f;
+
+        /// <summary>The bright edge along the top of a wall, in units.</summary>
+        private const float RimWidth = 3f / SpriteSheet.PixelsPerUnit;
+        private const float ShadowHeight = 10f / SpriteSheet.PixelsPerUnit;
+        private const float SprungSeconds = 0.4f;
+
+        private static readonly Color Rock = new Color32(0x18, 0x14, 0x25, 0xff);
+
+        private enum WallPart : byte
+        {
+            /// <summary>Floor, or rock that is too far from any floor to be seen.</summary>
+            None,
+
+            /// <summary>The side of a wall that faces the player, right above the floor.</summary>
+            Face,
+            Top
+        }
+
+        private readonly List<SpriteRenderer> _rock = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _faces = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _tops = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _rims = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _shadows = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _doors = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _padlocks = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _wallCracks = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _traps = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _trapRings = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _trapWarnings = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _trapBacks = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _trapFills = new List<SpriteRenderer>();
+        private readonly List<float> _sprungUntil = new List<float>();
+        private readonly List<CellRect> _runs = new List<CellRect>();
+        private SpriteRenderer _key;
+        private SpriteRenderer _keyGlow;
+        private SpriteRenderer _fog;
+        private Texture2D _fogTexture;
+        private Color32[] _fogPixels;
+        private float[] _fogNow;
+        private float[] _fogGoal;
+        private WallPart[] _parts;
+        private DungeonMap _shownMap;
+        private int _shownVersion;
+        private int _shownSight;
+        private bool _fogMoves;
+
+        private void BuildMap()
+        {
+            _key = NewRenderer(_art.Key, "Key", GroundOrder + 6);
+            _keyGlow = NewRenderer(_art.Circle, "Key glow", GroundOrder + 4);
+            _fog = NewRenderer(null, "Fog", FogOrder);
+        }
+
+        // The building itself
+
+        /// <summary>Draws the walls again after one of them gave way. Does nothing most of the time.</summary>
+        private void DrawMap(CombatSim sim)
+        {
+            DungeonMap map = sim.Map;
+            if (map != _shownMap)
+            {
+                _shownMap = map;
+                _shownVersion = _shownSight = -1;
+                _sprungUntil.Clear();
+                BeginFog(map);
+            }
+
+            bool isOneRoom = map == null;
+            foreach (SpriteRenderer wall in _walls) wall.enabled = isOneRoom;
+            _key.enabled = _keyGlow.enabled = !isOneRoom && sim.KeyIsHere && sim.KeyIsFound;
+            DrawTraps(sim);
+            if (isOneRoom)
+            {
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _doors, _padlocks, _wallCracks })
+                    Match(pool, 0, null, "", 0);
+                return;
+            }
+
+            if (_shownVersion != map.Version)
+            {
+                _shownVersion = map.Version;
+                _shownSight = -1;
+                RaiseWalls(sim);
+            }
+
+            DrawDoors(map);
+            DrawFog(map);
+            if (!_key.enabled) return;
+            Vector2 key = sim.KeyPosition.ToUnity();
+            _key.transform.position = key + new Vector2(0f, 0.15f + 0.1f * Mathf.Sin(sim.Time * 4f));
+            _keyGlow.transform.position = key;
+            _keyGlow.transform.localScale = Vector3.one * 0.8f;
+            _keyGlow.color = UiKit.Gold * new Color(1f, 1f, 1f, 0.35f);
+        }
+
+        private void RaiseWalls(CombatSim sim)
+        {
+            DungeonMap map = sim.Map;
+            int kind = (int)sim.Config.Dungeon.Kind;
+            _parts = new WallPart[map.Width * map.Height];
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+                _parts[y * map.Width + x] = PartOf(map, x, y);
+
+            // The floor lies under everything, so its pattern runs on from room to room.
+            FindRuns(map, (x, y) => !map.IsOpen(x, y) && PartAt(map, x, y) == WallPart.None);
+            Lay(map, _rock, _art.Square, "Rock", FloorOrder + 1, false, Rock);
+            FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Face);
+            Lay(map, _faces, _art.Walls[kind], "Wall", FloorOrder + 1, true, Color.white);
+            FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Top);
+            Lay(map, _tops, _art.WallTops[kind], "Wall top", FloorOrder + 1, true, Color.white);
+            FindRuns(map, (x, y) => map.IsOpen(x, y) && !map.IsOpen(x, y + 1), 1);
+            Lay(map, _shadows, _art.Square, "Wall shadow", FloorOrder + 2, false, new Color(0f, 0f, 0f, 0.35f));
+            // Only the upper third of the cell, right below the wall.
+            foreach (SpriteRenderer shadow in _shadows)
+            {
+                shadow.transform.localScale = new Vector3(shadow.transform.localScale.x, ShadowHeight, 1f);
+                shadow.transform.position += new Vector3(0f, (1f - ShadowHeight) * 0.5f, 0f);
+            }
+
+            RaiseRims(map, _art.RimColors[kind]);
+        }
+
+        private static WallPart PartOf(DungeonMap map, int x, int y)
+        {
+            if (map.IsOpen(x, y)) return WallPart.None;
+            if (map.IsOpen(x, y - 1)) return WallPart.Face;
+            // A face hides one more row of floor below it, so the top of the wall starts two rows up.
+            for (int dy = -2; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (map.IsOpen(x + dx, y + dy)) return WallPart.Top;
+            return WallPart.None;
+        }
+
+        private WallPart PartAt(DungeonMap map, int x, int y) =>
+            x < 0 || y < 0 || x >= map.Width || y >= map.Height ? WallPart.None : _parts[y * map.Width + x];
+
+        /// <summary>Thin light lines where the top of a wall ends, or dark stone would run into dark floor.</summary>
+        private void RaiseRims(DungeonMap map, Color color)
+        {
+            int count = 0;
+            bool IsEdge(int x, int y, int dx, int dy) =>
+                PartAt(map, x, y) == WallPart.Top && (map.IsOpen(x + dx, y + dy) || PartAt(map, x + dx, y + dy) == WallPart.Face);
+
+            foreach ((int dx, int dy) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })
+            {
+                int lines = dy != 0 ? map.Height : map.Width, length = dy != 0 ? map.Width : map.Height;
+                for (int line = 0; line < lines; line++)
+                for (int start = 0; start < length; start++)
+                {
+                    int end = start;
+                    while (end < length && (dy != 0 ? IsEdge(end, line, dx, dy) : IsEdge(line, end, dx, dy))) end++;
+                    if (end == start) continue;
+                    if (count == _rims.Count) _rims.Add(NewRenderer(_art.Square, "Wall rim", FloorOrder + 2));
+                    SpriteRenderer rim = _rims[count++];
+                    float along = (start + end) * 0.5f, across = line + 0.5f + (dx + dy) * (0.5f - RimWidth * 0.5f);
+                    Vector2 corner = -map.HalfSize.ToUnity();
+                    rim.transform.position = corner + (dy != 0 ? new Vector2(along, across) : new Vector2(across, along));
+                    rim.transform.localScale = dy != 0 ? new Vector3(end - start, RimWidth, 1f) : new Vector3(RimWidth, end - start, 1f);
+                    rim.color = color;
+                    start = end;
+                }
+            }
+
+            Match(_rims, count, _art.Square, "Wall rim", FloorOrder + 2);
+        }
+
+        /// <summary>Covers all cells that fit with as few rectangles as a simple search finds.</summary>
+        private void FindRuns(DungeonMap map, Func<int, int, bool> fits, int highest = int.MaxValue)
+        {
+            _runs.Clear();
+            var isTaken = new bool[map.Width * map.Height];
+            bool IsFree(int x, int y) => !isTaken[y * map.Width + x] && fits(x, y);
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                if (!IsFree(x, y)) continue;
+                int width = 1, height = 1;
+                while (x + width < map.Width && IsFree(x + width, y)) width++;
+                while (height < highest && y + height < map.Height && IsRowFree(x, y + height, width)) height++;
+                for (int row = y; row < y + height; row++) Array.Fill(isTaken, true, row * map.Width + x, width);
+                _runs.Add(new CellRect(x, y, width, height));
+            }
+
+            bool IsRowFree(int x, int y, int width)
+            {
+                for (int i = 0; i < width; i++)
+                    if (!IsFree(x + i, y)) return false;
+                return true;
+            }
+        }
+
+        /// <summary>Places one picture on each of the rectangles found before.</summary>
+        /// <param name="isTiled">Repeats the picture instead of stretching it.</param>
+        private void Lay(DungeonMap map, List<SpriteRenderer> pool, Sprite sprite, string label, int order, bool isTiled, Color color)
+        {
+            Match(pool, _runs.Count, sprite, label, order);
+            for (int i = 0; i < _runs.Count; i++)
+            {
+                pool[i].color = color;
+                Cover(pool[i], sprite, map, _runs[i], isTiled);
+            }
+        }
+
+        private static void Cover(SpriteRenderer view, Sprite sprite, DungeonMap map, CellRect cells, bool isTiled)
+        {
+            var size = new Vector2(cells.Width, cells.Height);
+            view.sprite = sprite;
+            view.transform.position = map.MinOf(cells).ToUnity() + size * 0.5f;
+            if (isTiled)
+            {
+                view.drawMode = SpriteDrawMode.Tiled;
+                view.size = size;
+            }
+            else view.transform.localScale = new Vector3(size.x, size.y, 1f);
+        }
+
+        // Doors and traps
+
+        private void DrawDoors(DungeonMap map)
+        {
+            int locked = 0, hidden = 0;
+            foreach (MapDoor door in map.Doors)
+            {
+                if (door.IsOpen) continue;
+                Vector2 middle = door.Position.ToUnity();
+                if (door.IsSecret)
+                {
+                    // Like any other wall, but for a thin crack.
+                    if (hidden == _wallCracks.Count) _wallCracks.Add(NewRenderer(_art.WallCrack, "Wall crack", FloorOrder + 3));
+                    _wallCracks[hidden++].transform.position = middle;
+                    continue;
+                }
+
+                if (locked == _doors.Count)
+                {
+                    _doors.Add(NewRenderer(_art.DoorLeaf, "Door", FloorOrder + 3));
+                    _padlocks.Add(NewRenderer(_art.Padlock, "Padlock", FloorOrder + 4));
+                }
+
+                Cover(_doors[locked], _art.DoorLeaf, map, door.Cells, true);
+                _padlocks[locked++].transform.position = middle;
+            }
+
+            Match(_doors, locked, _art.DoorLeaf, "Door", FloorOrder + 3);
+            Match(_padlocks, locked, _art.Padlock, "Padlock", FloorOrder + 4);
+            Match(_wallCracks, hidden, _art.WallCrack, "Wall crack", FloorOrder + 3);
+        }
+
+        private void DrawTraps(CombatSim sim)
+        {
+            IReadOnlyList<Trap> traps = sim.Traps;
+            Match(_traps, traps.Count, null, "Trap", FloorOrder + 5);
+            Match(_trapRings, traps.Count, _art.Ring, "Trap reach", GroundOrder + 1);
+            Match(_trapWarnings, traps.Count, _art.Circle, "Trap warning", GroundOrder);
+            Match(_trapBacks, traps.Count, _art.Square, "Trap back", EffectOrder + 10);
+            Match(_trapFills, traps.Count, _art.Square, "Trap progress", EffectOrder + 11);
+            while (_sprungUntil.Count < traps.Count) _sprungUntil.Add(0f);
+            for (int i = 0; i < traps.Count; i++)
+            {
+                Trap trap = traps[i];
+                Vector2 position = trap.Position.ToUnity();
+                bool isSprung = sim.Time < _sprungUntil[i], isSpent = trap.IsDisarmed && trap.Charges == 0 && !isSprung;
+                _traps[i].enabled = trap.IsFound;
+                _traps[i].sprite = _art.Traps[(int)trap.Kind][isSprung ? 1 : 0];
+                _traps[i].color = isSpent ? new Color(0.45f, 0.45f, 0.5f) : Color.white;
+                _traps[i].transform.position = position;
+
+                Color ring = trap.IsDisarmed ? MapInfo.Rebuilt : MapInfo.Armed;
+                ring.a = 0.55f;
+                _trapRings[i].enabled = trap.IsFound && !isSpent;
+                PlaceShape(_trapRings[i], _art.Ring, position, sim.Config.TrapRadius, ring);
+
+                _trapWarnings[i].enabled = trap.Warning > 0f;
+                float grown = 1f - Mathf.Clamp01(trap.Warning / sim.Config.TrapWarningSeconds);
+                ring.a = 0.45f;
+                PlaceShape(_trapWarnings[i], _art.Circle, position, Mathf.Lerp(0.3f, 1f, grown) * sim.Config.TrapRadius, ring);
+
+                bool showProgress = trap.IsFound && !trap.IsDisarmed && trap.Progress > 0f;
+                _trapBacks[i].enabled = _trapFills[i].enabled = showProgress;
+                if (!showProgress) continue;
+                Vector2 bar = position + new Vector2(0f, 1.15f);
+                _trapBacks[i].color = new Color(0f, 0f, 0f, 0.75f);
+                _trapBacks[i].transform.position = bar;
+                _trapBacks[i].transform.localScale = new Vector3(1.6f, 0.26f, 1f);
+                _trapFills[i].color = MapInfo.Rebuilt;
+                _trapFills[i].transform.position = bar - new Vector2(0.75f * (1f - trap.Progress), 0f);
+                _trapFills[i].transform.localScale = new Vector3(1.5f * trap.Progress, 0.16f, 1f);
+            }
+        }
+
+        private void PlaceShape(SpriteRenderer view, Sprite shape, Vector2 position, float radius, Color color)
+        {
+            view.sprite = _art.Fit(shape, radius);
+            view.transform.position = position;
+            view.transform.localScale = Vector3.one * radius;
+            view.color = color;
+        }
+
+        // The dark
+
+        private void BeginFog(DungeonMap map)
+        {
+            _fog.enabled = map != null;
+            if (_fogTexture != null)
+            {
+                Destroy(_fog.sprite);
+                Destroy(_fogTexture);
+                _fogTexture = null;
+            }
+
+            if (map == null) return;
+            int width = map.Width + FogBorder * 2, height = map.Height + FogBorder * 2;
+            // Smooth, so the light fades out instead of ending in steps as big as a hero.
+            _fogTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Fog"
+            };
+            _fogPixels = new Color32[width * height];
+            _fogNow = new float[width * height];
+            _fogGoal = new float[width * height];
+            Array.Fill(_fogNow, 1f);
+            Array.Fill(_fogGoal, 1f);
+            Color32 dark = Rock;
+            Array.Fill(_fogPixels, dark);
+            _fogMoves = true;
+            _fog.sprite = Sprite.Create(_fogTexture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
+            _fog.transform.position = Vector3.zero;
+        }
+
+        private void DrawFog(DungeonMap map)
+        {
+            if (_shownSight != map.SightVersion)
+            {
+                _shownSight = map.SightVersion;
+                _fogMoves = true;
+                for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                    _fogGoal[(y + FogBorder) * _fogTexture.width + x + FogBorder] = FogAt(map, x, y);
+            }
+
+            if (!_fogMoves) return;
+            _fogMoves = false;
+            float step = FogSpeed * Time.deltaTime;
+            for (int i = 0; i < _fogNow.Length; i++)
+            {
+                if (_fogNow[i] == _fogGoal[i]) continue;
+                _fogMoves = true;
+                _fogNow[i] = Mathf.MoveTowards(_fogNow[i], _fogGoal[i], step);
+                _fogPixels[i].a = (byte)(_fogNow[i] * 255f);
+            }
+
+            _fogTexture.SetPixels32(_fogPixels);
+            _fogTexture.Apply(false);
+        }
+
+        /// <summary>A wall is as bright as the brightest floor it stands beside.</summary>
+        private float FogAt(DungeonMap map, int x, int y)
+        {
+            if (map.IsOpen(x, y)) return FogOver(map, x, y);
+            float fog = 1f;
+            if (PartAt(map, x, y) == WallPart.None) return fog;
+            for (int dy = -2; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (map.IsOpen(x + dx, y + dy)) fog = Mathf.Min(fog, FogOver(map, x + dx, y + dy));
+            return fog;
+        }
+
+        private static float FogOver(DungeonMap map, int x, int y) =>
+            map.IsVisible(x, y) ? 0f : map.IsExplored(x, y) ? RememberedFog : 1f;
+
+        /// <summary>The spot is in the dark, so it does not count as on screen.</summary>
+        private bool IsUnseen(Vector2 position)
+        {
+            if (_shownMap == null) return false;
+            Vector2 cell = position + _shownMap.HalfSize.ToUnity();
+            int x = Mathf.FloorToInt(cell.x), y = Mathf.FloorToInt(cell.y);
+            return _shownMap.IsOpen(x, y) && !_shownMap.IsExplored(x, y);
+        }
+
+        // What happens
+
+        /// <returns>False if the event is about something else.</returns>
+        private bool ReadMapEvent(CombatSim sim, in SimEvent simEvent)
+        {
+            Vector2 position = simEvent.Position.ToUnity();
+            switch (simEvent.Type)
+            {
+                case SimEventType.KeyFound:
+                case SimEventType.DoorFound:
+                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.8f, 0.3f, 2.5f);
+                    return true;
+                case SimEventType.KeyTaken:
+                    AddEffect(_art.Key, position, 0f, Color.white, 0.9f, 1f, 2f);
+                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.6f, 0.4f, 2.5f);
+                    return true;
+                case SimEventType.SecretFound:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Secret, 0.9f, 0.3f, 3f);
+                    return true;
+                case SimEventType.DoorOpened:
+                    bool isSecret = sim.Map.Doors[simEvent.Subject].IsSecret;
+                    if (isSecret) _shakeUntil = Time.time + 0.4f;
+                    AddEffect(_art.Circle, position, 0f, Dust * new Color(1f, 1f, 1f, 0.8f), 0.7f, 0.8f, simEvent.Radius);
+                    AddEffect(_art.Ring, position, 0f, isSecret ? MapInfo.Secret : UiKit.Gold, 0.8f, 0.5f, simEvent.Radius * 1.5f);
+                    return true;
+                case SimEventType.TrapFound:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Armed, 0.7f, 3f, simEvent.Radius);
+                    return true;
+                case SimEventType.TrapTriggered:
+                    return true;
+                case SimEventType.TrapSprung:
+                    Color color = MapInfo.ColorOf(sim.Traps[simEvent.Subject].Kind);
+                    while (_sprungUntil.Count <= simEvent.Subject) _sprungUntil.Add(0f);
+                    _sprungUntil[simEvent.Subject] = sim.Time + SprungSeconds;
+                    color.a = 0.6f;
+                    AddEffect(_art.Circle, position, 0f, color, 0.3f, simEvent.Radius * 0.5f, simEvent.Radius);
+                    AddEffect(_art.Ring, position, 0f, color, 0.45f, simEvent.Radius * 0.6f, simEvent.Radius * 1.2f);
+                    return true;
+                case SimEventType.TrapDisarmed:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Rebuilt, 0.7f, simEvent.Radius, 0.4f);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+    }
+}

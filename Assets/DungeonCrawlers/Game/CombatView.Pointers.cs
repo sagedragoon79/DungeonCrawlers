@@ -30,6 +30,7 @@ namespace DungeonCrawlers.Game
         private (Vector2 Position, PointerPlacement.Shape Shape)? _mainSpot;
 
         private Vector2 _party;
+        private CombatSim _sim;
 
         /// <summary>What the camera shows, and the parts of it behind bars and buttons, both measured from the party.</summary>
         private Rect _view;
@@ -48,6 +49,7 @@ namespace DungeonCrawlers.Game
         private void FindFreeView(CombatSim sim, float blend, List<Rect> covered)
         {
             _party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
+            _sim = sim;
             _view = FromParty(new Rect(0f, 0f, Screen.width, Screen.height));
             _covered.Clear();
             foreach (Rect area in covered) _covered.Add(FromParty(area));
@@ -81,11 +83,12 @@ namespace DungeonCrawlers.Game
         /// <summary>Call after the other pointers, because this one steps aside for them.</summary>
         private void PointToLock(Vector2 target, Sprite icon) => Point(_lockPointer, LockPointerDistance, target, icon);
 
-        /// <summary>The badge keeps clear of whatever covers the screen, but its arrow always shows the true way.</summary>
+        /// <summary>The badge keeps clear of whatever covers the screen, but its arrow always shows the way to walk.</summary>
         /// <returns>Where the badge goes, measured from the party.</returns>
         private Vector2 Point(PointerBadge pointer, float distance, Vector2 target, Sprite icon)
         {
-            Vector2 direction = (target - _party).normalized;
+            // Around the next corner first, if there is one.
+            Vector2 direction = (_sim.WayTo(target.ToSim()).ToUnity() - _party).normalized;
             Vector2 spot = PointerPlacement.Find(direction * distance, direction, pointer.Shape, pointer.Offset, _view, _covered, _mainSpot);
             pointer.Show(_party, spot, direction, icon, 1f - Mathf.Exp(-GlideSpeed * _frameSeconds));
             return spot;

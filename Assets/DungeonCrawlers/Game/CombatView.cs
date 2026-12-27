@@ -108,6 +108,7 @@ namespace DungeonCrawlers.Game
             BuildTreasure();
             BuildEndings();
             BuildSurprises();
+            BuildMap();
 
             for (int i = 0; i < _heroes.Length; i++)
             {
@@ -320,7 +321,7 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.6f), 0.5f, 0.5f, simEvent.Radius * 0.8f);
                         break;
                     default:
-                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
+                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent) && !ReadMapEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }
@@ -334,6 +335,7 @@ namespace DungeonCrawlers.Game
             // First, because the pointers have to know what is on screen.
             MoveCamera(sim, blend);
             FindFreeView(sim, blend, covered);
+            DrawMap(sim);
             // Measured in the fight's own time, so nobody walks on the spot while it is paused.
             float time = sim.Time + blend * CombatSim.StepSeconds;
             _frameSeconds = Mathf.Clamp(time - _time, 0f, 0.1f);
@@ -706,6 +708,13 @@ namespace DungeonCrawlers.Game
         private void MoveCamera(CombatSim sim, float blend)
         {
             Vector2 target = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
+            if (sim.Map != null)
+            {
+                // Hallways lead everywhere, and in the middle of the screen no bar or button covers the party.
+                PlaceCamera(target);
+                return;
+            }
+
             // Stop at the walls so the screen is not filled with empty space, but go on far enough above, below
             // and to the right that heroes and chests in a corner stay clear of the bars and buttons there.
             Vector2 half = sim.Config.RoomHalfSize.ToUnity() + Vector2.one;
@@ -713,10 +722,15 @@ namespace DungeonCrawlers.Game
             float viewHalfWidth = viewHalfHeight * _camera.aspect;
             float limitX = Mathf.Max(0f, half.x - viewHalfWidth);
             float limitY = Mathf.Max(0f, half.y - viewHalfHeight);
-            Vector3 position = PixelCamera.Snap(new Vector2(
+            PlaceCamera(new Vector2(
                 Mathf.Clamp(target.x, -limitX - VaultWidth(sim, -1f), Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth) + VaultWidth(sim, 1f)),
                 Mathf.Clamp(target.y, -Mathf.Max(limitY, half.y - viewHalfHeight + FormationHeight),
-                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))) + Shake());
+                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))));
+        }
+
+        private void PlaceCamera(Vector2 middle)
+        {
+            Vector3 position = PixelCamera.Snap(middle + Shake());
             position.z = -10f;
             _camera.transform.position = position;
         }

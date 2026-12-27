@@ -1,0 +1,72 @@
+"""What hallways are made of: wall tops, locked doors, cracks that give hidden doors away, the key and traps."""
+from canvas import *
+from scenery import KINDS
+
+def walltop(kind):
+    """The top of a wall, seen from above. Repeats in both directions, and is dark so that the floor stands out."""
+    c=M[KINDS[kind]]; s=S(32,32); s.g[:]=c[0]; r=np.random.default_rng(len(kind)+7)
+    for _ in range(7):
+        x,y=(int(v) for v in r.integers(0,32,2)); w=int(r.integers(3,8))
+        s.g[y,[(x+i)%32 for i in range(w)]]=c[1]; s.g[(y+1)%32,[(x+i+1)%32 for i in range(max(1,w-2))]]=c[1]
+    return s
+def doorleaf():
+    """Planks with iron bands. Repeats, because hallways differ in width."""
+    s=S(32,32); c=M['wood']; s.g[:]=c[1]
+    for x in range(0,32,8): s.g[:,x]=c[0]; s.g[:,x+1]=c[3]; s.g[:,x+2]=c[2]; s.g[:,x+5]=c[2]
+    for y in(4,23): s.g[y:y+5]=22; s.g[y]=20; s.g[y+4]=24; s.g[y+2,3::8]=19; s.g[y+3,3::8]=24
+    s.g[0]=c[0]; s.g[31]=c[0]
+    return s
+def padlock():
+    s=S(24,28); s.rows(2,[(8,15),(6,17),(5,18),[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)]],'steel')
+    s.rows(11,[(3,20)]*13,'gold'); s.rows(15,[(10,13),(10,13),(11,12),(11,12),(11,12)],(INK,)*4,edge=False); return s.done()
+def crack():
+    """Thin enough to walk past, for players who look closely."""
+    s=S(32,32)
+    for pts in([(15,1),(18,8),(13,14),(17,21),(14,30)],[(13,14),(7,18),(5,24)],[(17,21),(24,24)],[(18,8),(25,5)]): s.line(pts,(INK,)*4,1,edge=False)
+    return s
+def key():
+    s=S(); s.ell(10,10,7.5,7.5,'gold'); s.g[7:14,7:14]=-1; s.line([(15,15),(27,27)],'gold',4); s.poly([(21,26),(24,23),(27,26),(24,29)],'gold'); s.poly([(16,21),(19,18),(21,20),(18,23)],'gold')
+    s.px(19,(5,7),(6,6),(7,5)); return s.done()
+
+def plate(s,mat='iron'):
+    s.ell(31.5,33,29,24,'stone'); s.ell(31.5,31.5,26,21,mat)
+    for x,y in((9,31),(54,31),(31,13),(31,50)): s.px(20,(x,y),(x+1,y)); s.px(25,(x,y+1),(x+1,y+1))
+HOLES=[(20,22),(32,20),(44,22),(15,32),(26,31),(38,31),(49,32),(20,42),(32,43),(44,42)]
+def spikes(up=False):
+    s=S(64,64); plate(s)
+    for x,y in HOLES:
+        s.ell(x,y,3.4,2.4,(INK,)*4,edge=False)
+        if up: s.poly([(x-3,y+1),(x,y-15),(x+3,y+1)],'silver'); s.px(8,(x,y-13),(x,y-12))
+    return s.done()
+def webs(up=False):
+    s=S(64,64); c=19 if up else 21; m=31.5
+    for k in range(8):
+        a=k*np.pi/4+.2; s.line([(m,m),(m+30*np.cos(a),m+25*np.sin(a))],(c,)*4,2 if up else 1,edge=False)
+    for r in((.25,.5,.75,.97) if up else (.35,.7)):
+        s.line([(m+30*r*(1-.12*(i%2))*np.cos(i*np.pi/8+.2),m+25*r*(1-.12*(i%2))*np.sin(i*np.pi/8+.2)) for i in range(17)],(c,)*4,2 if up else 1,edge=False)
+    s.ell(m,m,5,4,'white' if up else 'steel'); return s.done() if up else s
+def flames(up=False):
+    s=S(64,64); plate(s,'rock')
+    for y in range(18,48,6): s.rows(y,[(16+abs(33-y)//3,47-abs(33-y)//3)]*3,(7,9,10,11) if up else (7,0,0,9),edge=False)
+    if up:
+        for x,h in((18,20),(26,30),(33,36),(41,28),(48,18)): s.poly([(x-5,42),(x-3,42-h*.6),(x,42-h),(x+3,42-h*.5),(x+5,42)],'lava')
+    return s.done()
+def spores(up=False):
+    s=S(64,64); s.ell(31.5,34,28,22,'moss')
+    for x,y,r in((20,26,6),(40,24,7),(30,37,8),(47,38,5),(16,39,5)):
+        s.ell(x,y,r,r*.8,'slime' if not up else 'leaf'); s.ell(x,y-1,r*.45,r*.35,(27,28,29,30) if not up else (INK,)*4,edge=False)
+    if up:
+        for x,y,r in((20,14,6),(41,10,7),(31,22,8),(51,24,5),(10,26,5)): s.ell(x,y,r,r*.85,(13,12,12,11))
+    return s.done()
+def frost(up=False):
+    s=S(64,64); plate(s,'marble')
+    for k in range(6):
+        a=k*np.pi/3+np.pi/6; x,y=31.5+18*np.cos(a),31.5+14*np.sin(a); s.line([(31.5,31.5),(x,y)],(17,)*4,2,edge=False)
+        for d in(-.5,.5): s.line([(31.5+11*np.cos(a),31.5+8.5*np.sin(a)),(31.5+16*np.cos(a+d),31.5+12.5*np.sin(a+d))],(17,)*4,1,edge=False)
+    if up:
+        for x,y,h in((18,32,18),(27,25,22),(38,26,24),(46,33,17),(24,43,20),(39,44,22)): s.poly([(x-4,y),(x-1,y-h),(x+4,y)],'blue')
+    return s.done()
+
+# In the order of TrapKind. The second frame shows the trap going off.
+TRAPS=dict(Spikes=spikes,Webs=webs,Flames=flames,Spores=spores,Frost=frost)
+PASSAGES=dict(DoorLeaf=doorleaf,Padlock=padlock,WallCrack=crack,Key=key)
