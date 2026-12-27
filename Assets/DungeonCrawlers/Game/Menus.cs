@@ -62,6 +62,7 @@ namespace DungeonCrawlers.Game
             BuildSystemScreens();
             BuildTown();
             BuildUpgradeScreen();
+            BuildExitScreen();
             BuildEndScreen();
             BuildTechniqueScreens();
             BuildTraitScreen();
@@ -97,13 +98,14 @@ namespace DungeonCrawlers.Game
         {
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
-            _endTitle.text = won ? "Victory!" : "The party has fallen";
+            _endTitle.text = won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen";
             _endTitle.color = won ? UiKit.Gold : new Color(1f, 0.45f, 0.4f);
             string boss = sim.Config.Dungeon.BossName;
-            string story = won ? openedDepth ? $"{boss} is defeated. {Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open!" : $"{boss} is defeated."
+            string opened = openedDepth ? $"{Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open! " : "";
+            string story = sim.BossesBeaten > 0 ? DescribeBosses(sim, opened)
                 : sim.BossHealth >= 0f ? $"{boss} had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"{boss} arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";
-            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {sim.ChestsOpened} of {sim.Chests.Count} chests     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold earned");
+            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {sim.ChestsOpened} of {sim.ChestsSeen} chests     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold" + (won && sim.Sack >= 1f ? $", {sim.Sack:N0} from hoards" : " earned"));
             if (sim.Cage?.IsOpen == true && !sim.IsPractice) _endDetails.text += $"\n{HeroInfo.Introduce(sim.Cage.Captive)} has joined your heroes.";
             _againLabel.text = $"Enter depth {profile.Data.ChosenDepth}";
             for (int i = 0; i < sim.Heroes.Length; i++)
@@ -180,16 +182,16 @@ namespace DungeonCrawlers.Game
             _endScreen = Screen("End screen", 0.9f);
             // The fight stays visible around the results, but not behind the numbers.
             Image panel = _kit.Box(_endScreen.transform, "Results", new Color(0.08f, 0.07f, 0.12f, 0.92f));
-            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 500f));
+            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 518f));
             _endTitle = Heading(_endScreen, 56, -60f);
             _endDetails = Heading(_endScreen, 28, -140f);
-            _endTechniques = Heading(_endScreen, 24, -478f);
+            _endTechniques = Heading(_endScreen, 24, -462f);
             _endTechniques.color = UiKit.Gold;
             for (int row = 0; row < _totals.GetLength(0); row++)
             for (int column = 0; column < TotalColumns.Length; column++)
             {
                 Text cell = _kit.Label(_endScreen.transform, 28, TextAnchor.UpperCenter);
-                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -250f - row * 46f), new Vector2(160f, 40f));
+                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -244f - row * 44f), new Vector2(160f, 40f));
                 cell.text = row == 0 ? TotalColumns[column] : "";
                 cell.color = UiKit.Muted;
                 _totals[row, column] = cell;

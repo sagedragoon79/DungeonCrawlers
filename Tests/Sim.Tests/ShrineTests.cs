@@ -289,6 +289,7 @@ namespace DungeonCrawlers.Tests
                     {
                         if (sim.Offer != null) sim.Choose(sim.Offer.Kind == ShrineKind.Altar ? bless(sim.Offer.Blessings) : bargain);
                         else if (sim.IsChoosing) sim.Choose(casual ? random.Next(sim.Choices.Count) : 0);
+                        Bots.DecideAtGate(sim);
                         if (!casual || step % 12 == 0) move = Bots.Kite(sim);
                         if (casual && random.Next(600) == 0) sim.RequestCast(random.Next(CombatSim.PartySize));
                         sim.Step(move);

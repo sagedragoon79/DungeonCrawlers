@@ -52,7 +52,8 @@ namespace DungeonCrawlers.Tests
             while (!run.IsOver)
             {
                 if (run.IsChoosing) run.Choose(0);
-                run.Step(Vector2.Zero);
+                Bots.DecideAtGate(run);
+                run.Step(run.IsEscaping ? Bots.ToHoardOrGate(run) : Vector2.Zero);
             }
 
             profile.Keep(run);
@@ -285,6 +286,7 @@ namespace DungeonCrawlers.Tests
                 while (!sharp.IsOver && sharp.Time < 600f)
                 {
                     if (sharp.IsChoosing) sharp.Choose(0);
+                    Bots.DecideAtGate(sharp);
                     sharp.Step(Bots.Kite(sharp));
                 }
 

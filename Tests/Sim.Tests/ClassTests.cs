@@ -235,6 +235,7 @@ namespace DungeonCrawlers.Tests
             while (!sim.IsOver && sim.Time < 400f)
             {
                 if (sim.IsChoosing) sim.Choose(0);
+                Bots.DecideAtGate(sim);
                 sim.Step(Bots.Kite(sim));
             }
 

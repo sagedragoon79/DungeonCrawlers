@@ -17,7 +17,6 @@ namespace DungeonCrawlers.Game
         private const int FloorOrder = -30000;
         private const int GroundOrder = -20000;
         private const int EffectOrder = 20000;
-        private const float BossPointerDistance = 3.6f;
 
         /// <summary>World units covered by the ability buttons, the bars at the top and the Formation button.</summary>
         private const float ButtonsWidth = 5.5f;
@@ -91,8 +90,6 @@ namespace DungeonCrawlers.Game
         private Camera _camera;
         private SpriteRenderer _floor;
         private SpriteRenderer _bossWarning;
-        private SpriteRenderer _bossPointer;
-        private SpriteRenderer _bossPointerIcon;
         private SimEvent _bossAttack;
         private float _time;
         private float _frameSeconds;
@@ -105,12 +102,9 @@ namespace DungeonCrawlers.Game
             _floor = NewRenderer(null, "Floor", FloorOrder);
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(null, "Wall", FloorOrder + 1);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
-            _bossPointer = NewRenderer(art.Pointer, "Boss pointer", EffectOrder + 13);
-            _bossPointer.color = Danger;
-            _bossPointer.transform.localScale = Vector3.one * 1.6f;
-            _bossPointerIcon = NewRenderer(null, "Boss pointer icon", EffectOrder + 13);
-            _bossPointerIcon.transform.localScale = Vector3.one * 0.5f;
+            BuildPointers();
             BuildTreasure();
+            BuildEndings();
 
             for (int i = 0; i < _heroes.Length; i++)
             {
@@ -136,7 +130,14 @@ namespace DungeonCrawlers.Game
                 _heroes[i].HurtTime = 0f;
             }
 
+            EnterFloor(sim);
+        }
+
+        /// <summary>Shows a new room, at the start of a run or below a gate.</summary>
+        public void EnterFloor(CombatSim sim)
+        {
             ShowRoom(sim);
+            _shakeUntil = 0f;
             _enemyFlashes.Clear();
             foreach (Effect effect in _effects) Recycle(effect.Renderer);
             _effects.Clear();
@@ -248,7 +249,7 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Ring, position, 0f, Danger, 0.9f, simEvent.Radius, 6f);
                         break;
                     case SimEventType.Eruption:
-                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.85f), 0.35f, simEvent.Radius * 0.6f, simEvent.Radius);
+                        AddEffect(_art.Circle, position, 0f, EruptionColor(sim) * new Color(1f, 1f, 1f, 0.85f), 0.35f, simEvent.Radius * 0.6f, simEvent.Radius);
                         break;
                     case SimEventType.EnemiesHealed:
                         AddEffect(_art.Ring, position, 0f, Poison, 0.6f, 0.5f, simEvent.Radius);
@@ -271,7 +272,7 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
                         break;
                     default:
-                        if (!ReadTechniqueEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
+                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }
@@ -289,11 +290,14 @@ namespace DungeonCrawlers.Game
             DrawHazards(sim);
             DrawBossWarning(sim);
             DrawGems(sim, blend);
+            _mainDirection = null;
             DrawTreasure(sim, blend);
+            DrawEnding(sim, blend);
             DrawHeroes(sim, blend);
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
             DrawBossPointer(sim, blend);
+            DrawLockPointer(sim, blend);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
             DrawEffects();
@@ -606,15 +610,10 @@ namespace DungeonCrawlers.Game
                 if (enemies[i].Type == EnemyType.Boss) boss = i;
 
             bool show = boss >= 0 && !sim.IsOver && !IsInClearView(enemies[boss].Position.ToUnity());
-            _bossPointer.enabled = _bossPointerIcon.enabled = show;
+            _bossPointer.Hide();
             if (!show) return;
             Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
-            Vector2 direction = (enemies[boss].Position.ToUnity() - party).normalized;
-            _bossPointerIcon.sprite = _enemies[boss].sprite;
-            // Further out than the chest pointer, so both can be read at once.
-            _bossPointerIcon.transform.position = party + direction * BossPointerDistance;
-            _bossPointer.transform.SetPositionAndRotation(party + direction * (BossPointerDistance + 1f),
-                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+            PointToMain(_bossPointer, party, enemies[boss].Position.ToUnity(), _enemies[boss].sprite);
         }
 
         /// <summary>On screen and not behind the timer and boss health bar at the top.</summary>
@@ -638,7 +637,7 @@ namespace DungeonCrawlers.Game
             Vector3 position = PixelCamera.Snap(new Vector2(
                 Mathf.Clamp(target.x, -limitX, Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth)),
                 Mathf.Clamp(target.y, -Mathf.Max(limitY, half.y - viewHalfHeight + FormationHeight),
-                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))));
+                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))) + Shake());
             position.z = -10f;
             _camera.transform.position = position;
         }

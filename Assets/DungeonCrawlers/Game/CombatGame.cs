@@ -26,6 +26,9 @@ namespace DungeonCrawlers.Game
         /// <summary>The run waits while the player reads about a new technique.</summary>
         private bool _celebrating;
         private float _unspentTime;
+
+        /// <summary>The deepest open depth when the run began.</summary>
+        private int _deepestBefore;
         private int _menuClosedFrame = -1;
 
         public CombatSim Sim { get; private set; }
@@ -58,6 +61,8 @@ namespace DungeonCrawlers.Game
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
             _hud.Menus.UpgradeChosen += ChooseUpgrade;
+            _hud.Menus.LeaveDungeonClicked += LeaveDungeon;
+            _hud.Menus.GoDeeperClicked += GoDeeper;
             _hud.Menus.TechniqueSeen += StopCelebrating;
             _hud.Menus.TownClicked += EnterTown;
             _hud.Menus.MainMenuClicked += EnterMainMenu;
@@ -98,6 +103,7 @@ namespace DungeonCrawlers.Game
                 if (Sim.IsOver && !_runFinished) FinishRun();
                 else if (Sim.Offer != null) _hud.Menus.ShowOffer(Sim);
                 else if (Sim.IsChoosing) _hud.Menus.ShowUpgrades(Sim);
+                else if (Sim.AtGate) _hud.Menus.ShowExit(Sim);
             }
 
             _view.Draw(Sim, _unspentTime / CombatSim.StepSeconds);
@@ -124,6 +130,19 @@ namespace DungeonCrawlers.Game
 
             // One big gem can be worth two levels, or a shrine was charged at the same moment, and then the next cards are already waiting.
             if (!Sim.IsChoosing) CloseMenu();
+        }
+
+        /// <summary>Wins the run. The next frame notices and shows the results.</summary>
+        private void LeaveDungeon() => Sim.Leave();
+
+        /// <summary>The same run goes on in the next dungeon down.</summary>
+        public void GoDeeper()
+        {
+            Sim.GoDeeper();
+            _unspentTime = 0f;
+            _view.EnterFloor(Sim);
+            _hud.EnterFloor(Sim);
+            CloseMenu();
         }
 
         /// <summary>Closes the screen about a new technique.</summary>
@@ -187,9 +206,9 @@ namespace DungeonCrawlers.Game
         {
             _runFinished = true;
             Record();
-            int deepest = _profile.Data.DeepestDepth;
             _profile.Keep(Sim);
-            bool openedDepth = _profile.Data.DeepestDepth > deepest;
+            // Compared with the start, because a pause during the escape has already saved the new depth.
+            bool openedDepth = _profile.Data.DeepestDepth > _deepestBefore;
             if (openedDepth) _profile.ChangeDepth(1);
             Save();
             _hud.Menus.ShowEnd(Sim, _profile, openedDepth);
@@ -227,6 +246,7 @@ namespace DungeonCrawlers.Game
             Formation formation = Sim?.Formation ?? Formation.Diamond;
             Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
             Sim.Formation = formation;
+            _deepestBefore = _profile.Data.DeepestDepth;
             _runFinished = false;
             _paused = false;
             _celebrating = false;

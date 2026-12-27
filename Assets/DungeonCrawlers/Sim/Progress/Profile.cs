@@ -357,7 +357,8 @@ namespace DungeonCrawlers.Sim
             }
             else if (run.IsOver && _captive == null) Data.CaptiveDue = true;
 
-            if (run.Outcome == RunOutcome.Won)
+            // Falling on the way out costs the hoard, not the victory over the boss.
+            if (run.BossesBeaten > 0)
                 Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);
 
             if (!run.IsOver || _offersRenewed) return;

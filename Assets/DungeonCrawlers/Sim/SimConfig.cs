@@ -420,6 +420,8 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 11f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true };
         public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
 
+        public EnemyStats Gravewarden = new EnemyStats { Health = 3000f, Speed = 3.1f, Damage = 26f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true };
+
         /// <summary>The boss of this dungeon. These numbers are the Bone King's.</summary>
         public EnemyStats Boss = new EnemyStats { Health = 3400f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
 
@@ -436,6 +438,38 @@ namespace DungeonCrawlers.Sim
         public float HeroExperienceScale = 1f;
 
         public int BossGold = 100;
+
+        /// <summary>Share of full health every standing hero regains when a boss falls.</summary>
+        public float BossDefeatHeal = 0.3f;
+
+        /// <summary>After the boss, the time to grab its hoard and reach the gate before the Gravewarden comes.</summary>
+        public float EscapeSeconds = 25f;
+        public EscapeDanger EscapeDanger = EscapeDanger.FallingStones;
+        public float EscapeDangerSeconds = 1.1f;
+        public float GateReach = 1.3f;
+
+        /// <summary>Gold in one pile of the hoard, before <see cref="GoldScale"/>. It only counts once the party is out.</summary>
+        public int HoardGold = 25;
+        public int HoardPiles = 8;
+        public float HoardSpacing = 4.5f;
+        public float HoardReach = 1.6f;
+
+        /// <summary>What the Gravewarden carries, before <see cref="GoldScale"/>.</summary>
+        public int WardenGold = 200;
+
+        /// <summary>How many dungeons one run can lead through.</summary>
+        public int MaxFloors = 4;
+
+        /// <summary>The boss of a lower floor comes sooner, because the party is already strong.</summary>
+        public float LowerFloorSeconds = 60f;
+        public float LowerChestSeconds = 10f;
+
+        /// <summary>Enemies on each lower floor have this much more health and do this much more damage.</summary>
+        public float FloorHealth = 1.5f;
+        public float FloorDamage = 1.25f;
+
+        /// <summary>Every hero has at least this share of their health when a lower floor begins, even fallen ones.</summary>
+        public float StairsHealth = 0.6f;
 
         /// <summary>Experience every standing hero keeps for beating the boss.</summary>
         public int BossHeroExperience = 150;
@@ -671,6 +705,7 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Shieldbearer: return Shieldbearer;
                 case EnemyType.Wraith: return Wraith;
                 case EnemyType.Necromancer: return Necromancer;
+                case EnemyType.Gravewarden: return Gravewarden;
                 default: return Boss;
             }
         }

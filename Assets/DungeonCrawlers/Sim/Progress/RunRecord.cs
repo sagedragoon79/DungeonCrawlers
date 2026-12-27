@@ -20,6 +20,13 @@ namespace DungeonCrawlers.Sim
         public int Kills;
         public int Gold;
         public int ChestsOpened;
+
+        /// <summary>How far down the run went, and what came of it. The hoard only counts in a run that was won.</summary>
+        public int Floors;
+        public int BossesBeaten;
+        public int Hoard;
+        public bool WardenCame;
+        public bool WardenBeaten;
         public int BoostsTaken;
 
         /// <summary>From an altar, or empty.</summary>
@@ -31,7 +38,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Who was set free, such as "Pip, Halfling Rogue", or empty.</summary>
         public string Rescued = "";
 
-        /// <summary>Share of the boss's health left, or -1 if it never arrived.</summary>
+        /// <summary>Share of the boss's health left on the last floor, or -1 if it never arrived there.</summary>
         public float BossHealth;
 
         /// <summary>As it was when the run ended.</summary>
@@ -56,13 +63,18 @@ namespace DungeonCrawlers.Sim
                 EndedAt = endedAt.ToString("s"),
                 Result = run.IsOver ? run.Outcome.ToString() : "Quit",
                 Depth = profile.Data.ChosenDepth,
-                Dungeon = run.Config.Dungeon.Name,
+                Dungeon = run.FirstDungeon.Name,
                 Seconds = run.Time,
                 RunLevel = run.Level,
                 Kills = run.Kills,
                 Gold = (int)run.Gold,
                 ChestsOpened = run.ChestsOpened,
                 BoostsTaken = run.BoostsTaken,
+                Floors = run.Floor,
+                BossesBeaten = run.BossesBeaten,
+                Hoard = (int)run.Sack,
+                WardenCame = run.WardenCame,
+                WardenBeaten = run.WardenBeaten,
                 Blessing = string.Join(", ", run.Blessings.Select(b => b.Name)),
                 Curses = run.Curses,
                 Rescued = run.Cage?.IsOpen == true ? $"{run.Cage.Captive.Name}, {run.Cage.Captive.Race.Name} {run.Cage.Captive.Class}" : "",

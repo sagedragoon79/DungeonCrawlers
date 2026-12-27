@@ -8,8 +8,6 @@ namespace DungeonCrawlers.Game
     // Chests, the cage, pickups and the pointer to a lock off screen.
     public sealed partial class CombatView
     {
-        private const float PointerDistance = 2.4f;
-
         /// <summary>Pickups blink for this long before they disappear.</summary>
         private const float BlinkSeconds = 5f;
 
@@ -23,17 +21,11 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _boostRings = new List<SpriteRenderer>();
         private SpriteRenderer _cage;
         private SpriteRenderer _captive;
-        private SpriteRenderer _pointer;
-        private SpriteRenderer _pointerIcon;
 
         private void BuildTreasure()
         {
             _cage = NewRenderer(null, "Cage", 0);
             _captive = NewRenderer(null, "Captive", 0);
-            _pointer = NewRenderer(_art.Pointer, "Lock pointer", EffectOrder + 12);
-            _pointer.color = UiKit.Gold;
-            _pointerIcon = NewRenderer(_art.Chest, "Lock pointer icon", EffectOrder + 12);
-            _pointerIcon.transform.localScale = Vector3.one * 0.6f;
         }
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
@@ -77,7 +69,6 @@ namespace DungeonCrawlers.Game
             DrawLocks(sim);
             DrawPickups(sim, blend);
             DrawBoosts(sim, party);
-            DrawPointer(sim, party);
         }
 
         private void DrawChests(CombatSim sim)
@@ -98,9 +89,9 @@ namespace DungeonCrawlers.Game
         private void DrawCage(CombatSim sim)
         {
             Cage cage = sim.Cage;
-            _cage.enabled = cage != null;
-            _captive.enabled = cage != null && !cage.IsOpen;
-            if (cage == null) return;
+            _cage.enabled = sim.CageIsHere;
+            _captive.enabled = sim.CageIsHere && !cage.IsOpen;
+            if (!sim.CageIsHere) return;
             Vector2 position = cage.Position.ToUnity();
             _cage.sprite = cage.IsOpen ? _art.OpenCage : _art.Cage;
             _cage.color = cage.IsOpen ? new Color(0.7f, 0.7f, 0.7f) : Color.white;
@@ -192,8 +183,9 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Points from the party to the nearest chest, cage or shrine that still waits, if that is not on screen.</summary>
-        private void DrawPointer(CombatSim sim, Vector2 party)
+        private void DrawLockPointer(CombatSim sim, float blend)
         {
+            Vector2 party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
             Locked nearest = null;
             float best = float.MaxValue;
             foreach (Locked target in _locks)
@@ -204,14 +196,10 @@ namespace DungeonCrawlers.Game
                 nearest = target;
             }
 
-            bool show = nearest != null && !sim.IsOver && !IsOnScreen(nearest.Position.ToUnity());
-            _pointer.enabled = _pointerIcon.enabled = show;
-            if (!show) return;
-            Vector2 direction = (nearest.Position.ToUnity() - party).normalized;
-            _pointerIcon.sprite = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine) : _captive.sprite;
-            _pointerIcon.transform.position = party + direction * PointerDistance;
-            _pointer.transform.SetPositionAndRotation(party + direction * (PointerDistance + 0.75f),
-                Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
+            _lockPointer.Hide();
+            if (nearest == null || sim.IsOver || IsOnScreen(nearest.Position.ToUnity())) return;
+            Sprite icon = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine) : _captive.sprite;
+            PointToLock(party, nearest.Position.ToUnity(), icon);
         }
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color

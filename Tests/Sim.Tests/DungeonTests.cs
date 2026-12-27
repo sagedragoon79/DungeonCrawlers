@@ -330,6 +330,7 @@ namespace DungeonCrawlers.Tests
             CombatSim[] runs = Enumerable.Range(1, 40).AsParallel().Select(play).ToArray();
             CombatSim[] won = runs.Where(r => r.Outcome == RunOutcome.Won).ToArray();
             TestContext.WriteLine($"{label}: {won.Length} of 40 won, {runs.Count(r => r.BossHealth >= 0f)} met the boss, " +
+                                  $"{runs.Count(r => r.BossesBeaten > 0)} beat it, {runs.Count(r => r.WardenCame)} lingered, hoard {won.Select(r => r.Sack).DefaultIfEmpty().Average():0}, " +
                                   $"{runs.Average(r => r.Time):0}s, boss took {won.Select(r => r.Time - 180f).DefaultIfEmpty().Average():0}s, " +
                                   $"gold {runs.Average(r => r.Gold):0}, winners {won.Select(r => r.Gold).DefaultIfEmpty().Average():0}, " +
                                   $"run level {runs.Average(r => r.Level):0.0}");

@@ -8,7 +8,8 @@ namespace DungeonCrawlers.Game
     public sealed class UiKit
     {
         public static readonly Color Panel = new Color(0.08f, 0.07f, 0.12f, 0.75f);
-        public static readonly Color Muted = new Color(0.74f, 0.72f, 0.82f);
+        /// <summary>Readable on plain and on highlighted buttons.</summary>
+        public static readonly Color Muted = new Color(0.8f, 0.78f, 0.88f);
         public static readonly Color Gold = new Color(1f, 0.85f, 0.4f);
 
         private readonly Font _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -75,7 +76,7 @@ namespace DungeonCrawlers.Game
             button.targetGraphic = image;
             ColorBlock colors = button.colors;
             colors.normalColor = colors.disabledColor = new Color(0.2f, 0.18f, 0.3f);
-            colors.highlightedColor = colors.selectedColor = new Color(0.4f, 0.33f, 0.66f);
+            colors.highlightedColor = colors.selectedColor = new Color(0.35f, 0.28f, 0.6f);
             colors.pressedColor = new Color(0.55f, 0.46f, 0.85f);
             button.colors = colors;
             button.onClick.AddListener(() => onClick());

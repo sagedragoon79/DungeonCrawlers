@@ -44,6 +44,7 @@ namespace DungeonCrawlers.Game
             _pausedRun = sim;
             _pauseDetails.text = $"Time {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {(int)sim.Gold:N0} gold\n{ShrineInfo.Summary(sim)}";
             _keptText = sim.IsPractice ? "Stress tests earn nothing." : "You keep the gold and experience earned so far.";
+            if (sim.Sack >= 1f && !sim.IsPractice) _keptText = $"You keep what you earned, but not the {sim.Sack:N0} gold in the sack.";
             OpenPause();
         }
 
@@ -59,8 +60,8 @@ namespace DungeonCrawlers.Game
             else if (_open == _techniqueScreen) _leaveTechniques();
             else if (_open == _traitScreen) _leaveTraits();
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
-            // An upgrade has to be chosen, so there is no way back from the cards.
-            else if (_open != _upgradeScreen) Show(_townScreen, _places[0].Button);
+            // An upgrade has to be chosen, so there is no way back from the cards. The same goes for the gate.
+            else if (_open != _upgradeScreen && _open != _exitScreen) Show(_townScreen, _places[0].Button);
         }
 
         private void BuildSystemScreens()

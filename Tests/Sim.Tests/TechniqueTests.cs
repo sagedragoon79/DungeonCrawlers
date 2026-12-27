@@ -194,6 +194,7 @@ namespace DungeonCrawlers.Tests
             while (!sim.IsOver && sim.Time < 400f)
             {
                 if (sim.IsChoosing) sim.Choose(random.Next(sim.Choices.Count));
+                Bots.DecideAtGate(sim);
                 if (sim.Time >= 100f && technique != null) sim.Learn(technique);
                 sim.Step(Bots.Kite(sim));
             }
@@ -218,6 +219,7 @@ namespace DungeonCrawlers.Tests
                     while (!sim.IsOver && sim.Time < 400f)
                     {
                         if (sim.IsChoosing) sim.Choose(aims ? Closest(sim) : random.Next(sim.Choices.Count));
+                        Bots.DecideAtGate(sim);
                         sim.Step(Bots.Kite(sim));
                     }
 

@@ -216,6 +216,7 @@ namespace DungeonCrawlers.Tests
                 CombatSim sharp = Start(1.6f);
                 while (!sharp.IsOver && sharp.Time < 600f)
                 {
+                    Bots.DecideAtGate(sharp);
                     if (sharp.IsChoosing) sharp.Choose(0);
                     sharp.Step(Bots.Kite(sharp));
                 }

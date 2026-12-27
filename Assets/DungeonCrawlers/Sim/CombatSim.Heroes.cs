@@ -295,7 +295,7 @@ namespace DungeonCrawlers.Sim
             {
                 ref Enemy enemy = ref _enemies[i];
                 if (!Touches(enemy, centre, stats.SignatureRadius)) continue;
-                float seconds = stats.SignatureDuration * (enemy.Type == EnemyType.Boss ? Config.BossFreezeShare : 1f);
+                float seconds = stats.SignatureDuration * (enemy.IsBoss ? Config.BossFreezeShare : 1f);
                 enemy.FreezeTime = MathF.Max(enemy.FreezeTime, seconds);
                 wizard.EnemiesFrozen++;
                 wizard.SignatureTotal++;
@@ -308,7 +308,7 @@ namespace DungeonCrawlers.Sim
             _grid.Query(centre, radius + MaxEnemyRadius, _inArea);
             foreach (int i in _inArea)
                 if (_enemies[i].Health > 0f && Touches(_enemies[i], centre, radius))
-                    crowd += _enemies[i].Type == EnemyType.Boss ? AutoCastCrowd : 1;
+                    crowd += _enemies[i].IsBoss ? AutoCastCrowd : 1;
             return crowd;
         }
 
@@ -400,7 +400,7 @@ namespace DungeonCrawlers.Sim
             if ((ailments & Ailments.Mark) != 0) enemy.MarkTime = Config.MarkSeconds;
             if ((ailments & Ailments.Slow) != 0) enemy.SlowTime = MathF.Max(enemy.SlowTime, Config.SlowSeconds);
             if ((ailments & Ailments.Hold) == 0) return;
-            if (enemy.Type == EnemyType.Boss) enemy.SlowTime = MathF.Max(enemy.SlowTime, HoldSeconds);
+            if (enemy.IsBoss) enemy.SlowTime = MathF.Max(enemy.SlowTime, HoldSeconds);
             else enemy.HoldTime = HoldSeconds;
         }
 
