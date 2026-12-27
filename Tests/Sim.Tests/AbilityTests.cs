@@ -167,7 +167,8 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd(c =>
             {
                 c.EnemyDamageScale = 0.2f;
-                c.Cleric.Heal = 0f;
+                // Frost Novas freeze enemies too, outside of any ability.
+                c.Cleric.Heal = c.Wizard.NovaCooldown = 0f;
             });
             foreach (Hero hero in sim.Heroes) hero.Health *= 0.8f;
             for (int i = 0; i < 4; i++) sim.RequestCast(i);

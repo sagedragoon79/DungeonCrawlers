@@ -153,10 +153,10 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EveryClassIsFoundInTheFirstSixRescues()
+        public void EveryClassIsFoundInTheFirstSevenRescues()
         {
             var profile = new Profile();
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 7; i++)
             {
                 CombatSim run = StartWithCaptiveNearby(profile, i);
                 Free(run);

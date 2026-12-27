@@ -22,13 +22,13 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
 | Stress test (200 enemies) | Button at the top right | Select | F |
 
-Pick four of ten classes. Each fights on its own and has one signature ability:
+Pick four of eleven classes. Each fights on its own and has one signature ability:
 
 | Class | On its own | Signature ability |
 | --- | --- | --- |
 | Paladin | Holy sword sweeps, and a small heal for badly hurt heroes | **Taunt:** enemies rush in, and most of their damage is blocked |
 | Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage |
-| Wizard | Firebolts that explode and burn | **Frost Nova:** freezes the biggest group in range |
+| Wizard | Firebolts that explode and burn | **Blizzard:** freezes the biggest group in range. A Frost Nova also freezes enemies that come too close |
 | Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
 | Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group |
 | Druid | Thorn patches that slow and hurt, and blooms that heal the whole party when it is hurt | **Entangle:** roots a crowd to the spot |
@@ -36,10 +36,25 @@ Pick four of ten classes. Each fights on its own and has one signature ability:
 | Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
 | Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster |
 | Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** heals the whole party, and everyone else's abilities return 5 seconds sooner |
+| Shaman | Lightning that jumps between enemies | **Spirit Totem:** heals the whole party and strikes enemies around it |
 
 Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
 
-At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer.
+At hero level 10 each class can take one of three prestige classes (the Fighter has four), listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer. Some bring an ability of their own:
+
+| Prestige class | What changes |
+| --- | --- |
+| Fighter: Knight | **Shield Wall** draws enemies to the Knight and protects the whole party. Much tougher |
+| Barbarian: Juggernaut | Leap ends in a shout that draws enemies and weakens their blows. Takes 30% less damage |
+| Druid: Shapeshifter | A bear that **roars** to draw enemies and heals itself |
+| Wizard: Pyromancer | Hotter firebolts. **Blast Wave** burns everyone close by and throws them back |
+| Wizard: Cryomancer | Frostbolts, a bigger **Blizzard** and more Frost Novas |
+| Wizard: Archmage | Magic missiles that seek their target, and **Arcane Nova** |
+| Shaman: Spiritwalker | Lightning heals the most hurt hero, and the totem heals more |
+| Shaman: Elementalist | Lightning hits harder and jumps further, and the totem sets enemies on fire |
+| Shaman: Earthbinder | Lightning slows, and the totem holds enemies in place |
+
+With two prestige classes, a hero keeps the ability and the kind of shot of the first one, and gets every other bonus of both.
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 

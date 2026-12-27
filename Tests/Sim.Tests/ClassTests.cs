@@ -56,9 +56,12 @@ namespace DungeonCrawlers.Tests
         [TestCase(HeroClass.Warlock, SimEventType.SoulDrain)]
         [TestCase(HeroClass.Barbarian, SimEventType.LeapLanded)]
         [TestCase(HeroClass.Fighter, SimEventType.Rally)]
-        public void EverySignatureAchievesSomethingAndEnds(HeroClass heroClass, SimEventType shows)
+        [TestCase(HeroClass.Wizard, SimEventType.Blizzard)]
+        [TestCase(HeroClass.Wizard, SimEventType.BlastWave, "pyromancer")]
+        [TestCase(HeroClass.Wizard, SimEventType.ArcaneNova, "archmage")]
+        public void EverySignatureAchievesSomethingAndEnds(HeroClass heroClass, SimEventType shows, string prestige = null)
         {
-            CombatSim sim = Crowd(heroClass);
+            CombatSim sim = Crowd(heroClass, prestige);
             sim.RequestCast(0);
             HashSet<SimEventType> seen = Run(sim, 6f);
             Assert.That(seen, Does.Contain(shows));
@@ -256,11 +259,11 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EveryClassHasFourUpgradesAQuestCardAndThreePrestigeClasses([Values] HeroClass heroClass)
+        public void EveryClassHasFourUpgradesAQuestCardAndAtLeastThreePrestigeClasses([Values] HeroClass heroClass)
         {
             Assert.That(Upgrade.All.Count(u => u.Class == heroClass && !u.IsQuestCard), Is.EqualTo(4));
             Assert.That(Upgrade.All.Count(u => u.Class == heroClass && u.IsQuestCard), Is.EqualTo(1));
-            Assert.That(PrestigeClass.For(heroClass).Count, Is.EqualTo(3));
+            Assert.That(PrestigeClass.For(heroClass).Count, Is.InRange(3, 4));
             Assert.That(PrestigeClass.For(heroClass).All(p => p.Description.Length <= 90));
         }
 

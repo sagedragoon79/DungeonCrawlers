@@ -137,7 +137,7 @@ namespace DungeonCrawlers.Sim
                     {
                         s.Shot = ShotStyle.Missile;
                         s.Radius *= 0.6f;
-                        SetSignature(s, Signature.ArcaneNova, 9f, 4.5f, 95f);
+                        SetSignature(s, Signature.ArcaneNova, 8f, 5f, 120f);
                     }
                 },
             new PrestigeClass("high-priest", HeroClass.Cleric, "High Priest",
