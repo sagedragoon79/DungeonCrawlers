@@ -88,7 +88,7 @@ namespace DungeonCrawlers.Tests
         public void EnemiesFindThePartyInEveryRoom([Values] DungeonKind kind)
         {
             CombatSim sim = Quiet(NoScouts, 3, kind, c => c.FirstWaveSpawnsPerSecond = 3f);
-            foreach (Hero hero in sim.Heroes) hero.Stats.Range = -10f;
+            foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.Auto) = (-10f, AutoAbility.None);
             foreach (MapRoom room in sim.Map.Rooms.Where(r => r.Kind == RoomKind.Chamber))
             {
                 WalkTo(sim, sim.Map.CentreOf(room.Cells.X + room.Cells.Width / 2, room.Cells.Y + room.Cells.Height / 2), 1f);
@@ -200,7 +200,7 @@ namespace DungeonCrawlers.Tests
 
             foreach (CombatSim sim in new[] { plain, scouted })
             {
-                foreach (Hero hero in sim.Heroes) hero.Stats.Range = hero.Stats.ThrowRange = -10f;
+                foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.ThrowRange, hero.Stats.Auto) = (-10f, -10f, AutoAbility.None);
                 Trap trap = sim == plain ? dead : turned;
                 WalkTo(sim, trap.Position, 0.3f);
                 for (int i = 0; i < 3; i++) sim.AddEnemy(EnemyType.Brute, trap.Position + new Vector2(0.2f * i, 0f));

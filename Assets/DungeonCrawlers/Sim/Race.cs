@@ -63,7 +63,7 @@ namespace DungeonCrawlers.Sim
             "Morga", "Ruk", "Zogar", "Shura", "Snik", "Urtha", "Vazgul", "Grosh", "Karga", "Dromm", "Zulka");
 
         public static readonly Race Gnome = new Race("gnome", "Gnome",
-            "Signature ability returns 15% sooner.", s => s.SignatureCooldown *= 0.85f,
+            "Abilities return 15% sooner.", s => s.ScaleRecharge(0.85f),
             "Boddy", "Nissa", "Fizwick", "Tilly", "Zook", "Burdock", "Quill", "Bimble", "Gimble", "Lilli", "Wizzle");
 
         public static readonly Race Dragonkin = new Race("dragonkin", "Dragonkin",

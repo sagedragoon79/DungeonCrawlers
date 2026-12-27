@@ -145,7 +145,7 @@ namespace DungeonCrawlers.Sim
             }
 
             way = AroundPillars(goblin.Position, way, goblin.Radius);
-            float speed = goblin.Speed * (goblin.SlowTime > 0f ? Config.SlowedSpeed : 1f);
+            float speed = goblin.Speed * PaceOf(goblin);
             goblin.Position = ClampToRoom(goblin.Position + way * speed * StepSeconds, goblin.Radius);
         }
 
@@ -375,6 +375,8 @@ namespace DungeonCrawlers.Sim
             _chests.Add(new Chest(Config.VaultChest, middle));
             Emit(SimEventType.ChestAppeared, middle, Vector2.Zero, 1f, _chests.Count - 1);
         }
+
+        public bool PartyIsInVault => IsInVault(PartyPosition);
 
         private bool IsInVault(Vector2 point)
         {

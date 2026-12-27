@@ -71,7 +71,7 @@ namespace DungeonCrawlers.Sim
             _unseenShrines.Clear();
             KeyIsFound = KeyIsHere = HasKey = false;
             _lookedFrom = -1;
-            Map = Config.Map == null ? null : new DungeonMap(Config.Map, _mapRandom);
+            Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
             if (Map == null) return;
 
             Config.RoomHalfSize = Map.HalfSize;

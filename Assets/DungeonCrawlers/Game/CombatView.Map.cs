@@ -60,6 +60,13 @@ namespace DungeonCrawlers.Game
         private float[] _fogNow;
         private float[] _fogGoal;
         private WallPart[] _parts;
+
+        /// <summary>
+        /// The floor that can be reached so far. The rest looks like solid rock, or the shape of a wall would give away
+        /// that there is something behind it.
+        /// </summary>
+        private bool[] _reached;
+        private readonly Queue<(int X, int Y)> _toVisit = new Queue<(int X, int Y)>();
         private DungeonMap _shownMap;
         private int _shownVersion;
         private int _shownSight;
@@ -118,19 +125,20 @@ namespace DungeonCrawlers.Game
         {
             DungeonMap map = sim.Map;
             int kind = (int)sim.Config.Dungeon.Kind;
+            FindFloor(map, sim.PartyPosition);
             _parts = new WallPart[map.Width * map.Height];
             for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
                 _parts[y * map.Width + x] = PartOf(map, x, y);
 
             // The floor lies under everything, so its pattern runs on from room to room.
-            FindRuns(map, (x, y) => !map.IsOpen(x, y) && PartAt(map, x, y) == WallPart.None);
+            FindRuns(map, (x, y) => !IsFloor(map, x, y) && PartAt(map, x, y) == WallPart.None);
             Lay(map, _rock, _art.Square, "Rock", FloorOrder + 1, false, Rock);
             FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Face);
             Lay(map, _faces, _art.Walls[kind], "Wall", FloorOrder + 1, true, Color.white);
             FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Top);
             Lay(map, _tops, _art.WallTops[kind], "Wall top", FloorOrder + 1, true, Color.white);
-            FindRuns(map, (x, y) => map.IsOpen(x, y) && !map.IsOpen(x, y + 1), 1);
+            FindRuns(map, (x, y) => IsFloor(map, x, y) && !IsFloor(map, x, y + 1), 1);
             Lay(map, _shadows, _art.Square, "Wall shadow", FloorOrder + 2, false, new Color(0f, 0f, 0f, 0.35f));
             // Only the upper third of the cell, right below the wall.
             foreach (SpriteRenderer shadow in _shadows)
@@ -142,14 +150,38 @@ namespace DungeonCrawlers.Game
             RaiseRims(map, _art.RimColors[kind]);
         }
 
-        private static WallPart PartOf(DungeonMap map, int x, int y)
+        private void FindFloor(DungeonMap map, System.Numerics.Vector2 party)
         {
-            if (map.IsOpen(x, y)) return WallPart.None;
-            if (map.IsOpen(x, y - 1)) return WallPart.Face;
+            _reached = new bool[map.Width * map.Height];
+            System.Numerics.Vector2 cell = party + map.HalfSize;
+            Visit((int)cell.X, (int)cell.Y);
+            while (_toVisit.Count > 0)
+            {
+                (int x, int y) = _toVisit.Dequeue();
+                Visit(x + 1, y);
+                Visit(x - 1, y);
+                Visit(x, y + 1);
+                Visit(x, y - 1);
+            }
+
+            void Visit(int x, int y)
+            {
+                if (!map.IsOpen(x, y) || _reached[y * map.Width + x]) return;
+                _reached[y * map.Width + x] = true;
+                _toVisit.Enqueue((x, y));
+            }
+        }
+
+        private bool IsFloor(DungeonMap map, int x, int y) => map.IsOpen(x, y) && _reached[y * map.Width + x];
+
+        private WallPart PartOf(DungeonMap map, int x, int y)
+        {
+            if (IsFloor(map, x, y)) return WallPart.None;
+            if (IsFloor(map, x, y - 1)) return WallPart.Face;
             // A face hides one more row of floor below it, so the top of the wall starts two rows up.
             for (int dy = -2; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
-                if (map.IsOpen(x + dx, y + dy)) return WallPart.Top;
+                if (IsFloor(map, x + dx, y + dy)) return WallPart.Top;
             return WallPart.None;
         }
 
@@ -161,7 +193,7 @@ namespace DungeonCrawlers.Game
         {
             int count = 0;
             bool IsEdge(int x, int y, int dx, int dy) =>
-                PartAt(map, x, y) == WallPart.Top && (map.IsOpen(x + dx, y + dy) || PartAt(map, x + dx, y + dy) == WallPart.Face);
+                PartAt(map, x, y) == WallPart.Top && (IsFloor(map, x + dx, y + dy) || PartAt(map, x + dx, y + dy) == WallPart.Face);
 
             foreach ((int dx, int dy) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })
             {
@@ -378,12 +410,12 @@ namespace DungeonCrawlers.Game
         /// <summary>A wall is as bright as the brightest floor it stands beside.</summary>
         private float FogAt(DungeonMap map, int x, int y)
         {
-            if (map.IsOpen(x, y)) return FogOver(map, x, y);
+            if (IsFloor(map, x, y)) return FogOver(map, x, y);
             float fog = 1f;
             if (PartAt(map, x, y) == WallPart.None) return fog;
             for (int dy = -2; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
-                if (map.IsOpen(x + dx, y + dy)) fog = Mathf.Min(fog, FogOver(map, x + dx, y + dy));
+                if (IsFloor(map, x + dx, y + dy)) fog = Mathf.Min(fog, FogOver(map, x + dx, y + dy));
             return fog;
         }
 

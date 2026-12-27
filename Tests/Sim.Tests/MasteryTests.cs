@@ -107,8 +107,8 @@ namespace DungeonCrawlers.Tests
             Assert.That(PrestigeClass.All.All(p => PrestigeClass.For(p.Class).Any(p.GoesWith)), "everyone has a second one to take");
         }
 
-        [TestCase("pyromancer", "archmage", Signature.BlastWave, ShotStyle.Fireball)]
-        [TestCase("archmage", "pyromancer", Signature.ArcaneNova, ShotStyle.Missile)]
+        [TestCase("pyromancer", "archmage", Signature.Blastnova, ShotStyle.Fireball)]
+        [TestCase("archmage", "pyromancer", Signature.TimeStop, ShotStyle.Missile)]
         [TestCase("cryomancer", "pyromancer", Signature.Blizzard, ShotStyle.Frostbolt)]
         public void TheFirstPrestigeClassDecidesTheAbility(string first, string second, Signature signature, ShotStyle shot)
         {
@@ -223,12 +223,18 @@ namespace DungeonCrawlers.Tests
             Assert.That(run.IsOver, Is.False);
             Assert.That(run.Heroes.All(h => !h.IsDown && h.Health > 1f));
             Assert.That(run.SecondChances, Is.Zero);
-            float health = 0f;
-            foreach (Enemy enemy in run.Enemies) health += enemy.Health;
+            float health = 0f, close = 0f;
+            foreach (Enemy enemy in run.Enemies)
+            {
+                health += enemy.Health;
+                if (Vector2.Distance(enemy.Position, run.PartyPosition) < 4f && !enemy.IsBoss) close += enemy.Health;
+            }
+
             run.Step(Vector2.Zero);
             float left = 0f;
             foreach (Enemy enemy in run.Enemies) left += enemy.Health;
-            Assert.That(left, Is.LessThan(health * 0.8f), "the flames burn those around");
+            Assert.That(close, Is.GreaterThan(0f));
+            Assert.That(left, Is.LessThan(health - close * 0.4f), "the flames burn those around");
 
             while (!run.IsOver)
             {

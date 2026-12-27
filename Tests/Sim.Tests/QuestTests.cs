@@ -122,7 +122,7 @@ namespace DungeonCrawlers.Tests
         private static HashSet<Upgrade> Offered(Profile profile)
         {
             var seen = new HashSet<Upgrade>();
-            for (int seed = 1; seed <= 3; seed++)
+            for (int seed = 1; seed <= 6; seed++)
             {
                 CombatSim run = profile.StartRun(new SimConfig { EnemyDamageScale = 0f, FirstLevelExperience = 1, ExtraExperiencePerLevel = 0 }, seed);
                 while (run.Time < 60f)

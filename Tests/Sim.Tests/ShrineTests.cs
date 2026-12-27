@@ -205,6 +205,7 @@ namespace DungeonCrawlers.Tests
                 config.Ranger.MaxHealth = 1e6f;
                 // Nobody dies, so both runs meet the same enemies.
                 config.Ranger.Damage = config.Ranger.SignatureDamage = 0f;
+                config.Ranger.Auto = AutoAbility.None;
                 CombatSim sim = Charged(ShrineKind.Idol, NoPrayer, config);
                 sim.Choose(answer);
                 config.FirstWaveSpawnsPerSecond = 1f;

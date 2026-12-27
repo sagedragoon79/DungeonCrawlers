@@ -165,9 +165,9 @@ namespace DungeonCrawlers.Game
                 _trinkets[i].enabled = trinket != null;
                 if (trinket != null) _trinkets[i].sprite = _kit.Art.Trinkets[(int)trinket.Kind];
                 _healthBacks[i].sizeDelta = _heroBars[i].rectTransform.sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 24f);
-                string signature = HeroInfo.NameOf(sim.Heroes[i].Stats.Signature);
+                string signature = HeroInfo.NameOfButton(sim.Heroes[i].Stats);
                 bool isLong = signature.Length > LongestLine;
-                _abilities[i].Name.text = isLong ? signature.Replace(' ', '\n') : signature;
+                _abilities[i].Name.text = isLong ? InTwoLines(signature) : signature;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
                 _heroNews[i].color = info.Color;
                 _heroNewsUntil[i] = 0f;
@@ -177,6 +177,15 @@ namespace DungeonCrawlers.Game
             _captiveUntil = 0f;
             _nextTextUpdate = 0f;
             if (sim.Rules.Count > 0) ShowBanner(_kit.Art.Of(sim.Rules[0]), RuleInfo.ColorOf(sim.Rules[0]), RuleInfo.Announce(sim));
+        }
+
+        /// <summary>Breaks a name at the space closest to its middle.</summary>
+        private static string InTwoLines(string name)
+        {
+            int middle = name.Length / 2, best = -1;
+            for (int i = 0; i < name.Length; i++)
+                if (name[i] == ' ' && (best < 0 || Mathf.Abs(i - middle) < Mathf.Abs(best - middle))) best = i;
+            return best < 0 ? name : name.Substring(0, best) + "\n" + name.Substring(best + 1);
         }
 
         /// <summary>Call after each simulation step, because events only last one step.</summary>

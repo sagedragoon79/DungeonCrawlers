@@ -52,7 +52,7 @@ namespace DungeonCrawlers.Game
         /// <summary>What the bar at the top shows while there is no boss. The text is null when there is nothing to show.</summary>
         public static (string Text, float Filled, Color Color) Status(CombatSim sim)
         {
-            if (sim.VaultIsOpen && sim.VaultIsFalling && Mathf.Abs(sim.PartyPosition.X) > sim.Config.RoomHalfSize.X)
+            if (sim.VaultIsFalling && sim.PartyIsInVault)
                 return ("The vault is caving in! Get out!", 1f, Eye);
             if (sim.GoblinFlees)
                 return (sim.Loot != null ? "Catch the goblin with your chest!" : "Catch the goblin!", sim.GoblinTime / sim.Config.GoblinSeconds, Goblin);

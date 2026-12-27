@@ -17,7 +17,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Auto-cast waits for a crowd of this size. The boss alone counts as a crowd.</summary>
         private const int AutoCastCrowd = 5;
-        private const float BlastWavePush = 1.8f;
+        private const float BlastnovaPush = 1.8f;
 
         private readonly bool[] _castRequests = new bool[PartySize];
         private readonly List<Vector2> _shatters = new List<Vector2>();
@@ -95,9 +95,8 @@ namespace DungeonCrawlers.Sim
                 hero.SignatureWait = hero.Stats.SignatureCooldown;
                 MaybeDouble(hero);
                 // These do all their work at once; the others keep going.
-                bool instant = hero.Stats.Signature == Signature.Blizzard || hero.Stats.Signature == Signature.ShadowStrike ||
-                               hero.Stats.Signature == Signature.Encore || hero.Stats.Signature == Signature.BlastWave ||
-                               hero.Stats.Signature == Signature.ArcaneNova;
+                bool instant = hero.Stats.SignatureDuration <= 0f || hero.Stats.Signature == Signature.Blizzard || hero.Stats.Signature == Signature.ShadowStrike ||
+                               hero.Stats.Signature == Signature.Encore || hero.Stats.Signature == Signature.Blastnova;
                 hero.SignatureTime = instant ? StepSeconds : hero.Stats.SignatureDuration;
             }
         }
@@ -111,11 +110,25 @@ namespace DungeonCrawlers.Sim
                 case Signature.Roar:
                 case Signature.ShieldWall:
                 case Signature.Rally:
-                case Signature.BlastWave:
-                case Signature.ArcaneNova:
+                case Signature.Blastnova:
+                case Signature.TimeStop:
+                case Signature.DivineShield:
+                case Signature.DayOfWrath:
+                case Signature.Consecration:
+                case Signature.Doom:
+                case Signature.RaiseTheDead:
                     return CrowdAt(hero.Position, stats.SignatureRadius) >= AutoCastCrowd;
                 case Signature.Sanctuary:
                     return PartyHealth < 0.7f;
+                case Signature.Frenzy:
+                    return CrowdAt(hero.Position, stats.Range) >= Config.AutoCrowd;
+                case Signature.KillingShot:
+                case Signature.Assassinate:
+                    // Not worth it for someone who would fall to a few plain hits.
+                    int strongest = Strongest(hero.Position, stats.SignatureReach);
+                    return strongest >= 0 && _enemies[strongest].Health >= stats.SignatureDamage * 0.5f;
+                case Signature.Miracle:
+                    return PartyHealth < 0.6f || Array.Exists(Heroes, h => h.IsDown) && !Follows(RunRule.Sacrifice);
                 case Signature.SpiritTotem:
                     return PartyHealth < 0.7f || CrowdAt(hero.Position, stats.SignatureRadius) >= AutoCastCrowd;
                 case Signature.Encore:
@@ -166,22 +179,26 @@ namespace DungeonCrawlers.Sim
                     Heal(hero, stats.SignatureHeal, hero);
                     return true;
 
-                case Signature.BlastWave:
+                case Signature.Blastnova:
                     if (CrowdAt(hero.Position, stats.SignatureRadius) == 0) return false;
-                    Emit(SimEventType.BlastWave, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
+                    Emit(SimEventType.Blastnova, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
                     hero.SignatureTotal = DamageArea(hero.Position, stats.SignatureRadius, stats.SignatureDamage, heroIndex,
-                        Ailments.Burn | Ailments.Slow, BlastWavePush);
+                        Ailments.Burn | Ailments.Slow, BlastnovaPush);
                     return true;
 
-                case Signature.ArcaneNova:
+                case Signature.TimeStop:
                     if (CrowdAt(hero.Position, stats.SignatureRadius) == 0) return false;
-                    Emit(SimEventType.ArcaneNova, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
-                    hero.SignatureTotal = DamageArea(hero.Position, stats.SignatureRadius, stats.SignatureDamage, heroIndex);
+                    Emit(SimEventType.TimeStop, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
+                    hero.SignatureTotal = StopTime(hero.Position, stats.SignatureRadius, stats.SignatureDuration);
                     return true;
 
                 case Signature.SpiritTotem:
-                    AddZone(ZoneType.SpiritTotem, heroIndex, hero.Position);
-                    Emit(SimEventType.SpiritTotem, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
+                    // On the outside of the party, where it does not cover anyone.
+                    Vector2 middle = Vector2.Zero;
+                    foreach (Hero ally in Heroes) middle += ally.Position / PartySize;
+                    Vector2 totem = ClampToRoom(hero.Position + DirectionTo(middle, hero.Position), Config.HeroRadius);
+                    AddZone(ZoneType.SpiritTotem, heroIndex, totem);
+                    Emit(SimEventType.SpiritTotem, totem, Vector2.Zero, stats.SignatureRadius, heroIndex);
                     return true;
 
                 case Signature.Sanctuary:
@@ -197,6 +214,8 @@ namespace DungeonCrawlers.Sim
                         ally.RalliedBy = heroIndex;
                     }
 
+                    if (stats.SignatureHeal > 0f)
+                        foreach (Hero ally in Heroes) Heal(ally, stats.SignatureHeal, hero);
                     Emit(SimEventType.Rally, hero.Position, Vector2.Zero, stats.SignatureRadius, heroIndex);
                     return true;
 
@@ -204,12 +223,46 @@ namespace DungeonCrawlers.Sim
                     return Encore(heroIndex);
             }
 
+            if (CastPrestigeAbility(heroIndex, out bool used)) return used;
+
             // The rest land on the biggest crowd in reach.
             if (FindCrowd(hero, out Vector2 target) == 0) return false;
             switch (stats.Signature)
             {
                 case Signature.Volley:
                     AddZone(ZoneType.Volley, heroIndex, target);
+                    break;
+
+                case Signature.Starfall:
+                case Signature.CallOfThePack:
+                case Signature.AncientGrove:
+                    AddZone(ZoneType.Field, heroIndex, target);
+                    break;
+
+                case Signature.Tempest:
+                    // Its rain does everyone good.
+                    AddZone(ZoneType.Field, heroIndex, target);
+                    foreach (Hero ally in Heroes) Heal(ally, stats.SignatureHeal, hero);
+                    Emit(SimEventType.Bloom, hero.Position, Vector2.Zero, 0f, heroIndex);
+                    break;
+
+                case Signature.Decoy:
+                    AddZone(ZoneType.Decoy, heroIndex, target);
+                    Emit(SimEventType.PrestigeAbility, target, Vector2.Zero, 1f, heroIndex);
+                    break;
+
+                case Signature.HolyWrath:
+                case Signature.SummonDemon:
+                    Strike(heroIndex, target);
+                    break;
+
+                case Signature.SirensCall:
+                    Strike(heroIndex, target);
+                    foreach (Hero ally in Heroes) Heal(ally, stats.SignatureHeal, hero);
+                    break;
+
+                case Signature.IceStorm:
+                    AddZone(ZoneType.IceStorm, heroIndex, target);
                     break;
 
                 case Signature.Blizzard:
@@ -321,6 +374,7 @@ namespace DungeonCrawlers.Sim
             }
 
             Heal(hero, stats.SignatureHeal * hit, hero);
+            Spin(hero, stats.SignatureSpins, stats.SignatureRadius, stats.SignatureDamage, true);
             if (stats.ShoutSeconds <= 0f) return;
             Draw(hero, stats.ShoutSeconds, Config.ShoutRadius);
             Emit(SimEventType.Shout, hero.Position, Vector2.Zero, Config.ShoutRadius, heroIndex);
@@ -334,22 +388,6 @@ namespace DungeonCrawlers.Sim
         {
             hero.TauntTime = seconds;
             hero.TauntRadius = radius;
-        }
-
-        /// <summary>Wizards freeze enemies that get too close, whatever else they are doing.</summary>
-        private void FrostNovas()
-        {
-            for (int i = 0; i < PartySize; i++)
-            {
-                Hero hero = Heroes[i];
-                HeroStats stats = hero.Stats;
-                hero.NovaWait = MathF.Max(0f, hero.NovaWait - StepSeconds);
-                if (hero.IsDown || stats.NovaCooldown <= 0f || hero.NovaWait > 0f) continue;
-                if (CrowdAt(hero.Position, stats.NovaRadius) < Config.NovaCrowd) continue;
-                hero.NovaWait = stats.NovaCooldown;
-                Freeze(hero, hero.Position, stats.NovaRadius, stats.NovaSeconds);
-                Emit(SimEventType.FrostNova, hero.Position, Vector2.Zero, stats.NovaRadius, i);
-            }
         }
 
         private void AddZone(ZoneType type, int heroIndex, Vector2 position)
@@ -423,7 +461,7 @@ namespace DungeonCrawlers.Sim
                 if (hero.IsDown || hero.LeapTime > 0f) continue;
                 RechargeRunes(hero);
                 float haste = HasBoost(PickupType.Haste) ? Config.HasteAttack : 1f;
-                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + partyHaste + TrinketBonus(h, TrinketKind.FlankerSpurs));
+                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + FrenzyHaste(hero) + partyHaste + TrinketBonus(h, TrinketKind.FlankerSpurs));
                 if (hero.Cooldown > 0f) continue;
 
                 int target = NearestEnemy(hero.Position, hero.Stats.Range);
@@ -461,6 +499,8 @@ namespace DungeonCrawlers.Sim
 
         private float RallyHaste(Hero hero) => hero.RallyTime > 0f ? Heroes[hero.RalliedBy].Stats.RallyHaste : 0f;
 
+        private float FrenzyHaste(Hero hero) => hero.FrenzyTime > 0f ? Config.FrenzyHaste : 0f;
+
         /// <summary>A distance below zero pulls the enemy in, but never past the middle.</summary>
         private void Push(ref Enemy enemy, Vector2 from, float distance)
         {
@@ -490,6 +530,7 @@ namespace DungeonCrawlers.Sim
             if ((ailments & Ailments.Mark) != 0) enemy.MarkTime = Config.MarkSeconds;
             if ((ailments & Ailments.Weaken) != 0) enemy.WeakenTime = Config.WeakenSeconds;
             if ((ailments & Ailments.Slow) != 0) enemy.SlowTime = MathF.Max(enemy.SlowTime, Config.SlowSeconds);
+            if ((ailments & Ailments.Chill) != 0) enemy.ChillTime = MathF.Max(enemy.ChillTime, Config.SlowSeconds);
             if ((ailments & Ailments.Hold) == 0) return;
             if (enemy.IsBoss) enemy.SlowTime = MathF.Max(enemy.SlowTime, HoldSeconds);
             else enemy.HoldTime = HoldSeconds;
@@ -562,49 +603,6 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>Paladins heal whoever needs it most, whatever else they are doing.</summary>
-        private void LayOnHands()
-        {
-            for (int i = 0; i < PartySize; i++)
-            {
-                Hero hero = Heroes[i];
-                hero.LayOnHandsWait = MathF.Max(0f, hero.LayOnHandsWait - StepSeconds);
-                if (hero.IsDown || hero.Stats.LayOnHands <= 0f || hero.LayOnHandsWait > 0f) continue;
-                Hero wounded = MostWounded(hero);
-                if (wounded.Health >= wounded.Stats.MaxHealth * Config.LayOnHandsBelow) continue;
-
-                hero.LayOnHandsWait = hero.Stats.LayOnHandsCooldown;
-                Heal(wounded, hero.Stats.LayOnHands, hero);
-                Emit(SimEventType.LayOnHands, hero.Position, wounded.Position - hero.Position, 0f, i);
-            }
-        }
-
-        /// <summary>
-        /// Druids heal the whole party from time to time, whatever else they are doing. Several Druids share
-        /// one wait, so their blooms do not add up. The strongest bloom is used.
-        /// </summary>
-        private void Bloom()
-        {
-            int druid = -1;
-            for (int i = 0; i < PartySize; i++)
-            {
-                Hero hero = Heroes[i];
-                hero.BloomWait = MathF.Max(0f, hero.BloomWait - StepSeconds);
-                if (hero.IsDown || hero.Stats.Bloom <= 0f || hero.BloomWait > 0f) continue;
-                if (druid < 0 || hero.Stats.Bloom > Heroes[druid].Stats.Bloom) druid = i;
-            }
-
-            if (druid < 0 || PartyHealth >= Config.BloomBelow) return;
-            Hero healer = Heroes[druid];
-            foreach (Hero hero in Heroes)
-            {
-                hero.BloomWait = healer.Stats.BloomCooldown;
-                Heal(hero, healer.Stats.Bloom, healer);
-            }
-
-            Emit(SimEventType.Bloom, healer.Position, Vector2.Zero, 0f, druid);
-        }
-
         private Hero MostWounded(Hero healer)
         {
             Hero wounded = null;
@@ -654,9 +652,7 @@ namespace DungeonCrawlers.Sim
                 projectile.Position += projectile.Velocity * StepSeconds;
                 projectile.Life -= StepSeconds;
 
-                if (projectile.Style == ShotStyle.Firebolt || projectile.Style == ShotStyle.Fireball || projectile.Style == ShotStyle.Frostbolt ||
-                    projectile.Style == ShotStyle.Missile) UpdateBolt(ref projectile);
-                else UpdateArrow(ref projectile);
+                UpdateShot(ref projectile);
 
                 if (projectile.HitsLeft <= 0 || projectile.Life <= 0f || IsOutside(projectile.Position))
                     _projectiles[p] = _projectiles[--_projectileCount];
@@ -673,7 +669,7 @@ namespace DungeonCrawlers.Sim
             missile.Velocity = Rotate(missile.Velocity, Math.Clamp(turn, -most, most));
         }
 
-        private void UpdateArrow(ref Projectile arrow)
+        private void UpdateShot(ref Projectile arrow)
         {
             HeroStats stats = Heroes[arrow.HeroIndex].Stats;
             float radius = stats.Radius;
@@ -690,7 +686,7 @@ namespace DungeonCrawlers.Sim
                 arrow.HitsLeft--;
                 if (stats.BlastRadius <= 0f)
                 {
-                    Strike(i, arrow.Damage * Config.StatsFor(_enemies[i].Type).ShotDamageTaken, arrow.HeroIndex);
+                    Strike(i, arrow.Damage * (IsSpell(arrow.Style) ? 1f : Config.StatsFor(_enemies[i].Type).ShotDamageTaken), arrow.HeroIndex);
                     continue;
                 }
 
@@ -700,30 +696,27 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>Firebolts, fireballs, frostbolts and missiles fly until they touch something, then explode.</summary>
-        private void UpdateBolt(ref Projectile bolt)
-        {
-            if (NearestEnemy(bolt.Position, 0f) < 0) return;
-            bolt.HitsLeft = 0;
-            HeroStats stats = Heroes[bolt.HeroIndex].Stats;
-            Emit(SimEventType.Explosion, bolt.Position, Vector2.Zero, stats.Radius, bolt.HeroIndex);
-            DamageArea(bolt.Position, stats.Radius, bolt.Damage, bolt.HeroIndex, stats.OnHit);
-        }
+        /// <summary>A Wizard's shots, which shields do not stop.</summary>
+        private static bool IsSpell(ShotStyle style) =>
+            style == ShotStyle.Firebolt || style == ShotStyle.Fireball || style == ShotStyle.Frostbolt || style == ShotStyle.Missile;
 
         private void UpdateZones()
         {
             for (int z = _zoneCount - 1; z >= 0; z--)
             {
                 ref Zone zone = ref _zones[z];
-                if (zone.Type == ZoneType.Sanctuary) HealInside(zone);
+                if (zone.Type == ZoneType.Sanctuary || zone.Type == ZoneType.Field && Heroes[zone.HeroIndex].Stats.Signature == Signature.AncientGrove)
+                    HealInside(zone);
                 else if (zone.Type == ZoneType.SpiritTotem) HealEveryone(zone);
-                if (zone.Type != ZoneType.Sanctuary && (zone.NextTick -= StepSeconds) <= 0f)
+                if (zone.Type != ZoneType.Sanctuary && zone.Type != ZoneType.Decoy && (zone.NextTick -= StepSeconds) <= 0f)
                 {
                     zone.NextTick += zone.Type == ZoneType.Volley ? VolleyTickSeconds : ZoneTickSeconds;
                     HurtInside(zone);
                 }
 
                 zone.Life -= StepSeconds;
+                // A dummy is full of powder.
+                if (zone.Life <= 0f && zone.Type == ZoneType.Decoy) Strike(zone.HeroIndex, zone.Position);
                 if (zone.Life <= 0f) _zones[z] = _zones[--_zoneCount];
             }
         }
@@ -766,8 +759,20 @@ namespace DungeonCrawlers.Sim
                 return;
             }
 
+            if (zone.Type == ZoneType.Field)
+            {
+                Emit(SimEventType.FieldHit, zone.Position, Vector2.Zero, zone.Radius, zone.HeroIndex);
+                owner.SignatureTotal += DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, zone.HeroIndex, stats.SignatureAilments, stats.SignaturePush);
+                return;
+            }
+
             Ailments ailments = Ailments.Mark;
             if (zone.Type == ZoneType.Volley) Emit(SimEventType.VolleyHit, zone.Position, Vector2.Zero, zone.Radius, zone.HeroIndex);
+            else if (zone.Type == ZoneType.IceStorm)
+            {
+                Emit(SimEventType.IceStorm, zone.Position, Vector2.Zero, zone.Radius, zone.HeroIndex);
+                ailments = Ailments.Chill;
+            }
             else ailments = zone.Type == ZoneType.Entangle ? Ailments.Hold : Ailments.Slow;
 
             float dealt = DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, zone.HeroIndex, ailments);
@@ -857,6 +862,8 @@ namespace DungeonCrawlers.Sim
                 enemy.FreezeTime = MathF.Max(0f, enemy.FreezeTime - StepSeconds);
                 enemy.MarkTime = MathF.Max(0f, enemy.MarkTime - StepSeconds);
                 enemy.SlowTime = MathF.Max(0f, enemy.SlowTime - StepSeconds);
+                enemy.ChillTime = MathF.Max(0f, enemy.ChillTime - StepSeconds);
+                enemy.StopTime = MathF.Max(0f, enemy.StopTime - StepSeconds);
                 enemy.HoldTime = MathF.Max(0f, enemy.HoldTime - StepSeconds);
                 enemy.WeakenTime = MathF.Max(0f, enemy.WeakenTime - StepSeconds);
                 // The dead keep their curse, because it is about to burst.

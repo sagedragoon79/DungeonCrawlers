@@ -22,39 +22,63 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
 | Stress test (200 enemies) | Button at the top right | Select | F |
 
-Pick four of eleven classes. Each fights on its own and has one signature ability:
+Pick four of eleven classes. Everyone has three abilities: an attack, one on a button, and one that goes off by itself. Most of those wait for enemies to crowd in, and the healing ones for someone to be hurt.
 
-| Class | On its own | Signature ability |
-| --- | --- | --- |
-| Paladin | Holy sword sweeps, and a small heal for badly hurt heroes | **Taunt:** enemies rush in, and most of their damage is blocked |
-| Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage |
-| Wizard | Firebolts that explode and burn | **Blizzard:** freezes the biggest group in range. A Frost Nova also freezes enemies that come too close |
-| Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
-| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group |
-| Druid | Thorn patches that slow and hurt, and blooms that heal the whole party when it is hurt | **Entangle:** roots a crowd to the spot |
-| Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing |
-| Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
-| Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster |
-| Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** heals the whole party, and everyone else's abilities return 5 seconds sooner |
-| Shaman | Lightning that jumps between enemies | **Spirit Totem:** heals the whole party and strikes enemies around it |
+| Class | Attack | Button | By itself |
+| --- | --- | --- | --- |
+| Paladin | Holy sword sweeps | **Taunt:** enemies rush in, and most of their damage is blocked | Lay on Hands heals a badly hurt hero |
+| Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage | Caltrops hurt and slow a little |
+| Wizard | Burning firebolts | **Ice Storm:** hurts the biggest group in range and slows it a little | Arcane Nova hurts everyone around |
+| Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside | Prayer heals a badly hurt hero |
+| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group | Smoke Bomb slows and weakens |
+| Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot | Healing Bloom heals the whole party |
+| Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing | Dread slows and weakens |
+| Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd | Ground Stomp hurts and slows |
+| Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster | Parry pushes a crowd back |
+| Bard | Music that jumps between enemies. The party attacks 10% faster | **Encore:** everyone else's abilities return 5 seconds sooner | Soothing Song heals the whole party |
+| Shaman | Lightning that jumps between enemies | **Spirit Totem:** heals the whole party and strikes enemies around it | Thunder Ward shocks everyone around |
 
 Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
 
-At hero level 10 each class can take one of three prestige classes (the Fighter has four), listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer. Some bring an ability of their own:
+At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer. Each brings a button and an automatic ability of its own:
 
-| Prestige class | What changes |
-| --- | --- |
-| Fighter: Knight | **Shield Wall** draws enemies to the Knight and protects the whole party. Much tougher |
-| Barbarian: Juggernaut | Leap ends in a shout that draws enemies and weakens their blows. Takes 30% less damage |
-| Druid: Shapeshifter | A bear that **roars** to draw enemies and heals itself |
-| Wizard: Pyromancer | **Fireballs** that burst wider and burn hotter. **Blast Wave** burns everyone close by and throws them back |
-| Wizard: Cryomancer | Frostbolts, a bigger **Blizzard** and more Frost Novas |
-| Wizard: Archmage | Magic missiles that seek their target, and **Arcane Nova** |
-| Shaman: Spiritwalker | Lightning heals the most hurt hero, and the totem heals more |
-| Shaman: Elementalist | Lightning hits harder and jumps further, and the totem sets enemies on fire |
-| Shaman: Earthbinder | Lightning slows, and the totem holds enemies in place |
+| Class | Prestige class | Button | By itself |
+| --- | --- | --- | --- |
+| Paladin | Crusader | Consecration | Holy Flare |
+| Paladin | Guardian | Divine Shield | Greater Lay on Hands |
+| Paladin | Avenger | Day of Wrath | Rebuke |
+| Ranger | Monster Hunter | Killing Shot | Bear Trap |
+| Ranger | Beastmaster | Call of the Pack | Wolf Guard |
+| Ranger | Arcane Archer | Starfall | Arcane Burst |
+| Wizard | Pyromancer | Blastnova | Flame Wave |
+| Wizard | Cryomancer | Blizzard | Frost Nova |
+| Wizard | Archmage | Time Stop | A stronger Arcane Nova |
+| Cleric | High Priest | Miracle | Guardian Angel |
+| Cleric | War Priest | Holy Wrath | Smite |
+| Cleric | Oracle | Hallowed Sanctuary | Foresight |
+| Rogue | Assassin | Assassinate | Backstab |
+| Rogue | Shadowdancer | Shadow Dance | Shadowstep |
+| Rogue | Trickster | Decoy | Flash Powder |
+| Druid | Shapeshifter | Roar | Regrowth |
+| Druid | Stormcaller | Tempest | Thunderclap |
+| Druid | Grove Keeper | Ancient Grove | Great Bloom |
+| Warlock | Necromancer | Raise the Dead | Bone Spikes |
+| Warlock | Demonologist | Summon Demon | Hellfire |
+| Warlock | Hexer | Doom | Hex |
+| Barbarian | Berserker | Frenzy | Bloodlust |
+| Barbarian | Juggernaut | Leap, ending in a shout | Unstoppable |
+| Barbarian | Blood Reaver | Crimson Leap | Blood Nova |
+| Fighter | Blademaster | A longer Rally | Blade Storm |
+| Fighter | Dragoon | Dragon Leap | Spear Sweep |
+| Fighter | Knight | Shield Wall | Hold the Line |
+| Bard | Skald | War Song | Battle Shout |
+| Bard | Virtuoso | Grand Encore | A quicker Soothing Song |
+| Bard | Siren | Siren's Call | Lullaby |
+| Shaman | Spiritwalker | Greater Spirit Totem | Spirit Link |
+| Shaman | Elementalist | Fire Totem | Lava Burst |
+| Shaman | Earthbinder | Earth Totem | Stone Spikes |
 
-With two prestige classes, a hero keeps the ability and the kind of shot of the first one, and gets every other bonus of both.
+With two prestige classes, a hero keeps the button, the automatic ability and the kind of shot of the first one, and gets every other bonus of both.
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 
@@ -64,7 +88,15 @@ When a hero falls, hold the party beside them for three seconds to revive them. 
 
 ## Dungeons
 
-The depths take turns through five dungeons, each with its own room, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
+The depths take turns through five dungeons, each with its own floor plan, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
+
+Every run builds a new map: a great hall in the middle, hallways that lead off it, and side rooms at their ends. Rooms stay dark until the party has looked into them, and the small map at the top right fills in along the way. Walls stop everyone's shots and sight, so a hallway is a good place to make a horde line up, but enemies come from both ends. Only Wraiths and the Gravewarden pass through walls. Arrows beside the party point along the way to walk.
+
+- **The treasury** lies behind a locked door and holds the golden chest. Find the key in one of the side rooms, or pick, smash or knock the lock like that of a chest.
+- **Secret passages** hide behind a thin crack in a wall. One leads to a hidden room with a chest, and another is a shortcut. They open when the party comes close enough to notice them.
+- **Traps** lie in the hallways: spikes, webs, flames, spores or frost, depending on the dungeon. A trap goes off just after a hero steps on it and hits everyone on it, enemies too. Stay near a known trap without stepping on it to disarm it.
+
+Rogues, Rangers, Bards and Halflings are scouts. Each point of scouting, up to three, lets the party notice traps and secrets from further away and disarm traps faster. With a scout, a disarmed trap is rebuilt: it then goes off six times under crowds of enemies and leaves heroes alone.
 
 | Depths | Dungeon | New enemies | Boss |
 | --- | --- | --- | --- |
@@ -78,7 +110,7 @@ From depth 6, some enemies are champions with a coloured ring: gold giants, blue
 
 ### After the boss
 
-A fallen boss heals the party a little and spills its hoard: eight piles of gold all over the room. A gate opens on the far side, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
+A fallen boss heals the party a little and spills its hoard: eight piles of gold around it. A gate opens a long walk away, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
 
 The piles go into a sack, which only counts once the party is out. After 25 seconds the **Gravewarden** comes for anyone still inside. It is nearly as fast as the party, and it carries gold for those who can beat it.
 
@@ -91,7 +123,7 @@ Beating the first boss opens the next depth, even if the party falls afterwards.
 
 ## Treasure
 
-Four chests appear during a run, and the last one is golden. An arrow beside the party points to a chest that is off screen. Stay inside its ring to work on the lock, which takes six seconds, or nine for the golden one. Progress stays if you have to leave. Some heroes make it faster:
+Every dungeon holds four chests in its side rooms. The golden one is in the treasury, and one more is in the secret room. An arrow beside the party points to a chest that it has seen and is now off screen. Stay inside its ring to work on the lock, which takes six seconds, or nine for the golden one. Progress stays if you have to leave. Some heroes make it faster:
 
 | Class | How they help |
 | --- | --- |
@@ -106,7 +138,7 @@ Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on
 
 ## Shrines
 
-Two shrines appear during a run, between the chests. Stay inside the ring to charge one. The fight then waits while you choose.
+Two shrines stand in the side rooms of a dungeon. Stay inside the ring to charge one. The fight then waits while you choose.
 
 - **Altar:** choose one of three blessings for the whole party, which last until the run ends. A Paladin or a Cleric prays, which charges it in four seconds instead of seven. Both together take less than three.
 - **Cursed idol:** offers a handful of gold for one curse, or the whole hoard for three. Each curse gives every enemy, the boss included, 10% more health and 8% more damage until the run ends. A standing Warlock carries one curse at no cost, and you can always leave the gold. The idol falls asleep when the boss arrives.
@@ -118,7 +150,7 @@ Two shrines appear during a run, between the chests. Stay inside the ring to cha
 | Stone | Takes 12% less damage |
 | Life | 20% more health |
 | Renewal | Regains 1% of full health each second |
-| Insight | Signature abilities return 25% sooner |
+| Insight | Abilities return 25% sooner |
 | Wind | Walks 15% faster and attacks 5% faster |
 
 ## Dungeon surprises
@@ -147,7 +179,7 @@ Heroes found deeper down join at a higher level, up to 15.
 | Dwarf | Takes 10% less damage |
 | Halfling | 12% more chance of a critical hit |
 | Orc | Up to 25% more damage when wounded |
-| Gnome | Signature ability returns 15% sooner |
+| Gnome | Abilities return 15% sooner |
 | Dragonkin | Attacks set enemies on fire, or burn hotter |
 | Fiendkin | 1.5% of damage dealt returns as health |
 
@@ -161,7 +193,7 @@ Every hero brings one trait from their class and one from their race. Any two he
 | --- | --- | --- | --- |
 | Martial | Fighter, Barbarian | Dwarf, Orc | Everyone takes 8% less damage |
 | Holy | Paladin, Cleric | Dragonkin | Healing by heroes is 10% stronger, and everyone slowly regains health |
-| Arcane | Wizard, Bard | Gnome | All signature abilities return 12% sooner |
+| Arcane | Wizard, Bard | Gnome | Everyone's abilities return 12% sooner |
 | Wild | Ranger, Druid, Shaman | Elf | The party walks 8% faster |
 | Shadow | Rogue, Warlock | Halfling, Fiendkin | Everyone has 6% more chance of a critical hit |
 
@@ -249,7 +281,7 @@ Three ways to change a whole run. All of them open once the first boss is beaten
 | **Falling Stars** | Stars crash down on the horde. Heroes who stay in the circle are hurt too. |
 | **Year of the Swarm** | A third more enemies, each with less health. |
 | **Rise of Giants** | Champions roam every depth and drop coins. |
-| **Eclipse** | Signature abilities return much sooner, and all other attacks are slower. |
+| **Eclipse** | Abilities return much sooner, and all other attacks are slower. |
 | **Burning Comet** | Heroes deal and heal more, but have less health. |
 | **The Long Night** | The first boss comes later. |
 | **Open Graves** | Fallen heroes stand up without help. Enemies hit harder. |
@@ -264,7 +296,7 @@ Three ways to change a whole run. All of them open once the first boss is beaten
 
 | Oath | What it forbids | Gold |
 |---|---|---|
-| **Silence** | Signature abilities | +50% |
+| **Silence** | The abilities on the buttons | +50% |
 | **Poverty** | Chests and vaults | +25% |
 | **The Long Road** | Every formation but the Snake | +25% |
 | **Fasting** | Half of all healing | +50% |
@@ -348,7 +380,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the floor plans are in `DungeonMap.cs` and what happens in them in `CombatSim.Map.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -369,6 +401,8 @@ dotnet test Tests/Sim.Tests
 ```
 
 To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
+
+`DungeonMapReport` compares each dungeon with one open room, and `CampReport` shows how far a party gets that never leaves a hallway.
 
 To see how many parties survive the floors below the first, and what it pays, run `FloorReport` the same way.
 

@@ -126,9 +126,7 @@ namespace DungeonCrawlers.Sim
             UpdateSurprises();
             CastSignatures();
             HeroAttacks();
-            LayOnHands();
-            Bloom();
-            FrostNovas();
+            AutoAbilities();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -345,6 +343,7 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
+            if (biter >= 0 && hero.TauntTime > 0f && hero.Stats.Signature == Signature.DayOfWrath) DamageEnemy(biter, hero.Stats.SignatureDamage, index);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
@@ -356,11 +355,12 @@ namespace DungeonCrawlers.Sim
             damage = ShieldFromAegis(damage);
             damage = ShieldFromWall(hero, damage);
             if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);
+            if (hero.GuardTime > 0f) damage = Block(hero.GuardedBy, damage, hero.GuardDamageTaken);
             if (hero.TauntTime > 0f)
             {
                 // For a Juggernaut this counts the damage of the Leap.
-                if (hero.Stats.Signature != Signature.Leap) hero.SignatureTotal += damage * (1f - Config.TauntDamageTaken);
-                damage = Block(hero, damage, Config.TauntDamageTaken);
+                if (hero.Stats.Signature != Signature.Leap) hero.SignatureTotal += damage * (1f - TauntDamageTaken(hero));
+                damage = Block(hero, damage, TauntDamageTaken(hero));
             }
 
             hero.Health -= damage;
@@ -370,7 +370,7 @@ namespace DungeonCrawlers.Sim
             hero.Health = 0f;
             hero.IsDown = true;
             hero.ReviveProgress = 0f;
-            hero.TauntTime = hero.RallyTime = 0f;
+            hero.TauntTime = hero.RallyTime = hero.GuardTime = hero.FrenzyTime = 0f;
             HeroesFallen++;
             Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);

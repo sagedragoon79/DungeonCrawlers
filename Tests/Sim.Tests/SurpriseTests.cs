@@ -22,6 +22,7 @@ namespace DungeonCrawlers.Tests
             };
             foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass)))
             {
+                config.StatsFor(heroClass).Auto = AutoAbility.None;
                 HeroStats stats = config.StatsFor(heroClass);
                 stats.Damage = stats.SignatureDamage = stats.CurseDamage = 0f;
             }
