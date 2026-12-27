@@ -76,6 +76,23 @@ Different classes add up, but two of the same class do not. Fallen heroes cannot
 
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
+## Shrines
+
+Two shrines appear during a run, between the chests. Stay inside the ring to charge one. The fight then waits while you choose.
+
+- **Altar:** choose one of three blessings for the whole party, which last until the run ends. A Paladin or a Cleric prays, which charges it in four seconds instead of seven. Both together take less than three.
+- **Cursed idol:** offers a handful of gold for one curse, or the whole hoard for three. Each curse gives every enemy, the boss included, 10% more health and 8% more damage until the run ends. A standing Warlock carries one curse at no cost, and you can always leave the gold. The idol falls asleep when the boss arrives.
+
+| Blessing | What it does for everyone |
+| --- | --- |
+| War | 12% more damage and healing |
+| Swiftness | Attacks 12% faster |
+| Stone | Takes 12% less damage |
+| Life | 20% more health |
+| Renewal | Regains 1% of full health each second |
+| Insight | Signature abilities return 25% sooner |
+| Wind | Walks 15% faster and attacks 5% faster |
+
 ## Heroes and races
 
 A new player starts with four heroes: a Paladin, a Ranger, a Wizard and a Cleric. The rest are found along the way. There is one hero for every race and class, 80 in all, each with their own name.
@@ -136,11 +153,11 @@ Every hero has their own level, skills, prestige class and gear. Two Rangers in 
 
 Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
 
-The same folder holds `runs.jsonl`, a history with one line per run: party, depth, result and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
+The same folder holds `runs.jsonl`, a history with one line per run: party, depth, result, shrines and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, and the team techniques are in `Technique.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, and the blessings are in `Shrine.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -163,6 +180,8 @@ dotnet test Tests/Sim.Tests
 To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
 
 To compare the races, run the test `RaceReport` the same way.
+
+`BlessingReport` compares the blessings of an altar, and `BargainReport` the bargains of an idol.
 
 `TechniqueReport` compares the team techniques, and `LearningReport` shows how soon a run gets one.
 

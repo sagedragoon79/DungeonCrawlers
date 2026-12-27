@@ -333,7 +333,16 @@ namespace DungeonCrawlers.Sim
         ChestOpened,
 
         /// <summary>Subject is the <see cref="PickupType"/>.</summary>
-        PickupTaken
+        PickupTaken,
+
+        /// <summary>Subject is the index of the shrine.</summary>
+        ShrineAppeared,
+
+        /// <summary>A hero started to pray at an altar.</summary>
+        ShrineHelped,
+
+        /// <summary>Subject is the index of the shrine.</summary>
+        ShrineCharged
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

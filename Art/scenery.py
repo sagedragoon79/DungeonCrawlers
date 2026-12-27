@@ -129,6 +129,39 @@ def cage(open=False):
     if not open: s.rows(50,[(24,31)]*7,'gold'); s.px(INK,(27,52),(28,52),(27,53),(28,53),(27,54),(28,54))
     return s.done()
 
+def altar(spent=False):
+    s=S(48,48); s.rows(38,[(5,42)]*3+[(3,44)]*4,'stone'); s.rows(24,[(10,37)]*14,'marble'); s.rows(19,[(6,41)]*5,'marble')
+    for x in(15,31): s.rows(26,[(x,x+1)]*10,(25,24,24,23),edge=False)
+    s.rows(26,[(23,24),(23,24),(20,27),(20,27),(23,24),(23,24),(23,24),(23,24)],(23,23,23,22) if spent else (5,1,10,11),edge=False)
+    s.rows(19,[(18,29)]*7+[(19,28),(21,26)],'night' if spent else 'blue')
+    s.rows(12,[(16,31),(17,30),(18,29),(20,27),(22,25),(22,25),(20,27)],'iron' if spent else 'gold')
+    for x in(9,37):
+        s.rows(11 if not spent else 14,[(x-1,x+2)]*(8 if not spent else 5),'bone')
+        if not spent: s.rows(5,[(x,x+1),(x-1,x+2),(x-1,x+2),(x-1,x+2),(x,x+1)],'lava')
+    if not spent: s.rows(2,[(23,24),(22,25),(21,26),(21,26),(20,27),(20,27),(20,27),(21,26),(21,26),(22,25)],(16,17,18,19)); s.rows(6,[(23,24)]*4,(19,)*4,edge=False)
+    return s.done()
+def idol(spent=False):
+    s=S(48,48); body,eye='moss' if spent else 'slime',(25,)*4 if spent else (7,8,9,11)
+    s.rows(39,[(7,40)]*3+[(4,43)]*4,'stone')
+    s.poly([(12,14),(6,4),(8,2),(17,10)],'bone'); s.poly([(35,14),(41,4),(39,2),(30,10)],'bone')
+    s.rows(8,[(16,31),(14,33)]+[(12,35)]*12+[(13,34),(14,33),(16,31)],body)
+    s.rows(24,[(10,37)]+[(8,39)]*13+[(9,38)],body)
+    s.rows(13,[[(16,20),(27,31)]]*4,eye)
+    if not spent: s.px(19,(17,14),(28,14))
+    s.rows(18,[(23,24)]*2,(25,)*4,edge=False); s.rows(20,[(16,31)]*2,(25,)*4,edge=False); s.px(19,(17,20),(17,21),(21,20),(26,20),(30,20),(30,21))
+    s.ell(23.5,32,7.5,5.5,'iron' if spent else 'gold')
+    if not spent: s.px(11,(20,29),(21,29),(20,30)); s.px(1,(25,33),(26,33),(24,34))
+    s.rows(28,[[(9,14),(33,38)]]*4+[[(10,17),(30,37)]]*4,body); s.rows(37,[[(11,18),(29,36)]]*3,body)
+    if spent: s.px(25,(18,9),(19,10),(18,11),(20,12),(30,25),(31,26),(30,27),(32,28))
+    return s.done()
+def heart():
+    s=S(); s.rows(6,[[(7,12),(19,24)],[(5,14),(17,26)],(4,27),(3,28),(3,28),(3,28),(3,28),(4,27),(5,26),(6,25),(7,24),(8,23),(9,22),(10,21),(11,20),(12,19),(13,18),(14,17)],'red'); s.px(19,(7,9),(8,8),(6,10),(9,8)); return s.done()
+def leaf():
+    s=S(); s.poly([(27,3),(29,14),(22,24),(11,25),(6,19),(9,9),(18,4)],'leaf'); s.line([(3,29),(10,21),(23,8)],'wood',2,edge=False); s.line([(13,18),(12,11)],(15,)*4,1,edge=False); s.line([(14,17),(22,18)],(15,)*4,1,edge=False); return s.done()
+def boot():
+    s=S(); s.rows(4,[(11,20)]*2,'gold'); s.rows(6,[(12,20)]*12+[(12,22),(12,25),(12,27),(12,28),(12,28)],'leather'); s.rows(23,[(11,29)]*3,'wood')
+    s.poly([(13,17),(2,13),(1,8),(6,10),(4,4),(12,10)],'white'); s.line([(4,11),(12,15)],(21,)*4,1,edge=False); return s.done()
+
 # Shots point right, because the game turns them.
 def arrow():
     s=S(24,8); s.rows(3,[(3,18)]*2,'wood'); s.rows(1,[(17,18),(17,20),(17,22),(17,22),(17,20),(17,18)],'silver'); s.rows(1,[(1,4),(2,5),None,None,(2,5),(1,4)],'white'); return s.done()
@@ -161,7 +194,9 @@ def mug():
 
 # In the order of PickupType. The rest is looked up by name.
 PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Magnet=magnet,Hourglass=hourglass)
-THINGS=dict(Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gem=gem,BigGem=biggem,
+# In the order of BlessingKind. Four look like the boost that does something similar.
+BLESSINGS=dict(War=might,Swiftness=haste,Stone=shield,Life=heart,Renewal=leaf,Insight=hourglass,Wind=boot)
+THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gem=gem,BigGem=biggem,
     Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),
     EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
     TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug)

@@ -518,7 +518,7 @@ namespace DungeonCrawlers.Sim
             if (EnemyCount == _enemies.Length) return;
             EnemyStats stats = Config.StatsFor(type);
             int growth = type == EnemyType.Boss ? 0 : Wave - 1;
-            float health = stats.Health * (1f + Config.EnemyHealthGrowthPerWave * growth) * Config.EnemyHealthScale;
+            float health = stats.Health * (1f + Config.EnemyHealthGrowthPerWave * growth) * Config.EnemyHealthScale * CursedHealth;
             float speed = stats.Speed * (1f + Config.EnemySpeedGrowthPerWave * growth) * _random.Range(0.85f, 1.2f);
             if (trait != ChampionTrait.None) health *= Config.ChampionHealth;
             if (trait == ChampionTrait.Swift) speed *= SwiftSpeed;

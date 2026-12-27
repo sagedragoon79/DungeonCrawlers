@@ -17,6 +17,8 @@ namespace DungeonCrawlers.Game
 
         /// <summary>How long the demo looks at each dungeon before its boss comes.</summary>
         private const float TourSeconds = 14f;
+        /// <summary>More than enough to walk to a shrine and charge it.</summary>
+        private const float ShrineSeconds = 14f;
         private const float StressWarmupSeconds = 5f;
         private const float StressSeconds = 10f;
 
@@ -36,8 +38,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
         private Vector2? _heading;
         private bool _meetsBoss;
+        private bool _seesShrines;
 
-        /// <summary>The chest or cage to walk to, or null to walk in circles.</summary>
+        /// <summary>The chest, cage or shrine to walk to, or null to walk in circles.</summary>
         private Locked _goal;
 
         private DemoRun(string folder)
@@ -64,6 +67,10 @@ namespace DungeonCrawlers.Game
             // One that is still locked when the boss has shown its attacks.
             config.Chests[1].AppearsAt = config.BossSeconds + 8f;
             config.CaptiveAppearsAt = config.BossSeconds + 16f;
+            config.Shrines = _seesShrines ? config.Shrines : Array.Empty<ShrineStats>();
+            for (int i = 0; i < config.Shrines.Length; i++) config.Shrines[i].AppearsAt = i * ShrineSeconds;
+            // The idol falls asleep when the boss comes.
+            if (_seesShrines) config.BossSeconds += 2f * ShrineSeconds;
             return config;
         }
 
@@ -93,9 +100,13 @@ namespace DungeonCrawlers.Game
 
             yield return TourTechniques();
             yield return TourDungeons();
+            _seesShrines = true;
             game.StartRun();
+            _seesShrines = false;
             CombatSim sim = game.Sim;
             sim.AutoCast = true;
+            yield return CaptureShrine(0, "Altar");
+            yield return CaptureShrine(1, "Idol");
 
             foreach (Formation formation in Enum.GetValues(typeof(Formation)))
             {
@@ -311,6 +322,29 @@ namespace DungeonCrawlers.Game
             _goal = null;
         }
 
+        /// <summary>Shows a shrine while it charges, and then the cards with its offer.</summary>
+        private IEnumerator CaptureShrine(int index, string label)
+        {
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => sim.Shrines.Count > index);
+            Shrine shrine = sim.Shrines[index];
+            _goal = shrine;
+            yield return PlayUntil(() => shrine.Progress >= 0.5f);
+            yield return Capture(label);
+            _takesCards = false;
+            // An upgrade may come first, and its cards have to go before the shrine can charge.
+            while (!sim.IsOver && sim.Offer == null)
+            {
+                yield return PlayUntil(() => sim.IsChoosing);
+                if (sim.Offer == null && sim.IsChoosing) TakeFirstCard();
+            }
+
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture(label + "Cards");
+            _takesCards = true;
+            _goal = null;
+        }
+
         private static Chest LockedChest(CombatSim sim)
         {
             foreach (Chest chest in sim.Chests)
@@ -347,7 +381,7 @@ namespace DungeonCrawlers.Game
 
                 if (sim.IsChoosing && _takesCards)
                 {
-                    if (!_shownCards)
+                    if (!_shownCards && sim.Offer == null)
                     {
                         _shownCards = true;
                         yield return new WaitForSecondsRealtime(1f);

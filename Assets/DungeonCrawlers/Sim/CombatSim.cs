@@ -48,6 +48,7 @@ namespace DungeonCrawlers.Sim
             _random = new SimRandom(seed);
             _treasureRandom = new SimRandom(~seed);
             _techniqueRandom = new SimRandom(seed ^ 0x5EA3);
+            _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -86,7 +87,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// Advances the run by <see cref="StepSeconds"/>. Does nothing once the run is over or while a
-        /// level-up choice is waiting.
+        /// level-up choice or a shrine is waiting.
         /// </summary>
         /// <param name="move">Stick direction. Length is clamped to 1.</param>
         public void Step(Vector2 move)
@@ -103,6 +104,7 @@ namespace DungeonCrawlers.Sim
             UpdateRevives();
             UpdateChests();
             UpdateCage();
+            UpdateShrines();
             CastSignatures();
             HeroAttacks();
             LayOnHands();
@@ -140,7 +142,7 @@ namespace DungeonCrawlers.Sim
         private void MoveParty(Vector2 move)
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
-            float speed = Config.PartySpeed * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            float speed = Config.PartySpeed * _blessedSpeed * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
             if (WebTime > 0f) speed *= Config.WebbedSpeed;
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
             PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
@@ -196,7 +198,7 @@ namespace DungeonCrawlers.Sim
                     continue;
                 }
 
-                Heal(hero, PartyRegeneration * StepSeconds);
+                Heal(hero, (PartyRegeneration + hero.Stats.MaxHealth * hero.Stats.Renewal) * StepSeconds);
                 Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
                 hero.Position = MoveTowards(hero.Position, target, Config.HeroSpeed * StepSeconds);
             }
@@ -289,7 +291,7 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f) return;
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
-            damage *= Config.EnemyDamageScale;
+            damage *= Config.EnemyDamageScale * CursedDamage;
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
