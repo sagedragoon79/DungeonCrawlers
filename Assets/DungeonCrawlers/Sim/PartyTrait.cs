@@ -70,9 +70,8 @@ namespace DungeonCrawlers.Sim
             new[] { HeroClass.Paladin, HeroClass.Cleric }, new[] { Race.Dragonkin }, s =>
             {
                 s.Heal *= 1.1f;
-                s.LayOnHands *= 1.1f;
                 s.LightningHeal *= 1.1f;
-                s.Bloom *= 1.1f;
+                s.AutoHeal *= 1.1f;
                 s.SignatureHeal *= 1.1f;
                 s.DrainShare *= 1.1f;
                 s.LifeSteal *= 1.1f;
@@ -80,9 +79,9 @@ namespace DungeonCrawlers.Sim
             });
 
         public static readonly PartyTrait Arcane = new PartyTrait(PartyTraitKind.Arcane, "Arcane",
-            "All signature abilities return 12% sooner.",
+            "Everyone's abilities return 12% sooner.",
             new[] { HeroClass.Wizard, HeroClass.Bard }, new[] { Race.Gnome },
-            s => s.SignatureCooldown *= 0.88f);
+            s => s.ScaleRecharge(0.88f));
 
         /// <summary>See <see cref="SimConfig.WildSpeed"/>.</summary>
         public static readonly PartyTrait Wild = new PartyTrait(PartyTraitKind.Wild, "Wild",

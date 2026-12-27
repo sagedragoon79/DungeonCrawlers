@@ -67,7 +67,7 @@ namespace DungeonCrawlers.Sim
             new Skill("might", "Might", "Damage and healing", 6, (s, factor) => s.ScalePower(factor)),
             new Skill("toughness", "Toughness", "Health", 8, (s, factor) => s.ScaleHealth(factor)),
             new Skill("quickness", "Quickness", "Attack speed", 5, (s, factor) => s.Cooldown /= factor),
-            new Skill("focus", "Focus", "Ability recharge", 6, (s, factor) => s.SignatureCooldown /= factor)
+            new Skill("focus", "Focus", "Ability recharge", 6, (s, factor) => s.ScaleRecharge(1f / factor))
         };
     }
 
@@ -94,7 +94,7 @@ namespace DungeonCrawlers.Sim
         {
             new Gear(WeaponId, "Weapon", "Damage and healing", 8, (s, factor) => s.ScalePower(factor)),
             new Gear("armour", "Armour", "Health", 8, (s, factor) => s.ScaleHealth(factor)),
-            new Gear("charm", "Charm", "Ability recharge", 5, (s, factor) => s.SignatureCooldown /= factor)
+            new Gear("charm", "Charm", "Ability recharge", 5, (s, factor) => s.ScaleRecharge(1f / factor))
         };
     }
 

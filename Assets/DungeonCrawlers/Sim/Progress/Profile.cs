@@ -516,7 +516,14 @@ namespace DungeonCrawlers.Sim
             Enum.TryParse(hero.Class, out hero.Type);
             // An unknown race stays in the save, for a version that knows it.
             hero.People = Race.Find(hero.Race) ?? Race.Human;
+            hero.Prestige = Successor(hero.Prestige);
+            hero.SecondPrestige = Successor(hero.SecondPrestige);
+            // Someone who was both is free to choose a second one again.
+            if (hero.SecondPrestige == hero.Prestige) hero.SecondPrestige = "";
         }
+
+        /// <summary>The Blademaster took over the Rally of the Warlord, a prestige class that is gone.</summary>
+        private static string Successor(string prestige) => prestige == "warlord" ? "blademaster" : prestige;
 
         private static void SetRace(HeroProgress hero, Race race)
         {

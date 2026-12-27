@@ -42,11 +42,17 @@ namespace DungeonCrawlers.Sim
         private void UpdateCompanions()
         {
             float speed = Config.CompanionSpeed * StepSeconds;
+            bool someoneCrumbled = false;
             for (int c = 0; c < _companions.Length; c++)
             {
                 ref Companion companion = ref _companions[c];
                 Hero hero = Heroes[companion.HeroIndex];
                 companion.Cooldown -= StepSeconds;
+                if (companion.IsRaised && (companion.Life -= StepSeconds) <= 0f)
+                {
+                    someoneCrumbled = true;
+                    continue;
+                }
 
                 bool strayed = Vector2.Distance(companion.Position, hero.Position) > Config.CompanionLeash;
                 int prey = strayed ? -1 : NearestEnemy(companion.Position, Config.CompanionLeash);
@@ -64,8 +70,11 @@ namespace DungeonCrawlers.Sim
 
                 if (companion.Cooldown > 0f) continue;
                 companion.Cooldown = Config.CompanionCooldown;
-                DamageEnemy(prey, hero.Stats.Damage * hero.Stats.CompanionDamage, companion.HeroIndex);
+                float dealt = DamageEnemy(prey, hero.Stats.Damage * hero.Stats.CompanionDamage, companion.HeroIndex);
+                if (companion.IsRaised) hero.SignatureTotal += dealt;
             }
+
+            if (someoneCrumbled) _companions = Array.FindAll(_companions, c => !c.IsRaised || c.Life > 0f);
         }
     }
 }

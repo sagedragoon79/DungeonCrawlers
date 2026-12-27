@@ -138,7 +138,7 @@ namespace DungeonCrawlers.Sim
             }
 
             Vector2 way = AroundPillars(goblin.Position, DirectionTo(goblin.Position, _goblinGoal), goblin.Radius);
-            float speed = goblin.Speed * (goblin.SlowTime > 0f ? Config.SlowedSpeed : 1f);
+            float speed = goblin.Speed * PaceOf(goblin);
             goblin.Position = ClampToRoom(goblin.Position + way * speed * StepSeconds, goblin.Radius);
         }
 

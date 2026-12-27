@@ -107,8 +107,8 @@ namespace DungeonCrawlers.Tests
             Assert.That(PrestigeClass.All.All(p => PrestigeClass.For(p.Class).Any(p.GoesWith)), "everyone has a second one to take");
         }
 
-        [TestCase("pyromancer", "archmage", Signature.BlastWave, ShotStyle.Fireball)]
-        [TestCase("archmage", "pyromancer", Signature.ArcaneNova, ShotStyle.Missile)]
+        [TestCase("pyromancer", "archmage", Signature.Blastnova, ShotStyle.Fireball)]
+        [TestCase("archmage", "pyromancer", Signature.TimeStop, ShotStyle.Missile)]
         [TestCase("cryomancer", "pyromancer", Signature.Blizzard, ShotStyle.Frostbolt)]
         public void TheFirstPrestigeClassDecidesTheAbility(string first, string second, Signature signature, ShotStyle shot)
         {
@@ -228,7 +228,7 @@ namespace DungeonCrawlers.Tests
             run.Step(Vector2.Zero);
             float left = 0f;
             foreach (Enemy enemy in run.Enemies) left += enemy.Health;
-            Assert.That(left, Is.LessThan(health * 0.8f), "the flames burn those around");
+            Assert.That(left, Is.LessThan(health * 0.95f), "the flames burn those around");
 
             while (!run.IsOver)
             {

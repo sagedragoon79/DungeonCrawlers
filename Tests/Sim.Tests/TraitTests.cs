@@ -201,7 +201,7 @@ namespace DungeonCrawlers.Tests
                         // Paladin and Cleric are always Holy, so this takes that back out.
                         HeroStats plain = config.StatsFor(hero.Class);
                         hero.Stats.Heal = plain.Heal;
-                        hero.Stats.LayOnHands = plain.LayOnHands;
+                        hero.Stats.AutoHeal = plain.AutoHeal;
                         hero.Stats.SignatureHeal = plain.SignatureHeal;
                         hero.Stats.PartyRegeneration = plain.PartyRegeneration;
                         foreach (PartyTrait trait in traits) trait.ApplyTo(hero.Class, hero.Stats);

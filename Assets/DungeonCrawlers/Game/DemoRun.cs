@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Game
         private CombatGame _game;
         private bool _shownCards;
         private bool _touring;
+        private float _leastHealth = 0.6f;
         private bool _takesCards = true;
 
         /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
@@ -354,16 +355,22 @@ namespace DungeonCrawlers.Game
             var party = (HeroProgress[])Profile.Party.Clone();
             yield return ShowPrestige(HeroClass.Fighter, "TrainingFighter");
             yield return ShowPrestige(HeroClass.Shaman, "TrainingShaman");
-            yield return CaptureAbility(HeroClass.Fighter, "knight", "ShieldWall");
-            yield return CaptureAbility(HeroClass.Barbarian, "juggernaut", "JuggernautShout");
-            yield return CaptureAbility(HeroClass.Druid, "shapeshifter", "BearRoar");
-            yield return CaptureAbility(HeroClass.Shaman, null, "SpiritTotem");
-            yield return CaptureAbility(HeroClass.Wizard, null, "Blizzard");
-            Hero wizard = Array.Find(_game.Sim.Heroes, h => h.Class == HeroClass.Wizard);
-            yield return PlayUntil(() => wizard.NovaWait > wizard.Stats.NovaCooldown - 0.2f);
-            yield return Capture("FrostNova");
-            yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "BlastWave");
-            yield return CaptureAbility(HeroClass.Wizard, "archmage", "ArcaneNova");
+            foreach (PrestigeClass prestige in PrestigeClass.All)
+            {
+                if (prestige.Class == HeroClass.Wizard) continue;
+                yield return CaptureAbility(prestige.Class, prestige.Id, "Button-" + prestige.Id);
+                yield return WaitForAuto(prestige.Class, "Auto-" + prestige.Id);
+            }
+
+            yield return CaptureAbility(HeroClass.Wizard, null, "IceStorm");
+            yield return CaptureAuto(HeroClass.Wizard, null, "ArcaneNova");
+            yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "Blastnova");
+            yield return CaptureAuto(HeroClass.Wizard, "pyromancer", "FlameWave");
+            yield return CaptureShot("Fireball");
+            yield return CaptureAbility(HeroClass.Wizard, "cryomancer", "Blizzard");
+            yield return CaptureAuto(HeroClass.Wizard, "cryomancer", "FrostNova");
+            yield return CaptureAbility(HeroClass.Wizard, "archmage", "TimeStop");
+            yield return CaptureShot("MagicMissile");
             party.CopyTo(Profile.Party, 0);
             _game.EnterTown();
         }
@@ -385,15 +392,8 @@ namespace DungeonCrawlers.Game
         /// <param name="prestige">Null for none.</param>
         private IEnumerator CaptureAbility(HeroClass heroClass, string prestige, string label)
         {
-            Invite(heroClass);
-            int index = Array.FindIndex(Profile.Party, h => h.Type == heroClass);
-            string before = Profile.Party[index].Prestige;
-            Profile.Party[index].Prestige = prestige;
-            _game.StartRun();
-            Profile.Party[index].Prestige = before;
+            int index = StartAs(heroClass, prestige);
             CombatSim sim = _game.Sim;
-            sim.FillRoom = true;
-            sim.AutoCast = false;
             yield return PlayUntil(() => sim.Time >= 4f);
             Hero hero = sim.Heroes[index];
             yield return PlayUntil(() =>
@@ -405,6 +405,64 @@ namespace DungeonCrawlers.Game
             float spread = sim.Time + 0.15f;
             yield return PlayUntil(() => sim.Time >= spread);
             yield return Capture(label);
+        }
+
+        /// <summary>The ability a hero uses by themselves, soon after it goes off.</summary>
+        private IEnumerator CaptureAuto(HeroClass heroClass, string prestige, string label)
+        {
+            StartAs(heroClass, prestige);
+            yield return PlayUntil(() => _game.Sim.Time >= 4f);
+            yield return WaitForAuto(heroClass, label);
+        }
+
+        /// <summary>The same, in the run that is already going on.</summary>
+        private IEnumerator WaitForAuto(HeroClass heroClass, string label)
+        {
+            CombatSim sim = _game.Sim;
+            Hero hero = Array.Find(sim.Heroes, h => h.Class == heroClass);
+            bool helps = CombatSim.MomentOf(hero.Stats.Auto) != AutoMoment.EnemiesClose;
+            // Some of them wait for someone to be hurt. PlayUntil keeps them just alive then.
+            if (helps)
+            {
+                _leastHealth = 0.2f;
+                foreach (Hero ally in sim.Heroes) ally.Health = ally.Stats.MaxHealth * 0.2f;
+            }
+
+            // The pictures go on without this one if its moment does not come.
+            float patience = sim.Time + hero.Stats.AutoCooldown + 10f;
+            yield return PlayUntil(() => sim.Time > patience ||
+                                         hero.AutoWait < hero.Stats.AutoCooldown - 0.2f && hero.AutoWait > hero.Stats.AutoCooldown - 0.4f);
+            _leastHealth = 0.6f;
+            yield return Capture(label);
+        }
+
+        /// <summary>The Wizard's shots on their way, in the run that is already going on.</summary>
+        private IEnumerator CaptureShot(string label)
+        {
+            CombatSim sim = _game.Sim;
+            int index = Array.FindIndex(sim.Heroes, h => h.Class == HeroClass.Wizard);
+            yield return PlayUntil(() =>
+            {
+                foreach (Projectile shot in sim.Projectiles)
+                    if (shot.HeroIndex == index && System.Numerics.Vector2.Distance(shot.Position, sim.Heroes[index].Position) > 2f) return true;
+                return false;
+            });
+            yield return Capture(label);
+        }
+
+        /// <summary>Starts a run in which one hero has this prestige class.</summary>
+        /// <returns>Their place in the party.</returns>
+        private int StartAs(HeroClass heroClass, string prestige)
+        {
+            Invite(heroClass);
+            int index = Array.FindIndex(Profile.Party, h => h.Type == heroClass);
+            string before = Profile.Party[index].Prestige;
+            Profile.Party[index].Prestige = prestige;
+            _game.StartRun();
+            Profile.Party[index].Prestige = before;
+            _game.Sim.FillRoom = true;
+            _game.Sim.AutoCast = false;
+            return index;
         }
 
         /// <summary>Makes room for a class that is not in the party yet, without sending its partners home.</summary>
@@ -775,7 +833,7 @@ namespace DungeonCrawlers.Game
                 }
 
                 // Standing in a corner is deadly, so there the heroes stay at full health.
-                float health = _heading.HasValue ? 1f : 0.6f;
+                float health = _heading.HasValue ? 1f : _leastHealth;
                 foreach (Hero hero in sim.Heroes)
                     if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * health);
 
