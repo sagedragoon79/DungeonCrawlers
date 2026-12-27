@@ -175,7 +175,10 @@ namespace DungeonCrawlers.Game
                 // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
                 foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
                 TeamTechnique team = sim.Techniques[0];
-                yield return PlayUntil(() => team.IsActive && team.BeatsLeft <= (technique.Beats + 1) / 2);
+                // A technique of one beat is over in the step it begins, so that one is caught just afterwards.
+                yield return PlayUntil(() => team.IsActive
+                    ? team.BeatsLeft <= (technique.Beats + 1) / 2
+                    : team.Wait > technique.Cooldown - 0.4f && team.Wait < technique.Cooldown - 0.15f);
                 yield return Capture("Technique" + technique.Kind);
             }
 
