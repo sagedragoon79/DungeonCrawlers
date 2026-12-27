@@ -16,6 +16,13 @@ namespace DungeonCrawlers.Game
         private const float BossBarWidth = 460f;
         private const int TechniqueRows = 4;
 
+        /// <summary>Letters that fit side by side in a round ability button.</summary>
+        private const int LongestLine = 10;
+
+        /// <summary>How far below the top edge callouts stay, to keep clear of the timer, boss bar and boosts.</summary>
+        private const float TechniqueCalloutTop = 178f;
+        private const float CalloutTop = 214f;
+
         // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
         private static readonly Vector2[] AbilityOffsets = { Vector2.down, Vector2.right, Vector2.left, Vector2.up };
 
@@ -130,7 +137,9 @@ namespace DungeonCrawlers.Game
                 HeroInfo info = HeroInfo.For(heroClass);
                 _portraits[i].sprite = _abilities[i].Portrait.sprite = _abilities[i].AutoPortrait.sprite = _kit.Art.Hero(heroClass, sim.Heroes[i].Race);
                 _heroBars[i].color = info.Color;
-                _abilities[i].Name.text = info.Signature;
+                bool isLong = info.Signature.Length > LongestLine;
+                _abilities[i].Name.text = isLong ? info.Signature.Replace(' ', '\n') : info.Signature;
+                _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
                 _callouts[i].Label.color = info.Color;
                 _callouts[i].ShownAt = float.NegativeInfinity;
             }
@@ -276,7 +285,8 @@ namespace DungeonCrawlers.Game
                 if (!known) continue;
                 TeamTechnique team = sim.Techniques[i];
                 bool standing = !sim.Heroes[team.First].IsDown && !sim.Heroes[team.Second].IsDown;
-                Color color = TechniqueInfo.ColorOf(team.Technique.Kind);
+                // Darkened, because some techniques are nearly as white as their names.
+                Color color = Color.Lerp(TechniqueInfo.ColorOf(team.Technique.Kind), Color.black, 0.5f);
                 color.a = !standing ? 0.15f : team.IsActive ? 0.95f : 0.5f;
                 _techniqueBars[i].color = color;
                 float filled = team.IsActive ? 1f : 1f - Mathf.Clamp01(team.Wait / team.Technique.Cooldown);
@@ -292,7 +302,10 @@ namespace DungeonCrawlers.Game
             callout.Label.enabled = progress < 1f;
             if (progress >= 1f) return;
             Vector3 screen = _camera.WorldToScreenPoint(callout.Position + new Vector2(0f, 1.1f + progress * 0.9f));
-            callout.Label.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
+            // The technique has its own height, so it never covers what a hero just did.
+            float top = (callout == _techniqueCallout ? TechniqueCalloutTop : CalloutTop) * transform.localScale.x;
+            float y = Mathf.Min(screen.y, Screen.safeArea.yMax - top);
+            callout.Label.rectTransform.position = new Vector3(screen.x, y, 0f);
         }
 
         private void DrawStick(PlayerInput input, bool allowed)
@@ -436,6 +449,7 @@ namespace DungeonCrawlers.Game
                 shade.fillOrigin = (int)Image.Origin360.Top;
                 shade.fillClockwise = false;
                 Text label = _kit.Label(ring.transform, 16, TextAnchor.MiddleCenter);
+                label.lineSpacing = 0.85f;
                 UiKit.Place(label.rectTransform, middle, new Vector2(0f, -21f), new Vector2(AbilitySize, 24f));
 
                 var autoSize = new Vector2(88f, 52f);

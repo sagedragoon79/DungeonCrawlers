@@ -91,6 +91,9 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _techniqueRows.Length; i++) _techniqueRows[i] = AddTechniqueRow(i);
 
             _learnedScreen = Screen("Learned screen", 0.75f);
+            // Solid, because the party stands right behind the text.
+            Image panel = _kit.Box(_learnedScreen.transform, "Technique", new Color(0.08f, 0.07f, 0.12f));
+            UiKit.Place(panel.rectTransform, Centre, Vector2.zero, new Vector2(940f, 610f));
             Text title = Heading(_learnedScreen, 40, -90f);
             title.text = "New team technique!";
             title.color = UiKit.Gold;

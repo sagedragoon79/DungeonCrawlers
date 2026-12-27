@@ -47,7 +47,7 @@ namespace DungeonCrawlers.Sim
         public int Beats { get; private set; }
         public float BeatSeconds { get; private set; }
 
-        /// <summary>How far away it can land.</summary>
+        /// <summary>How far away it can land. A phone screen shows about 5.5 units above and below the party.</summary>
         public float Reach { get; private set; }
 
         /// <summary>Size of one beat. For a beam, half its width.</summary>
@@ -76,7 +76,7 @@ namespace DungeonCrawlers.Sim
         {
             new Technique(TechniqueKind.MeteorVolley, "Meteor Volley", "Burning meteors crash down on enemies all around.",
                 Half(HeroClass.Wizard, "Big Blast"), Half(HeroClass.Ranger, "Split Shot"))
-            { Cooldown = 7f, Beats = 6, BeatSeconds = 0.2f, Reach = 8f, Radius = 1.9f, Damage = 42f },
+            { Cooldown = 7f, Beats = 6, BeatSeconds = 0.2f, Reach = 6.5f, Radius = 1.9f, Damage = 42f },
 
             new Technique(TechniqueKind.SunfireBlade, "Sunfire Blade", "Three rings of holy fire spread out from the party.",
                 Half(HeroClass.Wizard, "Hot Flames"), Half(HeroClass.Paladin, "Heavy Blade"))
@@ -96,7 +96,7 @@ namespace DungeonCrawlers.Sim
 
             new Technique(TechniqueKind.Judgement, "Judgement", "Pillars of light strike the strongest enemies nearby.",
                 Half(HeroClass.Cleric, "Holy Might"), Half(HeroClass.Wizard, "Quick Casting"))
-            { Cooldown = 7f, Beats = 5, BeatSeconds = 0.22f, Reach = 9f, Radius = 1.2f, Damage = 75f },
+            { Cooldown = 7f, Beats = 5, BeatSeconds = 0.22f, Reach = 6.5f, Radius = 1.2f, Damage = 75f },
 
             new Technique(TechniqueKind.DaggerDance, "Dagger Dance", "Daggers circle the party to the music and cut anyone who comes close.",
                 Half(HeroClass.Rogue, "Quick Hands"), Half(HeroClass.Bard, "Quick Fingers"))
@@ -104,7 +104,7 @@ namespace DungeonCrawlers.Sim
 
             new Technique(TechniqueKind.KissOfDeath, "Kiss of Death", "One terrible blow to the strongest enemy nearby, and a curse on everyone beside it.",
                 Half(HeroClass.Warlock, "Dark Power"), Half(HeroClass.Rogue, "Weak Spots"))
-            { Cooldown = 6f, Beats = 1, BeatSeconds = 0.3f, Reach = 9f, Radius = 2.8f, Damage = 420f },
+            { Cooldown = 5f, Beats = 1, BeatSeconds = 0.3f, Reach = 6.5f, Radius = 2.8f, Damage = 420f },
 
             new Technique(TechniqueKind.FuneralSong, "Funeral Song", "Three waves of dark music curse and slow every enemy they reach.",
                 Half(HeroClass.Warlock, "Fast Whispers"), Half(HeroClass.Bard, "Echo"))

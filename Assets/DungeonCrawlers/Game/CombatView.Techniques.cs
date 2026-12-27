@@ -77,10 +77,11 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.KissOfDeath:
-                    AddEffect(_art.Square, position, 45f, color, 0.6f, 2.6f, 0.2f, 0.35f);
-                    AddEffect(_art.Square, position, -45f, color, 0.6f, 2.6f, 0.2f, 0.35f);
-                    Disc(position, color, 0.5f, 0.6f, 0.3f, radius);
-                    AddEffect(_art.Ring, position, 0f, color, 0.6f, radius * 1.4f, 0.3f);
+                    // The cross marks the one who was struck, and the disc everyone who is cursed.
+                    AddEffect(_art.Square, position, 45f, Light, 0.9f, 0.5f, 0.1f, 3.4f);
+                    AddEffect(_art.Square, position, -45f, Light, 0.9f, 0.5f, 0.1f, 3.4f);
+                    Disc(position, color, 0.7f, 0.9f, radius * 0.6f, radius);
+                    AddEffect(_art.Ring, position, 0f, color, 0.9f, radius * 1.3f, radius);
                     break;
 
                 case TechniqueKind.FuneralSong:
@@ -117,9 +118,9 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.WarDrums:
-                    AddEffect(_art.Ring, position, 0f, color, 0.5f, 0.6f, radius);
-                    AddEffect(_art.Ring, position, 0f, Light, 0.5f, 0.3f, radius * 0.75f);
-                    Disc(position, color, 0.25f, 0.3f, 0.6f, radius);
+                    AddEffect(_art.Ring, position, 0f, color, 0.55f, radius * 0.4f, radius);
+                    AddEffect(_art.Ring, position, 0f, Light, 0.55f, radius * 0.2f, radius * 0.8f);
+                    Disc(position, color, 0.4f, 0.5f, radius * 0.4f, radius);
                     break;
 
                 default:

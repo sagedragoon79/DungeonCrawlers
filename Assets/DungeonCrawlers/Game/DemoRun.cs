@@ -165,6 +165,8 @@ namespace DungeonCrawlers.Game
                 _game.StartRun();
                 CombatSim sim = _game.Sim;
                 sim.FillRoom = true;
+                // Signature abilities would cover the technique.
+                sim.AutoCast = false;
                 if (technique == Technique.All[0]) yield return LearnFromCards(technique);
                 else
                 {
@@ -175,10 +177,11 @@ namespace DungeonCrawlers.Game
                 // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
                 foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
                 TeamTechnique team = sim.Techniques[0];
-                // A technique of one beat is over in the step it begins, so that one is caught just afterwards.
-                yield return PlayUntil(() => team.IsActive
-                    ? team.BeatsLeft <= (technique.Beats + 1) / 2
-                    : team.Wait > technique.Cooldown - 0.4f && team.Wait < technique.Cooldown - 0.15f);
+                // A technique of one beat is over in the step it begins, so the damage shows that it happened.
+                yield return PlayUntil(() => team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2);
+                // Waves need a moment to spread.
+                float spread = sim.Time + 0.15f;
+                yield return PlayUntil(() => sim.Time >= spread);
                 yield return Capture("Technique" + technique.Kind);
             }
 
