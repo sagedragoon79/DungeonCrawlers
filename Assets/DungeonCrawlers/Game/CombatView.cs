@@ -183,6 +183,10 @@ namespace DungeonCrawlers.Game
                         }
 
                         AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius);
+                        if (sim.Heroes[simEvent.Subject].EncoreHealed >= 1f) AddHealing(sim);
+                        break;
+                    case SimEventType.Bloom:
+                        AddHealing(sim);
                         break;
                     case SimEventType.LayOnHands:
                         AddBeam(position, simEvent.Direction.ToUnity(), new Color(1f, 0.9f, 0.5f, 0.9f), 0.35f, 0.18f);
@@ -405,6 +409,19 @@ namespace DungeonCrawlers.Game
         private Sprite Animate(Sprite[] frames, int offset) => frames[((int)(_time * StepsPerSecond) + offset) % frames.Length];
 
         /// <summary>The colour of the hero an event belongs to.</summary>
+        /// <summary>A green glow closing in on every standing hero.</summary>
+        private void AddHealing(CombatSim sim)
+        {
+            var green = new Color(0.45f, 1f, 0.5f, 1f);
+            foreach (Hero ally in sim.Heroes)
+            {
+                if (ally.IsDown) continue;
+                Vector2 at = ally.Position.ToUnity();
+                AddEffect(_art.Ring, at, 0f, green, 0.6f, 1.1f, 0.3f);
+                AddEffect(_art.Circle, at, 0f, new Color(green.r, green.g, green.b, 0.35f), 0.6f, 0.3f, 0.9f);
+            }
+        }
+
         private static Color HeroColor(CombatSim sim, in SimEvent simEvent, float alpha)
         {
             Color color = HeroInfo.For(sim.Heroes[simEvent.Subject].Class).Color;

@@ -60,6 +60,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds until this hero can lay on hands again.</summary>
         public float LayOnHandsWait;
 
+        /// <summary>Seconds until this hero can grow a healing bloom again.</summary>
+        public float BloomWait;
+
         /// <summary>Seconds left of a Taunt.</summary>
         public float TauntTime;
 
@@ -84,6 +87,9 @@ namespace DungeonCrawlers.Sim
         /// Rally, the extra damage).
         /// </summary>
         public float SignatureTotal;
+
+        /// <summary>Health restored by the latest Encore, which also saves time.</summary>
+        public float EncoreHealed;
 
         // Totals for the whole run.
         public float DamageDealt;
@@ -322,6 +328,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Direction leads to the hero who was healed.</summary>
         LayOnHands,
+
+        /// <summary>A Druid healed every standing hero.</summary>
+        Bloom,
         SignatureEnded,
 
         /// <summary>For all three, Subject is the index in <see cref="CombatSim.Techniques"/>.</summary>

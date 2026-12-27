@@ -111,8 +111,8 @@ namespace DungeonCrawlers.Sim
                 case Signature.Sanctuary:
                     return PartyHealth < 0.7f;
                 case Signature.Encore:
-                    // Worth about two abilities brought back in full.
-                    return EncoreGain(stats) >= stats.EncoreSeconds * 2f;
+                    // Worth about two abilities brought back in full, or a good heal.
+                    return EncoreGain(stats) >= stats.EncoreSeconds * 2f || PartyHealth < 0.7f;
                 case Signature.Leap:
                     // Jumping into a crowd while badly hurt is a choice for the player to make.
                     return hero.Health > stats.MaxHealth * 0.4f && FindCrowd(hero, out _) >= AutoCastCrowd;
@@ -250,7 +250,13 @@ namespace DungeonCrawlers.Sim
         {
             Hero hero = Heroes[heroIndex];
             float saved = EncoreGain(hero.Stats);
-            if (saved < 1f) return false;
+            float missing = 0f;
+            foreach (Hero ally in Heroes)
+                if (!ally.IsDown) missing += ally.Stats.MaxHealth - ally.Health;
+            if (saved < 1f && missing < 1f) return false;
+
+            hero.EncoreHealed = 0f;
+            foreach (Hero ally in Heroes) hero.EncoreHealed += Heal(ally, hero.Stats.SignatureHeal, hero);
             foreach (Hero ally in Heroes)
                 if (!ally.IsDown && ally.Stats.Signature != Signature.Encore)
                     ally.SignatureWait = MathF.Max(0f, ally.SignatureWait - hero.Stats.EncoreSeconds);
@@ -490,6 +496,32 @@ namespace DungeonCrawlers.Sim
                 Heal(wounded, hero.Stats.LayOnHands, hero);
                 Emit(SimEventType.LayOnHands, hero.Position, wounded.Position - hero.Position, 0f, i);
             }
+        }
+
+        /// <summary>
+        /// Druids heal the whole party from time to time, whatever else they are doing. Several Druids share
+        /// one wait, so their blooms do not add up. The strongest bloom is used.
+        /// </summary>
+        private void Bloom()
+        {
+            int druid = -1;
+            for (int i = 0; i < PartySize; i++)
+            {
+                Hero hero = Heroes[i];
+                hero.BloomWait = MathF.Max(0f, hero.BloomWait - StepSeconds);
+                if (hero.IsDown || hero.Stats.Bloom <= 0f || hero.BloomWait > 0f) continue;
+                if (druid < 0 || hero.Stats.Bloom > Heroes[druid].Stats.Bloom) druid = i;
+            }
+
+            if (druid < 0 || PartyHealth >= Config.BloomBelow) return;
+            Hero healer = Heroes[druid];
+            foreach (Hero hero in Heroes)
+            {
+                hero.BloomWait = healer.Stats.BloomCooldown;
+                Heal(hero, healer.Stats.Bloom, healer);
+            }
+
+            Emit(SimEventType.Bloom, healer.Position, Vector2.Zero, 0f, druid);
         }
 
         private Hero MostWounded(Hero healer)

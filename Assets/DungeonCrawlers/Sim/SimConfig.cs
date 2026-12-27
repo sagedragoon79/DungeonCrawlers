@@ -67,6 +67,10 @@ namespace DungeonCrawlers.Sim
         public float LayOnHands;
         public float LayOnHandsCooldown;
 
+        /// <summary>Health given every so often to every hero, wherever they stand, once the party is hurt.</summary>
+        public float Bloom;
+        public float BloomCooldown;
+
         /// <summary>Damage multiplier against undead enemies.</summary>
         public float HolyDamage = 1f;
 
@@ -128,7 +132,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Damage of one hit, or of each tick for abilities that last.</summary>
         public float SignatureDamage;
 
-        /// <summary>Health per second in a Sanctuary, or health per enemy hit by a Leap.</summary>
+        /// <summary>Health per second in a Sanctuary, per enemy hit by a Leap, or for every hero from an Encore.</summary>
         public float SignatureHeal;
 
         /// <summary>Number of hits in a Shadow Strike. Its radius is the furthest it can go from one hit to the next.</summary>
@@ -166,6 +170,7 @@ namespace DungeonCrawlers.Sim
             Damage *= factor;
             Heal *= factor;
             LayOnHands *= factor;
+            Bloom *= factor;
             SignatureDamage *= factor;
             SignatureHeal *= factor;
             CurseDamage *= factor;
@@ -679,6 +684,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>A Paladin lays on hands when someone has less than this share of their health.</summary>
         public float LayOnHandsBelow = 0.7f;
 
+        /// <summary>A Druid's bloom opens when the standing heroes together have less than this share of their health.</summary>
+        public float BloomBelow = 0.85f;
+
         public float MarkSeconds = 4f;
 
         public float BurnSeconds = 3f;
@@ -752,6 +760,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Thorns, Signature = Signature.Entangle, OnHit = Ailments.Slow,
             MaxHealth = 105f, Damage = 7f, Cooldown = 1.3f, Range = 7f, Radius = 1.5f, PatchSeconds = 3f,
+            Bloom = 12f, BloomCooldown = 8f,
             ChestHelp = ChestHelp.Roots, ChestPower = 0.4f,
             SignatureCooldown = 13f, SignatureReach = 8f, SignatureRadius = 3f, SignatureDuration = 3.5f, SignatureDamage = 10f
         };
@@ -788,7 +797,7 @@ namespace DungeonCrawlers.Sim
             Attack = AttackStyle.Lightning, Signature = Signature.Encore,
             MaxHealth = 100f, Damage = 18f, Cooldown = 0.75f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyHaste = 0.1f,
             ChestHelp = ChestHelp.Lockpick, ChestPower = 0.75f,
-            SignatureCooldown = 16f, EncoreSeconds = 5f
+            SignatureCooldown = 16f, EncoreSeconds = 5f, SignatureHeal = 34f
         };
 
         public HeroStats StatsFor(HeroClass heroClass)

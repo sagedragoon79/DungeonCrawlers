@@ -71,6 +71,7 @@ namespace DungeonCrawlers.Sim
             {
                 s.Heal *= 1.1f;
                 s.LayOnHands *= 1.1f;
+                s.Bloom *= 1.1f;
                 s.SignatureHeal *= 1.1f;
                 s.DrainShare *= 1.1f;
                 s.LifeSteal *= 1.1f;
