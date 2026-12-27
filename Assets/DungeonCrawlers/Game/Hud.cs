@@ -16,6 +16,10 @@ namespace DungeonCrawlers.Game
         private const float CaptiveSeconds = 4f;
         private const float BossBarWidth = 460f;
         private const int TechniqueRows = 4;
+        private const float HealthBar = 162f;
+
+        /// <summary>Leaves room for a trinket.</summary>
+        private const float ShortHealthBar = 126f;
 
         /// <summary>Letters that fit side by side in a round ability button.</summary>
         private const int LongestLine = 10;
@@ -32,6 +36,8 @@ namespace DungeonCrawlers.Game
         // The free corners around the ability buttons, measured from the middle of all four.
         private static readonly Vector2[] AutoOffsets =
             { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
+
+        private static readonly Color TrinketAsleep = new Color(0.35f, 0.35f, 0.4f, 0.6f);
 
         private sealed class AbilityButton
         {
@@ -53,6 +59,10 @@ namespace DungeonCrawlers.Game
 
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
         private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
+        private readonly RectTransform[] _healthBacks = new RectTransform[CombatSim.PartySize];
+
+        /// <summary>At the end of the health bar, bright while the trinket works where the hero stands now.</summary>
+        private readonly Image[] _trinkets = new Image[CombatSim.PartySize];
         private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
 
@@ -144,6 +154,10 @@ namespace DungeonCrawlers.Game
                 HeroInfo info = HeroInfo.For(heroClass);
                 _portraits[i].sprite = _abilities[i].Portrait.sprite = _abilities[i].AutoPortrait.sprite = _kit.Art.Hero(heroClass, sim.Heroes[i].Race);
                 _heroBars[i].color = info.Color;
+                Trinket trinket = sim.Heroes[i].Trinket;
+                _trinkets[i].enabled = trinket != null;
+                if (trinket != null) _trinkets[i].sprite = _kit.Art.Trinkets[(int)trinket.Kind];
+                _healthBacks[i].sizeDelta = _heroBars[i].rectTransform.sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 24f);
                 bool isLong = info.Signature.Length > LongestLine;
                 _abilities[i].Name.text = isLong ? info.Signature.Replace(' ', '\n') : info.Signature;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
@@ -266,6 +280,7 @@ namespace DungeonCrawlers.Game
                 Hero hero = sim.Heroes[i];
                 _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
                 DrawAbility(_abilities[i], hero);
+                if (hero.Trinket != null) _trinkets[i].color = sim.TrinketWorks(i) ? Color.white : TrinketAsleep;
                 _heroNews[i].enabled = Time.time < _heroNewsUntil[i];
             }
 
@@ -394,9 +409,12 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(36f, 36f));
 
                 Image back = _kit.Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f));
-                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(162f, 24f));
+                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(HealthBar, 24f));
+                _healthBacks[i] = back.rectTransform;
+                _trinkets[i] = _kit.Portrait(row.transform, "Trinket");
+                UiKit.Place(_trinkets[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(36f, 36f));
                 _heroBars[i] = _kit.Box(back.transform, "Health", Color.white);
-                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(162f, 24f));
+                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(HealthBar, 24f));
                 _heroLevels[i] = _kit.Label(back.transform, 18, TextAnchor.MiddleCenter);
                 _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_heroLevels[i].rectTransform);

@@ -16,6 +16,15 @@ namespace DungeonCrawlers.Game
         private bool ReadEndingEvent(CombatSim sim, in SimEvent simEvent)
         {
             string text;
+            if (simEvent.Type == SimEventType.RuneFound)
+            {
+                Rune rune = Rune.All[simEvent.Subject];
+                int more = rune == Rune.OfGravewarden ? 0 : sim.Config.RuneStones - 1;
+                ShowBanner(_kit.Art.Runes[simEvent.Subject], EquipmentInfo.ColorOf(rune.Kind),
+                    more == 0 ? $"You found a {rune.Name}!" : $"You found a {rune.Name} and {more} more!");
+                return true;
+            }
+
             if (simEvent.Type == SimEventType.HoardTaken) text = $"+{sim.Config.HoardGold * sim.Config.GoldScale:N0} gold in the sack";
             else if (simEvent.Type == SimEventType.WardenBeaten) text = $"+{sim.Config.WardenGold * sim.Config.GoldScale:N0} gold in the sack";
             else return false;

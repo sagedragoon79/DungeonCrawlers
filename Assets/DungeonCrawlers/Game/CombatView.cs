@@ -236,6 +236,11 @@ namespace DungeonCrawlers.Game
                     case SimEventType.Shatter:
                         AddEffect(_art.Circle, position, 0f, new Color(0.8f, 0.95f, 1f, 0.8f), 0.25f, 0.2f, simEvent.Radius);
                         break;
+                    case SimEventType.RuneReleased:
+                        Color sign = EquipmentInfo.ColorOf((RuneKind)simEvent.Subject);
+                        AddEffect(_art.Circle, position, 0f, sign * new Color(1f, 1f, 1f, 0.35f), 0.25f, simEvent.Radius * 0.4f, simEvent.Radius);
+                        AddEffect(_art.Ring, position, 0f, sign, 0.4f, simEvent.Radius * 0.5f, simEvent.Radius);
+                        break;
                     case SimEventType.LevelUp:
                         AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.4f, 1f), 0.7f, 0.5f, 4f);
                         break;

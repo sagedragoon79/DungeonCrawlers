@@ -30,6 +30,7 @@ namespace DungeonCrawlers.Sim
         private bool _offersRenewed;
         private HeroProgress[] _runHeroes;
         private int _keptGold;
+        private int _keptStones;
 
         public readonly SaveData Data;
 
@@ -193,6 +194,88 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
+        // Runes
+
+        public int RuneStones(Rune rune) => RankOf(Data.RuneStones, rune.Id);
+
+        public int RuneRank(HeroProgress hero, Rune rune) => RankOf(hero.Runes, rune.Id);
+
+        public bool CanCarve(HeroProgress hero, Rune rune)
+        {
+            int rank = RuneRank(hero, rune);
+            return rank < Rune.MaxRank && Gold >= Rune.CostAfter(rank) && RuneStones(rune) >= Rune.StonesAfter(rank);
+        }
+
+        /// <summary>Uses up stones and gold. A new rune goes into the weapon at once if there is a free socket.</summary>
+        public bool Carve(HeroProgress hero, Rune rune)
+        {
+            if (!CanCarve(hero, rune)) return false;
+            int rank = RuneRank(hero, rune);
+            Data.Gold -= Rune.CostAfter(rank);
+            Data.RuneStones.Find(r => r.Id == rune.Id).Value -= Rune.StonesAfter(rank);
+            Raise(hero.Runes, rune.Id);
+            if (rank == 0 && SetRunes(hero).Count() < Sockets(hero)) hero.SetRunes.Add(rune.Id);
+            return true;
+        }
+
+        /// <summary>How many runes the hero's weapon can hold.</summary>
+        public int Sockets(HeroProgress hero) => Rune.SocketsFor(RankOf(hero.Gear, Gear.WeaponId));
+
+        /// <summary>The runes in the hero's weapon.</summary>
+        public IEnumerable<Rune> SetRunes(HeroProgress hero) =>
+            hero.SetRunes.Select(Rune.Find).Where(r => r != null && RuneRank(hero, r) > 0).Take(Sockets(hero));
+
+        /// <summary>Puts a carved rune into the weapon or takes it out, for free. In a full weapon it replaces the oldest.</summary>
+        public bool SwitchRune(HeroProgress hero, Rune rune)
+        {
+            if (RuneRank(hero, rune) == 0) return false;
+            List<Rune> set = SetRunes(hero).ToList();
+            if (!set.Remove(rune))
+            {
+                if (set.Count == Sockets(hero)) set.RemoveAt(0);
+                set.Add(rune);
+            }
+
+            hero.SetRunes.Clear();
+            hero.SetRunes.AddRange(set.Select(r => r.Id));
+            return true;
+        }
+
+        // Trinkets
+
+        public int TrinketRank(HeroProgress hero, Trinket trinket) => RankOf(hero.Trinkets, trinket.Id);
+
+        public bool CanBuyTrinket(HeroProgress hero, Trinket trinket)
+        {
+            int rank = TrinketRank(hero, trinket);
+            return rank < Trinket.MaxRank && Gold >= Trinket.CostAfter(rank);
+        }
+
+        /// <summary>Buys a trinket or makes it stronger. The hero puts on a first one at once.</summary>
+        public bool BuyTrinket(HeroProgress hero, Trinket trinket)
+        {
+            if (!CanBuyTrinket(hero, trinket)) return false;
+            Data.Gold -= Trinket.CostAfter(TrinketRank(hero, trinket));
+            Raise(hero.Trinkets, trinket.Id);
+            if (hero.Trinkets.Count(t => t.Value > 0) == 1) hero.Trinket = trinket.Id;
+            return true;
+        }
+
+        /// <returns>Null for a hero who wears none.</returns>
+        public Trinket WornTrinket(HeroProgress hero)
+        {
+            Trinket trinket = Trinket.Find(hero.Trinket);
+            return trinket != null && TrinketRank(hero, trinket) > 0 ? trinket : null;
+        }
+
+        /// <summary>Puts on a trinket the hero owns, or takes it off, for free.</summary>
+        public bool SwitchTrinket(HeroProgress hero, Trinket trinket)
+        {
+            if (TrinketRank(hero, trinket) == 0) return false;
+            hero.Trinket = WornTrinket(hero) == trinket ? "" : trinket.Id;
+            return true;
+        }
+
         // Guild hall
 
         public int GuildRank(GuildUpgrade upgrade) => RankOf(Data.Guild, upgrade.Id);
@@ -293,7 +376,7 @@ namespace DungeonCrawlers.Sim
             config.Captive = _captive == null ? null : new Captive(_captive.Type, _captive.People);
             _captiveKept = _offersRenewed = false;
             _runHeroes = Party.ToArray();
-            _keptGold = 0;
+            _keptGold = _keptStones = 0;
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
         }
 
@@ -311,6 +394,9 @@ namespace DungeonCrawlers.Sim
             {
                 Race = hero.People, AutoCast = !hero.ManualCast, Level = hero.Level, Experience = hero.Experience
             };
+            foreach (Rune rune in SetRunes(hero)) setup.Runes.Add((rune, RuneRank(hero, rune)));
+            setup.Trinket = WornTrinket(hero);
+            if (setup.Trinket != null) setup.TrinketRank = TrinketRank(hero, setup.Trinket);
             foreach (Upgrade talent in KnownTalents(hero))
             {
                 talent.ApplyTo(stats);
@@ -342,6 +428,7 @@ namespace DungeonCrawlers.Sim
             int gold = (int)run.Gold;
             Data.Gold += gold - _keptGold;
             _keptGold = gold;
+            for (; _keptStones < run.RuneStones.Count; _keptStones++) Raise(Data.RuneStones, run.RuneStones[_keptStones].Id);
 
             for (int i = 0; i < _runHeroes.Length; i++)
             {

@@ -54,6 +54,7 @@ namespace DungeonCrawlers.Sim
             _endingRandom = new SimRandom(seed ^ 0x3D07);
             FirstDungeon = config.Dungeon;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
+            _runeRandom = new SimRandom(seed ^ 0x7A55);
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -210,7 +211,7 @@ namespace DungeonCrawlers.Sim
                     continue;
                 }
 
-                Heal(hero, (PartyRegeneration + hero.Stats.MaxHealth * hero.Stats.Renewal) * StepSeconds);
+                Heal(hero, (PartyRegeneration + hero.Stats.MaxHealth * (hero.Stats.Renewal + TrinketBonus(i, TrinketKind.FieldSatchel))) * StepSeconds);
                 Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
                 hero.Position = MoveTowards(hero.Position, target, Config.HeroSpeed * StepSeconds);
             }
@@ -307,6 +308,8 @@ namespace DungeonCrawlers.Sim
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
+            float banner = TrinketBonus(index, TrinketKind.VanguardBanner);
+            if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
             damage = ShieldFromAegis(damage);
             if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);

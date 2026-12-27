@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The town between runs: the dungeon gate, blacksmith, training hall and guild hall.
+    // The town between runs: the dungeon gate, training hall and guild hall.
     public sealed partial class Menus
     {
         private const int TalentRows = 4;
@@ -55,7 +55,6 @@ namespace DungeonCrawlers.Game
         }
 
         private readonly Card[] _places = new Card[5];
-        private readonly Row[] _gear = new Row[Gear.All.Count];
         private readonly Row[] _skills = new Row[Skill.All.Count];
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
@@ -68,7 +67,6 @@ namespace DungeonCrawlers.Game
         private GameObject _townScreen;
         private GameObject _gateScreen;
         private GameObject _guildScreen;
-        private HeroPanel _smith;
         private HeroPanel _training;
         private HeroButton[] _gateClasses;
         private Text _townGold;
@@ -175,8 +173,8 @@ namespace DungeonCrawlers.Game
             SetPlace(0, "Choose four heroes and enter the dungeon.",
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
-            int forgeable = _profile.Roster.Count(CanForge);
-            SetPlace(1, "Forge better weapons, armour and charms for each hero.",
+            int forgeable = _profile.Roster.Count(HasSmithNews);
+            SetPlace(1, "Forge gear, carve runes and buy trinkets for each hero.",
                 forgeable == 0 ? "Earn more gold first" : "Something to buy", forgeable > 0);
 
             int waiting = _profile.Roster.Count(_profile.CanTrain);
@@ -332,35 +330,6 @@ namespace DungeonCrawlers.Game
             button.Level.text = hero == null ? count > 0 ? "In party" : "Not found" : count > 1 ? $"Lv {hero.Level} ({count})" : $"Lv {hero.Level}";
             button.Dot.enabled = false;
         }
-
-        // Blacksmith
-
-        private void BuildSmithScreen()
-        {
-            _smith = AddHeroPanel("Blacksmith");
-            for (int i = 0; i < _gear.Length; i++)
-            {
-                Gear gear = Gear.All[i];
-                _gear[i] = AddRow(_smith.Body, new Vector2(320f, -230f - i * 132f), new Vector2(740f, 118f), 30, 22,
-                    () => Try(_profile.Forge(_chosen, gear)));
-            }
-        }
-
-        private void RefreshSmith()
-        {
-            RefreshHeroPanel(_smith, CanForge);
-            _smith.Details.text = $"Level {_chosen.Level}. Gear belongs to this hero alone.";
-            for (int i = 0; i < _gear.Length; i++)
-            {
-                Gear gear = Gear.All[i];
-                int rank = _profile.GearRank(_chosen, gear);
-                _gear[i].Title.text = rank == 0 ? $"Plain {gear.Name.ToLowerInvariant()}" : $"{gear.Name} +{rank}";
-                _gear[i].Body.text = gear.Describe(rank);
-                ShowGoldCost(_gear[i].Cost, rank >= gear.MaxRank, Gear.CostAfter(rank));
-            }
-        }
-
-        private bool CanForge(HeroProgress hero) => Gear.All.Any(g => _profile.CanForge(hero, g));
 
         // Training hall
 

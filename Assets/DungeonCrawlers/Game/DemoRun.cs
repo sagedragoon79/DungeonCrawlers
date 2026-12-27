@@ -28,6 +28,8 @@ namespace DungeonCrawlers.Game
         /// </summary>
         public readonly Profile Profile = new Profile(new SaveData { Version = 1, Gold = 2400, DeepestDepth = 10, ChosenDepth = 1 });
 
+        private static readonly Trinket[] DemoTrinkets = { Trinket.All[0], Trinket.All[2], Trinket.All[4], Trinket.All[5] };
+
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
@@ -53,6 +55,19 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
+            foreach (Rune rune in Rune.All) Profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 2 });
+            for (int i = 0; i < Profile.Party.Length; i++)
+            {
+                HeroProgress hero = Profile.Party[i];
+                hero.Gear.Add(new Rank { Id = Gear.All[0].Id, Value = 4 });
+                hero.Runes.Add(new Rank { Id = Rune.All[i].Id, Value = 1 });
+                hero.Runes.Add(new Rank { Id = Rune.All[i + 2].Id, Value = 1 });
+                hero.SetRunes.AddRange(new[] { Rune.All[i].Id, Rune.All[i + 2].Id });
+                // One that works in front, two in the middle, and one that only wakes up in a Snake.
+                hero.Trinkets.Add(new Rank { Id = DemoTrinkets[i].Id, Value = 1 });
+                hero.Trinket = DemoTrinkets[i].Id;
+            }
+
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
@@ -99,6 +114,13 @@ namespace DungeonCrawlers.Game
                 game.Menus.OpenPlace(i);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture(places[i]);
+                if (places[i] != "Blacksmith") continue;
+                game.Menus.ShowSmithPage(1);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("Runes");
+                game.Menus.ShowSmithPage(2);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("Trinkets");
             }
 
             yield return TourTechniques();

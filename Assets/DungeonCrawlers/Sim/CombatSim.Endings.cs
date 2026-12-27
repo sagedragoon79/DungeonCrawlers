@@ -137,6 +137,7 @@ namespace DungeonCrawlers.Sim
             BossesBeaten++;
             Gold += Config.BossGold * Config.GoldScale;
             TeachHeroes(Config.BossHeroExperience);
+            FindRuneStones(Rune.OfBoss(Config.Dungeon), Config.RuneStones, boss.Position);
             foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.BossDefeatHeal);
 
             // Its last attack dies with it.
@@ -232,6 +233,7 @@ namespace DungeonCrawlers.Sim
         {
             WardenBeaten = true;
             Sack += Config.WardenGold * Config.GoldScale;
+            FindRuneStones(Rune.OfGravewarden, 1, warden.Position);
             Emit(SimEventType.WardenBeaten, warden.Position, Vector2.Zero, warden.Radius, warden.Id);
         }
 

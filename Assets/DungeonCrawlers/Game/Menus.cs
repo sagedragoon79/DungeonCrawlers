@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -122,7 +123,7 @@ namespace DungeonCrawlers.Game
                 _totals[i + 1, 5].color = grew ? UiKit.Gold : Color.white;
             }
 
-            _endTechniques.text = $"{DescribeTechniques(sim)}\n{ShrineInfo.Summary(sim)}".Trim();
+            _endTechniques.text = $"{DescribeTechniques(sim)}\n{string.Join("     ", new[] { ShrineInfo.Summary(sim), sim.IsPractice ? "" : EquipmentInfo.Summary(sim.RuneStones) }.Where(t => t != ""))}".Trim();
             Open(_endScreen, _again, GuardSeconds * 2f);
         }
 

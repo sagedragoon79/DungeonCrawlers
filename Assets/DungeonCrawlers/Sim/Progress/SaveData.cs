@@ -26,6 +26,9 @@ namespace DungeonCrawlers.Sim
         public List<HeroProgress> Heroes = new List<HeroProgress>();
         public List<Rank> Guild = new List<Rank>();
 
+        /// <summary>How many stones of each <see cref="Rune"/> wait to be carved. New in version 2, so older saves have none.</summary>
+        public List<Rank> RuneStones = new List<Rank>();
+
         /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
         public List<HeroProgress> Offers = new List<HeroProgress>();
 
@@ -61,6 +64,14 @@ namespace DungeonCrawlers.Sim
         public int Experience;
         public List<Rank> Skills = new List<Rank>();
         public List<Rank> Gear = new List<Rank>();
+
+        /// <summary>Each <see cref="Rune"/> carved for this hero, and those that are set in the weapon now.</summary>
+        public List<Rank> Runes = new List<Rank>();
+        public List<string> SetRunes = new List<string>();
+
+        /// <summary>Each <see cref="Sim.Trinket"/> this hero owns, and the id of the one they wear, or empty.</summary>
+        public List<Rank> Trinkets = new List<Rank>();
+        public string Trinket = "";
 
         /// <summary>Names of run upgrades the hero always starts with.</summary>
         public List<string> Talents = new List<string>();

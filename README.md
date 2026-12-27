@@ -179,10 +179,38 @@ Every run earns gold and hero experience, won or lost. Heroes level up in the mi
 Every hero has their own level, skills, prestige class and gear. Two Rangers in the party are two heroes who share nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
 
 - **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
-- **Blacksmith:** gold buys a better weapon, armour and charm for each hero.
+- **Blacksmith:** gold buys a better weapon, armour and charm for each hero, and also runes and trinkets.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
 - **Guild hall:** gold buys improvements that help every party.
 - **Tavern:** gold hires new heroes.
+
+### Runes
+
+Every boss leaves behind the stone of its own rune. From depth 6 it leaves one more, and another every five depths. The party keeps stones even if it falls on the way out. The blacksmith carves them into one hero's weapon, up to rank 3, which makes them work more often. A weapon holds one rune, a second at +4 and a third at +8. Swapping them is free.
+
+| Rune | From | What an attack does every few seconds |
+| --- | --- | --- |
+| Bone | The Bone King | Bursts and hurts everything close to the target |
+| Webs | The Broodmother | Holds the crowd in place, and slows bosses |
+| Embers | The Cinder Golem | Sets the crowd on fire |
+| Leeches | The Mire Queen | Heals the most hurt hero |
+| Echoes | The Pale Lich | Strikes a second time |
+| Reaping | The Gravewarden | Hits the target hard, and three times as hard when it is badly hurt |
+
+### Trinkets
+
+A hero wears one trinket, which only works while they stand in the right place. In a run its icon beside the hero's health is bright while it works, so changing formation changes which trinkets help.
+
+| Trinket | Works | Bonus at rank 1 to 5 |
+| --- | --- | --- |
+| Vanguard Banner | In front | 10 to 26% less damage taken |
+| Duelist's Gauntlet | In front | 15 to 35% more damage |
+| Flanker's Spurs | In the middle | 8 to 20% faster attacks |
+| Field Satchel | In the middle | Regains 0.4 to 1.2% health a second |
+| Sage's Lantern | At the back | 15 to 35% faster ability recharge |
+| Rearguard Cloak | Last in a Snake | 15 to 35% more critical hits |
+
+A Diamond has one hero in front, two in the middle and one at the back. A Square has two in front and two at the back. A Snake has a first, two in the middle and a last.
 
 Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
 
@@ -190,7 +218,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, and the blessings are in `Shrine.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, and runes and trinkets are in `Rune.cs` and `Trinket.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -218,7 +246,7 @@ To compare the races, run the test `RaceReport` the same way.
 
 `BlessingReport` compares the blessings of an altar, and `BargainReport` the bargains of an idol.
 
-`TraitReport` compares the party traits.
+`TraitReport` compares the party traits, and `EquipmentReport` the runes and trinkets.
 
 `TechniqueReport` compares the team techniques, and `LearningReport` shows how soon a run gets one.
 

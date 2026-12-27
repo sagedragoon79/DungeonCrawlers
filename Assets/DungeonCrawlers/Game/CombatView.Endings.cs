@@ -68,6 +68,9 @@ namespace DungeonCrawlers.Game
                     AddEffect(_art.Circle, position, 0f, WardenGreen, 0.7f, simEvent.Radius, 4f);
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 1f, simEvent.Radius, 7f);
                     return true;
+                case SimEventType.RuneFound:
+                    AddEffect(_art.Runes[simEvent.Subject], position + Vector2.up, 0f, Color.white, 1.6f, 1f, 2f);
+                    return true;
                 default:
                     return false;
             }
