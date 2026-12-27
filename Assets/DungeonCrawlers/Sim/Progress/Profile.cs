@@ -12,7 +12,22 @@ namespace DungeonCrawlers.Sim
     {
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
 
+        /// <summary>A new player begins with these, one for each place in the party.</summary>
+        private static readonly HeroClass[] Starters = { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+
+        private const int OfferCount = 3;
+
+        /// <summary>However deep they are found, new heroes still have half of the levels ahead of them.</summary>
+        private const int MaxRecruitLevel = 15;
+
+        /// <summary>There is one hero of every race and class to find.</summary>
+        public static int HeroesInTheWorld => AllClasses.Length * Race.All.Count;
+
+        private readonly SimRandom _random;
         private CombatSim _run;
+        private HeroProgress _captive;
+        private bool _captiveKept;
+        private bool _offersRenewed;
         private HeroProgress[] _runHeroes;
         private int _keptGold;
 
@@ -21,14 +36,25 @@ namespace DungeonCrawlers.Sim
         /// <summary>The four heroes who enter the dungeon next. Nobody is in it twice.</summary>
         public readonly HeroProgress[] Party = new HeroProgress[CombatSim.PartySize];
 
-        public Profile(SaveData data = null)
+        /// <param name="seed">Decides who comes to the tavern.</param>
+        public Profile(SaveData data = null, int seed = 1)
         {
+            bool isNew = data == null || data.Version < SaveData.CurrentVersion;
+            _random = new SimRandom(seed);
             Data = data ?? new SaveData();
             Data.DeepestDepth = Math.Clamp(Data.DeepestDepth, 1, Depths.Max);
             Data.ChosenDepth = Math.Clamp(Data.ChosenDepth, 1, Data.DeepestDepth);
-            foreach (HeroProgress hero in Data.Heroes) Enum.TryParse(hero.Class, out hero.Type);
-            foreach (HeroClass heroClass in AllClasses)
-                if (Find(heroClass, 1) == null) Data.Heroes.Add(NewHero(heroClass, 1));
+            foreach (HeroProgress hero in Data.Heroes) Recognise(hero);
+            // Nobody loses a hero they could already play: old saves had the first of every class.
+            foreach (HeroClass heroClass in Data.Version < SaveData.CurrentVersion ? AllClasses : Starters)
+                if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
+            foreach (HeroProgress hero in Known)
+                if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
+            Data.Version = SaveData.CurrentVersion;
+
+            foreach (HeroProgress offer in Data.Offers) Recognise(offer);
+            Data.Offers.RemoveAll(o => !IsKnown(o) || Race.Find(o.Race) == null || IsTaken(o.Type, o.People));
+            if (isNew) RenewOffers();
 
             for (int i = 0; i < Party.Length && i < Data.Party.Count; i++)
             {
@@ -37,7 +63,8 @@ namespace DungeonCrawlers.Sim
             }
 
             for (int i = 0; i < Party.Length; i++)
-                if (Party[i] == null) Join(i, AllClasses[i]);
+                if (Party[i] == null)
+                    Party[i] = Known.OrderBy(h => h.Type == Starters[i] ? 0 : 1).First(h => !Party.Contains(h));
             RememberParty();
         }
 
@@ -47,37 +74,36 @@ namespace DungeonCrawlers.Sim
         public IEnumerable<HeroProgress> Roster =>
             Party.Concat(Known.Except(Party).OrderBy(h => h.Type).ThenBy(h => h.Number));
 
-        public string NameOf(HeroProgress hero)
-        {
-            string name = PrestigeOf(hero)?.Name ?? hero.Class;
-            return hero.Number == 1 ? name : $"{name} {hero.Number}";
-        }
+        public int HeroCount => Known.Count();
+
+        public int CountOf(HeroClass heroClass) => Known.Count(h => h.Type == heroClass);
+
+        public static string NameOf(HeroProgress hero) => hero.People.NameFor(hero.Type);
+
+        /// <summary>Such as "Elf Ranger", or "Elf Beastmaster" after a prestige.</summary>
+        public string TitleOf(HeroProgress hero) => $"{hero.People.Name} {PrestigeOf(hero)?.Name ?? hero.Class}";
 
         /// <summary>
-        /// Who joins when a class is picked for a place: the first hero of that class who is not already in
-        /// the party, or a new one. Picking the class that is there already moves on to its next hero.
+        /// Who joins when a class is picked for a place: the strongest hero of that class who is not already
+        /// in the party, or null. Picking the class that is there already moves on to its next hero.
         /// </summary>
         public HeroProgress Candidate(int slot, HeroClass heroClass)
         {
             HeroProgress current = Party[slot];
-            if (current != null && current.Type == heroClass)
-            {
-                HeroProgress[] free = Known.Where(h => h.Type == heroClass && (h == current || !Party.Contains(h)))
-                    .OrderBy(h => h.Number).ToArray();
-                return free[(Array.IndexOf(free, current) + 1) % free.Length];
-            }
-
-            int number = 1;
-            while (Party.Any(h => h != null && h.Type == heroClass && h.Number == number)) number++;
-            return Find(heroClass, number) ?? NewHero(heroClass, number);
+            HeroProgress[] free = Known.Where(h => h.Type == heroClass && (h == current || !Party.Contains(h)))
+                .OrderByDescending(h => h.Level).ThenBy(h => h.Number).ToArray();
+            // Someone who is not in the list has index -1, so the first is next.
+            return free.Length == 0 ? null : free[(Array.IndexOf(free, current) + 1) % free.Length];
         }
 
-        public void SetPartyMember(int slot, HeroClass heroClass)
+        /// <returns>False when the player has no free hero of this class.</returns>
+        public bool SetPartyMember(int slot, HeroClass heroClass)
         {
-            Join(slot, heroClass);
-            // Trying out parties must not fill the roster with heroes who never did anything.
-            Data.Heroes.RemoveAll(h => h.Number > 1 && IsUntouched(h) && !Party.Contains(h));
+            HeroProgress hero = Candidate(slot, heroClass);
+            if (hero == null) return false;
+            Party[slot] = hero;
             RememberParty();
+            return true;
         }
 
         public void ChangeDepth(int change) =>
@@ -185,6 +211,74 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
+        // Tavern
+
+        public int HirePrice => Prices.HeroAfter(HeroCount);
+
+        public bool CanHire(HeroProgress offer) => Data.Offers.Contains(offer) && Gold >= HirePrice;
+
+        public bool Hire(HeroProgress offer)
+        {
+            if (!CanHire(offer)) return false;
+            Data.Gold -= HirePrice;
+            Data.Offers.Remove(offer);
+            AddHero(offer);
+            return true;
+        }
+
+        public static int NewOffersPrice => Prices.NewOffers;
+
+        public bool CanBuyNewOffers => Gold >= NewOffersPrice && HeroCount < HeroesInTheWorld;
+
+        /// <summary>Buys a round for the tavern, which brings in other adventurers.</summary>
+        public bool BuyNewOffers()
+        {
+            if (!CanBuyNewOffers) return false;
+            Data.Gold -= NewOffersPrice;
+            RenewOffers();
+            return true;
+        }
+
+        private void RenewOffers()
+        {
+            Data.Offers.Clear();
+            for (int i = 0; i < OfferCount; i++)
+            {
+                HeroProgress offer = FindStranger(_random, (Data.DeepestDepth + 1) / 2, true);
+                if (offer != null) Data.Offers.Add(offer);
+            }
+        }
+
+        /// <summary>
+        /// Someone the player has not met, or null when there is nobody left. Classes the player does not
+        /// have come first, so a new player can soon choose between all of them.
+        /// </summary>
+        /// <param name="forTavern">Prefers a class that is not on offer yet.</param>
+        private HeroProgress FindStranger(SimRandom random, int level, bool forTavern)
+        {
+            var strangers = (from heroClass in AllClasses
+                from race in Race.All
+                where !IsTaken(heroClass, race) && !Data.Offers.Any(o => o.Type == heroClass && o.People == race)
+                select (Class: heroClass, Race: race)).ToList();
+            if (forTavern)
+            {
+                var otherClasses = strangers.Where(s => Data.Offers.All(o => o.Type != s.Class)).ToList();
+                if (otherClasses.Count > 0) strangers = otherClasses;
+            }
+
+            var newClasses = strangers.Where(s => CountOf(s.Class) == 0).ToList();
+            if (newClasses.Count > 0) strangers = newClasses;
+            if (strangers.Count == 0) return null;
+
+            var stranger = strangers[(int)(random.Next() * strangers.Count)];
+            var hero = new HeroProgress
+            {
+                Class = stranger.Class.ToString(), Type = stranger.Class, Level = Math.Clamp(level, 1, MaxRecruitLevel)
+            };
+            SetRace(hero, stranger.Race);
+            return hero;
+        }
+
         // Runs
 
         /// <summary>Starts a run with the chosen party and depth.</summary>
@@ -193,6 +287,11 @@ namespace DungeonCrawlers.Sim
         {
             Depths.ApplyTo(config, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
+            // Every run until all classes are found. After that, a rescue is followed by a run without a captive.
+            bool meetsCaptive = Data.CaptiveDue || AllClasses.Any(c => CountOf(c) == 0);
+            _captive = meetsCaptive ? FindStranger(new SimRandom(seed), Data.ChosenDepth, false) : null;
+            config.Captive = _captive == null ? null : new Captive(_captive.Type, _captive.People);
+            _captiveKept = _offersRenewed = false;
             _runHeroes = Party.ToArray();
             _keptGold = 0;
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
@@ -203,13 +302,14 @@ namespace DungeonCrawlers.Sim
             HeroStats stats = config.StatsFor(hero.Type).Clone();
             PrestigeClass prestige = PrestigeOf(hero);
             prestige?.ApplyTo(stats);
+            hero.People.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
             foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(hero, gear));
 
             var setup = new HeroSetup(hero.Type, stats, prestige)
             {
-                AutoCast = !hero.ManualCast, Level = hero.Level, Experience = hero.Experience
+                Race = hero.People, AutoCast = !hero.ManualCast, Level = hero.Level, Experience = hero.Experience
             };
             foreach (Upgrade talent in KnownTalents(hero))
             {
@@ -249,28 +349,61 @@ namespace DungeonCrawlers.Sim
                 _runHeroes[i].Experience = (int)run.Heroes[i].Experience;
             }
 
+            if (run.Cage?.IsOpen == true)
+            {
+                if (!_captiveKept) AddHero(_captive);
+                _captiveKept = true;
+                Data.CaptiveDue = false;
+            }
+            else if (run.IsOver && _captive == null) Data.CaptiveDue = true;
+
             if (run.Outcome == RunOutcome.Won)
                 Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);
+
+            if (!run.IsOver || _offersRenewed) return;
+            _offersRenewed = true;
+            RenewOffers();
         }
 
-        private void Join(int slot, HeroClass heroClass)
+        /// <summary>Gives a hero the next number of their class and a place in town.</summary>
+        private void AddHero(HeroProgress hero)
         {
-            Party[slot] = Candidate(slot, heroClass);
-            if (!Data.Heroes.Contains(Party[slot])) Data.Heroes.Add(Party[slot]);
+            // Counts heroes of every version of the game, so a number is never used twice.
+            hero.Number = Data.Heroes.Where(h => h.Class == hero.Class).Select(h => h.Number).DefaultIfEmpty(0).Max() + 1;
+            Data.Heroes.Add(hero);
         }
+
+        /// <summary>Links the names in a save to what they mean in this version of the game.</summary>
+        private static void Recognise(HeroProgress hero)
+        {
+            Enum.TryParse(hero.Class, out hero.Type);
+            // An unknown race stays in the save, for a version that knows it.
+            hero.People = Race.Find(hero.Race) ?? Race.Human;
+        }
+
+        private static void SetRace(HeroProgress hero, Race race)
+        {
+            hero.Race = race.Id;
+            hero.People = race;
+        }
+
+        /// <summary>For a hero from before there were races: the classic one, or another if that is taken.</summary>
+        private Race RaceForVeteran(HeroProgress hero)
+        {
+            Race classic = Race.ClassicFor(hero.Type);
+            return Race.All.OrderBy(r => r == classic ? 0 : 1).FirstOrDefault(r => !IsTaken(hero.Type, r)) ?? classic;
+        }
+
+        /// <summary>True when the player already has this hero.</summary>
+        private bool IsTaken(HeroClass heroClass, Race race) =>
+            Known.Any(h => h.Type == heroClass && h.Race == race.Id);
 
         private IEnumerable<Upgrade> KnownTalents(HeroProgress hero) => Talents(hero.Type).Where(t => KnowsTalent(hero, t));
 
         /// <summary>Leaves out heroes of a class this version of the game does not have. Their save data stays.</summary>
-        private IEnumerable<HeroProgress> Known => Data.Heroes.Where(h => h.Class == h.Type.ToString());
+        private IEnumerable<HeroProgress> Known => Data.Heroes.Where(IsKnown);
 
-        private HeroProgress Find(HeroClass heroClass, int number) =>
-            Known.FirstOrDefault(h => h.Type == heroClass && h.Number == number);
-
-        private static HeroProgress NewHero(HeroClass heroClass, int number) =>
-            new HeroProgress { Class = heroClass.ToString(), Type = heroClass, Number = number };
-
-        private static bool IsUntouched(HeroProgress hero) => hero.Level == 1 && hero.Experience == 0 && hero.Gear.Count == 0;
+        private static bool IsKnown(HeroProgress hero) => hero.Class == hero.Type.ToString();
 
         private static string KeyOf(HeroProgress hero) => $"{hero.Class} {hero.Number}";
 

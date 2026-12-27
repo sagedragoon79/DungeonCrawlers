@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Sim
             choice.Upgrade.ApplyTo(hero.Stats);
             hero.Upgrades[choice.Upgrade] = choice.NextLevel;
             Heal(hero, hero.Stats.MaxHealth - healthBefore);
+            LearnFrom(choice.Upgrade);
 
             _choices.Clear();
             LevelUpIfReady();
@@ -79,7 +80,7 @@ namespace DungeonCrawlers.Sim
             {
                 Hero hero = Heroes[i];
                 if (hero.IsDown || hero.Level >= HeroLevels.Max) continue;
-                hero.Experience += experience * Config.HeroExperienceScale;
+                hero.Experience += experience * Config.HeroExperienceScale * hero.Stats.Learning;
                 while (hero.Level < HeroLevels.Max && hero.Experience >= HeroLevels.ExperienceForNext(hero.Level))
                 {
                     hero.Experience -= HeroLevels.ExperienceForNext(hero.Level);
@@ -122,6 +123,8 @@ namespace DungeonCrawlers.Sim
                 _choices.Add(_available[pick]);
                 _available.RemoveAt(pick);
             }
+
+            OfferTechniqueCard();
         }
     }
 }

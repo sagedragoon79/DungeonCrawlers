@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace DungeonCrawlers.Sim
 {
-    /// <summary>How a hero makes a chest open sooner than waiting for the lock.</summary>
+    /// <summary>How a hero makes a chest or cage open sooner than waiting for the lock.</summary>
     public enum ChestHelp
     {
         None,
@@ -61,12 +61,13 @@ namespace DungeonCrawlers.Sim
         public bool IsGolden;
     }
 
-    public sealed class Chest
+    /// <summary>Opens after the party has stayed beside it for long enough.</summary>
+    public abstract class Locked
     {
-        public readonly ChestStats Stats;
         public readonly Vector2 Position;
+        private readonly float _lockSeconds;
 
-        /// <summary>Heroes who have started to help with this chest.</summary>
+        /// <summary>Heroes who have started to help with this lock.</summary>
         internal readonly HashSet<int> Helpers = new HashSet<int>();
 
         /// <summary>Seconds of work done on the lock. It stays when the party walks away.</summary>
@@ -74,16 +75,45 @@ namespace DungeonCrawlers.Sim
 
         internal float NextBlow;
 
-        public Chest(ChestStats stats, Vector2 position)
+        protected Locked(Vector2 position, float lockSeconds)
         {
-            Stats = stats;
             Position = position;
+            _lockSeconds = lockSeconds;
         }
 
         /// <summary>From 0 to 1, when it opens.</summary>
-        public float Progress => MathF.Min(1f, Work / Stats.LockSeconds);
+        public float Progress => MathF.Min(1f, Work / _lockSeconds);
 
         public bool IsOpen { get; internal set; }
+    }
+
+    public sealed class Chest : Locked
+    {
+        public readonly ChestStats Stats;
+
+        public Chest(ChestStats stats, Vector2 position) : base(position, stats.LockSeconds) => Stats = stats;
+    }
+
+    /// <summary>A hero waiting in a dungeon to be set free.</summary>
+    public sealed class Captive
+    {
+        public readonly HeroClass Class;
+        public readonly Race Race;
+
+        public Captive(HeroClass heroClass, Race race)
+        {
+            Class = heroClass;
+            Race = race;
+        }
+
+        public string Name => Race.NameFor(Class);
+    }
+
+    public sealed class Cage : Locked
+    {
+        public readonly Captive Captive;
+
+        public Cage(Captive captive, Vector2 position, float lockSeconds) : base(position, lockSeconds) => Captive = captive;
     }
 
     public struct Pickup

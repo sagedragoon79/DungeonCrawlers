@@ -267,7 +267,7 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
                         break;
                     default:
-                        ReadTreasureEvent(sim, simEvent);
+                        if (!ReadTechniqueEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }
@@ -348,7 +348,7 @@ namespace DungeonCrawlers.Game
         }
 
         private Sprite HeroSprite(Hero hero) =>
-            hero.Class == HeroClass.Druid && hero.Stats.Attack == AttackStyle.Sweep ? _art.Bear : _art.Heroes[(int)hero.Class];
+            hero.Class == HeroClass.Druid && hero.Stats.Attack == AttackStyle.Sweep ? _art.Bear : _art.Hero(hero.Class, hero.Race);
 
         /// <summary>The colour of the hero an event belongs to.</summary>
         private static Color HeroColor(CombatSim sim, in SimEvent simEvent, float alpha)

@@ -15,7 +15,9 @@ namespace DungeonCrawlers.Game
         public Profile Load()
         {
             // The backup is there if the game was stopped between the two steps of a save.
-            return new Profile(Read(_path) ?? Read(_path + ".old"));
+            SaveData data = Read(_path) ?? Read(_path + ".old");
+            if (data != null && data.Version < SaveData.CurrentVersion) KeepCopy(data);
+            return new Profile(data, Environment.TickCount);
         }
 
         public void Save(Profile profile)
@@ -36,6 +38,20 @@ namespace DungeonCrawlers.Game
             catch (Exception problem) when (problem is IOException || problem is UnauthorizedAccessException)
             {
                 Debug.LogError($"Progress could not be saved: {problem.Message}");
+            }
+        }
+
+        /// <summary>Puts a save aside before this version of the game changes it for good.</summary>
+        private void KeepCopy(SaveData data)
+        {
+            string copy = $"{_path}.v{data.Version}";
+            try
+            {
+                if (!File.Exists(copy)) File.WriteAllText(copy, JsonUtility.ToJson(data, true));
+            }
+            catch (Exception problem) when (problem is IOException || problem is UnauthorizedAccessException)
+            {
+                Debug.LogError($"The old save could not be copied: {problem.Message}");
             }
         }
 

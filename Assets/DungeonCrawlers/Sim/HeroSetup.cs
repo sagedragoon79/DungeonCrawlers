@@ -13,6 +13,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Null until the hero has chosen one.</summary>
         public readonly PrestigeClass Prestige;
 
+        /// <summary>Null for a hero without one. Its bonus is included in <see cref="Stats"/>.</summary>
+        public Race Race;
+
         /// <summary>Whether the hero starts out using their signature ability without being told.</summary>
         public bool AutoCast;
 

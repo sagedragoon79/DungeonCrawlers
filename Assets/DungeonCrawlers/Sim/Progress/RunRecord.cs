@@ -22,6 +22,9 @@ namespace DungeonCrawlers.Sim
         public int ChestsOpened;
         public int BoostsTaken;
 
+        /// <summary>Who was set free, such as "Pip, Halfling Rogue", or empty.</summary>
+        public string Rescued = "";
+
         /// <summary>Share of the boss's health left, or -1 if it never arrived.</summary>
         public float BossHealth;
 
@@ -32,6 +35,9 @@ namespace DungeonCrawlers.Sim
         public bool Practice;
 
         public List<HeroRecord> Heroes = new List<HeroRecord>();
+
+        /// <summary>The team techniques learned during the run.</summary>
+        public List<TechniqueRecord> Techniques = new List<TechniqueRecord>();
 
         /// <param name="profile">The profile that started the run, before its next depth is chosen.</param>
         public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt)
@@ -48,6 +54,7 @@ namespace DungeonCrawlers.Sim
                 Gold = (int)run.Gold,
                 ChestsOpened = run.ChestsOpened,
                 BoostsTaken = run.BoostsTaken,
+                Rescued = run.Cage?.IsOpen == true ? $"{run.Cage.Captive.Name}, {run.Cage.Captive.Race.Name} {run.Cage.Captive.Class}" : "",
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice
@@ -58,8 +65,10 @@ namespace DungeonCrawlers.Sim
                 HeroProgress progress = profile.Party[i];
                 record.Heroes.Add(new HeroRecord
                 {
-                    Name = profile.NameOf(progress),
+                    Name = Profile.NameOf(progress),
                     Class = hero.Class.ToString(),
+                    Race = progress.People.Name,
+                    Prestige = hero.Prestige?.Name ?? "",
                     StartingLevel = hero.StartingLevel,
                     Level = hero.Level,
                     GearRanks = progress.Gear.Sum(g => g.Value),
@@ -72,8 +81,26 @@ namespace DungeonCrawlers.Sim
                 });
             }
 
+            foreach (TeamTechnique team in run.Techniques)
+                record.Techniques.Add(new TechniqueRecord
+                {
+                    Name = team.Technique.Name, LearnedAt = team.LearnedAt, Total = team.RunTotal
+                });
+
             return record;
         }
+    }
+
+    [Serializable]
+    public sealed class TechniqueRecord
+    {
+        public string Name;
+
+        /// <summary>Seconds into the run.</summary>
+        public float LearnedAt;
+
+        /// <summary>Damage dealt, or for a Dawn Aegis health restored and damage blocked.</summary>
+        public float Total;
     }
 
     [Serializable]
@@ -81,6 +108,10 @@ namespace DungeonCrawlers.Sim
     {
         public string Name;
         public string Class;
+        public string Race;
+
+        /// <summary>Empty for a hero without one.</summary>
+        public string Prestige;
         public int StartingLevel;
         public int Level;
 

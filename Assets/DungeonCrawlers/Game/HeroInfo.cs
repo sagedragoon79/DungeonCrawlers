@@ -46,17 +46,19 @@ namespace DungeonCrawlers.Game
         public static string SignatureResult(Hero hero)
         {
             int total = (int)System.Math.Round(hero.SignatureTotal);
-            string name = For(hero.Class).Signature;
             switch (hero.Stats.Signature)
             {
-                case Sim.Signature.Taunt: return $"{name} blocked {total}";
-                case Sim.Signature.FrostNova: return $"{name} froze {total}";
-                case Sim.Signature.Sanctuary: return $"{name} healed {total}";
-                case Sim.Signature.Rally: return $"{name} added {total}";
-                case Sim.Signature.Encore: return $"{name} saved {total} seconds";
-                default: return $"{name} dealt {total}";
+                case Sim.Signature.Taunt: return $"Blocked {total}";
+                case Sim.Signature.FrostNova: return $"Froze {total}";
+                case Sim.Signature.Sanctuary: return $"Healed {total}";
+                case Sim.Signature.Rally: return $"+{total} damage";
+                case Sim.Signature.Encore: return $"Saved {total}s";
+                default: return $"Dealt {total}";
             }
         }
+
+        /// <summary>Such as "Pip the Halfling Rogue".</summary>
+        public static string Introduce(Captive captive) => $"{captive.Name} the {captive.Race.Name} {captive.Class}";
 
         public static HeroInfo For(HeroClass heroClass) => All[(int)heroClass];
     }

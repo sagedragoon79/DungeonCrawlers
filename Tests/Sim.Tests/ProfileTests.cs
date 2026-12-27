@@ -1,6 +1,8 @@
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using DungeonCrawlers.Sim;
 using NUnit.Framework;
 
@@ -12,10 +14,35 @@ namespace DungeonCrawlers.Tests
 
         private static Profile ProfileWith(int level = 1, int gold = 0)
         {
-            var profile = new Profile();
+            Profile profile = Veteran();
             Hero(profile, Someone).Level = level;
             profile.Data.Gold = gold;
             return profile;
+        }
+
+        /// <summary>A save from before heroes had races, when the first hero of every class was free.</summary>
+        private static Profile Veteran(SaveData data = null)
+        {
+            data ??= new SaveData();
+            data.Version = 1;
+            return new Profile(data);
+        }
+
+        /// <summary>Hires until the player has this many heroes of a class.</summary>
+        private static void Gather(Profile profile, HeroClass heroClass, int count)
+        {
+            int gold = profile.Gold;
+            for (int i = 0; i < 10000 && profile.CountOf(heroClass) < count; i++)
+            {
+                profile.Data.Gold = 1000000;
+                // The tavern offers classes the player does not have until all are found.
+                HeroProgress offer = profile.Data.Offers.Find(o => o.Type == heroClass || profile.CountOf(o.Type) == 0);
+                if (offer == null) profile.BuyNewOffers();
+                else Assert.That(profile.Hire(offer));
+            }
+
+            Assert.That(profile.CountOf(heroClass), Is.EqualTo(count));
+            profile.Data.Gold = gold;
         }
 
         /// <summary>The first hero of a class.</summary>
@@ -79,11 +106,12 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ANewProfilePlaysLikeAFreshParty()
         {
-            var profile = new Profile();
+            Profile profile = Veteran();
             var config = new SimConfig();
             foreach (HeroClass heroClass in System.Enum.GetValues(typeof(HeroClass)))
             {
-                HeroStats fresh = config.StatsFor(heroClass);
+                HeroStats fresh = config.StatsFor(heroClass).Clone();
+                Hero(profile, heroClass).People.ApplyTo(fresh);
                 HeroStats prepared = profile.Prepare(Hero(profile, heroClass), config).Stats;
                 Assert.That(prepared, Is.Not.SameAs(fresh));
                 foreach (var field in typeof(HeroStats).GetFields())
@@ -244,7 +272,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AHeroAtTheHighestLevelCanLearnEverything([Values] HeroClass heroClass)
         {
-            var profile = new Profile();
+            Profile profile = Veteran();
             Hero(profile, heroClass).Level = HeroLevels.Max;
             foreach (Skill skill in Skill.All)
                 for (int rank = 0; rank < skill.MaxRank; rank++) Assert.That(profile.Learn(Hero(profile, heroClass), skill));
@@ -291,6 +319,8 @@ namespace DungeonCrawlers.Tests
         public void FourOfTheSameClassAreFourHeroes()
         {
             var profile = new Profile();
+            Gather(profile, Someone, 4);
+            foreach (HeroProgress hero in profile.Roster) hero.Level = 1;
             for (int i = 0; i < 4; i++) profile.SetPartyMember(i, Someone);
             Assert.That(profile.Party.Select(h => h.Type), Is.All.EqualTo(Someone));
             Assert.That(profile.Party.Select(h => h.Number), Is.EquivalentTo(new[] { 1, 2, 3, 4 }));
@@ -319,9 +349,9 @@ namespace DungeonCrawlers.Tests
             var profile = new Profile { Data = { Gold = 1000 } };
             int other = System.Array.FindIndex(profile.Party, h => h.Type != Someone);
             HeroClass before = profile.Party[other].Type;
+            Gather(profile, Someone, 2);
             profile.SetPartyMember(other, Someone);
             HeroProgress second = profile.Party[other];
-            Assert.That(profile.NameOf(second), Is.EqualTo("Ranger 2"));
             profile.Forge(second, Gear.All[0]);
 
             profile.SetPartyMember(other, before);
@@ -337,6 +367,7 @@ namespace DungeonCrawlers.Tests
             int place = System.Array.FindIndex(profile.Party, h => h.Type == Someone);
             int other = (place + 1) % 4;
             HeroClass before = profile.Party[other].Type;
+            Gather(profile, Someone, 2);
             HeroProgress first = profile.Party[place];
             profile.SetPartyMember(other, Someone);
             HeroProgress second = profile.Party[other];
@@ -347,17 +378,6 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.Party[place], Is.SameAs(second));
             profile.SetPartyMember(place, Someone);
             Assert.That(profile.Party[place], Is.SameAs(first));
-        }
-
-        [Test]
-        public void TryingOutPartiesLeavesNoStrangersBehind()
-        {
-            var profile = new Profile();
-            int heroes = profile.Roster.Count();
-            HeroClass[] before = profile.Party.Select(h => h.Type).ToArray();
-            for (int i = 0; i < 4; i++) profile.SetPartyMember(i, Someone);
-            for (int i = 0; i < 4; i++) profile.SetPartyMember(i, before[i]);
-            Assert.That(profile.Roster.Count(), Is.EqualTo(heroes));
         }
 
         [Test]
@@ -388,7 +408,7 @@ namespace DungeonCrawlers.Tests
         {
             foreach (PrestigeClass prestige in PrestigeClass.All)
             {
-                var profile = new Profile();
+                Profile profile = Veteran();
                 HeroProgress hero = Hero(profile, prestige.Class);
                 hero.Level = HeroLevels.PrestigeLevel - 1;
                 Assert.That(profile.ChoosePrestige(hero, prestige), Is.False);
@@ -398,6 +418,23 @@ namespace DungeonCrawlers.Tests
                 Assert.That(profile.Prepare(hero, new SimConfig()).Prestige, Is.SameAs(prestige));
             }
         }
+
+        /// <summary>Writes the same fields as Unity's JSON writer.</summary>
+        private static readonly JsonSerializerOptions LikeUnity = new JsonSerializerOptions
+        {
+            IncludeFields = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver
+            {
+                Modifiers =
+                {
+                    type =>
+                    {
+                        for (int i = type.Properties.Count - 1; i >= 0; i--)
+                            if (type.Properties[i].AttributeProvider is FieldInfo field && field.IsDefined(typeof(System.NonSerializedAttribute))) type.Properties.RemoveAt(i);
+                    }
+                }
+            }
+        };
 
         [Test]
         public void ASavedProfileComesBackTheSame()
@@ -410,11 +447,10 @@ namespace DungeonCrawlers.Tests
             profile.SetPartyMember(0, HeroClass.Cleric);
             profile.Party[0].Level = 4;
 
-            var options = new JsonSerializerOptions { IncludeFields = true };
-            string json = JsonSerializer.Serialize(profile.Data, options);
-            var loaded = new Profile(JsonSerializer.Deserialize<SaveData>(json, options));
-            Assert.That(loaded.Party.Select(loaded.NameOf), Is.EqualTo(profile.Party.Select(profile.NameOf)));
-            Assert.That(JsonSerializer.Serialize(loaded.Data, options), Is.EqualTo(json));
+            string json = JsonSerializer.Serialize(profile.Data, LikeUnity);
+            var loaded = new Profile(JsonSerializer.Deserialize<SaveData>(json, LikeUnity));
+            Assert.That(loaded.Party.Select(loaded.TitleOf), Is.EqualTo(profile.Party.Select(profile.TitleOf)));
+            Assert.That(JsonSerializer.Serialize(loaded.Data, LikeUnity), Is.EqualTo(json));
             Assert.That(StatsOf(loaded).MaxHealth, Is.EqualTo(StatsOf(profile).MaxHealth));
         }
 
@@ -428,6 +464,9 @@ namespace DungeonCrawlers.Tests
             hero.Talents.Add("Gone");
             hero.Skills.Add(new Rank { Id = "gone", Value = 3 });
             data.Heroes.Add(hero);
+            data.Heroes.Add(new HeroProgress { Class = "Wizard", Race = "merfolk" });
+            data.Offers.Add(new HeroProgress { Class = "Plumber", Race = "elf" });
+            data.Offers.Add(new HeroProgress { Class = "Bard", Race = "merfolk" });
 
             var profile = new Profile(data);
             Assert.That(profile.Party[1].Type, Is.EqualTo(HeroClass.Cleric));
@@ -437,6 +476,8 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.SkillPoints(Hero(profile, Someone)), Is.EqualTo(5), "points in removed skills come back");
             Assert.That(profile.PrestigeOf(Hero(profile, Someone)), Is.Null);
             Assert.That(profile.Data.ChosenDepth, Is.EqualTo(1));
+            Assert.That(Hero(profile, HeroClass.Wizard).Race, Is.EqualTo("merfolk"), "kept for a version that knows it");
+            Assert.That(profile.Data.Offers, Is.Empty);
             Assert.DoesNotThrow(() => profile.StartRun(new SimConfig(), 1));
         }
 

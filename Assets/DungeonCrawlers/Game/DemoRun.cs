@@ -20,27 +20,33 @@ namespace DungeonCrawlers.Game
         private const float StressWarmupSeconds = 5f;
         private const float StressSeconds = 10f;
 
-        /// <summary>A player who is some way in, so the town has something to show.</summary>
-        public readonly Profile Profile = new Profile(new SaveData { Gold = 850, DeepestDepth = 10, ChosenDepth = 1 });
+        /// <summary>
+        /// A player who is some way in, so the town has something to show. The first save version brings a hero of
+        /// every class, which the tour of the techniques needs.
+        /// </summary>
+        public readonly Profile Profile = new Profile(new SaveData { Version = 1, Gold = 2400, DeepestDepth = 10, ChosenDepth = 1 });
 
         private readonly string _folder;
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
         private bool _touring;
+        private bool _takesCards = true;
 
         /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
         private Vector2? _heading;
         private bool _meetsBoss;
 
-        /// <summary>The chest to walk to, or null to walk in circles.</summary>
-        private Chest _goal;
+        /// <summary>The chest or cage to walk to, or null to walk in circles.</summary>
+        private Locked _goal;
 
         private DemoRun(string folder)
         {
             _folder = folder;
             Directory.CreateDirectory(folder);
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
+            // The tavern then shows an empty seat, and the gate a class with two heroes.
+            Profile.Hire(Profile.Data.Offers[0]);
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
@@ -57,6 +63,7 @@ namespace DungeonCrawlers.Game
             config.Boss.Health = 1000000f;
             // One that is still locked when the boss has shown its attacks.
             config.Chests[1].AppearsAt = config.BossSeconds + 8f;
+            config.CaptiveAppearsAt = config.BossSeconds + 16f;
             return config;
         }
 
@@ -76,7 +83,7 @@ namespace DungeonCrawlers.Game
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
-            string[] places = { "Party", "Blacksmith", "Training", "Guild" };
+            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern" };
             for (int i = 0; i < places.Length; i++)
             {
                 game.Menus.OpenPlace(i);
@@ -84,6 +91,7 @@ namespace DungeonCrawlers.Game
                 yield return Capture(places[i]);
             }
 
+            yield return TourTechniques();
             yield return TourDungeons();
             game.StartRun();
             CombatSim sim = game.Sim;
@@ -107,6 +115,7 @@ namespace DungeonCrawlers.Game
             yield return CaptureBoss(BossAction.WarnCharge);
 
             yield return CaptureChest();
+            yield return CaptureCage();
 
             sim.FillRoom = true;
             Hero wizard = sim.Heroes[2];
@@ -130,7 +139,7 @@ namespace DungeonCrawlers.Game
             Move = Vector2.zero;
             while (!sim.IsOver)
             {
-                if (sim.IsChoosing) game.ChooseUpgrade(0);
+                if (sim.IsChoosing) TakeFirstCard();
                 foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, 1f);
                 yield return null;
             }
@@ -138,6 +147,75 @@ namespace DungeonCrawlers.Game
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Capture("Defeat");
             Application.Quit();
+        }
+
+        /// <summary>The list of techniques, the way to learn one, and then every one of them in a full room.</summary>
+        private IEnumerator TourTechniques()
+        {
+            var party = (HeroProgress[])Profile.Party.Clone();
+            _game.Menus.OpenPlace(0);
+            _game.Menus.ShowTechniques(Array.ConvertAll(party, h => h.Type), null, () => { });
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Techniques");
+
+            foreach (Technique technique in Technique.All)
+            {
+                Invite(technique.First.Class, technique.Second.Class);
+                Invite(technique.Second.Class, technique.First.Class);
+                _game.StartRun();
+                CombatSim sim = _game.Sim;
+                sim.FillRoom = true;
+                // Signature abilities would cover the technique.
+                sim.AutoCast = false;
+                if (technique == Technique.All[0]) yield return LearnFromCards(technique);
+                else
+                {
+                    yield return PlayUntil(() => sim.Time >= 3f);
+                    sim.Learn(technique);
+                }
+
+                // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
+                foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
+                TeamTechnique team = sim.Techniques[0];
+                // A technique of one beat is over in the step it begins, so the damage shows that it happened.
+                yield return PlayUntil(() => team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2);
+                // Waves need a moment to spread.
+                float spread = sim.Time + 0.15f;
+                yield return PlayUntil(() => sim.Time >= spread);
+                yield return Capture("Technique" + technique.Kind);
+            }
+
+            party.CopyTo(Profile.Party, 0);
+        }
+
+        /// <summary>Makes room for a class that is not in the party yet, without sending its partner home.</summary>
+        private void Invite(HeroClass heroClass, HeroClass partner)
+        {
+            if (Array.Exists(Profile.Party, h => h.Type == heroClass)) return;
+            Profile.SetPartyMember(Array.FindIndex(Profile.Party, h => h.Type != partner), heroClass);
+        }
+
+        /// <summary>Both heroes are one card short, so the first cards on offer complete the technique.</summary>
+        private IEnumerator LearnFromCards(Technique technique)
+        {
+            CombatSim sim = _game.Sim;
+            Array.Find(sim.Heroes, h => h.Class == technique.First.Class).Upgrades[technique.First] = Technique.Mastery;
+            Array.Find(sim.Heroes, h => h.Class == technique.Second.Class).Upgrades[technique.Second] = Technique.Mastery - 1;
+            _takesCards = false;
+            yield return PlayUntil(() => sim.IsChoosing);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("TechniqueCard");
+            for (int i = 0; i < sim.Choices.Count; i++)
+            {
+                if (sim.Choices[i].Upgrade != technique.Second) continue;
+                _game.ChooseUpgrade(i);
+                break;
+            }
+
+            _takesCards = true;
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("TechniqueLearned");
+            _game.StopCelebrating();
         }
 
         /// <summary>Every dungeon with its boss, and then what its corners look like.</summary>
@@ -218,6 +296,21 @@ namespace DungeonCrawlers.Game
             _goal = null;
         }
 
+        /// <summary>Shows a captive behind bars, and then on the way out.</summary>
+        private IEnumerator CaptureCage()
+        {
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => sim.Cage != null);
+            _goal = sim.Cage;
+            yield return PlayUntil(() => sim.Cage.Progress >= 0.5f);
+            yield return Capture("Cage");
+            yield return PlayUntil(() => sim.Cage.IsOpen);
+            float shown = sim.Time + 0.5f;
+            yield return PlayUntil(() => sim.Time >= shown);
+            yield return Capture("CageOpen");
+            _goal = null;
+        }
+
         private static Chest LockedChest(CombatSim sim)
         {
             foreach (Chest chest in sim.Chests)
@@ -228,9 +321,11 @@ namespace DungeonCrawlers.Game
         /// <summary>Walks in circles, keeps the party alive and takes the first card every time.</summary>
         private IEnumerator PlayUntil(Func<bool> done)
         {
-            while (!done())
+            CombatSim sim = _game.Sim;
+            // The clock stops when a run ends, so nothing that waits for it would ever come. This is checked first
+            // because what a shot waits for, such as a chest, may never have appeared.
+            while (!sim.IsOver && !done())
             {
-                CombatSim sim = _game.Sim;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
                 if (_heading.HasValue) Move = _heading.Value;
                 if (_meetsBoss)
@@ -245,10 +340,12 @@ namespace DungeonCrawlers.Game
                     Move = toGoal.magnitude > 1.5f ? toGoal.normalized : Vector2.zero;
                 }
 
+                // Standing in a corner is deadly, so there the heroes stay at full health.
+                float health = _heading.HasValue ? 1f : 0.6f;
                 foreach (Hero hero in sim.Heroes)
-                    if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * 0.6f);
+                    if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * health);
 
-                if (sim.IsChoosing)
+                if (sim.IsChoosing && _takesCards)
                 {
                     if (!_shownCards)
                     {
@@ -257,11 +354,20 @@ namespace DungeonCrawlers.Game
                         yield return Capture("Upgrades");
                     }
 
-                    _game.ChooseUpgrade(0);
+                    TakeFirstCard();
                 }
 
                 yield return null;
             }
+
+            if (sim.IsOver) Debug.LogWarning("DEMO the run ended early, so the next pictures show its end");
+        }
+
+        private void TakeFirstCard()
+        {
+            _game.ChooseUpgrade(0);
+            // Nobody is here to read about a new technique.
+            _game.StopCelebrating();
         }
 
         /// <summary>The screenshot is taken at the end of the frame, so nothing may change until the next one.</summary>

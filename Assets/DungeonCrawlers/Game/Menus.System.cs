@@ -35,12 +35,13 @@ namespace DungeonCrawlers.Game
         public void ShowMain(Profile profile)
         {
             for (int i = 0; i < _mainPortraits.Length; i++)
-                _mainPortraits[i].sprite = _kit.Art.Heroes[(int)profile.Party[i].Type];
+                _mainPortraits[i].sprite = PortraitOf(profile.Party[i]);
             Open(_mainScreen, _play, 0f);
         }
 
         public void ShowPause(CombatSim sim)
         {
+            _pausedRun = sim;
             _pauseDetails.text = $"Time {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {(int)sim.Gold:N0} gold";
             _keptText = sim.IsPractice ? "Stress tests earn nothing." : "You keep the gold and experience earned so far.";
             OpenPause();
@@ -55,6 +56,8 @@ namespace DungeonCrawlers.Game
             else if (_open == _endScreen) TownClicked?.Invoke();
             else if (_open == _townScreen) MainMenuClicked?.Invoke();
             else if (_open == _mainScreen) AskToQuit();
+            else if (_open == _techniqueScreen) _leaveTechniques();
+            else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
             // An upgrade has to be chosen, so there is no way back from the cards.
             else if (_open != _upgradeScreen) Show(_townScreen, _places[0].Button);
         }
@@ -75,13 +78,15 @@ namespace DungeonCrawlers.Game
             if (CanQuit) TextButton(_mainScreen.transform, "Quit game", new Vector2(0f, 116f), 400f, () => QuitClicked?.Invoke());
 
             _pauseScreen = Screen("Pause screen", 0.8f);
-            Heading(_pauseScreen, 56, -110f).text = "Paused";
-            _pauseDetails = Heading(_pauseScreen, 28, -196f);
-            _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 324f), 400f, () => ResumeClicked?.Invoke());
-            TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 220f), 400f,
+            Heading(_pauseScreen, 56, -70f).text = "Paused";
+            _pauseDetails = Heading(_pauseScreen, 28, -154f);
+            _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke());
+            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(0f, 292f), 400f,
+                () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));
+            TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,
                 () => Ask("Leave this run?", $"The party returns to town. {_keptText}", "Leave", () => LeaveClicked?.Invoke(), OpenPause));
             if (CanQuit)
-                TextButton(_pauseScreen.transform, "Quit game", new Vector2(0f, 116f), 400f,
+                TextButton(_pauseScreen.transform, "Quit game", new Vector2(0f, 84f), 400f,
                     () => Ask("Quit the game?", $"This run ends here. {_keptText}", "Quit", () => QuitClicked?.Invoke(), OpenPause));
 
             _confirmScreen = Screen("Confirm screen", 0.9f);

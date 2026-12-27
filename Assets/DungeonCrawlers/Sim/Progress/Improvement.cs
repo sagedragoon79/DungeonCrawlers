@@ -68,7 +68,7 @@ namespace DungeonCrawlers.Sim
         {
         }
 
-        public static int CostAfter(int rank) => Prices.Round(FirstCost * MathF.Pow(CostGrowth, rank));
+        public static int CostAfter(int rank) => Prices.RoundDown(FirstCost * MathF.Pow(CostGrowth, rank));
 
         public static readonly IReadOnlyList<Gear> All = new[]
         {
@@ -89,7 +89,7 @@ namespace DungeonCrawlers.Sim
         {
         }
 
-        public static int CostAfter(int rank) => Prices.Round(FirstCost * MathF.Pow(CostGrowth, rank));
+        public static int CostAfter(int rank) => Prices.RoundDown(FirstCost * MathF.Pow(CostGrowth, rank));
 
         public static readonly IReadOnlyList<GuildUpgrade> All = new[]
         {
@@ -102,6 +102,12 @@ namespace DungeonCrawlers.Sim
 
     internal static class Prices
     {
-        public static int Round(float cost) => (int)(cost / 5f) * 5;
+        /// <summary>A new round of adventurers in the tavern.</summary>
+        public const int NewOffers = 250;
+
+        /// <summary>What the next hero asks. Fame makes heroes expensive.</summary>
+        public static int HeroAfter(int heroes) => RoundDown(600f * MathF.Pow(1.06f, Math.Max(0, heroes - CombatSim.PartySize)));
+
+        public static int RoundDown(float cost) => (int)(cost / 5f) * 5;
     }
 }

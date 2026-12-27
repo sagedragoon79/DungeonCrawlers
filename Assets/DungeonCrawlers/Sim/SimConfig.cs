@@ -14,6 +14,9 @@ namespace DungeonCrawlers.Sim
 
         public float MaxHealth;
         public float Damage;
+
+        /// <summary>How much level, skills and gear add to everything the hero does. Team techniques use it.</summary>
+        public float Power = 1f;
         public float Cooldown;
 
         /// <summary>How far away an enemy can be for this hero to start an attack.</summary>
@@ -85,6 +88,9 @@ namespace DungeonCrawlers.Sim
         public float Thorns;
 
         public float BurnPower = 1f;
+
+        /// <summary>Multiplies the experience this hero keeps.</summary>
+        public float Learning = 1f;
         public float CurseDamage;
         public float CurseRadius;
 
@@ -149,6 +155,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
         public void ScalePower(float factor)
         {
+            Power *= factor;
             Damage *= factor;
             Heal *= factor;
             LayOnHands *= factor;
@@ -228,7 +235,8 @@ namespace DungeonCrawlers.Sim
         }
     }
 
-    /// <summary>Every tunable number in the game's combat, except the upgrades in <see cref="Upgrade"/>.</summary>
+    /// <summary>Every tunable number in the game's combat, except the upgrades in <see cref="Upgrade"/>
+    /// and the team techniques in <see cref="Technique"/>.</summary>
     public sealed class SimConfig
     {
         /// <summary>
@@ -438,7 +446,14 @@ namespace DungeonCrawlers.Sim
             new ChestStats { AppearsAt = 145f, LockSeconds = 9f, Coins = 5, Boosts = 3, IsGolden = true }
         };
 
-        /// <summary>The party works on a chest while it is this close, which leaves some room to dodge.</summary>
+        /// <summary>The hero locked in a cage somewhere in this dungeon, or null.</summary>
+        public Captive Captive;
+
+        /// <summary>When the cage appears. Chests come at other times, so the party can deal with one lock at a time.</summary>
+        public float CaptiveAppearsAt = 85f;
+        public float CageLockSeconds = 6f;
+
+        /// <summary>The party works on a chest or cage while it is this close, which leaves some room to dodge.</summary>
         public float ChestRadius = 3f;
         public float MinChestDistance = 7f;
 
@@ -497,6 +512,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Share of damage a taunting hero still takes.</summary>
         public float TauntDamageTaken = 0.25f;
+
+        /// <summary>Share of damage the party still takes during a Dawn Aegis.</summary>
+        public float AegisDamageTaken = 0.3f;
 
         /// <summary>How much faster enemies run at a taunting hero.</summary>
         public float TauntRush = 2.5f;
