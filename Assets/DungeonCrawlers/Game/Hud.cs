@@ -102,7 +102,7 @@ namespace DungeonCrawlers.Game
 
         public Menus Menus { get; private set; }
 
-        public void Build(PlaceholderArt art, Camera viewCamera)
+        public void Build(GameArt art, Camera viewCamera)
         {
             _camera = viewCamera;
             _kit = new UiKit(art);

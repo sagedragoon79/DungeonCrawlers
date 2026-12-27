@@ -2,7 +2,7 @@
 
 A fantasy survivor game for phones and handhelds. You build a party of four heroes and steer them together through a dungeon while they fight on their own.
 
-This is milestone 2: full runs in five dungeons, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes. All art is placeholder.
+This is milestone 2: full runs in five dungeons, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes.
 
 ## Play it
 
@@ -34,7 +34,7 @@ Pick four of ten classes. Each fights on its own and has one signature ability:
 | Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot |
 | Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing |
 | Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
-| Fighter | Quick sword up close, spears at a distance | **Rally:** the whole party attacks faster |
+| Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster |
 | Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** everyone else's abilities return 5 seconds sooner |
 
 Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
@@ -143,7 +143,16 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 - `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, and the team techniques are in `Technique.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
+- `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
+
+To change a sprite, edit its drawing in `Art` and make the sheet again. This needs Python with Pillow and NumPy:
+
+```
+cd Art && python3 build.py
+```
+
+All sprites share one scale, 32 pixels to a unit, and the camera only zooms in whole steps. Draw something bigger on a bigger canvas instead of scaling it up.
 
 The tests need the .NET 10 SDK but not Unity:
 

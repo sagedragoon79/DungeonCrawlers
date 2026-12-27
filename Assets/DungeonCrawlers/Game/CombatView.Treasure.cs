@@ -29,9 +29,8 @@ namespace DungeonCrawlers.Game
         private void BuildTreasure()
         {
             _cage = NewRenderer(null, "Cage", 0);
-            _cage.transform.localScale = Vector3.one * 1.7f;
             _captive = NewRenderer(null, "Captive", 0);
-            _pointer = NewRenderer(_art.Arrow, "Lock pointer", EffectOrder + 12);
+            _pointer = NewRenderer(_art.Pointer, "Lock pointer", EffectOrder + 12);
             _pointer.color = UiKit.Gold;
             _pointerIcon = NewRenderer(_art.Chest, "Lock pointer icon", EffectOrder + 12);
             _pointerIcon.transform.localScale = Vector3.one * 0.6f;
@@ -90,7 +89,6 @@ namespace DungeonCrawlers.Game
                 _chests[i].sprite = SpriteOf(chest);
                 _chests[i].color = chest.IsOpen ? new Color(0.7f, 0.7f, 0.7f) : Color.white;
                 _chests[i].transform.position = position;
-                _chests[i].transform.localScale = Vector3.one * (chest.Stats.IsGolden ? 1.4f : 1.15f);
                 _chests[i].sortingOrder = OrderFor(position);
             }
         }
@@ -108,7 +106,7 @@ namespace DungeonCrawlers.Game
             _cage.sortingOrder = OrderFor(position);
             _captive.sprite = _art.Hero(cage.Captive.Class, cage.Captive.Race);
             // The captive jumps up and down to be noticed.
-            _captive.transform.position = position + new Vector2(0f, -0.1f + 0.1f * Mathf.Abs(Mathf.Sin(Time.time * 6f)));
+            _captive.transform.position = position + new Vector2(0f, -0.2f + 0.1f * Mathf.Abs(Mathf.Sin(Time.time * 6f)));
             _captive.sortingOrder = _cage.sortingOrder - 1;
         }
 
@@ -160,7 +158,6 @@ namespace DungeonCrawlers.Game
                 _pickups[i].enabled = isShown;
                 _pickups[i].sprite = _art.Pickups[(int)pickup.Type];
                 _pickups[i].transform.position = position + new Vector2(0f, isBoost ? 0.08f * Mathf.Sin(Time.time * 4f) : 0f);
-                _pickups[i].transform.localScale = Vector3.one * (isBoost ? 0.8f : 0.55f);
 
                 Color glow = TreasureInfo.ColorOf(pickup.Type);
                 glow.a = 0.35f;

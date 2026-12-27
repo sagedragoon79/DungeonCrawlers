@@ -131,9 +131,9 @@ namespace DungeonCrawlers.Sim
                 s.SignatureDamage *= 1.25f;
             }),
 
-            new Upgrade(HeroClass.Fighter, "Weapon Drill", "Sword and spear deal 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Fighter, "Weapon Drill", "Thrusts and throws deal 25% more damage", s => s.Damage *= 1.25f),
             new Upgrade(HeroClass.Fighter, "Footwork", "Attacks 14% faster", s => s.Cooldown *= 0.88f),
-            new Upgrade(HeroClass.Fighter, "Long Arm", "Sword and spear reach further", s =>
+            new Upgrade(HeroClass.Fighter, "Long Arm", "Thrusts and throws reach further", s =>
             {
                 s.Range *= 1.12f;
                 s.ThrowRange *= 1.12f;

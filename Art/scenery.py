@@ -1,0 +1,165 @@
+"""Floors, walls, pillars, chests, pickups, shots and the pictures of the town."""
+from canvas import *
+
+def chest(gold=False,open=False):
+    s=S(); a,t=('gold','silver') if gold else ('wood','gold')
+    if open: s.sym(6,[11,12,12,12,12],a); s.sym(8,[10,10,10],(25,)*4); s.sym(13,[11,11],(25,)*4); s.rows(12,[(7,24),(6,25)],'gold'); s.px(18,(10,12)); s.px(26,(20,12)); s.px(19,(14,11),(15,12))
+    else: s.sym(9,[10,12,13,13,13,13],a)
+    s.sym(15,[13]*13,a)
+    for x in(5,24): s.rows(9+(open*5),[(x,x+2)]*(19-open*5),t)
+    s.rows(15,[(3,28)]*2,t); s.px(5 if not gold else 1,*[(x,y) for x in range(9,23) for y in(20,24)])
+    if not open: s.rows(13,[(13,18)]*7,'silver' if gold else 'gold'); s.px(INK,(15,16),(16,16),(15,17),(16,17),(16,18))
+    return s.done()
+def potion():
+    s=S(); s.ell(15.5,20,8,8,'red'); s.rows(8,[(13,18)]*5,'ghost'); s.rows(5,[(13,18)]*3,'wood'); s.rows(12,[(12,19)],'silver'); s.px(19,(11,17),(11,18),(12,16),(13,15)); s.px(29,(18,22),(15,24),(19,19)); return s.done()
+def coins():
+    s=S()
+    for x,y in((11,24),(20,24),(15.5,19)): s.ell(x,y,5.4,4.6,'gold'); s.rows(int(y)-1,[(int(x),int(x)+1)]*3,(1,)*4,edge=False)
+    return s.done()
+def gem():
+    s=S(16,16); s.rows(3,[(7,8),(6,9),(5,10),(4,11),(4,11),(5,10),(6,9),(7,8)],'blue'); s.px(19,(6,6),(7,5)); return s.done()
+
+# material of the stone, in the order of DungeonKind
+KINDS=dict(Crypt='stone',Caverns='cave',Forge='rock',Marsh='moss',Sanctum='marble')
+M.update(cave=(25,6,23,22),moss=(25,15,14,13),marble=(24,23,22,21)); OUT.update(cave=25,moss=25,marble=24)
+PILLAR_RADII=(22,26,30,34,38,42) # in pixels, 32 to a unit
+def pillar(kind,r):
+    """The stump of a column. It covers the circle that blocks the way, whose middle is 'r' above the bottom edge."""
+    mat=KINDS[kind]; c=M[mat]; w=2*r+4; h=2*r+16; s=S(w,h); m=w/2-.5
+    s.ell(m,h-2-r*.8,r,r*.8,mat); s.rows(int(r*.8)+3,[(2,w-3)]*(h-5-int(1.6*r)),mat,edge=False)
+    y0=int(r*.8)+4
+    for k,x in enumerate(range(6,w-6,11)): s.rows(y0+int(r*.55)+(k%2)*3,[(x,x)]*(7+k%3*2),(c[0],)*4,edge=False)
+    s.ell(m,r*.8+2,r,r*.8,mat); s.ell(m,r*.8+1,r*.82,r*.64,(c[0],c[2],c[2],c[3]))
+    g=np.random.default_rng(r+len(kind))
+    for _ in range(5): x,y=int(m+g.integers(-r//2,r//2)),int(r*.8+g.integers(-r//3,r//3)); s.px(c[1],(x,y),(x+1,y),(x+2,y+1))
+    if kind=='Forge': s.line([(m-r*.4,r*.6),(m,r*.9),(m+r*.3,r*.7)],'lava',1,edge=False)
+    if kind=='Marsh':
+        for x in range(4,w-4,5): s.rows(int(r*1.3),[(x,x+2)]*(3+x%4),'leaf',edge=False)
+    if kind=='Sanctum': s.ell(m,r*.8+1,r*.4,r*.3,(c[1],10,10,11),edge=False)
+    return s.done()
+def wall(kind):
+    """One unit of wall that repeats in both directions."""
+    c=M[KINDS[kind]]; s=S(32,32); s.g[:]=c[2]
+    for y in(0,16):
+        o=0 if y else 16
+        s.g[y+15]=c[0]; s.g[y]=c[3]; s.g[y+14]=c[1]
+        for x in(o,(o+16)%32): s.g[y:y+16,x]=c[0]; s.g[y+1:y+15,(x+1)%32]=c[3]; s.g[y+1:y+15,(x-1)%32]=c[1]
+    g=np.random.default_rng(len(kind))
+    for _ in range(9): x,y=g.integers(3,29,2); s.g[y,x]=c[1]; s.g[y,x-1]=c[1]
+    return s
+def floor(kind,seed=3):
+    r=np.random.default_rng(seed); g=np.zeros((128,128),np.int8)
+    if kind=='Crypt':
+        base,line,hi,lo=24,25,23,25
+        g[:]=base
+        for y in range(0,128,32):
+            for k,x0 in enumerate(range(0,128,32)):
+                x=(x0+(16 if (y//32)%2 else 0))%128
+                ys=slice(y,y+32); xs=[(x+i)%128 for i in range(32)]
+                g[y,:]=line; g[y:y+32,x]=line
+                g[y+1,xs[2:12]]=hi; g[y+2:y+8,xs[1]]=hi
+                for _ in range(2): a,b=r.integers(5,24,2); g[y+b,xs[a]:xs[a]+1]=lo; g[y+b,xs[a+1]]=lo; g[y+b+1,xs[a+1]]=lo
+                if r.random()<.3:
+                    a=int(r.integers(6,20)); yy=y+4
+                    for _ in range(9): g[yy,xs[a]]=lo; yy+=1; a+=int(r.integers(-1,2))
+    elif kind=='Forge':
+        g[:]=6
+        for y in range(0,128,64):
+            for x in range(0,128,64):
+                g[y,x:x+64]=25; g[y:y+64,x]=25; g[y+1,x+1:x+64]=5; g[y+1:y+64,x+1]=5
+                for a,b in((6,6),(56,6),(6,56),(56,56)): g[y+b:y+b+3,x+a:x+a+3]=25; g[y+b,x+a:x+a+2]=5
+                if r.random()<.6:
+                    a,b=int(r.integers(16,44)),int(r.integers(14,30))
+                    for i in range(18): g[y+b+i,x+a]=25; g[y+b+i,x+a+1]=[7,0,9,0,7][min(4,i//4)] ; a+=int(r.integers(-1,2))
+        for _ in range(40): a,b=r.integers(3,124,2); g[b,a]=25
+    elif kind=='Caverns':
+        g[:]=24; blobs(g,r,26,(4,11),25); blobs(g,r,14,(2,5),23)
+        for _ in range(26):
+            a,b=r.integers(0,128,2); g[b%128,[(a+i)%128 for i in range(3)]]=23; g[(b+1)%128,[(a+i)%128 for i in range(4)]]=25
+        for _ in range(3): # old webs
+            a,b=r.integers(0,128,2)
+            for i in range(-7,8): g[(b+i)%128,(a+i)%128]=23; g[(b-i)%128,(a+i)%128]=23; g[b%128,(a+i)%128]=23
+            for i in range(5): g[(b-5+i)%128,(a+i)%128]=23; g[(b-5+i)%128,(a-i)%128]=23; g[(b+5-i)%128,(a+i)%128]=23; g[(b+5-i)%128,(a-i)%128]=23
+    elif kind=='Marsh':
+        g[:]=15; blobs(g,r,16,(5,13),24); blobs(g,r,10,(2,6),25)
+        for _ in range(70):
+            a,b=r.integers(0,128,2)
+            if g[b,a]==15: g[(b-1)%128,a]=14; g[b,(a+1)%128]=14; g[(b-2)%128,(a+2)%128]=14
+        for _ in range(10):
+            a,b=r.integers(0,128,2)
+            if g[b,a]==24: g[b,[(a+i)%128 for i in range(4)]]=23
+    else:
+        for y in range(0,128,32):
+            for x in range(0,128,32):
+                on=(x+y)//32%2; g[y:y+32,x:x+32]=23 if on else 24; g[y,x:x+32]=22 if on else 23; g[y:y+32,x]=22 if on else 23
+                g[y+31,x:x+32]=24 if on else 25; g[y:y+32,x+31]=24 if on else 25
+                a,b=int(r.integers(6,22)),int(r.integers(6,18))
+                for i in range(9): g[y+b+i,x+a]=24 if on else 25; a+=int(r.integers(-1,2)); a=max(2,min(28,a))
+                if on and (x+y)%64==32 and r.random()<.5: g[y+14:y+18,x+14:x+18]=22; g[y+15:y+17,x+15:x+17]=21
+    s=S(128,128); s.g=g; return s
+def blobs(g,r,n,size,c):
+    y,x=np.mgrid[:128,:128]
+    for _ in range(n):
+        a,b=r.integers(0,128,2); q=r.integers(*size); d=lambda u,v:(u-v+64)%128-64
+        g[(d(x,a)/1.5)**2+d(y,b)**2+((x*7+y*3)%5)*q*.25<q*q]=c
+
+def might():
+    s=S(); s.poly([(21,3),(27,3),(27,9),(14,22),(9,17)],'steel'); s.line([(12,18),(25,5)],(20,)*4,1,edge=False); s.line([(6,16),(15,25)],'gold',3); s.line([(4,27),(9,22)],'leather',4); s.ell(5,26,2.5,2.5,'red'); return s.done()
+def haste():
+    s=S(); s.poly([(17,3),(26,3),(20,12),(26,12),(10,29),(14,17),(7,17)],'gold'); return s.done()
+def shield():
+    s=S(); s.rows(4,[(6,25)]*13+[(7,24),(7,24),(8,23),(9,22),(10,21),(12,19),(14,17)],'silver'); s.rows(7,[(9,22)]*10+[(10,21),(10,21),(11,20),(12,19),(14,17)],'blue'); s.rows(7,[(15,16)]*15,'gold',edge=False); s.rows(11,[(9,22)]*2,'gold',edge=False); return s.done()
+def magnet():
+    s=S(); s.rows(5,[[(6,11),(20,25)]]*13+[(6,25)]*3+[(7,24),(8,23),(9,22),(11,20)],'red'); s.rows(5,[[(6,11),(20,25)]]*5,'silver'); return s.done()
+def hourglass():
+    s=S(); s.poly([(9,6),(22,6),(22,10),(17,16),(22,22),(22,26),(9,26),(9,22),(14,16),(9,10)],'ghost'); s.poly([(11,10),(20,10),(16,15),(15,15)],'purple'); s.poly([(15,20),(16,20),(20,25),(11,25)],'purple'); s.rows(16,[(15,16)]*4,'purple',edge=False); s.rows(3,[(7,24)]*3,'wood'); s.rows(26,[(7,24)]*3,'wood'); return s.done()
+def biggem():
+    s=S(16,16); s.rows(1,[(7,8),(6,9),(5,10),(4,11),(3,12),(3,12),(3,12),(4,11),(5,10),(6,9),(7,8)],'gold'); s.px(19,(6,4),(7,3),(5,5)); return s.done()
+def cage(open=False):
+    s=S(56,60)
+    if not open:
+        for x in range(4,52,8): s.rows(12,[(x,x+2)]*40,'steel')
+    else:
+        for x in(4,48): s.rows(12,[(x,x+3)]*40,'steel')
+        for i in range(3): s.rows(16+i*2,[(50+i*2,50+i*2)]*34,'steel')
+    s.rows(50,[(2,53)]*6,'iron'); s.rows(8,[(2,53)]*5,'iron'); s.poly([(8,8),(20,3),(35,3),(47,8)],'iron'); s.ell(27.5,3,3.5,2.6,'steel')
+    for x in(4,27,50): s.px(20,(x,52),(x+1,52),(x,9),(x+1,9))
+    if not open: s.rows(29,[(24,32)]*8,'gold'); s.px(INK,(28,31),(28,32),(28,33),(27,31),(29,31))
+    return s.done()
+
+# Shots point right, because the game turns them.
+def arrow():
+    s=S(24,8); s.rows(3,[(3,18)]*2,'wood'); s.rows(1,[(17,18),(17,20),(17,22),(17,22),(17,20),(17,18)],'silver'); s.rows(1,[(1,4),(2,5),None,None,(2,5),(1,4)],'white'); return s.done()
+def dagger():
+    s=S(18,8); s.rows(2,[(7,13),(7,16),(7,16),(7,13)],'silver'); s.rows(1,[(5,6)]*6,'gold'); s.rows(3,[(1,4)]*2,'leather'); return s.done()
+def spear():
+    s=S(36,10); s.rows(4,[(1,25)]*2,'wood'); s.rows(2,[(26,28),(25,31),(25,34),(25,34),(25,31),(26,28)],'silver'); s.rows(3,[(22,24)]*4,'red'); return s.done()
+def orb(mat,size=14):
+    s=S(size,size); m=size/2-.5; s.ell(m,m,m-1,m-1,mat); s.ell(m,m,m*.45,m*.45,(M[mat][3],M[mat][3],19,19),edge=False); return s.done()
+def note():
+    s=S(14,16); s.g[:]=-1; s.rows(1,[(6,10),(6,11),(6,11),(6,7),(6,7),(6,7),(6,7),(6,7)],(19,)*4); s.rows(9,[(3,7),(2,7),(2,7),(3,6)],(19,)*4); return s
+def pointer():
+    s=S(16,16); s.g[:]=-1; s.rows(1,[(3,3+k) for k in(1,4,7,9,11,11,9,7,4,1)],(19,)*4,flat=3); s.rows(1,[(3,3+k) for k in(1,3,5,7,9,11,12,11,9,7,5,3,1)],(19,)*4,flat=3); return s
+
+# The town
+def gate():
+    s=S(); s.poly([(2,31),(2,12),(7,5),(13,1),(18,1),(24,5),(29,12),(29,31)],'stone'); s.poly([(8,31),(8,14),(12,9),(19,9),(23,14),(23,31)],(25,25,25,27)); s.px(12,(12,18),(18,18)); s.px(29,(13,18),(19,18))
+    for y in(8,14,20,26): s.rows(y,[[(3,6),(25,28)]],(25,)*4,edge=False)
+    return s.done()
+def anvil():
+    s=S(); s.rows(15,[(6,29),(3,29),(3,28),(5,27),(8,25)],'steel'); s.rows(20,[(12,21)]*4,'iron'); s.rows(24,[(9,24)]*2+[(7,26)]*3,'iron'); s.line([(9,3),(19,11)],'wood',2); s.poly([(5,6),(10,1),(14,5),(9,10)],'steel'); s.px(10,(20,10),(23,8),(25,12)); s.px(11,(22,11),(19,8),(26,9)); return s.done()
+def target():
+    s=S(); s.line([(8,24),(4,30)],'wood',3); s.line([(23,24),(27,30)],'wood',3); s.ell(15.5,14.5,13,13,'red'); s.ell(15.5,14.5,9.5,9.5,'white'); s.ell(15.5,14.5,6.5,6.5,'red'); s.ell(15.5,14.5,3,3,'gold'); s.line([(17,13),(29,5)],'wood',2); s.poly([(27,2),(31,2),(30,8),(26,7)],'blue'); return s.done()
+def banner():
+    s=S(); s.rows(2,[(2,29)]*2,'wood'); s.rows(5,[(6,25)]*18+[[(6,14),(17,25)],[(6,13),(18,25)],[(6,11),(20,25)],[(6,9),(22,25)],[(6,7),(24,25)]],'crimson'); s.poly([(10,18),(9,9),(13,13),(15.5,8),(18,13),(22,9),(21,18)],'gold'); s.px(18,(15,15),(16,15)); return s.done()
+def mug():
+    s=S(); s.rows(12,[(22,28),(23,29),(26,29),(26,29),(26,29),(26,29),(26,29),(26,29),(23,29),(22,28)],'steel'); s.rows(8,[(5,22)]*21,'wood'); s.rows(12,[(5,22)]*2,'steel'); s.rows(23,[(5,22)]*2,'steel')
+    for x in(10,16): s.rows(14,[(x,x)]*9,(25,)*4,edge=False)
+    s.rows(3,[(8,12),(6,20),(4,23),(4,23),(4,23),(5,22),(6,9)],'white'); return s.done()
+
+# In the order of PickupType. The rest is looked up by name.
+PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Magnet=magnet,Hourglass=hourglass)
+THINGS=dict(Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gem=gem,BigGem=biggem,
+    Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),
+    EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
+    TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug)

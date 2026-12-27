@@ -94,7 +94,7 @@ namespace DungeonCrawlers.Game
                     for (int side = -1; side <= 1; side++)
                     {
                         Vector2 offset = Random.insideUnitCircle * 0.3f + new Vector2(0f, side * radius * 0.6f);
-                        AddEffect(_art.Companions[(int)CompanionType.Wolf], position + offset, 0f, color, 0.35f, 1.5f, 1.5f);
+                        AddEffect(_art.Companions[(int)CompanionType.Wolf][0], position + offset, 0f, color, 0.35f, 1.5f, 1.5f);
                     }
 
                     Disc(position, color, 0.3f, 0.35f, radius, radius * 0.7f);

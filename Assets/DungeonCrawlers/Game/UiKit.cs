@@ -13,9 +13,9 @@ namespace DungeonCrawlers.Game
 
         private readonly Font _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        public UiKit(PlaceholderArt art) => Art = art;
+        public UiKit(GameArt art) => Art = art;
 
-        public PlaceholderArt Art { get; }
+        public GameArt Art { get; }
 
         public Image Box(Transform parent, string label, Color color, Sprite sprite = null)
         {

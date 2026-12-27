@@ -64,7 +64,6 @@ namespace DungeonCrawlers.Game
         private readonly Image[] _slotFrames = new Image[CombatSim.PartySize];
 
         private Profile _profile;
-        private TownArt _townArt;
         private GameObject _townScreen;
         private GameObject _gateScreen;
         private GameObject _guildScreen;
@@ -109,7 +108,6 @@ namespace DungeonCrawlers.Game
 
         private void BuildTown()
         {
-            _townArt = new TownArt();
             BuildTownScreen();
             BuildGateScreen();
             BuildSmithScreen();
@@ -155,11 +153,11 @@ namespace DungeonCrawlers.Game
                 () => MainMenuClicked?.Invoke());
             _townGold = Heading(_townScreen, 28, -100f);
             _townGold.color = UiKit.Gold;
-            AddPlace(0, _townArt.Gate, "Dungeon gate", () => Show(_gateScreen, _start));
-            AddPlace(1, _townArt.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
-            AddPlace(2, _townArt.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
-            AddPlace(3, _townArt.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
-            AddPlace(4, _townArt.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
+            AddPlace(0, _kit.Art.TownGate, "Dungeon gate", () => Show(_gateScreen, _start));
+            AddPlace(1, _kit.Art.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
+            AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
+            AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
+            AddPlace(4, _kit.Art.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
         }
 
         private void AddPlace(int index, Sprite picture, string title, Action onClick)

@@ -29,3 +29,6 @@ crashlytics-build.properties
 # .NET test project
 /Tests/**/bin/
 /Tests/**/obj/
+
+# Python
+__pycache__/
