@@ -187,14 +187,14 @@ namespace DungeonCrawlers.Sim
                     s.Attack = AttackStyle.Sweep;
                     s.ThrowRange = s.Range;
                     s.PatchDamage = 0.2f;
-                    s.Damage *= 5f;
+                    s.Damage *= 4.3f;
                     s.Cooldown *= 0.7f;
                     s.Range = 3.2f;
                     s.ArcDegrees = 200f;
                     s.Knockback = 0.6f;
                     s.MaxHealth *= 2f;
-                    SetSignature(s, Signature.Roar, 12f, 7f, 20f, 3.5f);
-                    s.SignatureHeal = 30f;
+                    SetSignature(s, Signature.Roar, 12f, 6f, 20f, 3f);
+                    s.SignatureHeal = 15f;
                 }) { _replacesAttack = true },
             new PrestigeClass("stormcaller", HeroClass.Druid, "Stormcaller",
                 "Calls lightning that jumps between enemies instead of growing thorns.", s =>
@@ -278,8 +278,9 @@ namespace DungeonCrawlers.Sim
             new PrestigeClass("knight", HeroClass.Fighter, "Knight",
                 "Shield Wall draws enemies and protects everyone. Much tougher.", s =>
                 {
-                    s.MaxHealth *= 1.3f;
-                    s.DamageTaken *= 0.85f;
+                    s.MaxHealth *= 1.4f;
+                    s.DamageTaken *= 0.8f;
+                    s.Damage *= 1.15f;
                 }) { _form = s => SetSignature(s, Signature.ShieldWall, 12f, 7f, 0f, 3.5f) },
             new PrestigeClass("skald", HeroClass.Bard, "Skald",
                 "War songs make the whole party attack 25% faster instead of 10%.",

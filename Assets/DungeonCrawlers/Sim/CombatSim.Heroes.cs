@@ -735,7 +735,15 @@ namespace DungeonCrawlers.Sim
 
         private void HealEveryone(in Zone totem)
         {
+            // Several totems heal no more than the strongest one, or four Shamans could hardly be beaten.
             Hero shaman = Heroes[totem.HeroIndex];
+            for (int z = 0; z < _zoneCount; z++)
+            {
+                if (_zones[z].Type != ZoneType.SpiritTotem) continue;
+                float other = Heroes[_zones[z].HeroIndex].Stats.SignatureHeal;
+                if (other > shaman.Stats.SignatureHeal || other == shaman.Stats.SignatureHeal && _zones[z].HeroIndex < totem.HeroIndex) return;
+            }
+
             foreach (Hero hero in Heroes) shaman.SignatureTotal += Heal(hero, shaman.Stats.SignatureHeal * StepSeconds, shaman);
         }
 
