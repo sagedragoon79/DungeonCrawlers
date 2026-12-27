@@ -24,7 +24,7 @@ namespace DungeonCrawlers.Game
                 "Holy sword sweeps. Lays on hands to heal badly hurt heroes, and revives 25% faster.\n\nTaunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies."),
             new HeroInfo(new Color(0.4f, 0.9f, 0.45f), "Volley",
                 "Shoots piercing arrows from afar.\n\nVolley rains arrows and marks enemies to take more damage."),
-            new HeroInfo(new Color(0.8f, 0.5f, 1f), "Frost Nova",
+            new HeroInfo(new Color(0.3f, 0.85f, 0.95f), "Frost Nova",
                 "Throws firebolts that explode and burn.\n\nFrost Nova freezes the biggest group in range."),
             new HeroInfo(new Color(1f, 0.85f, 0.4f), "Sanctuary",
                 "Heals the party, burns the undead and revives 50% faster.\n\nSanctuary heals inside it. Burning enemies that die there heal more."),
@@ -37,8 +37,8 @@ namespace DungeonCrawlers.Game
             new HeroInfo(new Color(1f, 0.42f, 0.3f), "Leap",
                 "Spins a great axe and hits harder when wounded.\n\nLeap crashes into the biggest crowd and heals for each hit."),
             new HeroInfo(new Color(1f, 0.65f, 0.3f), "Rally",
-                "Quick sword up close, spears for the rest.\n\nRally makes the whole party attack faster."),
-            new HeroInfo(new Color(0.3f, 0.9f, 0.85f), "Encore",
+                "Fights with a spear up close and throws more at the rest.\n\nRally makes the whole party attack faster."),
+            new HeroInfo(new Color(0.8f, 0.5f, 1f), "Encore",
                 "Music that jumps between enemies. The party attacks 10% faster.\n\nEncore brings everyone else's abilities back 5 seconds sooner.")
         };
 

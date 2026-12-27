@@ -13,9 +13,9 @@ namespace DungeonCrawlers.Game
 
         private readonly Font _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        public UiKit(PlaceholderArt art) => Art = art;
+        public UiKit(GameArt art) => Art = art;
 
-        public PlaceholderArt Art { get; }
+        public GameArt Art { get; }
 
         public Image Box(Transform parent, string label, Color color, Sprite sprite = null)
         {
@@ -24,6 +24,16 @@ namespace DungeonCrawlers.Game
             var image = child.AddComponent<Image>();
             image.sprite = sprite != null ? sprite : Art.Square;
             image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>A picture from the sprite sheet, which keeps its pixels square and even.</summary>
+        public Image Portrait(Transform parent, string label)
+        {
+            var child = new GameObject(label, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            var image = child.AddComponent<PixelImage>();
             image.raycastTarget = false;
             return image;
         }

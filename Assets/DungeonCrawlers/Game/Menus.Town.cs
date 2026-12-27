@@ -64,7 +64,6 @@ namespace DungeonCrawlers.Game
         private readonly Image[] _slotFrames = new Image[CombatSim.PartySize];
 
         private Profile _profile;
-        private TownArt _townArt;
         private GameObject _townScreen;
         private GameObject _gateScreen;
         private GameObject _guildScreen;
@@ -109,7 +108,6 @@ namespace DungeonCrawlers.Game
 
         private void BuildTown()
         {
-            _townArt = new TownArt();
             BuildTownScreen();
             BuildGateScreen();
             BuildSmithScreen();
@@ -155,11 +153,11 @@ namespace DungeonCrawlers.Game
                 () => MainMenuClicked?.Invoke());
             _townGold = Heading(_townScreen, 28, -100f);
             _townGold.color = UiKit.Gold;
-            AddPlace(0, _townArt.Gate, "Dungeon gate", () => Show(_gateScreen, _start));
-            AddPlace(1, _townArt.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
-            AddPlace(2, _townArt.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
-            AddPlace(3, _townArt.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
-            AddPlace(4, _townArt.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
+            AddPlace(0, _kit.Art.TownGate, "Dungeon gate", () => Show(_gateScreen, _start));
+            AddPlace(1, _kit.Art.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
+            AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
+            AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
+            AddPlace(4, _kit.Art.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
         }
 
         private void AddPlace(int index, Sprite picture, string title, Action onClick)
@@ -616,7 +614,7 @@ namespace DungeonCrawlers.Game
                 {
                     Button = button,
                     Frame = frame,
-                    Portrait = _kit.Box(button.transform, "Portrait", Color.white),
+                    Portrait = _kit.Portrait(button.transform, "Portrait"),
                     Name = _kit.Label(button.transform, isColumn ? 22 : 18, isColumn ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter),
                     Level = _kit.Label(button.transform, isColumn ? 20 : 18, isColumn ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter),
                     Dot = _kit.Box(button.transform, "News", UiKit.Gold, _kit.Art.Circle)
@@ -632,9 +630,9 @@ namespace DungeonCrawlers.Game
                 }
                 else
                 {
-                    UiKit.Place(item.Portrait.rectTransform, Top, new Vector2(0f, -4f), Vector2.one * 48f);
-                    UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -54f), new Vector2(cell.x - 10f, 24f));
-                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -76f), new Vector2(cell.x - 10f, 22f));
+                    UiKit.Place(item.Portrait.rectTransform, Top, Vector2.zero, Vector2.one * 60f);
+                    UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -56f), new Vector2(cell.x - 10f, 24f));
+                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -78f), new Vector2(cell.x - 10f, 22f));
                     UiKit.Place(item.Dot.rectTransform, TopRight, new Vector2(-6f, -6f), Vector2.one * 12f);
                 }
 

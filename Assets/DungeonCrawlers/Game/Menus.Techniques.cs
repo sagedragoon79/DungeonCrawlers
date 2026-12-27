@@ -97,9 +97,9 @@ namespace DungeonCrawlers.Game
             Text title = Heading(_learnedScreen, 40, -90f);
             title.text = "New team technique!";
             title.color = UiKit.Gold;
-            _learnedFirst = _kit.Box(_learnedScreen.transform, "First hero", Color.white);
+            _learnedFirst = _kit.Portrait(_learnedScreen.transform, "First hero");
             UiKit.Place(_learnedFirst.rectTransform, Top, new Vector2(-90f, -160f), Vector2.one * 128f);
-            _learnedSecond = _kit.Box(_learnedScreen.transform, "Second hero", Color.white);
+            _learnedSecond = _kit.Portrait(_learnedScreen.transform, "Second hero");
             UiKit.Place(_learnedSecond.rectTransform, Top, new Vector2(90f, -160f), Vector2.one * 128f);
             _learnedName = Heading(_learnedScreen, 60, -304f);
             _learnedRecipe = Heading(_learnedScreen, 26, -388f);
@@ -125,8 +125,8 @@ namespace DungeonCrawlers.Game
             var row = new TechniqueRow
             {
                 Panel = panel,
-                First = _kit.Box(panel.transform, "First hero", Color.white),
-                Second = _kit.Box(panel.transform, "Second hero", Color.white),
+                First = _kit.Portrait(panel.transform, "First hero"),
+                Second = _kit.Portrait(panel.transform, "Second hero"),
                 Name = _kit.Label(panel.transform, 28, TextAnchor.UpperLeft),
                 Recipe = _kit.Label(panel.transform, 21, TextAnchor.UpperLeft),
                 Body = _kit.Label(panel.transform, 21, TextAnchor.UpperLeft, true)
