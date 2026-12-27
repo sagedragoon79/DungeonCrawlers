@@ -157,6 +157,9 @@ namespace DungeonCrawlers.Game
             _game.Menus.ShowTechniques(Array.ConvertAll(party, h => h.Type), null, () => { });
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Techniques");
+            _game.Menus.ShowTraits(new PartyTraits(Array.ConvertAll(party, h => (h.Type, h.People))), () => { });
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Traits");
 
             foreach (Technique technique in Technique.All)
             {

@@ -57,6 +57,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _townScreen) MainMenuClicked?.Invoke();
             else if (_open == _mainScreen) AskToQuit();
             else if (_open == _techniqueScreen) _leaveTechniques();
+            else if (_open == _traitScreen) _leaveTraits();
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
             // An upgrade has to be chosen, so there is no way back from the cards.
             else if (_open != _upgradeScreen) Show(_townScreen, _places[0].Button);
@@ -81,8 +82,9 @@ namespace DungeonCrawlers.Game
             Heading(_pauseScreen, 56, -70f).text = "Paused";
             _pauseDetails = Heading(_pauseScreen, 28, -154f);
             _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke());
-            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(0f, 292f), 400f,
+            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-155f, 292f), 300f,
                 () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));
+            TextButton(_pauseScreen.transform, "Party traits", new Vector2(155f, 292f), 300f, () => ShowTraits(_pausedRun.Traits, OpenPause));
             TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,
                 () => Ask("Leave this run?", $"The party returns to town. {_keptText}", "Leave", () => LeaveClicked?.Invoke(), OpenPause));
             if (CanQuit)

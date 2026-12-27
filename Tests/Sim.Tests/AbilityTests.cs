@@ -68,6 +68,8 @@ namespace DungeonCrawlers.Tests
                 c.EnemyDamageScale = 0.01f;
                 c.Cleric.Heal = c.Paladin.LayOnHands = 0f;
             });
+            // The Holy trait would heal a little all the time.
+            foreach (Hero hero in sim.Heroes) hero.Stats.PartyRegeneration = 0f;
             sim.RequestCast(Paladin);
             sim.Step(Vector2.Zero);
             float[] before = sim.Heroes.Select(h => h.Health).ToArray();
@@ -135,10 +137,12 @@ namespace DungeonCrawlers.Tests
         public void SanctuaryHealsHeroesInside()
         {
             var sim = new CombatSim(new SimConfig { FirstWaveSpawnsPerSecond = 0f, LayOnHandsBelow = 0f }, 1);
+            // The Holy trait would heal a little all the time.
+            foreach (Hero hero in sim.Heroes) hero.Stats.PartyRegeneration = 0f;
             sim.Heroes[Paladin].Health = 50f;
             sim.RequestCast(Cleric);
             Run(sim, 2f);
-            Assert.That(sim.Heroes[Paladin].Health, Is.EqualTo(50f + 2f * sim.Config.Cleric.SignatureHeal).Within(0.5f));
+            Assert.That(sim.Heroes[Paladin].Health, Is.EqualTo(50f + 2f * sim.Heroes[Cleric].Stats.SignatureHeal).Within(0.5f));
         }
 
         [Test]

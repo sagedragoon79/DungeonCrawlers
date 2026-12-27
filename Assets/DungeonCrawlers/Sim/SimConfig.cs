@@ -270,6 +270,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
         public float SnakeSpeedBonus = 1.15f;
+
+        /// <summary>For a party with the Wild trait.</summary>
+        public float WildSpeed = 1.08f;
         public float HeroSpeed = 6.5f;
         public float HeroRadius = 0.35f;
 
@@ -464,6 +467,9 @@ namespace DungeonCrawlers.Sim
         public float DropChancePerExperience = 0.01f;
         public float SecondsBetweenDrops = 20f;
         public float CoinShareOfDrops = 0.3f;
+
+        /// <summary>For a party with the Partners in Crime trait.</summary>
+        public float PartnersCoinValue = 1.5f;
 
         /// <summary>How long pickups stay on the floor.</summary>
         public float PickupSeconds = 25f;
