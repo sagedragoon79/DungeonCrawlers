@@ -144,7 +144,9 @@ namespace DungeonCrawlers.Tests
             CombatSim wind = BlessedWith(BlessingKind.Wind);
             Vector2 from = wind.PartyPosition;
             wind.Step(from.X > 0f ? -Vector2.UnitX : Vector2.UnitX);
-            Assert.That((wind.PartyPosition - from).Length() / CombatSim.StepSeconds, Is.EqualTo(wind.Config.PartySpeed * 1.15f).Within(0.01f));
+            // Four Rangers also share the Wild trait.
+            float usual = wind.Config.PartySpeed * wind.Config.WildSpeed;
+            Assert.That((wind.PartyPosition - from).Length() / CombatSim.StepSeconds, Is.EqualTo(usual * 1.15f).Within(0.01f));
         }
 
         [Test]

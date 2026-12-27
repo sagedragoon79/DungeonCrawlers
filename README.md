@@ -115,6 +115,26 @@ Heroes found deeper down join at a higher level, up to 15.
 
 Saves from before there were races keep every hero. Each gets the race that suits their class. A copy of the old save stays beside it as `profile.json.v1`.
 
+## Party traits
+
+Every hero brings one trait from their class and one from their race. Any two heroes who share a trait switch its bonus on for the whole party and the whole run, even if they fall. A third hero with the same trait adds nothing, so a mixed party gets more than four of a kind.
+
+| Trait | Classes | Races | Bonus |
+| --- | --- | --- | --- |
+| Martial | Fighter, Barbarian | Dwarf, Orc | Everyone takes 8% less damage |
+| Holy | Paladin, Cleric | Dragonkin | Healing by heroes is 10% stronger, and everyone slowly regains health |
+| Arcane | Wizard, Bard | Gnome | All signature abilities return 12% sooner |
+| Wild | Ranger, Druid | Elf | The party walks 8% faster |
+| Shadow | Rogue, Warlock | Halfling, Fiendkin | Everyone has 6% more chance of a critical hit |
+
+A Human fills in for one trait that is a hero short, whichever the party needs. Three more bonuses have rules of their own:
+
+- **Motley Crew:** four different classes and four different races make everyone's damage and healing 4% stronger.
+- **Partners in Crime:** with a Rogue and a Bard, coins are worth 50% more.
+- **Uneasy Truce:** a Paladin and a Warlock each deal 15% more damage, but refuse each other's healing.
+
+Hero cards at the dungeon gate and in the tavern show both traits beside the portrait. At the gate, a trait has colour when it is on. The Party traits button there and in the pause menu lists them all.
+
 ## Team techniques
 
 When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which technique they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
@@ -157,7 +177,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, and the blessings are in `Shrine.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, and the blessings are in `Shrine.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -182,6 +202,8 @@ To compare the difficulty of the dungeons, run the test `DungeonReport` the same
 To compare the races, run the test `RaceReport` the same way.
 
 `BlessingReport` compares the blessings of an altar, and `BargainReport` the bargains of an idol.
+
+`TraitReport` compares the party traits.
 
 `TechniqueReport` compares the team techniques, and `LearningReport` shows how soon a run gets one.
 

@@ -276,6 +276,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
         public float SnakeSpeedBonus = 1.15f;
+
+        /// <summary>For a party with the Wild trait.</summary>
+        public float WildSpeed = 1.08f;
         public float HeroSpeed = 6.5f;
         public float HeroRadius = 0.35f;
 
@@ -325,7 +328,7 @@ namespace DungeonCrawlers.Sim
         public float WaveSeconds = 20f;
         public float FirstWaveSpawnsPerSecond = 1.6f;
         public float SpawnsPerSecondPerWave = 0.55f;
-        public float EnemyHealthGrowthPerWave = 0.07f;
+        public float EnemyHealthGrowthPerWave = 0.08f;
         public float EnemyDamageGrowthPerWave = 0.05f;
         public float EnemySpeedGrowthPerWave = 0.03f;
 
@@ -492,6 +495,9 @@ namespace DungeonCrawlers.Sim
         public float DropChancePerExperience = 0.01f;
         public float SecondsBetweenDrops = 20f;
         public float CoinShareOfDrops = 0.3f;
+
+        /// <summary>For a party with the Partners in Crime trait.</summary>
+        public float PartnersCoinValue = 1.5f;
 
         /// <summary>How long pickups stay on the floor.</summary>
         public float PickupSeconds = 25f;
