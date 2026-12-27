@@ -124,15 +124,21 @@ namespace DungeonCrawlers.Sim
             ChestsOpened++;
             Emit(SimEventType.ChestOpened, chest.Position, Vector2.Zero, 2f, _chests.IndexOf(chest));
 
-            int count = chest.Stats.Coins + chest.Stats.Boosts;
+            Scatter(chest.Stats.Coins, chest.Stats.Boosts, chest.Position);
+        }
+
+        /// <summary>Drops treasure in a circle.</summary>
+        private void Scatter(int coins, int boosts, Vector2 from)
+        {
+            int count = coins + boosts;
             float turn = _treasureRandom.Angle();
             int firstBoost = (int)(_treasureRandom.Next() * BoostTypes.Length);
             for (int i = 0; i < count; i++)
             {
                 float angle = turn + i * MathF.PI * 2f / count;
-                Vector2 position = chest.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ScatterDistance;
+                Vector2 position = from + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ScatterDistance;
                 // Coins fly to the party. Boosts wait for the right moment, and are all different.
-                int boost = i - chest.Stats.Coins;
+                int boost = i - coins;
                 if (boost < 0) Drop(PickupType.Coins, position, true);
                 else Drop(BoostTypes[(firstBoost + boost) % BoostTypes.Length], position);
             }
@@ -161,8 +167,10 @@ namespace DungeonCrawlers.Sim
         /// <summary>Tougher enemies are worth more experience and drop something more often.</summary>
         private void MaybeDropBoost(Vector2 position, int experience)
         {
-            if (_treasureRandom.Next() >= experience * Config.DropChancePerExperience || Time < _nextDrop) return;
-            _nextDrop = Time + Config.SecondsBetweenDrops;
+            float luck = 1f + PatronCard.StickyShare(LevelOf(PatronCardKind.StickyFingers));
+            float chance = experience * Config.DropChancePerExperience * (IsInTheDark(position) ? Config.DarkTreasure : 1f) * luck;
+            if (_treasureRandom.Next() >= chance || Time < _nextDrop) return;
+            _nextDrop = Time + Config.SecondsBetweenDrops / luck;
             bool coins = _treasureRandom.Next() < Config.CoinShareOfDrops;
             Drop(coins ? PickupType.Coins : BoostTypes[(int)(_treasureRandom.Next() * BoostTypes.Length)], position);
         }

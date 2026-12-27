@@ -52,6 +52,13 @@ namespace DungeonCrawlers.Sim
 
         private void CastSignatures()
         {
+            if (Follows(RunRule.Silence))
+            {
+                Array.Clear(_castRequests, 0, PartySize);
+                foreach (Hero hero in Heroes) KeepSilent(hero);
+                return;
+            }
+
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
@@ -85,6 +92,7 @@ namespace DungeonCrawlers.Sim
 
                 hero.SignatureUseful = false;
                 hero.SignatureWait = hero.Stats.SignatureCooldown;
+                MaybeDouble(hero);
                 // These do all their work at once; the others keep going.
                 bool instant = hero.Stats.Signature == Signature.FrostNova || hero.Stats.Signature == Signature.ShadowStrike ||
                                hero.Stats.Signature == Signature.Encore;
@@ -335,7 +343,8 @@ namespace DungeonCrawlers.Sim
 
         private void HeroAttacks()
         {
-            float partyHaste = PartyHaste;
+            // Every kill of a Bloodlust is worth one percent.
+            float partyHaste = PartyHaste + 0.01f * _bloodlust;
             for (int h = 0; h < PartySize; h++)
             {
                 Hero hero = Heroes[h];
@@ -646,13 +655,15 @@ namespace DungeonCrawlers.Sim
             if (enemy.Health <= 0f) return 0f;
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
+            damage *= PatronDamage(hero, enemy);
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
+            if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
-            float critChance = stats.CritChance + TrinketBonus(heroIndex, TrinketKind.RearguardCloak);
+            float critChance = stats.CritChance + TrinketBonus(heroIndex, TrinketKind.RearguardCloak) + PatronCard.DiceChance(LevelOf(PatronCardKind.LoadedDice));
             if (critChance > 0f && _random.Next() < critChance)
             {
                 damage *= stats.CritDamage;
@@ -737,8 +748,8 @@ namespace DungeonCrawlers.Sim
             return reach > 0f && Vector2.DistanceSquared(enemy.Position, centre) <= reach * reach;
         }
 
-        private bool IsOutside(Vector2 position) =>
-            MathF.Abs(position.X) > Config.RoomHalfSize.X || MathF.Abs(position.Y) > Config.RoomHalfSize.Y;
+        /// <summary>Behind a wall, and not in an open vault.</summary>
+        private bool IsOutside(Vector2 position) => ClampToWalls(position, 0f) != position;
 
         private static Vector2 Rotate(Vector2 value, float radians)
         {

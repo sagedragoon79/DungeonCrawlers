@@ -40,6 +40,16 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Ids of the quests whose reward has been collected.</summary>
         public List<string> QuestsClaimed = new List<string>();
+
+        /// <summary>Ids of the omens the fortune teller has drawn.</summary>
+        public List<string> Omens = new List<string>();
+
+        /// <summary>Ids of the omen and patron for the next run. Empty for none.</summary>
+        public string Omen = "";
+        public string Patron = "";
+
+        /// <summary>Ids of the oaths the party has sworn.</summary>
+        public List<string> Oaths = new List<string>();
     }
 
     /// <summary>One hero and everything that hero has earned. Two heroes of the same class share nothing.</summary>

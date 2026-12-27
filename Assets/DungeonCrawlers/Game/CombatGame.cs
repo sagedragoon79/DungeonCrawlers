@@ -1,3 +1,4 @@
+using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 
@@ -26,6 +27,9 @@ namespace DungeonCrawlers.Game
         /// <summary>The run waits while the player reads about a new technique.</summary>
         private bool _celebrating;
         private float _unspentTime;
+
+        /// <summary>What the player chose last, which an oath can overrule for a run.</summary>
+        private Formation _formation = Formation.Diamond;
 
         /// <summary>The deepest open depth when the run began.</summary>
         private int _deepestBefore;
@@ -243,9 +247,8 @@ namespace DungeonCrawlers.Game
         /// <summary>The formation carries over from the run before. Each hero remembers their own auto-cast.</summary>
         private void NewSim()
         {
-            Formation formation = Sim?.Formation ?? Formation.Diamond;
             Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
-            Sim.Formation = formation;
+            Sim.Formation = _formation;
             _deepestBefore = _profile.Data.DeepestDepth;
             _runFinished = false;
             _paused = false;
@@ -282,16 +285,27 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        private void NextFormation() => Sim.Formation = (Formation)(((int)Sim.Formation + 1) % 3);
+        private void NextFormation()
+        {
+            if (Sim.Rules.Contains(RunRule.LongRoad)) return;
+            Sim.Formation = _formation = (Formation)(((int)Sim.Formation + 1) % 3);
+        }
 
         /// <summary>Turns auto-cast on for everyone, or off if everyone already uses it.</summary>
         private void ToggleAutoCast()
         {
+            if (IsSilent) return;
             bool isOn = !Sim.AutoCast;
             for (int i = 0; i < CombatSim.PartySize; i++) _profile.SetAutoCast(Sim, i, isOn);
         }
 
-        private void ToggleAutoCast(int heroIndex) => _profile.SetAutoCast(Sim, heroIndex, !Sim.Heroes[heroIndex].AutoCast);
+        private void ToggleAutoCast(int heroIndex)
+        {
+            if (!IsSilent) _profile.SetAutoCast(Sim, heroIndex, !Sim.Heroes[heroIndex].AutoCast);
+        }
+
+        /// <summary>The buttons say so, and a press must not quietly change what the hero does in the next run.</summary>
+        private bool IsSilent => Sim.Rules.Contains(RunRule.Silence);
 
         private void ToggleFillRoom() => Sim.FillRoom = !Sim.FillRoom;
 

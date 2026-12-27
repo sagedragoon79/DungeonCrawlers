@@ -124,6 +124,12 @@ namespace DungeonCrawlers.Sim
             _chestsAbove += _chests.Count;
             _chests.Clear();
             _shrines.Clear();
+            _chills.Clear();
+            _corpseBursts.Clear();
+            _landedStars.Clear();
+            EndSurprises();
+            CrackedWall = null;
+            _vaultTime = 0f;
             // A captive nobody freed is dragged along and shows up again below.
             if (Cage != null && !Cage.IsOpen) Cage = null;
             foreach (TeamTechnique team in _techniques) team.BeatsLeft = 0;

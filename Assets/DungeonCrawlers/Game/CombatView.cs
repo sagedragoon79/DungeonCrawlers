@@ -105,6 +105,7 @@ namespace DungeonCrawlers.Game
             BuildPointers();
             BuildTreasure();
             BuildEndings();
+            BuildSurprises();
 
             for (int i = 0; i < _heroes.Length; i++)
             {
@@ -277,7 +278,7 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
                         break;
                     default:
-                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent)) ReadTreasureEvent(sim, simEvent);
+                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }
@@ -297,6 +298,7 @@ namespace DungeonCrawlers.Game
             _time = time;
             DrawZones(sim);
             DrawHazards(sim);
+            DrawStars(sim);
             DrawBossWarning(sim);
             DrawGems(sim, blend);
             _mainSpot = null;
@@ -305,6 +307,7 @@ namespace DungeonCrawlers.Game
             DrawHeroes(sim, blend);
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
+            DrawSurprises(sim, blend);
             DrawBossPointer(sim);
             DrawLockPointer(sim);
             DrawProjectiles(sim, blend);
@@ -428,7 +431,8 @@ namespace DungeonCrawlers.Game
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
                 bool isBoss = enemy.Type == EnemyType.Boss;
-                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind] : _art.Enemies[type];
+                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
+                    : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
                 view.sprite = enemy.FreezeTime > 0f ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
                 view.flipX = !isBoss && position.x > sim.PartyPosition.X;
@@ -467,7 +471,7 @@ namespace DungeonCrawlers.Game
             if (enemy.MarkTime > 0f) return Marked;
             if (enemy.CurseTime > 0f) return Cursed;
             if (enemy.SlowTime > 0f) return Slowed;
-            return Color.white;
+            return enemy.IsRisen ? Risen : Color.white;
         }
 
         private void DrawEnemyShots(CombatSim sim, float blend)
@@ -518,7 +522,7 @@ namespace DungeonCrawlers.Game
             {
                 Hazard hazard = hazards[i];
                 bool warns = hazard.Warning > 0f;
-                Color color = hazard.Type == HazardType.Pool ? Poison : Danger;
+                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? Poison : Danger;
                 color.a = warns ? 0.2f : 0.45f * Mathf.Clamp01(hazard.Life * 2f);
                 _hazards[i].color = color;
                 _hazards[i].transform.position = _hazardWarnings[i].transform.position = hazard.Position.ToUnity();
@@ -646,7 +650,7 @@ namespace DungeonCrawlers.Game
             float limitX = Mathf.Max(0f, half.x - viewHalfWidth);
             float limitY = Mathf.Max(0f, half.y - viewHalfHeight);
             Vector3 position = PixelCamera.Snap(new Vector2(
-                Mathf.Clamp(target.x, -limitX, Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth)),
+                Mathf.Clamp(target.x, -limitX - VaultWidth(sim, -1f), Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth) + VaultWidth(sim, 1f)),
                 Mathf.Clamp(target.y, -Mathf.Max(limitY, half.y - viewHalfHeight + FormationHeight),
                     Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))) + Shake());
             position.z = -10f;

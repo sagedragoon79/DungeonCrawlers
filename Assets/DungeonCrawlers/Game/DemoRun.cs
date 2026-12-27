@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 
@@ -41,6 +42,10 @@ namespace DungeonCrawlers.Game
         private Vector2? _heading;
         private bool _meetsBoss;
         private bool _seesShrines;
+
+        /// <summary>The surprise that the next run shows, or null for none.</summary>
+        private SurpriseKind? _surprise;
+        private bool _chasesGoblin;
 
         /// <summary>Gathers the hoard and then walks to the gate.</summary>
         private bool _escapes;
@@ -99,6 +104,15 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < config.Shrines.Length; i++) config.Shrines[i].AppearsAt = i * ShrineSeconds;
             // The idol falls asleep when the boss comes.
             if (_seesShrines) config.BossSeconds += 2f * ShrineSeconds;
+            config.Surprises = _surprise.HasValue ? new[] { _surprise.Value } : Array.Empty<SurpriseKind>();
+            if (!_surprise.HasValue) return config;
+            config.SurprisesAt = new[] { 1f };
+            config.BossSeconds = 90f;
+            config.CaptiveAppearsAt = 100f;
+            // Only the goblin needs one, and in the other pictures it would stand in the way.
+            config.Chests = _surprise == SurpriseKind.TreasureGoblin ? new[] { config.Chests[0] } : Array.Empty<ChestStats>();
+            foreach (ChestStats chest in config.Chests) chest.AppearsAt = 1f;
+            config.KillsToWake = 8;
             return config;
         }
 
@@ -133,9 +147,11 @@ namespace DungeonCrawlers.Game
                 yield return Capture("Trinkets");
             }
 
+            yield return TourRules();
             yield return TourTechniques();
             yield return TourDungeons();
             yield return TourEnding();
+            yield return TourSurprises();
             _seesShrines = true;
             game.StartRun();
             _seesShrines = false;
@@ -195,6 +211,64 @@ namespace DungeonCrawlers.Game
             yield return Capture("Defeat");
             yield return TourVictory();
             Application.Quit();
+        }
+
+        /// <summary>The omens, gods and oaths to choose from, and the start of a run with one of each kind.</summary>
+        private IEnumerator TourRules()
+        {
+            Profile.Data.Omens.Clear();
+            Profile.Data.Omens.AddRange(new[] { RunRule.FallingStars.Id, RunRule.BloodMoon.Id, RunRule.Giants.Id });
+            void Switch()
+            {
+                Profile.SwitchOmen(RunRule.FallingStars);
+                Profile.SwitchPatron(RunRule.War);
+                Profile.SwitchOath(RunRule.Silence);
+                Profile.SwitchOath(RunRule.Valor);
+            }
+
+            Switch();
+            _game.Menus.OpenPlace(6);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Omens");
+            _game.Menus.OpenPlace(7);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Temple");
+            _game.Menus.OpenOaths();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Oaths");
+            _game.Menus.OpenPlace(0);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PartySworn");
+
+            _touring = true;
+            _game.StartRun();
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => sim.Time >= 1f);
+            yield return Capture("RulesBegin");
+            // The first level-up always brings a card of the god.
+            _takesCards = false;
+            yield return PlayUntil(() => sim.IsChoosing);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("PatronCard");
+            _takesCards = true;
+            _game.ChooseUpgrade(sim.Choices.TakeWhile(c => c.PatronCard == null).Count());
+            yield return PlayUntil(() => HasStar(sim));
+            yield return Capture("FallingStar");
+            _game.Pause();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PauseRules");
+            _game.Resume();
+            _touring = false;
+            // The rest of the demo shows the plain game.
+            Switch();
+        }
+
+        /// <summary>True while a falling star is about to land.</summary>
+        private static bool HasStar(CombatSim sim)
+        {
+            foreach (Hazard hazard in sim.Hazards)
+                if (hazard.IsStar && hazard.Warning < hazard.WarningSeconds * 0.5f) return true;
+            return false;
         }
 
         /// <summary>The list of techniques, the way to learn one, and then every one of them in a full room.</summary>
@@ -347,6 +421,70 @@ namespace DungeonCrawlers.Game
             _touring = false;
         }
 
+        /// <summary>Every surprise at its most telling moment.</summary>
+        private IEnumerator TourSurprises()
+        {
+            CombatSim sim = StartSurprise(SurpriseKind.TreasureGoblin);
+            // The goblin has to live long enough for the picture.
+            sim.Config.Goblin.Health = 100000f;
+            yield return PlayUntil(() => sim.GoblinFlees);
+            _chasesGoblin = true;
+            float limit = sim.Time + 8f;
+            yield return PlayUntil(() => sim.Time >= limit || sim.GoblinTime < 14f && ToEnemy(sim, IsGoblin).magnitude < 3.5f);
+            yield return Capture("Goblin");
+            _chasesGoblin = false;
+
+            sim = StartSurprise(SurpriseKind.RestlessSouls);
+            yield return PlayUntil(() => sim.Souls.Count >= 7);
+            yield return Capture("Souls");
+
+            sim = StartSurprise(SurpriseKind.CrackedWall);
+            yield return PlayUntil(() => sim.CrackedWall != null);
+            _goal = sim.CrackedWall;
+            yield return PlayUntil(() => sim.CrackedWall.Progress >= 0.5f);
+            yield return Capture("CrackedWall");
+            yield return PlayUntil(() => sim.VaultIsOpen);
+            _goal = sim.Chests[0];
+            yield return PlayUntil(() => sim.Chests[0].Progress >= 0.5f);
+            yield return Capture("Vault");
+            yield return PlayUntil(() => sim.VaultIsFalling && sim.Hazards.Length > 0);
+            yield return Capture("VaultFalling");
+            _goal = null;
+
+            sim = StartSurprise(SurpriseKind.LightsOut);
+            yield return PlayUntil(() => sim.IsDark && sim.LightRadius < 5f);
+            yield return Capture("Darkness");
+            yield return PlayUntil(() => sim.LightRadius < 3f);
+            yield return Capture("DarknessLow");
+
+            sim = StartSurprise(SurpriseKind.WakingDungeon);
+            // Champions come from far away, and must not die before they are on screen.
+            sim.Config.ChampionHealth = 1000f;
+            yield return PlayUntil(() => sim.TimesWoken > 0);
+            limit = sim.Time + 15f;
+            yield return PlayUntil(() => sim.Time >= limit || ToEnemy(sim, e => e.CarriesTreasure).magnitude is > 0f and < 4f);
+            yield return Capture("WokenChampion");
+        }
+
+        private CombatSim StartSurprise(SurpriseKind kind)
+        {
+            _surprise = kind;
+            _game.StartRun();
+            _surprise = null;
+            _game.Sim.AutoCast = true;
+            return _game.Sim;
+        }
+
+        private static bool IsGoblin(Enemy enemy) => enemy.Type == EnemyType.Goblin;
+
+        /// <summary>From the party to the first enemy that fits, or zero.</summary>
+        private static Vector2 ToEnemy(CombatSim sim, Predicate<Enemy> fits)
+        {
+            foreach (Enemy enemy in sim.Enemies)
+                if (fits(enemy)) return enemy.Position.ToUnity() - sim.PartyPosition.ToUnity();
+            return Vector2.zero;
+        }
+
         /// <summary>The results of a run that has everything to report: six techniques, a blessing, curses and a hoard.</summary>
         private IEnumerator TourVictory()
         {
@@ -444,12 +582,7 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>From the party to the boss, or zero before it arrives.</summary>
-        private static Vector2 ToBoss(CombatSim sim)
-        {
-            foreach (Enemy enemy in sim.Enemies)
-                if (enemy.Type == EnemyType.Boss) return enemy.Position.ToUnity() - sim.PartyPosition.ToUnity();
-            return Vector2.zero;
-        }
+        private static Vector2 ToBoss(CombatSim sim) => ToEnemy(sim, e => e.Type == EnemyType.Boss);
 
         /// <summary>Walks to a chest that is still locked and shows it half unlocked, then what was inside.</summary>
         private IEnumerator CaptureChest()
@@ -536,6 +669,7 @@ namespace DungeonCrawlers.Game
                     Move = toBoss.magnitude > 3f ? toBoss.normalized : Vector2.zero;
                 }
 
+                if (_chasesGoblin) Move = ToEnemy(sim, IsGoblin).normalized;
                 if (_escapes && sim.IsEscaping) Move = ToHoardOrGate(sim);
 
                 if (_goal != null)

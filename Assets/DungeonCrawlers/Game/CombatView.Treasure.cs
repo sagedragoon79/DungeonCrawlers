@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Game
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
         {
-            if (ReadShrineEvent(sim, simEvent)) return;
+            if (ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
             Vector2 position = simEvent.Position.ToUnity();
             switch (simEvent.Type)
             {
@@ -79,6 +79,7 @@ namespace DungeonCrawlers.Game
             {
                 Chest chest = chests[i];
                 Vector2 position = chest.Position.ToUnity();
+                _chests[i].enabled = !chest.IsStolen;
                 _chests[i].sprite = SpriteOf(chest);
                 _chests[i].color = chest.IsOpen ? new Color(0.7f, 0.7f, 0.7f) : Color.white;
                 _chests[i].transform.position = position;
@@ -110,6 +111,7 @@ namespace DungeonCrawlers.Game
             _locks.AddRange(sim.Chests);
             if (sim.Cage != null) _locks.Add(sim.Cage);
             _locks.AddRange(sim.Shrines);
+            if (sim.CrackedWall != null) _locks.Add(sim.CrackedWall);
             Match(_lockRings, _locks.Count, _art.Ring, "Lock reach", GroundOrder + 1);
             Match(_lockBacks, _locks.Count, _art.Square, "Lock back", EffectOrder + 10);
             Match(_lockFills, _locks.Count, _art.Square, "Lock", EffectOrder + 11);
@@ -185,6 +187,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Points from the party to the nearest chest, cage or shrine that still waits, if that is not on screen.</summary>
         private void DrawLockPointer(CombatSim sim)
         {
+            if (PointToSurprise(sim)) return;
             Locked nearest = null;
             float best = float.MaxValue;
             foreach (Locked target in _locks)
@@ -201,12 +204,14 @@ namespace DungeonCrawlers.Game
                 return;
             }
 
-            Sprite icon = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine) : _captive.sprite;
+            Sprite icon = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine)
+                : nearest is CrackedWall ? _art.Rubble : _captive.sprite;
             PointToLock(nearest.Position.ToUnity(), icon);
         }
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
-            : target is Shrine shrine ? ShrineInfo.ColorOf(shrine.Kind) : UiKit.Gold;
+            : target is Shrine shrine ? ShrineInfo.ColorOf(shrine.Kind)
+            : target is CrackedWall ? SurpriseInfo.ColorOf(SurpriseKind.CrackedWall) : UiKit.Gold;
 
         private Sprite SpriteOf(Chest chest) =>
             chest.IsOpen ? _art.OpenChest : chest.Stats.IsGolden ? _art.GoldenChest : _art.Chest;

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The town between runs: the dungeon gate, training hall and guild hall. The blacksmith, tavern and quest board have their own files.
+    // The town between runs: the dungeon gate, training hall and guild hall. The other places have their own files.
     public sealed partial class Menus
     {
         private const int TalentRows = 4;
@@ -54,7 +54,7 @@ namespace DungeonCrawlers.Game
             public RectTransform Experience;
         }
 
-        private readonly Card[] _places = new Card[6];
+        private readonly Card[] _places = new Card[8];
         private readonly Row[] _skills = new Row[Skill.All.Count];
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
@@ -74,6 +74,7 @@ namespace DungeonCrawlers.Game
         private Text _prestigeTitle;
         private Text _gateSummary;
         private Text _techniqueCount;
+        private Text _oathCount;
         private Text _depth;
         private Text _depthDetails;
         private Text _dungeon;
@@ -114,6 +115,7 @@ namespace DungeonCrawlers.Game
             BuildGuildScreen();
             BuildTavernScreen();
             BuildQuestScreen();
+            BuildRuleScreens();
         }
 
         private void Show(GameObject screen, Button first)
@@ -142,6 +144,9 @@ namespace DungeonCrawlers.Game
             else if (_open == _guildScreen) RefreshGuild();
             else if (_open == _tavernScreen) RefreshTavern();
             else if (_open == _questScreen) RefreshQuests();
+            else if (_open == _fortuneScreen) RefreshOmens();
+            else if (_open == _templeScreen) RefreshPatrons();
+            else if (_open == _oathScreen) RefreshOaths();
         }
 
         // Town
@@ -160,14 +165,16 @@ namespace DungeonCrawlers.Game
             AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
             AddPlace(4, _kit.Art.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
             AddPlace(5, _kit.Art.QuestBoard, "Quest board", OpenQuestBoard);
+            AddPlace(6, _kit.Art.FortuneTeller, "Fortune teller", () => OpenRules(_fortuneScreen, _omens[0].Card.Button));
+            AddPlace(7, _kit.Art.Temple, "Temple", () => OpenRules(_templeScreen, _patrons[0].Card.Button));
         }
 
         private void AddPlace(int index, Sprite picture, string title, Action onClick)
         {
-            // Two rows of three.
-            var size = new Vector2(396f, 264f);
+            // Two rows of four.
+            var size = new Vector2(290f, 264f);
             _places[index] = AddCard(_townScreen.transform, 0f, size, 20, onClick);
-            UiKit.Place((RectTransform)_places[index].Button.transform, Top, new Vector2((index % 3 - 1) * 408f, -148f - index / 3 * 276f), size);
+            UiKit.Place((RectTransform)_places[index].Button.transform, Top, new Vector2((index % 4 - 1.5f) * 302f, -148f - index / 4 * 276f), size);
             _places[index].Portrait.sprite = picture;
             _places[index].Title.text = title;
         }
@@ -180,11 +187,11 @@ namespace DungeonCrawlers.Game
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
             int forgeable = _profile.Roster.Count(HasSmithNews);
-            SetPlace(1, "Forge gear, carve runes and buy trinkets for each hero.",
+            SetPlace(1, "Gear, runes and trinkets for each hero.",
                 forgeable == 0 ? "Earn more gold first" : "Something to buy", forgeable > 0);
 
             int waiting = _profile.Roster.Count(_profile.CanTrain);
-            SetPlace(2, "Spend skill points and, from level 10, take a prestige class.",
+            SetPlace(2, "Learn skills and, from level 10, take a prestige class.",
                 waiting == 0 ? "Level up a hero first" : waiting == 1 ? "1 hero can train" : $"{waiting} heroes can train", waiting > 0);
 
             bool buyable = GuildUpgrade.All.Any(_profile.CanBuy);
@@ -192,13 +199,14 @@ namespace DungeonCrawlers.Game
                 buyable ? "Something to buy" : "Earn more gold first", buyable);
 
             bool hireable = _profile.Data.Offers.Any(_profile.CanHire);
-            SetPlace(4, "Hire new heroes. Others wait in cages in the dungeons.",
+            SetPlace(4, "Hire new heroes. Others wait in dungeon cages.",
                 hireable ? "Someone to hire" : $"{_profile.HeroCount} of {Profile.HeroesInTheWorld} heroes", hireable);
 
             int rewards = Quest.All.Count(_profile.CanClaim);
-            SetPlace(5, "Goals for your runs that pay in gold, new cards and titles.",
+            SetPlace(5, "Goals that pay in gold, new cards and titles.",
                 rewards == 0 ? $"{Quest.All.Count(_profile.IsClaimed)} of {Quest.All.Count} done"
                 : rewards == 1 ? "1 reward to claim" : $"{rewards} rewards to claim", rewards > 0);
+            RefreshRulePlaces();
         }
 
         private void SetPlace(int index, string body, string news, bool isGood)
@@ -233,26 +241,28 @@ namespace DungeonCrawlers.Game
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
             UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(1060f, 110f));
 
-            _shallower = SmallButton(_gateScreen.transform, Bottom, "<", new Vector2(-500f, 32f), new Vector2(64f, 84f),
+            _shallower = SmallButton(_gateScreen.transform, Bottom, "<", new Vector2(-548f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(-1));
-            _deeper = SmallButton(_gateScreen.transform, Bottom, ">", new Vector2(-204f, 32f), new Vector2(64f, 84f),
+            _deeper = SmallButton(_gateScreen.transform, Bottom, ">", new Vector2(-276f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(1));
             _depth = _kit.Label(_gateScreen.transform, 30, TextAnchor.MiddleCenter);
-            UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-352f, 74f), new Vector2(220f, 40f));
+            UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-412f, 74f), new Vector2(200f, 40f));
             _depthDetails = _kit.Label(_gateScreen.transform, 19, TextAnchor.UpperCenter);
             _depthDetails.color = UiKit.Muted;
-            UiKit.Place(_depthDetails.rectTransform, Bottom, new Vector2(-352f, 24f), new Vector2(220f, 48f));
+            UiKit.Place(_depthDetails.rectTransform, Bottom, new Vector2(-412f, 24f), new Vector2(200f, 48f));
             _dungeon = _kit.Label(_gateScreen.transform, 22, TextAnchor.MiddleCenter);
             _dungeon.color = UiKit.Gold;
             UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
-            _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(50f, 32f), 280f,
+            _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(-98f, 32f), 268f,
                 () => StartClicked?.Invoke());
             _start.GetComponentInChildren<Text>().fontSize = 28;
-            _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(278f, 32f), new Vector2(160f, 84f),
+            _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(126f, 32f), new Vector2(164f, 84f),
                     () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start)))
                 .GetComponentInChildren<Text>();
-            SmallButton(_gateScreen.transform, Bottom, "Party\ntraits", new Vector2(446f, 32f), new Vector2(160f, 84f),
+            SmallButton(_gateScreen.transform, Bottom, "Party\ntraits", new Vector2(298f, 32f), new Vector2(164f, 84f),
                 () => ShowTraits(TraitsInTown, () => Show(_gateScreen, _start)));
+            _oathCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(470f, 32f), new Vector2(164f, 84f),
+                () => OpenRules(_oathScreen, _oaths[0].Row.Button)).GetComponentInChildren<Text>();
         }
 
         private void ChooseSlot(int slot)
@@ -312,6 +322,8 @@ namespace DungeonCrawlers.Game
 
             Describe(current);
             _techniqueCount.text = $"Team\ntechniques: {Technique.For(_profile.Party.Select(h => h.Type).ToArray()).Count}";
+
+            _oathCount.text = OathsAtGate;
 
             int depth = _profile.Data.ChosenDepth, deepest = _profile.Data.DeepestDepth;
             _depth.text = $"Depth {depth}";

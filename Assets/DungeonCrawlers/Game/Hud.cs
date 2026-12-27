@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -93,6 +94,7 @@ namespace DungeonCrawlers.Game
         private GameObject _fight;
         private Text _status;
         private Text _boosts;
+        private Image _boostsBack;
         private Text _performance;
         private Text _formation;
         private Text _autoCast;
@@ -170,6 +172,7 @@ namespace DungeonCrawlers.Game
             _pickupCallout.ShownAt = _techniqueCallout.ShownAt = float.NegativeInfinity;
             _captiveUntil = 0f;
             _nextTextUpdate = 0f;
+            if (sim.Rules.Count > 0) ShowBanner(_kit.Art.Of(sim.Rules[0]), RuleInfo.ColorOf(sim.Rules[0]), RuleInfo.Announce(sim));
         }
 
         /// <summary>Call after each simulation step, because events only last one step.</summary>
@@ -228,7 +231,13 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadEndingEvent(sim, simEvent)) continue;
+                if (ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) continue;
+
+                if (simEvent.Type == SimEventType.DeathCheated)
+                {
+                    ShowNews(simEvent.Subject, "Not yet!");
+                    continue;
+                }
 
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
@@ -277,11 +286,12 @@ namespace DungeonCrawlers.Game
             _frames.Add(Time.unscaledDeltaTime);
             if (!visible) return;
 
+            bool isSilent = sim.Rules.Contains(RunRule.Silence);
             for (int i = 0; i < _heroBars.Length; i++)
             {
                 Hero hero = sim.Heroes[i];
                 _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
-                DrawAbility(_abilities[i], hero);
+                DrawAbility(_abilities[i], hero, isSilent);
                 bool works = sim.TrinketWorks(i);
                 _trinkets[i].color = works ? Color.white : TrinketAsleep;
                 _trinketLights[i].enabled = works;
@@ -301,16 +311,19 @@ namespace DungeonCrawlers.Game
             _frames.Refresh();
             _status.text = $"{UiKit.Clock(sim.Time)}   {sim.Kills} kills   {(int)sim.Gold:N0} gold";
             _boosts.text = (SackText(sim) + BoostText(sim)).TrimEnd();
+            _boostsBack.gameObject.SetActive(_boosts.text.Length > 0);
+            _boostsBack.rectTransform.sizeDelta = new Vector2(_boosts.preferredWidth + 24f, 34f);
             for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
             _fillRoom.text = sim.FillRoom ? "Stress test: on" : "Stress test: off";
             _formation.text = $"Formation\n{sim.Formation}";
-            _autoCast.text = sim.AutoCast ? "Auto-cast: all"
+            _autoCast.text = isSilent ? "Silenced"
+                : sim.AutoCast ? "Auto-cast: all"
                 : Array.Exists(sim.Heroes, h => h.AutoCast) ? "Auto-cast: some" : "Auto-cast: off";
         }
 
-        private static void DrawAbility(AbilityButton button, Hero hero)
+        private static void DrawAbility(AbilityButton button, Hero hero, bool isSilent)
         {
             bool ready = hero.SignatureReady;
             Color ring = HeroInfo.For(hero.Class).Color;
@@ -321,9 +334,10 @@ namespace DungeonCrawlers.Game
             button.Ring.transform.localScale = Vector3.one * (hero.SignatureUseful ? 1.08f : 1f);
             button.Shade.fillAmount = hero.IsDown ? 1f : Mathf.Clamp01(hero.SignatureWait / hero.Stats.SignatureCooldown);
             button.Name.color = ready ? Color.white : UiKit.Muted;
-            button.Auto.text = hero.AutoCast ? "Auto\non" : "Auto\noff";
-            button.Auto.color = hero.AutoCast ? UiKit.Gold : UiKit.Muted;
-            button.AutoPortrait.color = hero.AutoCast ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            bool isAuto = hero.AutoCast && !isSilent;
+            button.Auto.text = isSilent ? "Silent" : isAuto ? "Auto\non" : "Auto\noff";
+            button.Auto.color = isAuto ? UiKit.Gold : UiKit.Muted;
+            button.AutoPortrait.color = isAuto ? Color.white : new Color(1f, 1f, 1f, 0.45f);
         }
 
         /// <summary>One bar for each technique learned. It fills up until the technique is ready again.</summary>
@@ -477,11 +491,14 @@ namespace DungeonCrawlers.Game
             UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
 
             // Just below the boss bar.
+            _boostsBack = _kit.Box(_fight.transform, "Boosts back", UiKit.Panel);
+            UiKit.Place(_boostsBack.rectTransform, top, new Vector2(0f, -124f), new Vector2(500f, 34f));
+            _boostsBack.gameObject.SetActive(false);
+            _covers.Add(_boostsBack);
             _boosts = _kit.Label(_fight.transform, 24, TextAnchor.UpperCenter);
             _boosts.color = UiKit.Gold;
             _boosts.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
-            _covers.Add(_boosts);
 
             // High enough for a shrine, and wide enough for the longest dungeon and boss.
             _captiveBanner = _kit.Box(_fight.transform, "Captive banner", UiKit.Panel);

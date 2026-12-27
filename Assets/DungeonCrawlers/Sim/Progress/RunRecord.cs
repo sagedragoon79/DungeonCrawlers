@@ -47,6 +47,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Stress tests are kept apart from normal play.</summary>
         public bool Practice;
 
+        /// <summary>The surprises that were planned for the run, and what came of them.</summary>
+        public List<string> Surprises = new List<string>();
+        public int GoblinsCaught;
+        public int SoulsFreed;
+        public bool VaultOpened;
+        public int TimesWoken;
+
         /// <summary>The party traits that were on.</summary>
         public List<string> Traits = new List<string>();
 
@@ -54,6 +61,16 @@ namespace DungeonCrawlers.Sim
         public List<string> RuneStones = new List<string>();
 
         public List<HeroRecord> Heroes = new List<HeroRecord>();
+
+        /// <summary>The omen and the patron of the run, or empty.</summary>
+        public string Omen = "";
+        public string Patron = "";
+
+        /// <summary>The oaths the party had sworn.</summary>
+        public List<string> Oaths = new List<string>();
+
+        /// <summary>The patron's cards, such as "Bloodlust 2".</summary>
+        public List<string> PatronCards = new List<string>();
 
         /// <summary>The team techniques learned during the run.</summary>
         public List<TechniqueRecord> Techniques = new List<TechniqueRecord>();
@@ -84,8 +101,17 @@ namespace DungeonCrawlers.Sim
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
                 Practice = run.IsPractice,
+                Surprises = run.Config.Surprises?.Select(s => s.ToString()).ToList() ?? new List<string>(),
+                GoblinsCaught = run.GoblinsCaught,
+                SoulsFreed = run.SoulsFreed,
+                VaultOpened = run.VaultOpened,
+                TimesWoken = run.TimesWoken,
                 Traits = run.Traits.Active.Select(t => t.Name).ToList(),
-                RuneStones = run.RuneStones.Select(r => r.Name).ToList()
+                RuneStones = run.RuneStones.Select(r => r.Name).ToList(),
+                Omen = run.Rules.FirstOrDefault(r => r.Kind == RunRuleKind.Omen)?.Name ?? "",
+                Patron = run.Patron?.Name ?? "",
+                Oaths = run.Rules.Where(r => r.Kind == RunRuleKind.Oath).Select(r => r.Name).ToList(),
+                PatronCards = PatronCard.All.Where(c => run.LevelOf(c) > 0).Select(c => $"{c.Name} {run.LevelOf(c)}").ToList()
             };
             for (int i = 0; i < run.Heroes.Length; i++)
             {

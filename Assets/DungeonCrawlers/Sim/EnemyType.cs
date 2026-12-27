@@ -50,6 +50,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Hunts a party that lingers after the boss is dead. Drifts through pillars.</summary>
         Gravewarden,
 
+        /// <summary>Hurts nobody, but runs off with a chest.</summary>
+        Goblin,
+
         /// <summary>The boss of the dungeon, whichever that is.</summary>
         Boss
     }

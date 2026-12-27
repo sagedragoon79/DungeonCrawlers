@@ -112,6 +112,12 @@ namespace DungeonCrawlers.Sim
             Win("depth-10", "Halfway Down", "Win at depth 10 or deeper", 4000, run => run.Config.Depth >= 10, "the Bold"),
             Win("depth-20", "The Last Door", $"Win at depth {Depths.Max}", 10000, run => run.Config.Depth >= Depths.Max, "the Legend"),
 
+            Win("fated", "Written in the Stars", "Win 5 runs under an omen", 1500,
+                run => run.Rules.Any(r => r.Kind == RunRuleKind.Omen), "the Fated", 5),
+            Win("silence", "Not a Word", "Win under the Oath of Silence", 2000, run => run.Rules.Contains(RunRule.Silence), "the Silent"),
+            Win("sworn", "True to Your Word", "Win with three oaths sworn", 4000,
+                run => run.Rules.Count(r => r.Kind == RunRuleKind.Oath) >= 3, "the Sworn"),
+
             new Quest("every-class", "Every Trade", "Have a hero of every class", Enum.GetValues(typeof(HeroClass)).Length, 1000,
                 profile => profile.Roster.Select(h => h.Type).Distinct().Count()),
             new Quest("every-race", "Every Folk", "Have a hero of every race", Race.All.Count, 1500,
@@ -123,8 +129,8 @@ namespace DungeonCrawlers.Sim
         public static Quest Find(string id) => All.FirstOrDefault(q => q.Id == id);
 
         /// <param name="holds">What must be true of the run. Once it is false it has to stay false.</param>
-        private static Quest Win(string id, string name, string goal, int gold, Func<CombatSim, bool> holds, string title = "") =>
-            new Quest(id, name, goal, 1, gold, run => run.Outcome == RunOutcome.Won && holds(run) ? 1 : 0, run => !holds(run)) { Title = title };
+        private static Quest Win(string id, string name, string goal, int gold, Func<CombatSim, bool> holds, string title = "", int wins = 1) =>
+            new Quest(id, name, goal, wins, gold, run => run.Outcome == RunOutcome.Won && holds(run) ? 1 : 0, run => !holds(run)) { Title = title };
 
         private static Quest Boss(string id, string name, DungeonKind dungeon, int gold, string title)
         {

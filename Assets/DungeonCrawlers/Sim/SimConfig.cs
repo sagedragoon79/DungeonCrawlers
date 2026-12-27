@@ -276,6 +276,33 @@ namespace DungeonCrawlers.Sim
         /// <summary>The quest cards that can turn up on level-ups. All other cards always can.</summary>
         public readonly HashSet<Upgrade> UnlockedCards = new HashSet<Upgrade>();
 
+        /// <summary>What the player chose for this run. Add to it with <see cref="Follow"/>.</summary>
+        public readonly List<RunRule> Rules = new List<RunRule>();
+
+        /// <summary>What all oaths together add to the gold, in percent.</summary>
+        public int OathReward { get; private set; }
+
+        /// <summary>Every time the oaths reach this much, each boss leaves one more rune stone.</summary>
+        public const int RewardPerRuneStone = 100;
+
+        /// <summary>Share of any healing that is left under the Oath of Fasting.</summary>
+        public float FastingHeal = 0.5f;
+
+        /// <summary>
+        /// Makes this run follow a rule. Call it after the dungeon is known and before the run begins.
+        /// </summary>
+        public void Follow(RunRule rule)
+        {
+            if (Rules.Contains(rule)) return;
+            Rules.Add(rule);
+            rule.ApplyTo(this);
+            // Rewards add up instead of multiplying, so the total is what the player was promised.
+            int before = OathReward;
+            OathReward += rule.Reward;
+            GoldScale *= (100f + OathReward) / (100f + before);
+            RuneStones += OathReward / RewardPerRuneStone - before / RewardPerRuneStone;
+        }
+
         public float PartySpeed = 4.2f;
 
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
@@ -322,6 +349,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Multiplies every enemy's health. 1 is the intended difficulty.</summary>
         public float EnemyHealthScale = 1f;
+
+        /// <summary>Multiplies the health of bosses and the Gravewarden, on top of <see cref="EnemyHealthScale"/>.</summary>
+        public float BossHealthScale = 1f;
 
         /// <summary>Multiplies all damage heroes take. 1 is the intended difficulty.</summary>
         public float EnemyDamageScale = 1f;
@@ -423,6 +453,8 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Shieldbearer = new EnemyStats { Health = 42f, Speed = 1.6f, Damage = 9f, Radius = 0.38f, Experience = 2, IsUndead = true, KnockbackTaken = 0.5f, ShotDamageTaken = 0.4f };
         public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 11f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true };
         public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
+
+        public EnemyStats Goblin = new EnemyStats { Health = 260f, Speed = 3.6f, Radius = 0.35f, Experience = 3, KnockbackTaken = 0.3f };
 
         public EnemyStats Gravewarden = new EnemyStats { Health = 3000f, Speed = 3.1f, Damage = 26f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true };
 
@@ -542,6 +574,70 @@ namespace DungeonCrawlers.Sim
         /// <summary>How much one curse adds to every enemy.</summary>
         public float CurseEnemyHealth = 0.1f;
         public float CurseEnemyDamage = 0.08f;
+
+        /// <summary>
+        /// What is out of the ordinary in this run, at the times below. While this is null, <see cref="Profile"/> draws
+        /// one or two for the player's run. A run without a profile then has none.
+        /// </summary>
+        public SurpriseKind[] Surprises;
+
+        /// <summary>When each of the surprises begins.</summary>
+        public float[] SurprisesAt = { 50f, 110f };
+
+        /// <summary>Coins the goblin drops besides the chest.</summary>
+        public int GoblinCoins = 8;
+
+        /// <summary>How long the party has to catch it once it has the chest.</summary>
+        public float GoblinSeconds = 16f;
+        public float GoblinThinkSeconds = 1.2f;
+
+        /// <summary>How long the dead leave souls, and how long one takes to rise.</summary>
+        public float SoulSeconds = 40f;
+        public float SoulRiseSeconds = 8f;
+        public float SoulChance = 0.5f;
+        public int MaxSouls = 24;
+        public float SoulReach = 1.6f;
+        public float HolySoulReach = 2.6f;
+        public int SoulsPerBoost = 12;
+
+        /// <summary>Seconds to break a cracked wall with nobody who is good at it.</summary>
+        public float CrackedWallSeconds = 12f;
+
+        /// <summary>How much harder a Barbarian hits a wall than a chest.</summary>
+        public float WallSmash = 3f;
+        public float VaultHalfWidth = 3f;
+        public float VaultDepth = 6f;
+        public ChestStats VaultChest = new ChestStats { LockSeconds = 3f, Coins = 15, Boosts = 3, IsGolden = true };
+
+        /// <summary>How long a party can stay in the vault before the ceiling comes down, and time between the stones.</summary>
+        public float VaultCalmSeconds = 7f;
+        public float VaultRubbleSeconds = 0.8f;
+
+        /// <summary>How much more the stones hurt with every second.</summary>
+        public float VaultRubbleGrowth = 0.4f;
+
+        public float DarkSeconds = 45f;
+
+        /// <summary>How far a fresh torch and one that has burnt down reach, and how long that takes.</summary>
+        public float TorchLight = 6.5f;
+        public float TorchGlow = 2.5f;
+        public float TorchSeconds = 15f;
+        public int Braziers = 4;
+        public float BrazierReach = 1.6f;
+
+        // What the dark does to an enemy: its speed and damage, the damage it takes, and what it leaves behind.
+        public float DarkSpeed = 1.2f;
+        public float DarkDamage = 1.25f;
+        public float DarkDamageTaken = 0.7f;
+        public float DarkTreasure = 3f;
+
+        /// <summary>Kills to wake the dungeon the first time, and how many more it takes each time after that.</summary>
+        public int KillsToWake = 70;
+        public int MoreKillsToWake = 30;
+        public float UnrestFadePerSecond = 0.015f;
+        public int MaxWoken = 2;
+        public int WokenCoins = 4;
+        public int WokenBoosts = 1;
 
         /// <summary>Gold in one pile of coins, before <see cref="GoldScale"/>.</summary>
         public int CoinGold = 10;
@@ -727,6 +823,7 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Wraith: return Wraith;
                 case EnemyType.Necromancer: return Necromancer;
                 case EnemyType.Gravewarden: return Gravewarden;
+                case EnemyType.Goblin: return Goblin;
                 default: return Boss;
             }
         }

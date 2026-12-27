@@ -61,6 +61,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Indexed by <see cref="Sim.RuneKind"/>.</summary>
         public readonly Sprite[] Runes;
 
+        /// <summary>In the order of <see cref="Sim.RunRule.All"/>.</summary>
+        private readonly Sprite[] _rules;
+
         /// <summary>Indexed by <see cref="Sim.TrinketKind"/>.</summary>
         public readonly Sprite[] Trinkets;
 
@@ -81,12 +84,29 @@ namespace DungeonCrawlers.Game
         public readonly Sprite GateIcon;
         public readonly Sprite Hoard;
 
+        /// <summary>Four frames of a goblin with a chest over its head.</summary>
+        public readonly Sprite[] GoblinLoot;
+        public readonly Sprite Soul;
+
+        /// <summary>In the right wall, with its middle on the face of the wall.</summary>
+        public readonly Sprite CrackedWall;
+        public readonly Sprite Rubble;
+        public readonly Sprite Torch;
+        public readonly Sprite Brazier;
+        public readonly Sprite WakingEye;
+
+        /// <summary>A white square with a round hole one unit in radius, which gets clearer towards the middle.</summary>
+        public readonly Sprite Darkness;
+
         public readonly Sprite TownGate;
         public readonly Sprite Blacksmith;
         public readonly Sprite TrainingHall;
         public readonly Sprite GuildHall;
         public readonly Sprite Tavern;
         public readonly Sprite QuestBoard;
+        public readonly Sprite FortuneTeller;
+        public readonly Sprite Temple;
+        public readonly Sprite FallingStar;
 
         public readonly Sprite Square;
 
@@ -110,6 +130,9 @@ namespace DungeonCrawlers.Game
         private int _y;
         private int _rowHeight;
 
+        /// <summary>The fortune card of an omen, the face of a god or the seal of an oath.</summary>
+        public Sprite Of(RunRule rule) => _rules[RunRule.All.TakeWhile(r => r != rule).Count()];
+
         public GameArt(float sweepDegrees, float coneDegrees)
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
@@ -132,6 +155,7 @@ namespace DungeonCrawlers.Game
             Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Runes = Names<RuneKind>().Select(n => _sheet.One("Rune/" + n)).ToArray();
             Trinkets = Names<TrinketKind>().Select(n => _sheet.One("Trinket/" + n)).ToArray();
+            _rules = RunRule.All.Select(r => _sheet.One("Rule/" + r.Id)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");
             Arrow = _sheet.One("Arrow");
@@ -142,12 +166,23 @@ namespace DungeonCrawlers.Game
             Gate = _sheet.One("Gate");
             GateIcon = _sheet.One("GateIcon");
             Hoard = _sheet.One("Hoard");
+            GoblinLoot = _sheet.Frames("GoblinLoot");
+            Soul = _sheet.One("Soul");
+            CrackedWall = _sheet.One("CrackedWall");
+            Rubble = _sheet.One("Rubble");
+            Torch = _sheet.One("Torch");
+            Brazier = _sheet.One("Brazier");
+            WakingEye = _sheet.One("WakingEye");
+            Darkness = PaintDarkness();
             TownGate = _sheet.One("TownGate");
             Blacksmith = _sheet.One("TownAnvil");
             TrainingHall = _sheet.One("TownTarget");
             GuildHall = _sheet.One("TownBanner");
             Tavern = _sheet.One("TownMug");
             QuestBoard = _sheet.One("TownBoard");
+            FortuneTeller = _sheet.One("TownFortune");
+            Temple = _sheet.One("TownTemple");
+            FallingStar = _sheet.One("FallingStar");
 
             _atlas = new Texture2D(AtlasWidth, AtlasHeight, TextureFormat.RGBA32, false)
             {
@@ -170,6 +205,28 @@ namespace DungeonCrawlers.Game
             _atlas.SetPixels32(_pixels);
             _pixels = null;
             _atlas.Apply(false, true);
+        }
+
+        private static Sprite PaintDarkness()
+        {
+            // As many pixels as a well lit circle has on the floor, so it matches the rest of the art.
+            const int half = 6 * SpriteSheet.PixelsPerUnit;
+            var texture = new Texture2D(half * 2, half * 2, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Darkness"
+            };
+            var pixels = new Color32[half * half * 4];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float x = (i % (half * 2) + 0.5f - half) / half, y = (i / (half * 2) + 0.5f - half) / half;
+                float distance = Mathf.Sqrt(x * x + y * y);
+                byte alpha = distance >= 1f ? (byte)255 : distance >= 0.88f ? (byte)170 : distance >= 0.76f ? (byte)80 : (byte)0;
+                pixels[i] = new Color32(255, 255, 255, alpha);
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0f, 0f, half * 2, half * 2), new Vector2(0.5f, 0.5f), half, 0, SpriteMeshType.FullRect);
         }
 
         private static IEnumerable<string> Names<T>() where T : Enum => Enum.GetNames(typeof(T));

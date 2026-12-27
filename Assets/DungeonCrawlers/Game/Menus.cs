@@ -83,6 +83,12 @@ namespace DungeonCrawlers.Game
                 if (!offered) continue;
 
                 UpgradeChoice choice = sim.Choices[i];
+                if (choice.PatronCard != null)
+                {
+                    ShowPatronCard(_upgrades[i], choice);
+                    continue;
+                }
+
                 HeroClass heroClass = choice.Upgrade.Class;
                 _upgrades[i].Portrait.sprite = _kit.Art.Hero(heroClass, sim.Heroes[choice.HeroIndex].Race);
                 _upgrades[i].Title.text = choice.Upgrade.Name;
