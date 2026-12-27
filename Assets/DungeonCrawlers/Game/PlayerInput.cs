@@ -20,8 +20,7 @@ namespace DungeonCrawlers.Game
         private static readonly Key[] CastKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
 
         private int _pointer = NoPointer;
-        private Vector2 _stickCentre;
-        private Vector2 _stickKnob;
+        private ThumbStick _stick;
         private bool _changesAutoCast;
         private bool _shoulderUsed;
 
@@ -39,9 +38,10 @@ namespace DungeonCrawlers.Game
 
         /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
         public bool StickVisible => _pointer != NoPointer;
-        public Vector2 StickCentre => _stickCentre;
-        public Vector2 StickKnob => _stickKnob;
+        public Vector2 StickCentre => _stick.Centre.ToUnity();
+        public Vector2 StickKnob => _stick.Knob.ToUnity();
         public static float StickRadius => Screen.height * 0.13f;
+        private static System.Numerics.Vector2 ScreenSize => new System.Numerics.Vector2(Screen.width, Screen.height);
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
 
@@ -58,7 +58,7 @@ namespace DungeonCrawlers.Game
 
             Gamepad pad = Gamepad.current;
             Keyboard keys = Keyboard.current;
-            Vector2 move = StickVisible ? (_stickKnob - _stickCentre) / StickRadius : Vector2.zero;
+            Vector2 move = StickVisible ? (StickKnob - StickCentre) / StickRadius : Vector2.zero;
             if (pad != null) move += pad.leftStick.ReadValue() + pad.dpad.ReadValue();
             if (keys != null) move += KeyboardDirection(keys);
             Move = move.magnitude < DeadZone ? Vector2.zero : Vector2.ClampMagnitude(move, 1f);
@@ -122,16 +122,11 @@ namespace DungeonCrawlers.Game
         {
             if (position.x > Screen.width * 0.5f) return;
             _pointer = pointer;
-            _stickCentre = _stickKnob = position;
+            _stick.Press(position.ToSim(), StickRadius, ScreenSize);
         }
 
-        private void DragStick(Vector2 position)
-        {
-            // The base follows a thumb that slides too far, so reversing direction is always quick.
-            Vector2 offset = position - _stickCentre;
-            if (offset.magnitude > StickRadius) _stickCentre = position - offset.normalized * StickRadius;
-            _stickKnob = position;
-        }
+        private void DragStick(Vector2 position) =>
+            _stick.Drag(position.ToSim(), StickRadius, ScreenSize);
 
         private static Vector2 KeyboardDirection(Keyboard keys)
         {
