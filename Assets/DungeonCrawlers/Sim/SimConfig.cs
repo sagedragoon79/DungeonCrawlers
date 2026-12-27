@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace DungeonCrawlers.Sim
@@ -271,6 +272,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How fast a webbed party walks, compared with normal.</summary>
         public float WebbedSpeed = 0.65f;
+
+        /// <summary>The quest cards that can turn up on level-ups. All other cards always can.</summary>
+        public readonly HashSet<Upgrade> UnlockedCards = new HashSet<Upgrade>();
 
         public float PartySpeed = 4.2f;
 

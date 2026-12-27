@@ -183,6 +183,17 @@ Every hero has their own level, skills, prestige class and gear. Two Rangers in 
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
 - **Guild hall:** gold buys improvements that help every party.
 - **Tavern:** gold hires new heroes.
+- **Quest board:** goals for your runs, with rewards to collect.
+
+### Quests
+
+All 38 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
+
+- **Gold:** most quests pay some, from 300 for a first win to 10,000 for winning at the last depth.
+- **New cards:** winning three runs with a class unlocks a fifth upgrade card for it, for good. A Wizard, for example, gets Twin Flames, which adds one more bolt to every cast.
+- **Titles:** the four heroes who finish a hard quest earn its title, such as "Mara the Unbroken" for a win in which nobody fell. The quest board is also the place to choose between a hero's titles.
+
+Gold and cards wait at the quest board until you collect them there. Titles arrive at once. Stress tests count for nothing.
 
 ### Runes
 
@@ -218,7 +229,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, and runes and trinkets are in `Rune.cs` and `Trinket.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, and runes and trinkets are in `Rune.cs` and `Trinket.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -247,6 +258,8 @@ To compare the races, run the test `RaceReport` the same way.
 `BlessingReport` compares the blessings of an altar, and `BargainReport` the bargains of an idol.
 
 `TraitReport` compares the party traits, and `EquipmentReport` the runes and trinkets.
+
+`CardReport` compares the quest cards with the other cards of each class.
 
 `TechniqueReport` compares the team techniques, and `LearningReport` shows how soon a run gets one.
 

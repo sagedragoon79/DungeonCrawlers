@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The town between runs: the dungeon gate, training hall and guild hall.
+    // The town between runs: the dungeon gate, training hall and guild hall. The blacksmith, tavern and quest board have their own files.
     public sealed partial class Menus
     {
         private const int TalentRows = 4;
@@ -54,7 +54,7 @@ namespace DungeonCrawlers.Game
             public RectTransform Experience;
         }
 
-        private readonly Card[] _places = new Card[5];
+        private readonly Card[] _places = new Card[6];
         private readonly Row[] _skills = new Row[Skill.All.Count];
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
@@ -98,7 +98,7 @@ namespace DungeonCrawlers.Game
             Show(_townScreen, _places[0].Button);
         }
 
-        /// <summary>Goes to the gate, blacksmith, training hall or guild hall as if its card was pressed.</summary>
+        /// <summary>Goes to one of the places in town as if its card was pressed.</summary>
         public void OpenPlace(int index)
         {
             Show(_townScreen, _places[0].Button);
@@ -113,6 +113,7 @@ namespace DungeonCrawlers.Game
             BuildTrainingScreen();
             BuildGuildScreen();
             BuildTavernScreen();
+            BuildQuestScreen();
         }
 
         private void Show(GameObject screen, Button first)
@@ -140,6 +141,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _training.Screen) RefreshTraining();
             else if (_open == _guildScreen) RefreshGuild();
             else if (_open == _tavernScreen) RefreshTavern();
+            else if (_open == _questScreen) RefreshQuests();
         }
 
         // Town
@@ -157,11 +159,15 @@ namespace DungeonCrawlers.Game
             AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
             AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
             AddPlace(4, _kit.Art.Tavern, "Tavern", () => Show(_tavernScreen, _offers[0].Button));
+            AddPlace(5, _kit.Art.QuestBoard, "Quest board", OpenQuestBoard);
         }
 
         private void AddPlace(int index, Sprite picture, string title, Action onClick)
         {
-            _places[index] = AddCard(_townScreen.transform, (index - 2f) * 246f, new Vector2(234f, 360f), 20, onClick);
+            // Two rows of three.
+            var size = new Vector2(396f, 264f);
+            _places[index] = AddCard(_townScreen.transform, 0f, size, 20, onClick);
+            UiKit.Place((RectTransform)_places[index].Button.transform, Top, new Vector2((index % 3 - 1) * 408f, -148f - index / 3 * 276f), size);
             _places[index].Portrait.sprite = picture;
             _places[index].Title.text = title;
         }
@@ -188,6 +194,11 @@ namespace DungeonCrawlers.Game
             bool hireable = _profile.Data.Offers.Any(_profile.CanHire);
             SetPlace(4, "Hire new heroes. Others wait in cages in the dungeons.",
                 hireable ? "Someone to hire" : $"{_profile.HeroCount} of {Profile.HeroesInTheWorld} heroes", hireable);
+
+            int rewards = Quest.All.Count(_profile.CanClaim);
+            SetPlace(5, "Goals for your runs that pay in gold, new cards and titles.",
+                rewards == 0 ? $"{Quest.All.Count(_profile.IsClaimed)} of {Quest.All.Count} done"
+                : rewards == 1 ? "1 reward to claim" : $"{rewards} rewards to claim", rewards > 0);
         }
 
         private void SetPlace(int index, string body, string news, bool isGood)

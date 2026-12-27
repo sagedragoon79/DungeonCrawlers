@@ -506,6 +506,7 @@ namespace DungeonCrawlers.Tests
 
         private static void SpendEverything(Profile profile)
         {
+            foreach (Quest quest in Quest.All) profile.Claim(quest);
             foreach (HeroProgress member in profile.Party)
             {
                 while (Skill.All.OrderBy(s => profile.SkillRank(member, s)).Any(s => profile.Learn(member, s))) { }
