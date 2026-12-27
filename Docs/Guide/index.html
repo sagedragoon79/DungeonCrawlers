@@ -52,7 +52,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
 
 #cut{background:var(--bone);color:var(--dark)}#cut .soft{color:#6b4450}
 #cut table th,#cut table td{border-color:#b98f6a}
-.choice{padding:20px;background:#f7e8c8;display:grid;gap:12px;align-content:start}.choice.pick{background:var(--dark);color:var(--ink)}
+.choice{padding:20px;background:#f7e8c8;display:grid;gap:12px;align-content:start}
 .choice ul{margin:0;padding-left:20px;display:grid;gap:6px}
 .duel{display:grid;gap:10px}.duel div{display:grid;grid-template-columns:minmax(0,130px) 1fr;gap:4px 14px;align-items:center}
 .duel i{display:flex;align-items:center;height:26px;background:#c0394a;color:#fff;font-style:normal;font-weight:700;padding-left:8px}.duel i.b{background:#4a5a86}
@@ -82,7 +82,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
   <div id="crypt" role="group" aria-label="Classes"></div>
 </header>
 <nav class="scroll" aria-label="Sections">
-  <a href="#classes">Classes</a><a href="#cut">Fighter choice</a><a href="#planned">Planned</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
+  <a href="#classes">Classes</a><a href="#cut">Fighter</a><a href="#planned">Planned</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
 </nav>
 <main id="main"><section><p id="wait">Loading the guide.</p></section></main>
 <script>
@@ -226,9 +226,9 @@ const fighter = () => {
   const f = N.fighter, ids = G.classes.find(c => c.name === 'Fighter').prestiges;
   const bars = map(ids, p => { const a = bot('Fighter', p.Id, 'Paladin'), b = bot('Fighter', p.Id, 'Ranger'); return `<div><b>${esc(p.Name)}</b><span><i style="width:${a.won}%">${a.won}%</i><i class="b" style="width:${b.won}%">${b.won}%</i></span></div>`; });
   return `<section id="cut"><h2>${esc(f.title)}</h2><p>${esc(f.intro)}</p>
-  <div class="cols">${map(f.options, (o, i) => { const pair = o.pair && bot('Fighter', o.pair[0], 'Paladin', o.pair[1]), beside = o.pair && bot('Fighter', o.pair[0], 'Ranger', o.pair[1]); return `<div class="choice${i ? '' : ' pick'}"><h3>${esc(o.name)}</h3><p>${esc(o.what)}</p><ul>${map(o.left, l => `<li>${esc(l)}</li>`)}</ul><p>${esc(o.why)}</p>${pair ? `<p>Added together as they are now, the two win ${pair.won}% as the only front-line hero and ${beside.won}% beside a Paladin, so the numbers would need trimming.</p>` : ''}</div>`; })}</div>
-  <div class="cols"><div class="duel"><h3>How often bots win with each</h3><p>Red: the Fighter replaces the Paladin and is alone in front. Blue: the Fighter replaces the Ranger and stands beside a Paladin.</p>${bars}</div>
-  <div class="list"><h3>Where they overlap</h3><ul class="list">${map(f.overlap, o => `<li><div><b>${esc(o[0])}</b>${esc(o[1])}</div></li>`)}</ul><p>${esc(f.save)}</p></div></div></section>`;
+  <div class="cols">${map(f.after, o => `<div class="choice"><h3>${esc(o.name)}</h3><p><b>${esc(o.role)}</b></p><p>${esc(o.what)}</p></div>`)}</div>
+  <div class="cols"><div class="duel"><h3>How often bots win with each</h3><p>${esc(f.botNote)}</p>${bars}</div>
+  <div class="list"><h3>What else changes</h3><ul class="list">${map(f.gone, o => `<li><div>${line(o[0], o[1])}</div></li>`)}</ul></div></div></section>`;
 };
 
 const planned = () => `<section id="planned"><div><span class="tag">Not in the game yet</span></div><h2>${esc(N.planned.title)}</h2><p>${esc(N.planned.intro)}</p>

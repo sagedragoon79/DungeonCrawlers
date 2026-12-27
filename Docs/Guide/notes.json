@@ -34,71 +34,44 @@
  },
  "botNote": "Bots played each version {runs} times at {difficulty} times the normal difficulty, with three plain level 1 heroes from the Paladin, Ranger, Wizard and Cleric party. Ten points either way can be luck, and bots don't play like you.",
  "fighter": {
-  "title": "Fighter: combine Blademaster and Dragoon",
-  "intro": "That is my suggestion for getting from four prestige classes to three. Both are about dealing damage, one up close and one at a distance, so together they make one attacker beside a protector (Knight) and a leader (Warlord). Nothing changes until you decide.",
-  "options": [
+  "title": "Fighter: three prestige classes",
+  "intro": "You decided this on December 27. The game still has all four until the next class build, so the comparison above shows them as they are now.",
+  "after": [
    {
-    "name": "Suggested: one Dragoon out of two",
-    "pair": [
-     "blademaster",
-     "dragoon"
-    ],
-    "what": "Merge Blademaster into Dragoon. Two spears fly at distant enemies, and a whirl hits everyone when they crowd in.",
-    "left": [
-     "Knight protects",
-     "Warlord leads",
-     "Dragoon attacks, near and far"
-    ],
-    "why": "It fits your new format, since the spears are the normal attack and the whirl is the part that goes off by itself. The button still needs a new idea, because Rally suits the Warlord best."
+    "name": "Blademaster",
+    "what": "Keeps the swings all around and takes over the Warlord's Rally, which lasts 7 seconds instead of 5.",
+    "role": "Attacks up close and speeds up the party"
    },
    {
-    "name": "Cut Blademaster",
-    "what": "Drop it, and give the plain Fighter a small whirl as the ability that goes off by itself.",
-    "left": [
-     "Knight protects",
-     "Warlord leads",
-     "Dragoon attacks from a distance"
-    ],
-    "why": "The simplest change. But Blademaster does better than Dragoon when the Fighter stands alone in front, so Dragoon would need to get stronger up close."
+    "name": "Dragoon",
+    "what": "Keeps the two far-flying spears and gets Dragon Leap on the button: a jump into a crowd, like the Barbarian's Leap, that ends in a spear spin hitting everyone around.",
+    "role": "Attacks from a distance, then leaps in"
    },
    {
-    "name": "Combine Knight and Warlord",
-    "pair": [
-     "warlord",
-     "knight"
-    ],
-    "what": "One commander whose Shield Wall protects the party while a banner makes it hit harder.",
-    "left": [
-     "Commander protects and leads",
-     "Blademaster attacks up close",
-     "Dragoon attacks from a distance"
-    ],
-    "why": "Keeps both attackers, but the only tank would also be the only support, and Rally and Shield Wall would compete for one button."
+    "name": "Knight",
+    "what": "Stays as the tank, with Shield Wall on the button.",
+    "role": "Protects the party"
    }
   ],
-  "overlap": [
+  "botNote": "These are the versions in the game now, before the change. Red: the Fighter replaces the Paladin and is alone in front. Blue: the Fighter replaces the Ranger and stands beside a Paladin.",
+  "gone": [
    [
-    "Blademaster and Barbarian",
-    "Both swing all around. The Barbarian already does it as a plain class, and hits harder when wounded."
+    "Warlord goes away",
+    "Its longer Rally moves to Blademaster. I read your message as dropping its 12% extra party damage too."
    ],
    [
-    "Blademaster and Dragoon",
-    "Both only make the Fighter's own attacks better. Neither changes the button."
+    "Saved heroes",
+    "A Warlord in your save becomes a Blademaster."
    ],
    [
-    "Warlord and Skald",
-    "Both lift the whole party, but Warlord adds damage and Skald adds attack speed."
-   ],
-   [
-    "Knight and Guardian",
-    "Both protect everyone. Guardian always does, and Knight only while Shield Wall is up."
+    "Balance",
+    "Blademaster already wins most and gains the better Rally, so it may need trimming. Dragoon does worst alone in front, so it has room for the leap."
    ]
-  ],
-  "save": "Your save is safe with any of these. In today's code, a hero whose prestige class disappears simply gets to choose again."
+  ]
  },
  "planned": {
   "title": "Three abilities for every class",
-  "intro": "You agreed to this format on December 27: a normal attack, one ability on a button and one that goes off by itself, for the plain class and for each prestige class. Only the Wizard is your design. All other new names and ideas are my proposals, so change what you like.",
+  "intro": "You agreed to this format on December 27: a normal attack, one ability on a button and one that goes off by itself, for the plain class and for each prestige class. The Wizard and the Fighter's prestige classes are your design. All other new names and ideas are my proposals, so change what you like.",
   "tables": [
    {
     "name": "Paladin",
@@ -341,9 +314,27 @@
       "Spear (in the game)",
       "Rally (in the game)",
       "Parry (close): hits and pushes back"
+     ],
+     [
+      "Blademaster",
+      "Whirling spear, all around and 20% faster (in the game)",
+      "Rally for 7 seconds, taken over from the Warlord",
+      "Blade Storm (close): a quick whirl that hits several times"
+     ],
+     [
+      "Dragoon",
+      "Two spears that fly further and through more enemies (in the game)",
+      "Dragon Leap: jumps into a crowd and spins the spear all around",
+      "Spear Sweep (close): knocks enemies back to throwing range"
+     ],
+     [
+      "Knight",
+      "Spear, hits harder (in the game)",
+      "Shield Wall (in the game)",
+      "Hold the Line (a hero is badly hurt): shields that hero for a moment"
      ]
     ],
-    "open": "The three prestige classes wait for your choice."
+    "open": "The three prestige classes and their buttons are your decision. The abilities that go off by themselves are my proposals."
    },
    {
     "name": "Bard",
