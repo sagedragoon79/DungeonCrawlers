@@ -44,6 +44,7 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.DawnAegis:
+                case TechniqueKind.AncestralShield:
                     Disc(position, color, 0.35f, technique.BeatSeconds * 1.6f, radius, radius * 1.1f);
                     AddEffect(_art.Ring, position, 0f, color, technique.BeatSeconds * 1.6f, radius * 1.1f, radius);
                     break;
@@ -143,7 +144,8 @@ namespace DungeonCrawlers.Game
             switch (technique.Shape)
             {
                 case TechniqueShape.Rain:
-                    AddBeam(position + new Vector2(-1f, 5f), new Vector2(1f, -5f), color, 0.3f, radius * 0.35f);
+                    if (technique.Kind == TechniqueKind.Thunderstorm) Lightning(position, color);
+                    else AddBeam(position + new Vector2(-1f, 5f), new Vector2(1f, -5f), color, 0.3f, radius * 0.35f);
                     Disc(position, color, 0.6f, 0.4f, radius * 0.4f, radius);
                     AddEffect(_art.Ring, position, 0f, accent, 0.4f, radius * 0.5f, radius);
                     break;
@@ -183,7 +185,9 @@ namespace DungeonCrawlers.Game
                 case TechniqueShape.Ground:
                     Disc(position, color, 0.25f, lasting, radius, radius);
                     AddEffect(_art.Ring, position, 0f, accent, lasting, radius, radius * 0.9f);
-                    Circle(_art.Arrow, position, 12, 0f, radius * 0.8f, 90f, accent, lasting, 1.5f);
+                    if (technique.Kind == TechniqueKind.SpiritSpring)
+                        for (int i = 0; i < 3; i++) AddEffect(_art.Ring, position + Random.insideUnitCircle * (radius * 0.7f), 0f, color, lasting, 0.2f, 1.2f);
+                    else Circle(_art.Arrow, position, 12, 0f, radius * 0.8f, 90f, accent, lasting, 1.5f);
                     break;
 
                 case TechniqueShape.Crowd:
@@ -211,6 +215,13 @@ namespace DungeonCrawlers.Game
                     else AddEffect(_art.Arrow, position + direction * 0.9f, Degrees(direction), color, 0.35f, 2.2f, 1.6f);
                     break;
 
+                case TechniqueShape.Smite when technique.Kind == TechniqueKind.RestlessDead:
+                    // These come from below.
+                    Disc(position, color, 0.6f, 0.5f, radius * 0.4f, radius);
+                    for (int side = -1; side <= 1; side++)
+                        AddEffect(_art.Soul, position + new Vector2(side * radius * 0.55f, side == 0 ? 0.7f : 0.2f), 0f, Light, 0.5f, 1.3f, 1.8f);
+                    break;
+
                 case TechniqueShape.Smite:
                     AddBeam(position + new Vector2(0.6f, 6f), new Vector2(-0.6f, -6f), color, 0.4f, 0.6f);
                     AddBeam(position + new Vector2(0.6f, 6f), new Vector2(-0.6f, -6f), accent, 0.3f, 0.2f);
@@ -218,7 +229,8 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueShape.Execute:
-                    AddBeam(position + new Vector2(-2.5f, 5f), new Vector2(2.5f, -5f), accent, 0.7f, 0.5f);
+                    if (technique.Kind == TechniqueKind.FistOfThunder) Lightning(position, color);
+                    else AddBeam(position + new Vector2(-2.5f, 5f), new Vector2(2.5f, -5f), accent, 0.7f, 0.5f);
                     Disc(position, color, 0.7f, 0.9f, radius * 0.5f, radius);
                     AddEffect(_art.Ring, position, 0f, accent, 0.9f, radius * 0.6f, radius * 1.3f);
                     AddEffect(_art.Square, position, 0f, Light, 0.9f, 0.4f, 0.1f, 3f);
@@ -288,6 +300,19 @@ namespace DungeonCrawlers.Game
                 default:
                     Disc(position, accent, 0.8f, 0.3f, 0.18f, 0.05f);
                     break;
+            }
+        }
+
+        /// <summary>A crooked bolt from the sky.</summary>
+        private void Lightning(Vector2 target, Color color)
+        {
+            Vector2 from = target + new Vector2(Random.Range(-1f, 1f), 6f);
+            for (int step = 1; step <= 4; step++)
+            {
+                Vector2 to = target + new Vector2(step == 4 ? 0f : Random.Range(-0.8f, 0.8f), 6f - step * 1.5f);
+                AddBeam(from, to - from, color, 0.35f, 0.3f);
+                AddBeam(from, to - from, Light, 0.3f, 0.1f);
+                from = to;
             }
         }
 

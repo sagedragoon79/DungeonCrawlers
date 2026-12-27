@@ -226,6 +226,16 @@ Every two classes have one together, so any four different classes can learn six
 | **Infernal Axe** | Warlock's Dark Power, Barbarian's Great Axe | A demon's axe sweeps all the way round the party and curses everyone it hits. |
 | **Ghost Riders** | Warlock's Fast Whispers, Fighter's Footwork | Dead knights ride through the biggest crowd and leave a curse behind. |
 | **Grand Finale** | Fighter's Long Arm, Bard's Quick Fingers | On the last note, spears shoot out in six directions and throw enemies back. |
+| **Ancestral Shield** | Shaman's Quick Spirits, Paladin's Heavy Blade | When the party is hurt, the spirits of old heroes heal it and block most damage for 3 seconds. |
+| **Storm Arrow** | Shaman's Forked Lightning, Ranger's Sharp Arrows | An arrow of lightning tears through everything in a long line and slows it. |
+| **Thunderstorm** | Shaman's Ancient Totem, Wizard's Quick Casting | A storm breaks over the party, and lightning strikes all around. |
+| **Spirit Spring** | Shaman's Thunderstruck, Cleric's Wide Grace | A spring wells up where the party stands. It slows enemies, and their life heals the party. |
+| **Ball Lightning** | Shaman's Ancient Totem, Rogue's Quick Hands | A crackling ball of lightning hunts enemies down. |
+| **Cyclone** | Shaman's Thunderstruck, Druid's Spreading Reach | A cyclone settles on the biggest crowd, slows it and pulls it together. |
+| **Restless Dead** | Warlock's Spite, Shaman's Quick Spirits | Angry spirits rise from under the strongest enemies and curse everyone beside them. |
+| **Fist of Thunder** | Shaman's Thunderstruck, Barbarian's Thick Hide | One thundering blow to the strongest enemy nearby, which stuns everyone beside it. |
+| **Storm Spear** | Shaman's Quick Spirits, Fighter's Weapon Drill | A spear of lightning sweeps all the way round the party and throws enemies back. |
+| **Song of Ages** | Shaman's Forked Lightning, Bard's Echo | Three waves of an old song mark enemies to take 30% more damage, and every hit heals the party. |
 
 ## Omens, gods and oaths
 
