@@ -790,6 +790,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of damage heroes take after an Oracle's Foresight, or behind a Knight who Holds the Line, or while Unstoppable.</summary>
         public float ForesightDamageTaken = 0.6f;
         public float HoldTheLineDamageTaken = 0.4f;
+
+        /// <summary>How far above or below the party an ability can be aimed, so that it stays on the screen.</summary>
+        public float SightHeight = 4.5f;
         public float UnstoppableDamageTaken = 0.5f;
 
         /// <summary>Seconds between the swings of a hero who spins.</summary>
@@ -856,7 +859,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
             MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            HolyDamage = 1.3f, Auto = AutoAbility.LayOnHands, AutoHeal = 15f, AutoCooldown = 15f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
+            HolyDamage = 1.3f, DamageTaken = 0.92f, Auto = AutoAbility.LayOnHands, AutoHeal = 18f, AutoCooldown = 13f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 

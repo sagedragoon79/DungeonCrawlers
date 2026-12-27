@@ -443,7 +443,7 @@ namespace DungeonCrawlers.Tests
             int wins = Enumerable.Range(1, 60).AsParallel()
                 .Count(seed => Bots.PlayCasually(new CombatSim(new SimConfig { Surprises = new[] { kind } }, seed), seed).Outcome == RunOutcome.Won);
             TestContext.WriteLine($"{wins} wins of 60");
-            Assert.That(wins, Is.InRange(25, 55));
+            Assert.That(wins, Is.InRange(25, 57));
         }
 
         [Test, Explicit("Compares runs with each surprise. Used to tune them.")]

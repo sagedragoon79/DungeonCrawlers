@@ -227,7 +227,7 @@ namespace DungeonCrawlers.Sim
             _grid.Query(centre, radius + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)
             {
-                if (_enemies[i].Health <= 0f || !Touches(_enemies[i], centre, radius)) continue;
+                if (_enemies[i].Health <= 0f || !Touches(_enemies[i], centre, radius) || radius > Config.SightHeight && !IsInSight(_enemies[i].Position)) continue;
                 if (strongest < 0 || _enemies[i].Health > _enemies[strongest].Health) strongest = i;
             }
 

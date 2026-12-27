@@ -197,6 +197,7 @@ namespace DungeonCrawlers.Game
                     case SimEventType.LayOnHands:
                         AddBeam(position, simEvent.Direction.ToUnity(), new Color(1f, 0.9f, 0.5f, 0.9f), 0.35f, 0.18f);
                         AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, new Color(1f, 0.9f, 0.5f, 1f), 0.5f, 0.9f, 0.3f);
+                        AddPillar(position + simEvent.Direction.ToUnity());
                         break;
                     case SimEventType.Rally:
                         AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius * 0.6f);
@@ -213,7 +214,8 @@ namespace DungeonCrawlers.Game
                         AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.65f, 0.9f, 1f, 1f), 0.2f, 0.16f);
                         break;
                     case SimEventType.ShadowStrike:
-                        AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.9f), 0.35f, 0.22f);
+                        AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.9f), 0.45f, 0.34f);
+                        AddBeam(position, simEvent.Direction.ToUnity(), Color.white, 0.3f, 0.12f);
                         AddEffect(_art.Circle, position + simEvent.Direction.ToUnity(), 0f, HeroColor(sim, simEvent, 0.8f), 0.3f, 0.7f, 0.1f);
                         break;
                     case SimEventType.CriticalHit:
@@ -280,7 +282,7 @@ namespace DungeonCrawlers.Game
                         AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.45f, 1f, 0.5f, 0.9f), 0.25f, 0.12f);
                         break;
                     case SimEventType.FrostNova:
-                        AddEffect(_art.Circle, position, 0f, new Color(0.55f, 0.85f, 1f, 0.7f), 0.5f, 0.5f, simEvent.Radius);
+                        AddFrostNova(position, simEvent.Radius);
                         break;
                     case SimEventType.Shatter:
                         AddEffect(_art.Circle, position, 0f, new Color(0.8f, 0.95f, 1f, 0.8f), 0.25f, 0.2f, simEvent.Radius);
@@ -702,11 +704,16 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Projectile> projectiles = sim.Projectiles;
             Match(_projectiles, projectiles.Length, null, "Projectile", EffectOrder);
+            bool leavesTrail = Time.time >= _nextTrail;
+            if (leavesTrail) _nextTrail = Time.time + TrailSeconds;
             for (int i = 0; i < projectiles.Length; i++)
             {
                 Projectile projectile = projectiles[i];
                 SpriteRenderer view = _projectiles[i];
                 view.sprite = _art.Shot(projectile.Style);
+                // Magic missiles are dark and thin, so they need something bright behind them.
+                if (leavesTrail && projectile.Style == ShotStyle.Missile)
+                    AddEffect(_art.Circle, projectile.Position.ToUnity(), 0f, Faded(MissileLight, 0.8f), 0.25f, 0.32f, 0.05f);
                 view.transform.SetPositionAndRotation(
                     Vector2.Lerp(projectile.PreviousPosition.ToUnity(), projectile.Position.ToUnity(), blend),
                     Quaternion.Euler(0f, 0f, Mathf.Atan2(projectile.Velocity.Y, projectile.Velocity.X) * Mathf.Rad2Deg));
