@@ -96,9 +96,9 @@ namespace DungeonCrawlers.Game
         private void DrawCage(CombatSim sim)
         {
             Cage cage = sim.Cage;
-            _cage.enabled = cage != null;
-            _captive.enabled = cage != null && !cage.IsOpen;
-            if (cage == null) return;
+            _cage.enabled = sim.CageIsHere;
+            _captive.enabled = sim.CageIsHere && !cage.IsOpen;
+            if (!sim.CageIsHere) return;
             Vector2 position = cage.Position.ToUnity();
             _cage.sprite = cage.IsOpen ? _art.OpenCage : _art.Cage;
             _cage.color = cage.IsOpen ? new Color(0.7f, 0.7f, 0.7f) : Color.white;

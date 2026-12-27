@@ -24,8 +24,8 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Separate, so changing the treasure does not change which enemies come.</summary>
         private readonly SimRandom _treasureRandom;
-        private readonly SpatialGrid _grid;
-        private readonly PathTrail _trail;
+        private SpatialGrid _grid;
+        private PathTrail _trail;
         private readonly List<SimEvent> _events = new List<SimEvent>(64);
 
         // Two lists because damaging an area can happen while walking through the results of another query.
@@ -48,11 +48,13 @@ namespace DungeonCrawlers.Sim
             _random = new SimRandom(seed);
             _treasureRandom = new SimRandom(~seed);
             _techniqueRandom = new SimRandom(seed ^ 0x5EA3);
+            _endingRandom = new SimRandom(seed ^ 0x3D07);
+            FirstDungeon = config.Dungeon;
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
 
-            _trail = new PathTrail(PartyPosition, -Vector2.UnitX, config.SnakeSpacing * PartySize);
+            _trail = NewTrail();
             Heroes = new Hero[PartySize];
             for (int i = 0; i < PartySize; i++) Heroes[i] = new Hero(party[i]);
             for (int i = 0; i < PartySize; i++)
@@ -60,6 +62,8 @@ namespace DungeonCrawlers.Sim
             CallCompanions();
             PlacePillars();
         }
+
+        private PathTrail NewTrail() => new PathTrail(PartyPosition, -Vector2.UnitX, Config.SnakeSpacing * PartySize);
 
         private static HeroSetup[] FreshHeroes(SimConfig config, IReadOnlyList<HeroClass> classes)
         {
@@ -86,14 +90,14 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// Advances the run by <see cref="StepSeconds"/>. Does nothing once the run is over or while a
-        /// level-up choice is waiting.
+        /// level-up choice or a decision at the gate is waiting.
         /// </summary>
         /// <param name="move">Stick direction. Length is clamped to 1.</param>
         public void Step(Vector2 move)
         {
             _events.Clear();
             RememberPositions();
-            if (IsOver || IsChoosing) return;
+            if (IsOver || IsChoosing || AtGate) return;
 
             Time += StepSeconds;
             _grid.Rebuild(_enemies, EnemyCount);
@@ -123,6 +127,7 @@ namespace DungeonCrawlers.Sim
             SpawnEnemies();
             CollectPickups();
             CollectGems();
+            UpdateEnding();
         }
 
         private void RememberPositions()
@@ -289,7 +294,7 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f) return;
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
-            damage *= Config.EnemyDamageScale;
+            damage *= Config.EnemyDamageScale * FloorDamage;
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;

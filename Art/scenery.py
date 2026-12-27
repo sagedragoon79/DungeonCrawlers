@@ -129,6 +129,23 @@ def cage(open=False):
     if not open: s.rows(50,[(24,31)]*7,'gold'); s.px(INK,(27,52),(28,52),(27,53),(28,53),(27,54),(28,54))
     return s.done()
 
+def exitgate():
+    """The way out of a dungeon: an arch with daylight and stairs in it."""
+    s=S(72,72); s.poly([(5,69),(5,28),(12,14),(24,5),(47,5),(59,14),(66,28),(66,69)],'stone')
+    s.poly([(17,69),(17,32),(23,21),(31,16),(40,16),(48,21),(54,32),(54,69)],(5,1,10,11))
+    s.poly([(24,69),(24,36),(30,25),(41,25),(47,36),(47,69)],(10,10,11,11),edge=False); s.ell(35.5,37,6,8,(19,)*4,edge=False)
+    for i in range(5): s.rows(50+i*4,[(27-i*2,44+i*2)]*2,(21,)*4,edge=False); s.rows(52+i*4,[(27-i*2,44+i*2)]*2,(22,)*4,edge=False)
+    for y in(20,34,48,61): s.rows(y,[[(6,15),(56,65)]],(25,)*4,edge=False)
+    s.poly([(31,4),(40,4),(43,14),(35,18),(28,14)],'gold'); s.ell(35.5,10,2.6,2.6,'red')
+    for x in(9,60): s.rows(38,[(x,x+2)]*6,'wood'); s.poly([(x-2,37),(x+1,29),(x+4,37)],'lava')
+    return s.done()
+def hoard():
+    """A pile of a boss's treasure."""
+    s=S(36,32); s.ell(17.5,25,15,6,'gold'); s.ell(17.5,20,10.5,6.5,'gold'); s.ell(17.5,15.5,6,5,'gold')
+    for x,y in((7,25),(13,27),(20,26),(27,25),(11,20),(17,21),(24,20),(15,16)): s.rows(y,[(x,x+3)],(5,)*4,edge=False); s.rows(y-1,[(x,x+3)],(11,)*4,edge=False)
+    s.rows(6,[[(12,12),(17,18),(23,23)],[(12,13),(16,19),(22,23)],(12,23),(12,23),(12,23)],'gold'); s.px(8,(17,9),(18,9)); s.px(17,(13,9),(22,9))
+    s.poly([(25,17),(29,13),(32,17),(28,21)],'red'); s.poly([(4,20),(7,16),(10,20),(7,23)],'blue'); return s.done()
+
 # Shots point right, because the game turns them.
 def arrow():
     s=S(24,8); s.rows(3,[(3,18)]*2,'wood'); s.rows(1,[(17,18),(17,20),(17,22),(17,22),(17,20),(17,18)],'silver'); s.rows(1,[(1,4),(2,5),None,None,(2,5),(1,4)],'white'); return s.done()
@@ -161,7 +178,7 @@ def mug():
 
 # In the order of PickupType. The rest is looked up by name.
 PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Magnet=magnet,Hourglass=hourglass)
-THINGS=dict(Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gem=gem,BigGem=biggem,
+THINGS=dict(Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,Hoard=hoard,Gem=gem,BigGem=biggem,
     Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),
     EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
     TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug)

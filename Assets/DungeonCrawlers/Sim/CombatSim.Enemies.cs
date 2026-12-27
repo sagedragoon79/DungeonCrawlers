@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>The largest enemy that can be in the room, so lookups reach far enough to touch it.</summary>
         private float MaxEnemyRadius => _bossArrived ? Config.Boss.Radius : Config.Brute.Radius * (Config.ChampionChance > 0f ? GiantSize : 1f);
 
-        public int Wave => 1 + (int)(MathF.Min(Time, Config.BossSeconds) / Config.WaveSeconds);
+        public int Wave => 1 + (int)(MathF.Max(0f, Config.BossSeconds - MathF.Max(0f, BossArrivesAt - Time)) / Config.WaveSeconds);
 
         /// <summary>Keeps the room full regardless of the wave. Used to measure performance.</summary>
         public bool FillRoom
@@ -92,9 +92,13 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.EnemyDied, dead.Position, Vector2.Zero, dead.Radius, dead.Id);
             if (dead.Type == EnemyType.Boss)
             {
-                Outcome = RunOutcome.Won;
-                Gold += Config.BossGold * Config.GoldScale;
-                TeachHeroes(Config.BossHeroExperience);
+                OnBossDied(dead);
+                return;
+            }
+
+            if (dead.Type == EnemyType.Gravewarden)
+            {
+                OnWardenDied(dead);
                 return;
             }
 
@@ -155,7 +159,7 @@ namespace DungeonCrawlers.Sim
                 if (enemy.HoldTime <= 0f && WindsUp(ref enemy, stats, target.Position, gap)) continue;
                 Vector2 chase = gap > reach && enemy.HoldTime <= 0f ? DirectionTo(enemy.Position, target.Position) : Vector2.Zero;
                 // Taunted enemies rush in, which bunches them up around the hero.
-                float hurry = target.TauntTime > 0f && enemy.Type != EnemyType.Boss ? Config.TauntRush : 1f;
+                float hurry = target.TauntTime > 0f && !enemy.IsBoss ? Config.TauntRush : 1f;
                 if (enemy.SlowTime > 0f) hurry *= Config.SlowedSpeed;
                 if (!stats.Flies) chase = AroundPillars(enemy.Position, chase, enemy.Radius);
                 Vector2 velocity = chase * (enemy.Speed * hurry);
@@ -201,7 +205,7 @@ namespace DungeonCrawlers.Sim
             {
                 ref Enemy enemy = ref _enemies[i];
                 // Healing a boss would only make its fight drag on.
-                if (i == healer || enemy.Type == EnemyType.Boss || enemy.Health <= 0f || enemy.Health >= enemy.MaxHealth) continue;
+                if (i == healer || enemy.IsBoss || enemy.Health <= 0f || enemy.Health >= enemy.MaxHealth) continue;
                 if (Vector2.Distance(enemy.Position, centre) > radius) continue;
                 enemy.Health = MathF.Min(enemy.MaxHealth, enemy.Health + enemy.MaxHealth * Config.ShamanHeal);
                 healed = true;
@@ -263,7 +267,7 @@ namespace DungeonCrawlers.Sim
         {
             Enemy enemy = _enemies[index];
             Vector2 push = Vector2.Zero;
-            if (enemy.Type == EnemyType.Boss) return push;
+            if (enemy.IsBoss) return push;
 
             _grid.Query(enemy.Position, enemy.Radius + MaxEnemyRadius, _nearby);
             foreach (int other in _nearby)
@@ -461,7 +465,7 @@ namespace DungeonCrawlers.Sim
 
         private void SpawnEnemies()
         {
-            if (!_bossArrived && Time >= Config.BossSeconds)
+            if (!_bossArrived && Time >= BossArrivesAt)
             {
                 _bossArrived = true;
                 ReturnToChase();
@@ -517,8 +521,8 @@ namespace DungeonCrawlers.Sim
         {
             if (EnemyCount == _enemies.Length) return;
             EnemyStats stats = Config.StatsFor(type);
-            int growth = type == EnemyType.Boss ? 0 : Wave - 1;
-            float health = stats.Health * (1f + Config.EnemyHealthGrowthPerWave * growth) * Config.EnemyHealthScale;
+            int growth = type == EnemyType.Boss || type == EnemyType.Gravewarden ? 0 : Wave - 1;
+            float health = stats.Health * (1f + Config.EnemyHealthGrowthPerWave * growth) * Config.EnemyHealthScale * FloorHealth;
             float speed = stats.Speed * (1f + Config.EnemySpeedGrowthPerWave * growth) * _random.Range(0.85f, 1.2f);
             if (trait != ChampionTrait.None) health *= Config.ChampionHealth;
             if (trait == ChampionTrait.Swift) speed *= SwiftSpeed;

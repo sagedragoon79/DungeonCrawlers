@@ -62,6 +62,7 @@ namespace DungeonCrawlers.Game
             BuildSystemScreens();
             BuildTown();
             BuildUpgradeScreen();
+            BuildExitScreen();
             BuildEndScreen();
             BuildTechniqueScreens();
         }
@@ -95,13 +96,14 @@ namespace DungeonCrawlers.Game
         {
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
-            _endTitle.text = won ? "Victory!" : "The party has fallen";
+            _endTitle.text = won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen";
             _endTitle.color = won ? UiKit.Gold : new Color(1f, 0.45f, 0.4f);
             string boss = sim.Config.Dungeon.BossName;
-            string story = won ? openedDepth ? $"{boss} is defeated. {Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open!" : $"{boss} is defeated."
+            string opened = openedDepth ? $"{Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open! " : "";
+            string story = sim.BossesBeaten > 0 ? DescribeBosses(sim, opened)
                 : sim.BossHealth >= 0f ? $"{boss} had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"{boss} arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";
-            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {sim.ChestsOpened} of {sim.Chests.Count} chests     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold earned");
+            _endDetails.text = $"{story}\nTime {UiKit.Clock(sim.Time)}     {sim.Kills} kills     {sim.ChestsOpened} of {sim.ChestsSeen} chests     " + (sim.IsPractice ? "Stress tests earn nothing" : $"{(int)sim.Gold:N0} gold" + (won && sim.Sack >= 1f ? $", {sim.Sack:N0} from hoards" : " earned"));
             if (sim.Cage?.IsOpen == true && !sim.IsPractice) _endDetails.text += $"\n{HeroInfo.Introduce(sim.Cage.Captive)} has joined your heroes.";
             _againLabel.text = $"Enter depth {profile.Data.ChosenDepth}";
             for (int i = 0; i < sim.Heroes.Length; i++)

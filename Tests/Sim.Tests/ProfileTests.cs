@@ -60,7 +60,8 @@ namespace DungeonCrawlers.Tests
             while (!run.IsOver && run.Time < 60f)
             {
                 if (run.IsChoosing) run.Choose(0);
-                run.Step(Vector2.Zero);
+                Bots.DecideAtGate(run);
+                run.Step(run.IsEscaping ? Bots.ToHoardOrGate(run) : Vector2.Zero);
             }
 
             Assert.That(run.Outcome, Is.EqualTo(RunOutcome.Won));

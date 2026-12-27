@@ -250,7 +250,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void KillingTheBossWinsTheRun()
+        public void LeavingAfterTheBossWinsTheRun()
         {
             var config = new SimConfig { BossSeconds = 1f, FirstWaveSpawnsPerSecond = 0f, EnemyDamageScale = 0f };
             config.Boss.Health = 300f;
@@ -258,7 +258,9 @@ namespace DungeonCrawlers.Tests
             bool arrived = false;
             for (int i = 0; i < 60 * 60 && !sim.IsOver; i++)
             {
-                sim.Step(Vector2.Zero);
+                Assert.That(sim.IsEscaping, Is.EqualTo(sim.BossesBeaten > 0));
+                Bots.DecideAtGate(sim);
+                sim.Step(sim.IsEscaping ? Bots.ToHoardOrGate(sim) : Vector2.Zero);
                 arrived |= Saw(sim, SimEventType.BossArrived);
             }
 

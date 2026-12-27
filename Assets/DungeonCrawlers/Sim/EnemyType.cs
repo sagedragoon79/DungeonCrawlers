@@ -47,6 +47,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Raises skeletons from a distance.</summary>
         Necromancer,
 
+        /// <summary>Hunts a party that lingers after the boss is dead. Drifts through pillars.</summary>
+        Gravewarden,
+
         /// <summary>The boss of the dungeon, whichever that is.</summary>
         Boss
     }
@@ -60,6 +63,25 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Explodes a moment after it dies.</summary>
         Volatile
+    }
+
+    /// <summary>What happens to a dungeon once its boss is dead.</summary>
+    public enum EscapeDanger
+    {
+        /// <summary>Pieces of the ceiling come down.</summary>
+        FallingStones,
+
+        /// <summary>Packs of spiderlings break out of their eggs.</summary>
+        Hatching,
+
+        /// <summary>Lines of eruptions run across the floor.</summary>
+        Cracks,
+
+        /// <summary>Poison wells up everywhere.</summary>
+        Flood,
+
+        /// <summary>Rows of shots cross the room.</summary>
+        Volleys
     }
 
     /// <summary>One attack in a boss's routine.</summary>

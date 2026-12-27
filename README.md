@@ -2,7 +2,7 @@
 
 A fantasy survivor game for phones and handhelds. You build a party of four heroes and steer them together through a dungeon while they fight on their own.
 
-This is milestone 2: full runs in five dungeons, and a town to grow stronger in between runs. Pick a party, level up, and beat the boss that arrives after three minutes.
+This is milestone 2: full runs in five dungeons, and a town to grow stronger in between runs. Pick a party, level up, beat the boss that arrives after three minutes, and get out with its hoard.
 
 ## Play it
 
@@ -60,6 +60,19 @@ The depths take turns through five dungeons, each with its own room, enemies and
 | 5, 10, 15, 20 | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
 
 From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
+
+### After the boss
+
+A fallen boss heals the party a little and spills its hoard: eight piles of gold all over the room. A gate opens on the far side, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
+
+The piles go into a sack, which only counts once the party is out. After 25 seconds the **Gravewarden** comes for anyone still inside. It is nearly as fast as the party, and it carries gold for those who can beat it.
+
+At the gate there are two ways to go:
+
+- **Climb out** with the sack and win the run.
+- **Go deeper** into the next dungeon, up to four floors in one run. Upgrades stay, fallen heroes get back up, and the next boss arrives after a minute. Each floor has tougher enemies. Its boss doubles the sack and spills a hoard of its own, but a party that falls loses the whole sack.
+
+Beating the first boss opens the next depth, even if the party falls afterwards.
 
 ## Treasure
 
@@ -128,7 +141,7 @@ Every run earns gold and hero experience, won or lost. Heroes level up in the mi
 
 Every hero has their own level, skills, prestige class and gear. Two Rangers in the party are two heroes who share nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
 
-- **Dungeon gate:** choose the party and the depth. Beating the boss opens the next depth, where enemies are tougher and rewards are better.
+- **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
 - **Blacksmith:** gold buys a better weapon, armour and charm for each hero.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
 - **Guild hall:** gold buys improvements that help every party.
@@ -161,6 +174,8 @@ dotnet test Tests/Sim.Tests
 ```
 
 To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
+
+To see how many parties survive the floors below the first, and what it pays, run `FloorReport` the same way.
 
 To compare the races, run the test `RaceReport` the same way.
 

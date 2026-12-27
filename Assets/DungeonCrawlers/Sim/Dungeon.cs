@@ -58,6 +58,8 @@ namespace DungeonCrawlers.Sim
                 config.BossSummon = EnemyType.Spiderling;
                 config.BossSummons = 12;
                 config.BossShotSlow = 1.5f;
+                config.EscapeDanger = EscapeDanger.Hatching;
+                config.EscapeDangerSeconds = 2f;
                 config.Boss.Speed *= 1.25f;
                 config.Boss.Health *= 1.15f;
                 config.Boss.IsUndead = false;
@@ -78,6 +80,8 @@ namespace DungeonCrawlers.Sim
                 config.BossMoves = new[] { BossMove.Eruptions, BossMove.Burst, BossMove.Eruptions, BossMove.Summon };
                 config.BossSummon = EnemyType.Ember;
                 config.BossSummons = 6;
+                config.EscapeDanger = EscapeDanger.Cracks;
+                config.EscapeDangerSeconds = 1.5f;
                 config.Boss.Speed *= 0.8f;
                 config.Boss.Health *= 0.9f;
                 config.Boss.Radius = 1.25f;
@@ -96,6 +100,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Shaman, 4, 0.8f)
                 };
                 config.BossMoves = new[] { BossMove.Pools, BossMove.Charge, BossMove.Summon };
+                config.EscapeDanger = EscapeDanger.Flood;
+                config.EscapeDangerSeconds = 0.8f;
                 config.BossSummon = EnemyType.Sporecap;
                 config.Boss.IsUndead = false;
             }),
@@ -112,6 +118,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Necromancer, 4, 1.2f)
                 };
                 config.BossMoves = new[] { BossMove.Spiral, BossMove.Blink, BossMove.Summon };
+                config.EscapeDanger = EscapeDanger.Volleys;
+                config.EscapeDangerSeconds = 2.2f;
                 config.BossSummon = EnemyType.Wraith;
                 config.BossSummons = 5;
             })
@@ -121,6 +129,25 @@ namespace DungeonCrawlers.Sim
         {
             config.Dungeon = this;
             _change(config);
+        }
+
+        /// <summary>Turns a run that is under way into this dungeon. Keeps everything a dungeon has no say in.</summary>
+        public void ReplaceIn(SimConfig config)
+        {
+            var fresh = new SimConfig();
+            ApplyTo(fresh);
+            config.Dungeon = this;
+            config.RoomHalfSize = fresh.RoomHalfSize;
+            config.PillarCount = fresh.PillarCount;
+            config.EruptionSeconds = fresh.EruptionSeconds;
+            config.Spawns = fresh.Spawns;
+            config.Boss = fresh.Boss;
+            config.BossMoves = fresh.BossMoves;
+            config.BossSummon = fresh.BossSummon;
+            config.BossSummons = fresh.BossSummons;
+            config.BossShotSlow = fresh.BossShotSlow;
+            config.EscapeDanger = fresh.EscapeDanger;
+            config.EscapeDangerSeconds = fresh.EscapeDangerSeconds;
         }
     }
 }

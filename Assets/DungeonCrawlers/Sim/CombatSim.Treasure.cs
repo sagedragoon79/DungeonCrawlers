@@ -42,14 +42,17 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < _boostTimes.Length; i++) _boostTimes[i] = MathF.Max(0f, _boostTimes[i] - StepSeconds);
 
             if (_nextChest < Config.Chests.Length && Time >= Config.Chests[_nextChest].AppearsAt)
-            {
-                var chest = new Chest(Config.Chests[_nextChest++], FindChestPoint());
-                _chests.Add(chest);
-                Emit(SimEventType.ChestAppeared, chest.Position, Vector2.Zero, 1f, _chests.Count - 1);
-            }
+                AddChest(Config.Chests[_nextChest++]);
 
             foreach (Chest chest in _chests)
                 if (WorkOn(chest)) Open(chest);
+        }
+
+        private void AddChest(ChestStats stats)
+        {
+            var chest = new Chest(stats, FindChestPoint());
+            _chests.Add(chest);
+            Emit(SimEventType.ChestAppeared, chest.Position, Vector2.Zero, 1f, _chests.Count - 1);
         }
 
         private void UpdateCage()
@@ -57,6 +60,7 @@ namespace DungeonCrawlers.Sim
             if (Cage == null && Config.Captive != null && Time >= Config.CaptiveAppearsAt)
             {
                 Cage = new Cage(Config.Captive, FindChestPoint(), Config.CageLockSeconds);
+                _cageFloor = Floor;
                 Emit(SimEventType.CageAppeared, Cage.Position, Vector2.Zero, 1f, 0);
             }
 
@@ -141,7 +145,7 @@ namespace DungeonCrawlers.Sim
             {
                 point = new Vector2(_treasureRandom.Range(-limit.X, limit.X), _treasureRandom.Range(-limit.Y, limit.Y));
                 if (ClampToRoom(point, margin) != point || Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
-                if (Cage != null && Vector2.Distance(Cage.Position, point) < apart) continue;
+                if (CageIsHere && Vector2.Distance(Cage.Position, point) < apart) continue;
                 if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
             }
 

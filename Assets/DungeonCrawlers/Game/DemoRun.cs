@@ -37,6 +37,9 @@ namespace DungeonCrawlers.Game
         private Vector2? _heading;
         private bool _meetsBoss;
 
+        /// <summary>Gathers the hoard and then walks to the gate.</summary>
+        private bool _escapes;
+
         /// <summary>The chest or cage to walk to, or null to walk in circles.</summary>
         private Locked _goal;
 
@@ -93,6 +96,7 @@ namespace DungeonCrawlers.Game
 
             yield return TourTechniques();
             yield return TourDungeons();
+            yield return TourEnding();
             game.StartRun();
             CombatSim sim = game.Sim;
             sim.AutoCast = true;
@@ -244,6 +248,57 @@ namespace DungeonCrawlers.Game
             _touring = false;
         }
 
+        /// <summary>The escape, the gate, the floor below it, and who comes for those who stay too long.</summary>
+        private IEnumerator TourEnding()
+        {
+            _touring = true;
+            CombatSim sim = StartWithWeakBoss();
+            yield return PlayUntil(() => sim.IsEscaping);
+            float started = sim.Time + 0.4f;
+            yield return PlayUntil(() => sim.Time >= started);
+            yield return Capture("BossFalls");
+            _escapes = true;
+            yield return PlayUntil(() => sim.Hoard.Count <= sim.Config.HoardPiles / 2);
+            yield return Capture("Escape");
+            yield return PlayUntil(() => sim.AtGate);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("Gate");
+            _escapes = false;
+            _game.GoDeeper();
+            float below = sim.Time + 2.5f;
+            yield return PlayUntil(() => sim.Time >= below);
+            yield return Capture("FloorBelow");
+
+            sim = StartWithWeakBoss();
+            sim.Config.EscapeSeconds = 2f;
+            // Walking into the gate by accident would stop the clock.
+            sim.Config.GateReach = 0f;
+            yield return PlayUntil(() => sim.WardenCame);
+            float close = sim.Time + 3f;
+            yield return PlayUntil(() => sim.Time >= close);
+            yield return Capture("Gravewarden");
+            _touring = false;
+        }
+
+        private CombatSim StartWithWeakBoss()
+        {
+            _game.StartRun();
+            _game.Sim.AutoCast = true;
+            _game.Sim.Config.Boss.Health = 1f;
+            return _game.Sim;
+        }
+
+        private static Vector2 ToHoardOrGate(CombatSim sim)
+        {
+            System.Numerics.Vector2 goal = sim.GatePosition;
+            // Leaves some of it lying around, for the picture.
+            if (sim.Hoard.Count > sim.Config.HoardPiles / 2)
+                foreach (System.Numerics.Vector2 pile in sim.Hoard)
+                    if (goal == sim.GatePosition || System.Numerics.Vector2.Distance(pile, sim.PartyPosition) <
+                        System.Numerics.Vector2.Distance(goal, sim.PartyPosition)) goal = pile;
+            return (goal - sim.PartyPosition).ToUnity().normalized;
+        }
+
         /// <summary>The corners on the right are the ones behind buttons.</summary>
         private IEnumerator CaptureCorner(Vector2 heading, string label)
         {
@@ -333,6 +388,8 @@ namespace DungeonCrawlers.Game
                     Vector2 toBoss = ToBoss(sim);
                     Move = toBoss.magnitude > 3f ? toBoss.normalized : Vector2.zero;
                 }
+
+                if (_escapes && sim.IsEscaping) Move = ToHoardOrGate(sim);
 
                 if (_goal != null)
                 {

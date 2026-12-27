@@ -39,6 +39,8 @@ namespace DungeonCrawlers.Tests
                 if (offset.Length() < hazard.Radius + 1f) move += Vector2.Normalize(offset + new Vector2(0.001f)) * 1.5f;
             }
 
+            if (sim.IsEscaping) return Limit(move + ToHoardOrGate(sim) * 3f);
+
             Vector2 half = sim.Config.RoomHalfSize;
             Vector2 fromCentre = party / half;
             move -= fromCentre * fromCentre.LengthSquared() * 3f;
@@ -87,17 +89,45 @@ namespace DungeonCrawlers.Tests
                 if (toHero.Length() > 1f) move += Vector2.Normalize(toHero) * 2.5f;
             }
 
-            return move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;
+            return Limit(move);
+        }
+
+        private static Vector2 Limit(Vector2 move) => move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;
+
+        /// <summary>Takes the nearest pile for as long as there is time to reach the gate afterwards.</summary>
+        public static Vector2 ToHoardOrGate(CombatSim sim)
+        {
+            Vector2 goal = sim.GatePosition;
+            float best = float.MaxValue;
+            foreach (Vector2 pile in sim.Hoard)
+            {
+                float there = Vector2.Distance(pile, sim.PartyPosition);
+                float walk = there + Vector2.Distance(pile, sim.GatePosition);
+                if (there >= best || walk / sim.Config.PartySpeed * 1.4f > sim.EscapeTime) continue;
+                best = there;
+                goal = pile;
+            }
+
+            return Vector2.Normalize(goal - sim.PartyPosition + new Vector2(0.0001f));
+        }
+
+        /// <summary>Goes down until the run has seen enough floors, then climbs out.</summary>
+        public static void DecideAtGate(CombatSim sim, int floors = 1)
+        {
+            if (!sim.AtGate) return;
+            if (sim.Floor < floors && sim.CanGoDeeper) sim.GoDeeper();
+            else sim.Leave();
         }
 
         /// <summary>Plays a whole run with automatic abilities, always taking the first card.</summary>
         public static CombatSim Play(Func<CombatSim, Vector2> bot, int seed, Formation formation = Formation.Diamond,
-            IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f)
+            IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f, int floors = 1)
         {
             var sim = new CombatSim(config ?? new SimConfig(), seed, party) { Formation = formation, AutoCast = true };
             while (!sim.IsOver && sim.Time < maxSeconds)
             {
                 if (sim.IsChoosing) sim.Choose(0);
+                DecideAtGate(sim, floors);
                 sim.Step(bot(sim));
             }
 
@@ -108,14 +138,15 @@ namespace DungeonCrawlers.Tests
         public static CombatSim PlayCasually(int seed, IReadOnlyList<HeroClass> party = null) =>
             PlayCasually(new CombatSim(new SimConfig(), seed, party), seed);
 
-        public static CombatSim PlayCasually(CombatSim sim, int seed)
+        public static CombatSim PlayCasually(CombatSim sim, int seed, int floors = 1)
         {
             var random = new Random(seed);
             Vector2 move = Vector2.Zero;
             float nextDecision = 0f;
-            while (!sim.IsOver && sim.Time < 400f)
+            while (!sim.IsOver && sim.Time < 400f * floors)
             {
                 if (sim.IsChoosing) sim.Choose(random.Next(sim.Choices.Count));
+                DecideAtGate(sim, floors);
                 if (sim.Time >= nextDecision)
                 {
                     move = Kite(sim);

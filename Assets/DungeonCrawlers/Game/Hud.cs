@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace DungeonCrawlers.Game
 {
     /// <summary>Everything drawn over the fight: health, experience, boss bar, ability buttons and the touch stick.</summary>
-    public sealed class Hud : MonoBehaviour
+    public sealed partial class Hud : MonoBehaviour
     {
         private const float AbilitySize = 112f;
         private const float AbilitySpread = 104f;
@@ -89,6 +89,7 @@ namespace DungeonCrawlers.Game
         private GameObject _bossBar;
         private Text _bossName;
         private RectTransform _bossFill;
+        private Image _bossFillImage;
         private RectTransform _stickBase;
         private RectTransform _stickKnob;
         private float _nextTextUpdate;
@@ -150,7 +151,6 @@ namespace DungeonCrawlers.Game
                 _heroNewsUntil[i] = 0f;
             }
 
-            _bossName.text = sim.Config.Dungeon.BossName;
             _pickupCallout.ShownAt = _techniqueCallout.ShownAt = float.NegativeInfinity;
             _captiveUntil = 0f;
             _nextTextUpdate = 0f;
@@ -201,6 +201,8 @@ namespace DungeonCrawlers.Game
                     ShowNews(simEvent.Subject, TreasureInfo.Describe(helper.Stats.ChestHelp));
                     continue;
                 }
+
+                if (ReadEndingEvent(sim, simEvent)) continue;
 
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
@@ -254,15 +256,14 @@ namespace DungeonCrawlers.Game
             DrawCallout(_pickupCallout);
             _captiveBanner.gameObject.SetActive(Time.time < _captiveUntil);
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
-            _bossBar.SetActive(sim.BossHealth >= 0f);
-            if (sim.BossHealth >= 0f) _bossFill.localScale = new Vector3(sim.BossHealth, 1f, 1f);
+            DrawBossBar(sim);
 
             // Building strings every frame would create garbage for no visible gain.
             if (Time.unscaledTime < _nextTextUpdate) return;
             _nextTextUpdate = Time.unscaledTime + 0.25f;
             _frames.Refresh();
             _status.text = $"{UiKit.Clock(sim.Time)}   {sim.Kills} kills   {(int)sim.Gold:N0} gold";
-            _boosts.text = BoostText(sim);
+            _boosts.text = (SackText(sim) + BoostText(sim)).TrimEnd();
             for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
@@ -424,7 +425,8 @@ namespace DungeonCrawlers.Game
             _bossBar = bossBack.gameObject;
             _bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
             UiKit.Place(_bossName.rectTransform, top, new Vector2(0f, -2f), new Vector2(BossBarWidth, 28f));
-            _bossFill = _kit.Box(bossBack.transform, "Boss health", new Color(0.9f, 0.25f, 0.25f)).rectTransform;
+            _bossFillImage = _kit.Box(bossBack.transform, "Boss health", BossRed);
+            _bossFill = _bossFillImage.rectTransform;
             UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
 
             // Just below the boss bar.

@@ -142,8 +142,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>Index of the hero whose curse this is.</summary>
         public int CursedBy;
 
+        /// <summary>Too mighty to be pushed around, healed or frozen for long.</summary>
+        public bool IsBoss => Type == EnemyType.Boss || Type == EnemyType.Gravewarden;
+
         /// <summary>Some classes do extra damage to these.</summary>
-        public bool IsBig => Type == EnemyType.Brute || Type == EnemyType.Boss || Trait == ChampionTrait.Giant;
+        public bool IsBig => IsBoss || Type == EnemyType.Brute || Trait == ChampionTrait.Giant;
     }
 
     public struct Projectile
@@ -315,6 +318,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Direction leads to where the boss reappears.</summary>
         BossBlinked,
         BossEnraged,
+
+        /// <summary>The boss is dead. Direction leads to the gate.</summary>
+        EscapeStarted,
+        HoardTaken,
+        WardenArrived,
+        WardenBeaten,
         Eruption,
         EnemiesHealed,
 

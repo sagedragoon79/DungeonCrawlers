@@ -275,8 +275,26 @@ def palelich(f=0):
     for i,(x,y) in enumerate(((8,60),(12,34),(20,18),(92,44))): s.px(18,(x,y+((f+i)%4)*2),(x,y+1+((f+i)%4)*2))
     return s.done()
 
+def gravewarden(f=0):
+    """The hunter in the ruins: a hood with nothing but eyes in it, a grave lantern and a scythe."""
+    s=S(72,72); b=[0,-1,-2,-1][f]; w=[0,1,0,-1][f]
+    s.poly([(25,26+b),(46,26+b),(54,48+b),(57+w,68+b),(50+w,63+b),(44,70+b),(38+w,63+b),(32,70+b),(26+w,63+b),(20,69+b),(14+w,64+b),(18,46+b)],'night')
+    s.poly([(31,34+b),(40,34+b),(43,62+b),(35,66+b),(28,61+b)],(25,25,25,24)); s.line([(35,36+b),(35,60+b)],(12,12,12,11),1,edge=False)
+    # the arm with the lantern
+    s.poly([(24,30+b),(14,38+b),(10,46+b),(17,49+b),(25,42+b)],'night'); s.rows(46+b,[(9,14)]*3,'bone')
+    s.rows(49+b,[(11,12)]*3,'iron'); s.rows(52+b,[(8,15),(7,16)],'iron'); s.rows(54+b,[(8,15)]*8,(13,12,11,19)); s.rows(62+b,[(7,16),(8,15)],'iron'); s.rows(54+b,[[(8,8),(15,15)]]*8,(25,)*4,edge=False); s.ell(11.5,57.5+b,1.8,2.4,(19,)*4,edge=False)
+    # the arm with the scythe
+    s.line([(59,10+b),(56,68+b)],'wood',3); s.poly([(47,30+b),(57,36+b),(60,43+b),(53,46+b),(46,41+b)],'night'); s.rows(40+b,[(55,60)]*4,'bone')
+    s.poly([(62,6+b),(61,13+b),(50,11+b),(38,14+b),(29,22+b),(33,11+b),(44,4+b),(55,3+b)],'silver'); s.rows(5+b,[(57,62)]*8,'iron')
+    # the hood
+    s.poly([(35,9+b),(45,14+b),(50,26+b),(47,36+b),(40,40+b),(30,40+b),(23,36+b),(20,26+b),(25,14+b)],'night'); s.ell(35,28+b,9.5,9.5,(25,)*4)
+    for x in(31,39): s.ell(x,28+b,2.4,2,(13,12,11,11),edge=False); s.px(19,(x,28+b))
+    s.rows(39+b,[(25,45)]*3,'gold')
+    for i,(x,y) in enumerate(((6,60),(20,66),(63,58),(50,20))): s.px(12,(x,y-((f+i)%4)*3),(x,y+1-((f+i)%4)*3))
+    return s.done()
+
 # In the order of EnemyType, DungeonKind and CompanionType.
 ENEMIES=dict(Skeleton=skeleton,Bat=bat,Archer=archer,Slime=slime,Slimelet=slimelet,Brute=brute,Spiderling=spiderling,Webspinner=webspinner,Imp=imp,
-    Ember=ember,Boar=boar,Sporecap=sporecap,Shaman=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer)
+    Ember=ember,Boar=boar,Sporecap=sporecap,Shaman=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden)
 BOSSES=dict(Crypt=boneking,Caverns=broodmother,Forge=golem,Marsh=mirequeen,Sanctum=palelich)
 COMPANIONS=dict(Wolf=wolf,Skeleton=servant)
