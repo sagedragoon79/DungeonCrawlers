@@ -13,15 +13,16 @@ namespace DungeonCrawlers.Game
         private const float AbilitySize = 112f;
         private const float AbilitySpread = 104f;
         private const float CalloutSeconds = 1.6f;
+        private const float CaptiveSeconds = 4f;
         private const float BossBarWidth = 460f;
         private const int TechniqueRows = 4;
 
         /// <summary>Letters that fit side by side in a round ability button.</summary>
         private const int LongestLine = 10;
 
-        /// <summary>How far below the top edge callouts stay, to keep clear of the timer, boss bar and boosts.</summary>
-        private const float TechniqueCalloutTop = 178f;
-        private const float CalloutTop = 214f;
+        /// <summary>How far below the top edge callouts stay, to keep clear of the timer, boss bar, boosts and captive banner.</summary>
+        private const float TechniqueCalloutTop = 230f;
+        private const float CalloutTop = 266f;
 
         // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
         private static readonly Vector2[] AbilityOffsets = { Vector2.down, Vector2.right, Vector2.left, Vector2.up };
@@ -42,20 +43,22 @@ namespace DungeonCrawlers.Game
             public Text Auto;
         }
 
-        /// <summary>Floats above a hero after their ability, saying what it did.</summary>
+        /// <summary>Floats up from where something happened, saying what it was.</summary>
         private sealed class Callout
         {
             public Text Label;
             public Vector2 Position;
             public float ShownAt = float.NegativeInfinity;
-            public float Seconds = CalloutSeconds;
         }
 
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
         private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
         private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
-        private readonly Callout[] _callouts = new Callout[CombatSim.PartySize];
+
+        /// <summary>Beside each hero's health, saying what their ability did. Above the hero it would cover the fight.</summary>
+        private readonly Text[] _heroNews = new Text[CombatSim.PartySize];
+        private readonly float[] _heroNewsUntil = new float[CombatSim.PartySize];
         private readonly Image[] _techniqueBars = new Image[TechniqueRows];
         private readonly Text[] _techniqueNames = new Text[TechniqueRows];
 
@@ -65,8 +68,11 @@ namespace DungeonCrawlers.Game
         /// <summary>Says what the party just picked up.</summary>
         private readonly Callout _pickupCallout = new Callout();
 
-        /// <summary>A captive calling for help, and then saying who has joined.</summary>
-        private readonly Callout _captiveCallout = new Callout { Seconds = 3f };
+        // A banner for a captive who calls for help, and later joins. The portrait matches the hero in the cage.
+        private Image _captiveBanner;
+        private Image _captivePortrait;
+        private Text _captiveNews;
+        private float _captiveUntil;
         private readonly FrameStats _frames = new FrameStats();
         private UiKit _kit;
         private Camera _camera;
@@ -140,12 +146,13 @@ namespace DungeonCrawlers.Game
                 bool isLong = info.Signature.Length > LongestLine;
                 _abilities[i].Name.text = isLong ? info.Signature.Replace(' ', '\n') : info.Signature;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
-                _callouts[i].Label.color = info.Color;
-                _callouts[i].ShownAt = float.NegativeInfinity;
+                _heroNews[i].color = info.Color;
+                _heroNewsUntil[i] = 0f;
             }
 
             _bossName.text = sim.Config.Dungeon.BossName;
-            _pickupCallout.ShownAt = _captiveCallout.ShownAt = _techniqueCallout.ShownAt = float.NegativeInfinity;
+            _pickupCallout.ShownAt = _techniqueCallout.ShownAt = float.NegativeInfinity;
+            _captiveUntil = 0f;
             _nextTextUpdate = 0f;
         }
 
@@ -168,11 +175,11 @@ namespace DungeonCrawlers.Game
                 {
                     bool isFree = simEvent.Type == SimEventType.CageOpened;
                     Captive captive = sim.Cage.Captive;
-                    _captiveCallout.Label.color = HeroInfo.For(captive.Class).Color;
-                    // The cage may be off screen, so the call for help is heard at the party.
-                    Vector2 position = isFree ? sim.Cage.Position.ToUnity() : sim.PartyPosition.ToUnity() + Vector2.up;
-                    Show(_captiveCallout, isFree ? $"{HeroInfo.Introduce(captive)} joins you!"
-                        : $"A captive {captive.Race.Name} {captive.Class} calls for help!", position);
+                    _captivePortrait.sprite = _kit.Art.Hero(captive.Class, captive.Race);
+                    _captiveNews.color = HeroInfo.For(captive.Class).Color;
+                    _captiveNews.text = isFree ? $"{HeroInfo.Introduce(captive)} joins you!"
+                        : $"A captive {captive.Race.Name} {captive.Class} calls for help!";
+                    _captiveUntil = Time.time + CaptiveSeconds;
                     continue;
                 }
 
@@ -182,7 +189,7 @@ namespace DungeonCrawlers.Game
                     TeamTechnique team = sim.Techniques[simEvent.Subject];
                     if (!starts && team.Total < 1f) continue;
                     _techniqueCallout.Label.color = TechniqueInfo.ColorOf(team.Technique.Kind);
-                    // Higher than the callouts of the heroes, which it would otherwise cover.
+                    // Higher than the callout of a pickup, which it would otherwise cover.
                     Show(_techniqueCallout, starts ? $"{team.Technique.Name}!" : TechniqueInfo.Result(team),
                         sim.PartyPosition.ToUnity() + new Vector2(0f, 1.4f));
                     continue;
@@ -191,7 +198,7 @@ namespace DungeonCrawlers.Game
                 if (simEvent.Type == SimEventType.ChestHelped)
                 {
                     Hero helper = sim.Heroes[simEvent.Subject];
-                    Show(_callouts[simEvent.Subject], TreasureInfo.Describe(helper.Stats.ChestHelp), helper.Position.ToUnity());
+                    ShowNews(simEvent.Subject, TreasureInfo.Describe(helper.Stats.ChestHelp));
                     continue;
                 }
 
@@ -199,8 +206,14 @@ namespace DungeonCrawlers.Game
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
                 Hero hero = sim.Heroes[simEvent.Subject];
                 if (!isLevel && hero.SignatureTotal < 1f) continue;
-                Show(_callouts[simEvent.Subject], isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero), hero.Position.ToUnity());
+                ShowNews(simEvent.Subject, isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero));
             }
+        }
+
+        private void ShowNews(int hero, string text)
+        {
+            _heroNews[hero].text = text;
+            _heroNewsUntil[hero] = Time.time + CalloutSeconds;
         }
 
         private static void Show(Callout callout, string text, Vector2 position)
@@ -233,13 +246,13 @@ namespace DungeonCrawlers.Game
                 Hero hero = sim.Heroes[i];
                 _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
                 DrawAbility(_abilities[i], hero);
-                DrawCallout(_callouts[i]);
+                _heroNews[i].enabled = Time.time < _heroNewsUntil[i];
             }
 
             DrawTechniques(sim);
             DrawCallout(_techniqueCallout);
             DrawCallout(_pickupCallout);
-            DrawCallout(_captiveCallout);
+            _captiveBanner.gameObject.SetActive(Time.time < _captiveUntil);
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
             _bossBar.SetActive(sim.BossHealth >= 0f);
             if (sim.BossHealth >= 0f) _bossFill.localScale = new Vector3(sim.BossHealth, 1f, 1f);
@@ -298,11 +311,11 @@ namespace DungeonCrawlers.Game
 
         private void DrawCallout(Callout callout)
         {
-            float progress = (Time.time - callout.ShownAt) / callout.Seconds;
+            float progress = (Time.time - callout.ShownAt) / CalloutSeconds;
             callout.Label.enabled = progress < 1f;
             if (progress >= 1f) return;
             Vector3 screen = _camera.WorldToScreenPoint(callout.Position + new Vector2(0f, 1.1f + progress * 0.9f));
-            // The technique has its own height, so it never covers what a hero just did.
+            // The technique has its own height, so it never covers what a pickup just did.
             float top = (callout == _techniqueCallout ? TechniqueCalloutTop : CalloutTop) * transform.localScale.x;
             float y = Mathf.Min(screen.y, Screen.safeArea.yMax - top);
             callout.Label.rectTransform.position = new Vector3(screen.x, y, 0f);
@@ -334,9 +347,7 @@ namespace DungeonCrawlers.Game
 
         private void BuildCallouts()
         {
-            for (int i = 0; i < _callouts.Length; i++) _callouts[i] = new Callout { Label = NewCalloutLabel() };
             _pickupCallout.Label = NewCalloutLabel();
-            _captiveCallout.Label = NewCalloutLabel();
             _techniqueCallout.Label = NewCalloutLabel();
             _techniqueCallout.Label.fontSize = 30;
         }
@@ -367,6 +378,10 @@ namespace DungeonCrawlers.Game
                 _heroLevels[i] = _kit.Label(back.transform, 18, TextAnchor.MiddleCenter);
                 _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_heroLevels[i].rectTransform);
+
+                _heroNews[i] = _kit.Label(row.transform, 22, TextAnchor.MiddleLeft);
+                _heroNews[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
+                UiKit.Place(_heroNews[i].rectTransform, middleLeft, new Vector2(230f, 0f), new Vector2(180f, 32f));
             }
 
             for (int i = 0; i < TechniqueRows; i++)
@@ -414,6 +429,14 @@ namespace DungeonCrawlers.Game
             _boosts.color = UiKit.Gold;
             _boosts.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
+
+            _captiveBanner = _kit.Box(_fight.transform, "Captive banner", UiKit.Panel);
+            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(520f, 42f));
+            _captivePortrait = _kit.Box(_captiveBanner.transform, "Portrait", Color.white);
+            UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(6f, 0f), Vector2.one * 36f);
+            _captiveNews = _kit.Label(_captiveBanner.transform, 22, TextAnchor.MiddleCenter);
+            _captiveNews.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            UiKit.Place(_captiveNews.rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(472f, 34f));
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
             _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;
