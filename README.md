@@ -142,7 +142,7 @@ Two shrines appear during a run, between the chests. Stay inside the ring to cha
 | Stone | Takes 12% less damage |
 | Life | 20% more health |
 | Renewal | Regains 1% of full health each second |
-| Insight | Signature abilities return 25% sooner |
+| Insight | Abilities return 25% sooner |
 | Wind | Walks 15% faster and attacks 5% faster |
 
 ## Dungeon surprises
@@ -171,7 +171,7 @@ Heroes found deeper down join at a higher level, up to 15.
 | Dwarf | Takes 10% less damage |
 | Halfling | 12% more chance of a critical hit |
 | Orc | Up to 25% more damage when wounded |
-| Gnome | Signature ability returns 15% sooner |
+| Gnome | Abilities return 15% sooner |
 | Dragonkin | Attacks set enemies on fire, or burn hotter |
 | Fiendkin | 1.5% of damage dealt returns as health |
 
@@ -185,7 +185,7 @@ Every hero brings one trait from their class and one from their race. Any two he
 | --- | --- | --- | --- |
 | Martial | Fighter, Barbarian | Dwarf, Orc | Everyone takes 8% less damage |
 | Holy | Paladin, Cleric | Dragonkin | Healing by heroes is 10% stronger, and everyone slowly regains health |
-| Arcane | Wizard, Bard | Gnome | All signature abilities return 12% sooner |
+| Arcane | Wizard, Bard | Gnome | Everyone's abilities return 12% sooner |
 | Wild | Ranger, Druid, Shaman | Elf | The party walks 8% faster |
 | Shadow | Rogue, Warlock | Halfling, Fiendkin | Everyone has 6% more chance of a critical hit |
 
@@ -273,7 +273,7 @@ Three ways to change a whole run. All of them open once the first boss is beaten
 | **Falling Stars** | Stars crash down on the horde. Heroes who stay in the circle are hurt too. |
 | **Year of the Swarm** | A third more enemies, each with less health. |
 | **Rise of Giants** | Champions roam every depth and drop coins. |
-| **Eclipse** | Signature abilities return much sooner, and all other attacks are slower. |
+| **Eclipse** | Abilities return much sooner, and all other attacks are slower. |
 | **Burning Comet** | Heroes deal and heal more, but have less health. |
 | **The Long Night** | The first boss comes later. |
 | **Open Graves** | Fallen heroes stand up without help. Enemies hit harder. |
@@ -288,7 +288,7 @@ Three ways to change a whole run. All of them open once the first boss is beaten
 
 | Oath | What it forbids | Gold |
 |---|---|---|
-| **Silence** | Signature abilities | +50% |
+| **Silence** | The abilities on the buttons | +50% |
 | **Poverty** | Chests and vaults | +25% |
 | **The Long Road** | Every formation but the Snake | +25% |
 | **Fasting** | Half of all healing | +50% |

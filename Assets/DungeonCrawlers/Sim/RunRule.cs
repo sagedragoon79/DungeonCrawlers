@@ -73,9 +73,9 @@ namespace DungeonCrawlers.Sim
             "Champions roam every depth, and each one drops a pile of coins.", c => c.ChampionChance += 0.04f);
 
         public static readonly RunRule Eclipse = Omen("eclipse", "Eclipse",
-            "Signature abilities return 40% sooner. All other attacks are 10% slower.", null, s =>
+            "Abilities return 40% sooner. All other attacks are 10% slower.", null, s =>
             {
-                s.SignatureCooldown *= 0.6f;
+                s.ScaleRecharge(0.6f);
                 s.Cooldown /= 0.9f;
             });
 
@@ -106,7 +106,7 @@ namespace DungeonCrawlers.Sim
 
         // Oaths. Rewards follow how many runs each one costs, measured by RuleReport in the tests.
 
-        public static readonly RunRule Silence = Oath("silence", "Oath of Silence", 50, "No signature abilities.");
+        public static readonly RunRule Silence = Oath("silence", "Oath of Silence", 50, "The abilities on the buttons do nothing.");
 
         public static readonly RunRule Poverty = Oath("poverty", "Oath of Poverty", 25, "No chests appear, and no vault is found.",
             c => c.Chests = Array.Empty<ChestStats>());

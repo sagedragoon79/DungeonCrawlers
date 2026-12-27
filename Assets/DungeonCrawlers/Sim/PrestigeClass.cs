@@ -470,6 +470,7 @@ namespace DungeonCrawlers.Sim
             new PrestigeClass("virtuoso", HeroClass.Bard, "Virtuoso",
                 "Faster music that jumps on. Grand Encore saves nine seconds, Soothing Song comes sooner.", s =>
                 {
+                    s.Damage *= 1.1f;
                     s.Cooldown *= 0.9f;
                     s.Jumps++;
                 })
@@ -517,7 +518,7 @@ namespace DungeonCrawlers.Sim
                 {
                     _form = s =>
                     {
-                        Button(s, Signature.SpiritTotem, 15f, 3.4f, damage: 14f, seconds: 7f, heal: 3.5f, name: "Fire Totem");
+                        Button(s, Signature.SpiritTotem, 15f, 3.4f, damage: 14f, seconds: 7f, heal: 4.3f, name: "Fire Totem");
                         s.TotemAilments = Ailments.Burn;
                         Auto(s, AutoAbility.LavaBurst, 6f, 2.8f, damage: 30f, ailments: Ailments.Burn);
                     }

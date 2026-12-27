@@ -195,6 +195,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of full health this hero regains per second.</summary>
         public float Renewal;
 
+        /// <summary>Changes how long both abilities take to come back, the one on the button and the automatic one.</summary>
+        public void ScaleRecharge(float factor)
+        {
+            SignatureCooldown *= factor;
+            AutoCooldown *= factor;
+        }
+
         /// <summary>Everything the hero does to enemies or allies gets this much stronger.</summary>
         public void ScalePower(float factor)
         {

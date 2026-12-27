@@ -79,9 +79,9 @@ namespace DungeonCrawlers.Sim
             });
 
         public static readonly PartyTrait Arcane = new PartyTrait(PartyTraitKind.Arcane, "Arcane",
-            "All signature abilities return 12% sooner.",
+            "Everyone's abilities return 12% sooner.",
             new[] { HeroClass.Wizard, HeroClass.Bard }, new[] { Race.Gnome },
-            s => s.SignatureCooldown *= 0.88f);
+            s => s.ScaleRecharge(0.88f));
 
         /// <summary>See <see cref="SimConfig.WildSpeed"/>.</summary>
         public static readonly PartyTrait Wild = new PartyTrait(PartyTraitKind.Wild, "Wild",

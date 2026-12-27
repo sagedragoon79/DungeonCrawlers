@@ -43,6 +43,16 @@ namespace DungeonCrawlers.Tests
             }
         }
 
+        [Test]
+        public void RechargeBringsBothAbilitiesBackSooner()
+        {
+            HeroStats plain = new SimConfig().Bard, trained = plain.Clone();
+            foreach (Skill skill in Skill.All) skill.ApplyTo(trained, skill.MaxRank);
+            float saved = trained.SignatureCooldown / plain.SignatureCooldown;
+            Assert.That(saved, Is.LessThan(1f));
+            Assert.That(trained.AutoCooldown / plain.AutoCooldown, Is.EqualTo(saved).Within(0.001f));
+        }
+
         [TestCaseSource(nameof(Everyone))]
         public void TheAutomaticAbilityGoesOffByItself(HeroClass heroClass, string prestige)
         {
