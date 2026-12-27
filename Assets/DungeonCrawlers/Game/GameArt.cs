@@ -80,6 +80,7 @@ namespace DungeonCrawlers.Game
         public readonly Sprite TrainingHall;
         public readonly Sprite GuildHall;
         public readonly Sprite Tavern;
+        public readonly Sprite QuestBoard;
 
         public readonly Sprite Square;
 
@@ -138,6 +139,7 @@ namespace DungeonCrawlers.Game
             TrainingHall = _sheet.One("TownTarget");
             GuildHall = _sheet.One("TownBanner");
             Tavern = _sheet.One("TownMug");
+            QuestBoard = _sheet.One("TownBoard");
 
             _atlas = new Texture2D(AtlasWidth, AtlasHeight, TextureFormat.RGBA32, false)
             {

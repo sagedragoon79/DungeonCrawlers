@@ -31,6 +31,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The next run has a captive, even when the player already knows every class.</summary>
         public bool CaptiveDue = true;
+
+        /// <summary>How far along every begun <see cref="Quest"/> is. Those that look at the town are not in here.</summary>
+        public List<Rank> QuestProgress = new List<Rank>();
+
+        /// <summary>Ids of the quests whose reward has been collected.</summary>
+        public List<string> QuestsClaimed = new List<string>();
     }
 
     /// <summary>One hero and everything that hero has earned. Two heroes of the same class share nothing.</summary>
@@ -64,6 +70,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Names of run upgrades the hero always starts with.</summary>
         public List<string> Talents = new List<string>();
+
+        /// <summary>Ids of the quests that gave this hero a title.</summary>
+        public List<string> Titles = new List<string>();
+
+        /// <summary>The one of <see cref="Titles"/> the hero goes by, or empty.</summary>
+        public string Title = "";
     }
 
     [Serializable]

@@ -53,6 +53,16 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
+            // The quest board then has rewards to claim, one that was claimed, and titles.
+            foreach ((string id, int value) in new[] { ("first-steps", 1), ("locksmiths", 9), ("master-wizard", 3), ("nobody-falls", 1), ("bone-king", 2) })
+                Profile.Data.QuestProgress.Add(new Rank { Id = id, Value = value });
+            Profile.Claim(Quest.Find("first-steps"));
+            for (int i = 0; i < 3; i++)
+            {
+                Profile.Party[i].Titles.Add("nobody-falls");
+                Profile.NextTitle(Profile.Party[i]);
+            }
+
             // Otherwise the demo pauses as soon as another window takes focus.
             Application.runInBackground = true;
             // Uncapped, so the log shows how much headroom is left.
@@ -93,7 +103,7 @@ namespace DungeonCrawlers.Game
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
-            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern" };
+            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern", "Quests" };
             for (int i = 0; i < places.Length; i++)
             {
                 game.Menus.OpenPlace(i);

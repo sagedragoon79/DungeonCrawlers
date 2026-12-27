@@ -39,6 +39,7 @@ namespace DungeonCrawlers.Game
         private Text _endTitle;
         private Text _endDetails;
         private Text _endTechniques;
+        private Text _endQuests;
         private readonly Text[,] _totals = new Text[CombatSim.PartySize + 1, TotalColumns.Length];
         private Button _again;
         private Text _againLabel;
@@ -123,6 +124,7 @@ namespace DungeonCrawlers.Game
             }
 
             _endTechniques.text = $"{DescribeTechniques(sim)}\n{ShrineInfo.Summary(sim)}".Trim();
+            _endQuests.text = DescribeQuests(profile.QuestsDoneInRun);
             Open(_endScreen, _again, GuardSeconds * 2f);
         }
 
@@ -200,6 +202,9 @@ namespace DungeonCrawlers.Game
             _again = TextButton(_endScreen.transform, "", new Vector2(-170f, 60f), 300f, () => StartClicked?.Invoke());
             TextButton(_endScreen.transform, "Back to town", new Vector2(170f, 60f), 300f, () => TownClicked?.Invoke());
             _againLabel = _again.GetComponentInChildren<Text>();
+            _endQuests = _kit.Label(_endScreen.transform, 24, TextAnchor.MiddleCenter);
+            _endQuests.color = UiKit.Gold;
+            UiKit.Place(_endQuests.rectTransform, Bottom, new Vector2(0f, 14f), new Vector2(1200f, 36f));
         }
 
         private GameObject Screen(string label, float darkness)

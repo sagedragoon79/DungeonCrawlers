@@ -136,6 +136,7 @@ namespace DungeonCrawlers.Sim
             CollectPickups();
             CollectGems();
             UpdateEnding();
+            WatchBossFight();
         }
 
         private void RememberPositions()
@@ -324,6 +325,7 @@ namespace DungeonCrawlers.Sim
             hero.IsDown = true;
             hero.ReviveProgress = 0f;
             hero.TauntTime = hero.RallyTime = 0f;
+            HeroesFallen++;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
             if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
         }
