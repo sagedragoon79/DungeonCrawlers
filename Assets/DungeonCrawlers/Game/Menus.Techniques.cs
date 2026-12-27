@@ -114,8 +114,19 @@ namespace DungeonCrawlers.Game
             _kit.Art.Hero(heroClass, Array.Find(_profile.Party, h => h.Type == heroClass)?.People);
 
         /// <summary>One line for the end of a run. Empty if the party learned nothing.</summary>
-        private static string DescribeTechniques(CombatSim sim) => string.Join("     ", sim.Techniques.Select(t =>
-            $"{t.Technique.Name} {(t.Technique.Kind == TechniqueKind.DawnAegis ? "saved" : "dealt")} {t.RunTotal:N0}"));
+        /// <summary>Three on a line. A party of four can learn six.</summary>
+        private static string DescribeTechniques(CombatSim sim)
+        {
+            string text = "";
+            for (int i = 0; i < sim.Techniques.Count; i++)
+            {
+                TeamTechnique team = sim.Techniques[i];
+                text += i == 0 ? "" : i % 3 == 0 ? "\n" : "     ";
+                text += $"{team.Technique.Name} {(team.Technique.Kind == TechniqueKind.DawnAegis ? "saved" : "dealt")} {team.RunTotal:N0}";
+            }
+
+            return text;
+        }
 
         private TechniqueRow AddTechniqueRow(int index)
         {

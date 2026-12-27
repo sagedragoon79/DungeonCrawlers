@@ -238,6 +238,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
             _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(50f, 32f), 280f,
                 () => StartClicked?.Invoke());
+            _start.GetComponentInChildren<Text>().fontSize = 28;
             _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(278f, 32f), new Vector2(160f, 84f),
                     () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start)))
                 .GetComponentInChildren<Text>();

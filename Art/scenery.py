@@ -139,6 +139,13 @@ def exitgate():
     s.poly([(31,4),(40,4),(43,14),(35,18),(28,14)],'gold'); s.ell(35.5,10,2.6,2.6,'red')
     for x in(9,60): s.rows(38,[(x,x+2)]*6,'wood'); s.poly([(x-2,37),(x+1,29),(x+4,37)],'lava')
     return s.done()
+def gateicon():
+    """The same way out, small enough for pointers and news."""
+    s=S(24,24); s.poly([(2,22),(2,9),(6,3),(17,3),(21,9),(21,22)],'stone')
+    s.poly([(6,22),(6,11),(9,6),(14,6),(17,11),(17,22)],(5,1,10,11)); s.poly([(8,22),(8,12),(10,8),(13,8),(15,12),(15,22)],(10,10,11,11),edge=False)
+    s.rows(10,[(11,12),(10,13),(10,13),(11,12)],(19,)*4,edge=False)
+    for i in range(3): s.rows(17+i*2,[(9-i,14+i)],(21,)*4,edge=False); s.rows(18+i*2,[(9-i,14+i)],(22,)*4,edge=False)
+    s.rows(1,[(10,13)]*3,'gold'); s.px(8,(11,2),(12,2)); return s.done()
 def hoard():
     """A pile of a boss's treasure."""
     s=S(36,32); s.ell(17.5,25,15,6,'gold'); s.ell(17.5,20,10.5,6.5,'gold'); s.ell(17.5,15.5,6,5,'gold')
@@ -212,7 +219,7 @@ def mug():
 PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Magnet=magnet,Hourglass=hourglass)
 # In the order of BlessingKind. Four look like the boost that does something similar.
 BLESSINGS=dict(War=might,Swiftness=haste,Stone=shield,Life=heart,Renewal=leaf,Insight=hourglass,Wind=boot)
-THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,Hoard=hoard,Gem=gem,BigGem=biggem,
+THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,GateIcon=gateicon,Hoard=hoard,Gem=gem,BigGem=biggem,
     Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),
     EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
     TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug)

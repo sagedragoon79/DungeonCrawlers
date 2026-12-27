@@ -161,6 +161,7 @@ namespace DungeonCrawlers.Game
 
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Capture("Defeat");
+            yield return TourVictory();
             Application.Quit();
         }
 
@@ -274,6 +275,8 @@ namespace DungeonCrawlers.Game
             _escapes = true;
             yield return PlayUntil(() => sim.Hoard.Count <= sim.Config.HoardPiles / 2);
             yield return Capture("Escape");
+            yield return PlayUntil(() => sim.AtGate || !sim.IsChoosing && DistanceTo(sim, sim.GatePosition) < 3f);
+            yield return Capture("GateInSight");
             yield return PlayUntil(() => sim.AtGate);
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture("Gate");
@@ -287,11 +290,65 @@ namespace DungeonCrawlers.Game
             sim.Config.EscapeSeconds = 2f;
             // Walking into the gate by accident would stop the clock.
             sim.Config.GateReach = 0f;
+            // Nothing may cover it: no falling stones and no spells. The party stands still until it is there.
+            sim.Config.EscapeDangerSeconds = 60f;
             yield return PlayUntil(() => sim.WardenCame);
-            float close = sim.Time + 3f;
-            yield return PlayUntil(() => sim.Time >= close);
+            sim.AutoCast = false;
+            foreach (Hero hero in sim.Heroes) hero.Stats.Range = -10f;
+            _heading = Vector2.zero;
+            float calm = sim.Time + 2f;
+            float limit = sim.Time + 15f;
+            yield return PlayUntil(() => sim.Time >= limit || sim.Time >= calm && !sim.IsChoosing && WardenIsClose(sim));
             yield return Capture("Gravewarden");
+            _heading = null;
             _touring = false;
+        }
+
+        /// <summary>The results of a run that has everything to report: six techniques, a blessing, curses and a hoard.</summary>
+        private IEnumerator TourVictory()
+        {
+            _touring = true;
+            CombatSim sim = StartWithWeakBoss();
+            sim.Config.Shrines = new[]
+            {
+                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 0f, ChargeSeconds = 0.5f },
+                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 1f, ChargeSeconds = 0.5f }
+            };
+            // Leaves time to walk to both before the boss sends the idol to sleep.
+            sim.Config.BossSeconds = 40f;
+            foreach (Technique technique in Technique.All)
+                if (Array.Exists(sim.Heroes, h => h.Class == technique.First.Class) && Array.Exists(sim.Heroes, h => h.Class == technique.Second.Class))
+                    sim.Learn(technique);
+
+            for (int i = 0; i < sim.Config.Shrines.Length; i++)
+            {
+                yield return PlayUntil(() => sim.Shrines.Count > i);
+                _goal = sim.Shrines[i];
+                yield return WaitForOffer(sim);
+                // The first blessing, and the greediest bargain.
+                _game.ChooseUpgrade(i == 0 ? 0 : sim.Config.Bargains.Length);
+                _takesCards = true;
+                _goal = null;
+            }
+
+            yield return PlayUntil(() => sim.IsEscaping);
+            _escapes = true;
+            yield return PlayUntil(() => sim.AtGate);
+            _escapes = false;
+            sim.Leave();
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Capture("Victory");
+            _touring = false;
+        }
+
+        private static float DistanceTo(CombatSim sim, System.Numerics.Vector2 point) =>
+            System.Numerics.Vector2.Distance(sim.PartyPosition, point);
+
+        private static bool WardenIsClose(CombatSim sim)
+        {
+            foreach (Enemy enemy in sim.Enemies)
+                if (enemy.Type == EnemyType.Gravewarden) return DistanceTo(sim, enemy.Position) < 3f;
+            return false;
         }
 
         private CombatSim StartWithWeakBoss()
@@ -299,6 +356,8 @@ namespace DungeonCrawlers.Game
             _game.StartRun();
             _game.Sim.AutoCast = true;
             _game.Sim.Config.Boss.Health = 1f;
+            // The call for help would replace the news about the next floor.
+            _game.Sim.Config.Captive = null;
             return _game.Sim;
         }
 
@@ -385,10 +444,23 @@ namespace DungeonCrawlers.Game
         {
             CombatSim sim = _game.Sim;
             yield return PlayUntil(() => sim.Shrines.Count > index);
+            float announced = sim.Time + 0.5f;
+            yield return PlayUntil(() => sim.Time >= announced);
+            yield return Capture(label + "Appears");
             Shrine shrine = sim.Shrines[index];
             _goal = shrine;
             yield return PlayUntil(() => shrine.Progress >= 0.5f);
             yield return Capture(label);
+            yield return WaitForOffer(sim);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture(label + "Cards");
+            _takesCards = true;
+            _goal = null;
+        }
+
+        /// <summary>Plays on until the shrine the party walks to makes its offer, and leaves the cards on screen.</summary>
+        private IEnumerator WaitForOffer(CombatSim sim)
+        {
             _takesCards = false;
             // An upgrade may come first, and its cards have to go before the shrine can charge.
             while (!sim.IsOver && sim.Offer == null)
@@ -396,11 +468,6 @@ namespace DungeonCrawlers.Game
                 yield return PlayUntil(() => sim.IsChoosing);
                 if (sim.Offer == null && sim.IsChoosing) TakeFirstCard();
             }
-
-            yield return new WaitForSecondsRealtime(1f);
-            yield return Capture(label + "Cards");
-            _takesCards = true;
-            _goal = null;
         }
 
         private static Chest LockedChest(CombatSim sim)

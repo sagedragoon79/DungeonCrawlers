@@ -453,13 +453,14 @@ namespace DungeonCrawlers.Game
             _boosts.gameObject.AddComponent<Outline>().effectColor = Color.black;
             UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
 
+            // High enough for a shrine, and wide enough for the longest dungeon and boss.
             _captiveBanner = _kit.Box(_fight.transform, "Captive banner", UiKit.Panel);
-            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(520f, 42f));
+            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(580f, 52f));
             _captivePortrait = _kit.Portrait(_captiveBanner.transform, "Portrait");
-            UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(6f, 0f), Vector2.one * 36f);
+            UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), Vector2.one * 48f);
             _captiveNews = _kit.Label(_captiveBanner.transform, 22, TextAnchor.MiddleCenter);
             _captiveNews.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_captiveNews.rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(472f, 34f));
+            UiKit.Place(_captiveNews.rectTransform, new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(516f, 34f));
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
             _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;

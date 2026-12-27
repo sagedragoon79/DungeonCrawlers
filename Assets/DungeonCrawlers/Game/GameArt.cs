@@ -70,6 +70,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>The way out of a dungeon, once its boss is dead.</summary>
         public readonly Sprite Gate;
+
+        /// <summary>The gate drawn small, for pointers and news.</summary>
+        public readonly Sprite GateIcon;
         public readonly Sprite Hoard;
 
         public readonly Sprite TownGate;
@@ -128,6 +131,7 @@ namespace DungeonCrawlers.Game
             Note = _sheet.One("Note");
             Pointer = _sheet.One("Pointer");
             Gate = _sheet.One("Gate");
+            GateIcon = _sheet.One("GateIcon");
             Hoard = _sheet.One("Hoard");
             TownGate = _sheet.One("TownGate");
             Blacksmith = _sheet.One("TownAnvil");
