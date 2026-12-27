@@ -7,40 +7,61 @@ namespace DungeonCrawlers.Game
     public readonly struct HeroInfo
     {
         public readonly Color Color;
-        public readonly string Signature;
         public readonly string Summary;
 
-        private HeroInfo(Color color, string signature, string summary)
+        private HeroInfo(Color color, string summary)
         {
             Color = color;
-            Signature = signature;
             Summary = summary;
         }
 
         /// <summary>Indexed by <see cref="HeroClass"/>.</summary>
         private static readonly HeroInfo[] All =
         {
-            new HeroInfo(new Color(0.35f, 0.6f, 1f), "Taunt",
+            new HeroInfo(new Color(0.35f, 0.6f, 1f),
                 "Holy sword sweeps. Lays on hands to heal badly hurt heroes, and revives 25% faster.\n\nTaunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies."),
-            new HeroInfo(new Color(0.4f, 0.9f, 0.45f), "Volley",
+            new HeroInfo(new Color(0.4f, 0.9f, 0.45f),
                 "Shoots piercing arrows from afar.\n\nVolley rains arrows and marks enemies to take more damage."),
-            new HeroInfo(new Color(0.3f, 0.85f, 0.95f), "Frost Nova",
-                "Throws firebolts that explode and burn.\n\nFrost Nova freezes the biggest group in range."),
-            new HeroInfo(new Color(1f, 0.85f, 0.4f), "Sanctuary",
+            new HeroInfo(new Color(0.3f, 0.85f, 0.95f),
+                "Throws firebolts that explode and burn.\n\nBlizzard freezes the biggest group in range. A Frost Nova freezes enemies that come too close."),
+            new HeroInfo(new Color(1f, 0.85f, 0.4f),
                 "Heals the party, burns the undead and revives 50% faster.\n\nSanctuary heals inside it. Burning enemies that die there heal more."),
-            new HeroInfo(new Color(0.75f, 0.78f, 0.88f), "Shadow Strike",
+            new HeroInfo(new Color(0.75f, 0.78f, 0.88f),
                 "Throws fast daggers that often hit critically.\n\nShadow Strike chains six heavy hits through a tight group or a single boss."),
-            new HeroInfo(new Color(0.7f, 0.8f, 0.25f), "Entangle",
+            new HeroInfo(new Color(0.7f, 0.8f, 0.25f),
                 "Thorn patches slow and hurt. Healing blooms mend the whole party when it is hurt.\n\nEntangle roots a whole crowd to the spot."),
-            new HeroInfo(new Color(0.95f, 0.35f, 0.75f), "Soul Drain",
+            new HeroInfo(new Color(0.95f, 0.35f, 0.75f),
                 "Curses enemies, who burst when they die. Strong against brutes and bosses.\n\nSoul Drain turns a crowd's life into healing."),
-            new HeroInfo(new Color(1f, 0.42f, 0.3f), "Leap",
+            new HeroInfo(new Color(1f, 0.42f, 0.3f),
                 "Spins a great axe and hits harder when wounded.\n\nLeap crashes into the biggest crowd and heals for each hit."),
-            new HeroInfo(new Color(1f, 0.65f, 0.3f), "Rally",
+            new HeroInfo(new Color(1f, 0.65f, 0.3f),
                 "Fights with a spear up close and throws more at the rest.\n\nRally makes the whole party attack faster."),
-            new HeroInfo(new Color(0.8f, 0.5f, 1f), "Encore",
-                "Music that jumps between enemies. The party attacks 10% faster.\n\nEncore heals the whole party and brings everyone else's abilities back 5 seconds sooner.")
+            new HeroInfo(new Color(0.8f, 0.5f, 1f),
+                "Music that jumps between enemies. The party attacks 10% faster.\n\nEncore heals the whole party and brings everyone else's abilities back 5 seconds sooner."),
+            new HeroInfo(new Color(0.25f, 0.8f, 0.7f),
+                "Calls lightning that jumps between enemies, and revives 25% faster.\n\nSpirit Totem heals the whole party and strikes enemies around it.")
         };
+
+        /// <summary>A prestige class can bring another ability than the one its class starts with.</summary>
+        public static string NameOf(Signature signature)
+        {
+            switch (signature)
+            {
+                case Signature.ShadowStrike: return "Shadow Strike";
+                case Signature.SoulDrain: return "Soul Drain";
+                case Signature.BlastWave: return "Blast Wave";
+                case Signature.ArcaneNova: return "Arcane Nova";
+                case Signature.ShieldWall: return "Shield Wall";
+                case Signature.SpiritTotem: return "Spirit Totem";
+                default: return signature.ToString();
+            }
+        }
+
+        /// <summary>What a card does, with the name of the ability this hero really has.</summary>
+        public static string Describe(Upgrade upgrade, HeroStats stats) =>
+            upgrade.Description.Replace(NameOf(BaseStats.StatsFor(upgrade.Class).Signature), NameOf(stats.Signature));
+
+        private static readonly SimConfig BaseStats = new SimConfig();
 
         /// <summary>Tells the player what a signature ability just achieved.</summary>
         public static string SignatureResult(Hero hero)
@@ -48,11 +69,14 @@ namespace DungeonCrawlers.Game
             int total = (int)System.Math.Round(hero.SignatureTotal);
             switch (hero.Stats.Signature)
             {
-                case Sim.Signature.Taunt: return $"Blocked {total}";
-                case Sim.Signature.FrostNova: return $"Froze {total}";
-                case Sim.Signature.Sanctuary: return $"Healed {total}";
-                case Sim.Signature.Rally: return $"+{total} damage";
-                case Sim.Signature.Encore: return hero.EncoreHealed >= 1f ? $"Healed {System.Math.Round(hero.EncoreHealed)}" : $"Saved {total}s";
+                case Signature.Taunt:
+                case Signature.Roar:
+                case Signature.ShieldWall: return $"Blocked {total}";
+                case Signature.Blizzard: return $"Froze {total}";
+                case Signature.Sanctuary:
+                case Signature.SpiritTotem: return $"Healed {total}";
+                case Signature.Rally: return $"+{total} damage";
+                case Signature.Encore: return hero.EncoreHealed >= 1f ? $"Healed {System.Math.Round(hero.EncoreHealed)}" : $"Saved {total}s";
                 default: return $"Dealt {total}";
             }
         }

@@ -46,6 +46,7 @@ namespace DungeonCrawlers.Game
                 case ChestHelp.Pry: return "Prying it open";
                 case ChestHelp.Roots: return "Roots, open it!";
                 case ChestHelp.Imp: return "Imp, open it!";
+                case ChestHelp.Spirits: return "Spirits, open it!";
                 default: return "";
             }
         }

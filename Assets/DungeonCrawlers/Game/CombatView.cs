@@ -43,6 +43,7 @@ namespace DungeonCrawlers.Game
         };
 
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
+        private static readonly Color Arcane = new Color(0.75f, 0.6f, 1f);
 
         private struct Effect
         {
@@ -76,6 +77,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _enemyShots = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _gems = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _zones = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _totems = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _hazards = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _hazardWarnings = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _championRings = new List<SpriteRenderer>();
@@ -227,6 +229,36 @@ namespace DungeonCrawlers.Game
                     case SimEventType.VolleyHit:
                         for (int i = 0; i < 7; i++)
                             AddEffect(_art.Arrow, position + UnityEngine.Random.insideUnitCircle * simEvent.Radius, -75f, Color.white, 0.35f, 1.3f, 1f);
+                        break;
+                    case SimEventType.Blizzard:
+                        // Snow falls slanting into the whole area.
+                        AddEffect(_art.Circle, position, 0f, new Color(0.55f, 0.85f, 1f, 0.6f), 0.7f, simEvent.Radius * 0.7f, simEvent.Radius);
+                        for (int i = 0; i < 14; i++)
+                        {
+                            Vector2 flake = position + UnityEngine.Random.insideUnitCircle * simEvent.Radius;
+                            AddBeam(flake + new Vector2(0.25f, 0.8f), new Vector2(-0.25f, -0.8f), new Color(0.9f, 0.98f, 1f, 0.9f), 0.35f + i * 0.03f, 0.1f);
+                        }
+
+                        break;
+                    case SimEventType.BlastWave:
+                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.5f), 0.35f, 0.5f, simEvent.Radius);
+                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.35f, 1f), 0.45f, 0.6f, simEvent.Radius);
+                        break;
+                    case SimEventType.ArcaneNova:
+                        AddEffect(_art.Circle, position, 0f, new Color(Arcane.r, Arcane.g, Arcane.b, 0.45f), 0.35f, 0.3f, simEvent.Radius);
+                        AddEffect(_art.Ring, position, 0f, Arcane, 0.3f, 0.3f, simEvent.Radius);
+                        AddEffect(_art.Ring, position, 0f, Color.white, 0.55f, 0.3f, simEvent.Radius * 0.8f);
+                        break;
+                    case SimEventType.Shout:
+                        // Two rings closing in, because the enemies come running.
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.45f, simEvent.Radius, 0.6f);
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 0.6f), 0.7f, simEvent.Radius, 0.6f);
+                        break;
+                    case SimEventType.SpiritTotem:
+                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 0.4f, simEvent.Radius);
+                        break;
+                    case SimEventType.LightningHeal:
+                        AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.45f, 1f, 0.5f, 0.9f), 0.25f, 0.12f);
                         break;
                     case SimEventType.FrostNova:
                         AddEffect(_art.Circle, position, 0f, new Color(0.55f, 0.85f, 1f, 0.7f), 0.5f, 0.5f, simEvent.Radius);
@@ -408,7 +440,6 @@ namespace DungeonCrawlers.Game
         /// <param name="offset">Keeps a crowd from marching in step.</param>
         private Sprite Animate(Sprite[] frames, int offset) => frames[((int)(_time * StepsPerSecond) + offset) % frames.Length];
 
-        /// <summary>The colour of the hero an event belongs to.</summary>
         /// <summary>A green glow closing in on every standing hero.</summary>
         private void AddHealing(CombatSim sim)
         {
@@ -422,6 +453,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>The colour of the hero an event belongs to.</summary>
         private static Color HeroColor(CombatSim sim, in SimEvent simEvent, float alpha)
         {
             Color color = HeroInfo.For(sim.Heroes[simEvent.Subject].Class).Color;
@@ -436,7 +468,7 @@ namespace DungeonCrawlers.Game
                 case ShotStyle.Firebolt: return Fire;
                 case ShotStyle.Frostbolt: return Frozen;
                 case ShotStyle.ShadowBolt: return HeroInfo.For(HeroClass.Warlock).Color;
-                default: return new Color(0.75f, 0.6f, 1f);
+                default: return Arcane;
             }
         }
 
@@ -522,6 +554,10 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Zone> zones = sim.Zones;
             Match(_zones, zones.Length, _art.Circle, "Zone", GroundOrder);
+            int totems = 0;
+            foreach (Zone zone in zones)
+                if (zone.Type == ZoneType.SpiritTotem) totems++;
+            Match(_totems, totems, _art.Totem, "Totem", 0);
             for (int i = 0; i < zones.Length; i++)
             {
                 Color color = HeroInfo.For(sim.Heroes[zones[i].HeroIndex].Class).Color;
@@ -530,6 +566,10 @@ namespace DungeonCrawlers.Game
                 _zones[i].transform.position = zones[i].Position.ToUnity();
                 _zones[i].sprite = _art.Fit(_art.Circle, zones[i].Radius);
                 _zones[i].transform.localScale = Vector3.one * zones[i].Radius;
+                if (zones[i].Type != ZoneType.SpiritTotem) continue;
+                SpriteRenderer totem = _totems[--totems];
+                totem.transform.position = zones[i].Position.ToUnity();
+                totem.sortingOrder = OrderFor(zones[i].Position.ToUnity());
             }
         }
 

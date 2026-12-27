@@ -11,7 +11,10 @@ namespace DungeonCrawlers.Game
     public sealed partial class Menus
     {
         private const int TalentRows = 4;
-        private const int PrestigeCards = 3;
+        /// <summary>The Fighter has the most prestige classes.</summary>
+        private const int PrestigeCards = 4;
+        private const float PrestigeWidth = 740f;
+        private const float PrestigeGap = 7f;
         private const int HeroRows = 9;
         private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
         private static readonly Vector2 TopRight = Vector2.one;
@@ -379,7 +382,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _prestiges.Length; i++)
             {
                 int index = i;
-                _prestiges[i] = AddRow(body, new Vector2(320f + i * 249f, -562f), new Vector2(242f, 130f), 20, 18,
+                _prestiges[i] = AddRow(body, new Vector2(320f, -562f), new Vector2(PrestigeWidth, 130f), 20, 18,
                     () => ClickPrestige(PrestigeClass.For(_chosen.Type)[index]));
             }
 
@@ -407,6 +410,7 @@ namespace DungeonCrawlers.Game
             }
 
             Upgrade[] talents = Profile.Talents(_chosen.Type).ToArray();
+            HeroStats stats = _profile.Prepare(_chosen, new SimConfig()).Stats;
             for (int i = 0; i < _talents.Length; i++)
             {
                 _talents[i].Button.gameObject.SetActive(i < talents.Length);
@@ -414,7 +418,7 @@ namespace DungeonCrawlers.Game
                 int rank = _profile.TalentRank(_chosen, talents[i]);
                 // Once it is learnt, the level it starts at matters more.
                 _talents[i].Title.text = rank == 0 ? $"Start with {talents[i].Name}" : $"{talents[i].Name} {rank}/{Skill.TalentRanksAt(HeroLevels.Max)}";
-                _talents[i].Body.text = talents[i].Description;
+                _talents[i].Body.text = HeroInfo.Describe(talents[i], stats);
                 bool isFinished = rank == Skill.TalentRanksAt(HeroLevels.Max);
                 if (!isFinished && rank == Skill.TalentRanksAt(_chosen.Level))
                     ShowLevelNeeded(_talents[i].Cost, rank == 0 ? Skill.TalentLevel : HeroLevels.DeepTalentLevel);
@@ -434,10 +438,15 @@ namespace DungeonCrawlers.Game
                 : _profile.CanPrestige(_chosen) ? $"Choose a {(taken == null ? "" : "second ")}prestige class. This is permanent."
                 : taken != null ? $"Prestige class. A second one opens at level {HeroLevels.SecondPrestigeLevel}."
                 : $"Prestige classes, from level {HeroLevels.PrestigeLevel}";
+            float step = (PrestigeWidth + PrestigeGap) / choices.Count, width = step - PrestigeGap;
             for (int i = 0; i < _prestiges.Length; i++)
             {
                 _prestiges[i].Button.gameObject.SetActive(i < choices.Count);
                 if (i >= choices.Count) continue;
+                var card = (RectTransform)_prestiges[i].Button.transform;
+                Span(card, 320f + i * step, width);
+                Span(_prestiges[i].Title.rectTransform, 9f, width - 18f);
+                Span(_prestiges[i].Body.rectTransform, 9f, width - 18f);
                 PrestigeClass choice = choices[i];
                 _prestiges[i].Title.text = choice.Name;
                 _prestiges[i].Title.color = choice == taken || choice == second ? Done
@@ -446,6 +455,12 @@ namespace DungeonCrawlers.Game
                 bool clashes = taken != null && choice != taken && !choice.GoesWith(taken);
                 _prestiges[i].Body.text = clashes ? $"Fights in a different way than a {taken.Name}. No hero can be both." : choice.Description;
             }
+        }
+
+        private static void Span(RectTransform rect, float left, float width)
+        {
+            rect.anchoredPosition = new Vector2(left, rect.anchoredPosition.y);
+            rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
         }
 
         private void ClickPrestige(PrestigeClass choice)

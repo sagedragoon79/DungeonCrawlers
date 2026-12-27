@@ -95,7 +95,7 @@ namespace DungeonCrawlers.Game
                 _upgrades[i].Title.color = HeroInfo.For(heroClass).Color;
                 // The place tells two heroes of the same class apart.
                 _upgrades[i].Subtitle.text = $"{Places[choice.HeroIndex]} {heroClass}, level {choice.NextLevel} of {Upgrade.MaxLevel}";
-                _upgrades[i].Body.text = choice.Upgrade.Description;
+                _upgrades[i].Body.text = HeroInfo.Describe(choice.Upgrade, sim.Heroes[choice.HeroIndex].Stats);
                 DescribeTechnique(_upgrades[i], choice, sim);
             }
 

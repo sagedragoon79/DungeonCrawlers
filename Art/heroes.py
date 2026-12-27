@@ -225,11 +225,12 @@ ITEM=dict(
  book="KKKKKKK\nKpPPPpK\nKpPGPpK\nKpGYGpK\nKpPGPpK\nKpPPPpK\nKWWWWWK\nKKKKKKK",
  lute="..........BB.\n.........BbbB\n........BnBB.\n.......BnB...\n.BBBB.BnB....\nBnnonBnB.....\nBnonnnB......\nBnnkknnB.....\nBnnkknbB.....\nBbnnnbbB.....\n.BbbbbB......\n..BBBB.......",
  lutefar="..BB\n.BbB\n.BnB\n.BnB\n.BnB",
+ totemstaff=SHAFT([".BBBBB.","BuUUUuB","BwkUwkB","BwkUwkB","BuyyyuB",".BuoUB.",".BBBBB.","xXBnBXx","xXBnBXx",".xBnBx."],15,"..BnB.."),
  wizhat="..............DDDD.......\n............DDgggdD......\n..........DDggggdDD......\n.........DggggddD........\n........DgggggddD........\n.......DgggggggddD.......\n.......BoyyyyyyooB.......\n..DDDDDgggggggggddDDDD...\n.DggggggggggggggggddddD..\n..DDDDddddddddddddDDDD...",
  bardhat=".......DDDDDDDD..........\n......DgggggggdD.........\n......DgggggdddD.........\n......BoyyyyyyoB.........\n..DDDDgggggggggddDDDDD...\n.DgggggggggggggggdddddD..\n..DDDDDDDDDDDDDDDDDDDD...",
  feather="...xx\n.xXXx\n.xXxx\nxXXx.\nxXx..\n.xx..",
 )
-CLOTH=dict(Paladin=(23,21,20,19),Ranger=(15,14,13,12),Wizard=(24,16,17,18),Cleric=(23,20,19,19),Rogue=(25,6,5,4),Druid=(6,5,4,1),Warlock=(25,6,7,8),Barbarian=(6,0,1,9),Fighter=(24,22,21,20),Bard=(24,27,28,29))
+CLOTH=dict(Paladin=(23,21,20,19),Ranger=(15,14,13,12),Wizard=(24,16,17,18),Cleric=(23,20,19,19),Rogue=(25,6,5,4),Druid=(6,5,4,1),Warlock=(25,6,7,8),Barbarian=(6,0,1,9),Fighter=(24,22,21,20),Bard=(24,27,28,29),Shaman=(6,5,4,3))
 SKIN=dict(Human=(3,30,31,2),Elf=(30,2,3,19),Dwarf=(31,3,4,30),Halfling=(4,3,31,2),Orc=(13,12,13,11),Gnome=(31,3,4,2),Dragonkin=(16,17,16,18),Fiendkin=(7,8,7,29)) # t s S c
 HAIR=dict(Human=(6,5,4),Elf=(1,10,11),Dwarf=(7,0,1),Halfling=(5,4,31),Orc=(25,24,23),Gnome=(21,20,19),Dragonkin=(16,17,18),Fiendkin=(25,24,23))
 # leather armour: padded shoulders, laced jerkin, bracers, belt and split skirt over a cloth shirt
@@ -291,7 +292,7 @@ BODY['plate']=dict(S='''.11221111112211.
 ...1221..1221...
 ...1232..2321...
 ...1111..1111...''',E=BODY['armor']['E'].translate(str.maketrans('567','233')))
-KIND=dict(Paladin='armor',Ranger='tunic',Wizard='robe',Cleric='robe',Rogue='leather',Druid='robe',Warlock='robe',Barbarian='bare',Fighter='armor',Bard='tunic')
+KIND=dict(Paladin='armor',Ranger='tunic',Wizard='robe',Cleric='robe',Rogue='leather',Druid='robe',Warlock='robe',Barbarian='bare',Fighter='armor',Bard='tunic',Shaman='tunic')
 FLIP={'W':'E','SW':'SE','NW':'NE'}
 def rows(t): return t.split('\n')
 
@@ -420,7 +421,7 @@ def hero(cls,race,frame=0,view='S'):
     look=dict(BASE); look.update(zip('DdgG',cl)); look.update(zip('tsSc',SKIN[R])); look.update(zip('Hhi',HAIR[R]))
     armor={'Paladin':(23,21,20,19),'Fighter':(24,22,21,20)}.get(C,cl); look.update(zip('1234',armor))
     look.update(zip('5678',{'Paladin':(24,16,17,18),'Fighter':(6,0,9,10)}.get(C,cl)))
-    trim={'Druid':(15,14,13,12),'Cleric':(5,1,10,11),'Wizard':(24,27,28,29),'Rogue':(6,5,4,1)}.get(C,(6,5,4,1))
+    trim={'Druid':(15,14,13,12),'Cleric':(5,1,10,11),'Wizard':(24,27,28,29),'Rogue':(6,5,4,1),'Shaman':(24,16,17,18)}.get(C,(6,5,4,1))
     blook=dict(look); blook.update(zip('Bbno',trim)); 
     if C=='Bard': blook['y']=10
     g=np.full((32,32),-1,np.int16)
@@ -453,6 +454,7 @@ def hero(cls,race,frame=0,view='S'):
     tail(g,R,v,look,short+bob); trunk=g; g=np.full((32,32),-1,np.int16)
     hx,hy,ht=HEAD[v]; dy=short+bob; H=dict(look)
     hood=C in('Ranger','Cleric','Rogue','Druid','Warlock')
+    if C=='Shaman': H.update(zip('DdgG',(24,22,21,20))) # the pelt of a grey wolf
     if C=='Barbarian': H.update(zip('Hhi',(6,0,1))); H.update(zip('DdgG',(6,0,1,9)))
     if C=='Barbarian' and R=='Dragonkin': H.update(zip('Hhi',HAIR[R])); H.update(zip('DdgG',(24,16,17,18)))
     if C in('Wizard','Bard'): a,b,c=HAIR[R]; H.update(D={16:24,5:6,7:6,21:22,25:25,1:5,0:6,6:25}.get(a,a),d=a,g=b,G=c)
@@ -492,6 +494,12 @@ def hero(cls,race,frame=0,view='S'):
     if C=='Wizard': g[:7+(-1 if short==0 else dy)]=-1
     if C=='Bard': g[:5+dy]=-1
     if C=='Wizard': paste(g,ITEM['wizhat'],cx-12,(-1 if short==0 else 0)+max(0,dy-0)+(1 if 0 else 0),look,flip=v in('E','SE'))
+    if C=='Shaman': # the wolf's ears and brow stand up from the hood
+        ear='B....\nBgB..\nBgxB.\nBdxgB\n.ddgg'; k={'S':cx,'SE':cx+1,'E':cx-1,'N':cx,'NE':cx-1}[v]
+        if side: paste(g,ear,k-3,max(0,dy),{**H,'B':24,'x':29})
+        else:
+            e=ear if not back else ear.replace('x','d')
+            paste(g,e,k-7,max(0,dy),{**H,'B':24,'x':29}); paste(g,e,k+3,max(0,dy),{**H,'B':24,'x':29},flip=True)
     if C=='Bard':
         paste(g,ITEM['bardhat'],cx-11,1+dy,look)
     features(g,C,R,v,look,dy,H)
@@ -539,6 +547,7 @@ def hero(cls,race,frame=0,view='S'):
     if C=='Cleric': held(-1,I['sunstaff'],(16,3))
     if C=='Barbarian': held(-1,I['axe'],(12,4),off=.5)
     if C=='Druid': held(-1,I['branch'],(16,3))
+    if C=='Shaman': held(-1,I['totemstaff'],(16,3))
     if C=='Warlock': held(1,I['orb'],(8-(frame%2),3)); held(-1,I['book'],(6,3))
     if C=='Bard':
         if a in(0,1,7): paste(g,I['lute'],{0:8,1:8,7:9}[a],14+short+bob,blook2); 

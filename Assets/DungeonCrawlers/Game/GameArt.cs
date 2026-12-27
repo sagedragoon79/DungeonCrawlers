@@ -87,6 +87,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Four frames of a goblin with a chest over its head.</summary>
         public readonly Sprite[] GoblinLoot;
         public readonly Sprite Soul;
+        public readonly Sprite Totem;
 
         /// <summary>In the right wall, with its middle on the face of the wall.</summary>
         public readonly Sprite CrackedWall;
@@ -168,6 +169,7 @@ namespace DungeonCrawlers.Game
             Hoard = _sheet.One("Hoard");
             GoblinLoot = _sheet.Frames("GoblinLoot");
             Soul = _sheet.One("Soul");
+            Totem = _sheet.One("Totem");
             CrackedWall = _sheet.One("CrackedWall");
             Rubble = _sheet.One("Rubble");
             Torch = _sheet.One("Torch");

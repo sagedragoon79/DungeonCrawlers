@@ -164,8 +164,9 @@ namespace DungeonCrawlers.Game
                 _trinkets[i].enabled = trinket != null;
                 if (trinket != null) _trinkets[i].sprite = _kit.Art.Trinkets[(int)trinket.Kind];
                 _healthBacks[i].sizeDelta = _heroBars[i].rectTransform.sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 24f);
-                bool isLong = info.Signature.Length > LongestLine;
-                _abilities[i].Name.text = isLong ? info.Signature.Replace(' ', '\n') : info.Signature;
+                string signature = HeroInfo.NameOf(sim.Heroes[i].Stats.Signature);
+                bool isLong = signature.Length > LongestLine;
+                _abilities[i].Name.text = isLong ? signature.Replace(' ', '\n') : signature;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
                 _heroNews[i].color = info.Color;
                 _heroNewsUntil[i] = 0f;
