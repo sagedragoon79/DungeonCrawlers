@@ -55,6 +55,16 @@ namespace DungeonCrawlers.Game
                 case TechniqueKind.InfernalAxe: return new Color(1f, 0.35f, 0.25f);
                 case TechniqueKind.GhostRiders: return new Color(0.6f, 0.9f, 0.85f);
                 case TechniqueKind.GrandFinale: return new Color(1f, 0.75f, 0.4f);
+                case TechniqueKind.AncestralShield: return new Color(0.65f, 0.8f, 1f);
+                case TechniqueKind.StormArrow: return new Color(0.5f, 0.95f, 0.9f);
+                case TechniqueKind.Thunderstorm: return new Color(0.55f, 0.7f, 1f);
+                case TechniqueKind.SpiritSpring: return new Color(0.5f, 1f, 0.9f);
+                case TechniqueKind.BallLightning: return new Color(0.7f, 0.95f, 1f);
+                case TechniqueKind.Cyclone: return new Color(0.75f, 0.95f, 0.8f);
+                case TechniqueKind.RestlessDead: return new Color(0.7f, 0.5f, 0.95f);
+                case TechniqueKind.FistOfThunder: return new Color(1f, 0.8f, 0.4f);
+                case TechniqueKind.StormSpear: return new Color(0.6f, 0.8f, 1f);
+                case TechniqueKind.SongOfAges: return new Color(0.9f, 0.75f, 1f);
                 default: return Color.white;
             }
         }

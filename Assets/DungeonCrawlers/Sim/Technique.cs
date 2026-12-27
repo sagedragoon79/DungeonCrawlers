@@ -50,7 +50,17 @@ namespace DungeonCrawlers.Sim
         AngrySwarm,
         InfernalAxe,
         GhostRiders,
-        GrandFinale
+        GrandFinale,
+        AncestralShield,
+        StormArrow,
+        Thunderstorm,
+        SpiritSpring,
+        BallLightning,
+        Cyclone,
+        RestlessDead,
+        FistOfThunder,
+        StormSpear,
+        SongOfAges
     }
 
     /// <summary>The ways a technique can work. The numbers, ailments and look make each one its own.</summary>
@@ -343,7 +353,47 @@ namespace DungeonCrawlers.Sim
 
             new Technique(TechniqueKind.GrandFinale, TechniqueShape.Star, "Grand Finale", "On the last note, spears shoot out in six directions and throw enemies back.",
                 Half(HeroClass.Fighter, "Long Arm"), Half(HeroClass.Bard, "Quick Fingers"))
-            { Cooldown = 7f, Beats = 3, BeatSeconds = 0.4f, Reach = 6f, Radius = 0.8f, Damage = 44f, Push = 0.8f }
+            { Cooldown = 7f, Beats = 3, BeatSeconds = 0.4f, Reach = 6f, Radius = 0.8f, Damage = 44f, Push = 0.8f },
+
+            new Technique(TechniqueKind.AncestralShield, TechniqueShape.Shelter, "Ancestral Shield", "When the party is hurt, the spirits of old heroes heal it and block most damage for 3 seconds.",
+                Half(HeroClass.Shaman, "Quick Spirits"), Half(HeroClass.Paladin, "Heavy Blade"))
+            { Cooldown = 13f, Beats = 6, BeatSeconds = 0.5f, Heal = 3f, Shields = true },
+
+            new Technique(TechniqueKind.StormArrow, TechniqueShape.Beam, "Storm Arrow", "An arrow of lightning tears through everything in a long line and slows it.",
+                Half(HeroClass.Shaman, "Forked Lightning"), Half(HeroClass.Ranger, "Sharp Arrows"))
+            { Cooldown = 6f, Beats = 4, BeatSeconds = 0.2f, Reach = 11f, Radius = 1f, Damage = 38f, Ailments = Ailments.Slow },
+
+            new Technique(TechniqueKind.Thunderstorm, TechniqueShape.Rain, "Thunderstorm", "A storm breaks over the party, and lightning strikes all around.",
+                Half(HeroClass.Shaman, "Ancient Totem"), Half(HeroClass.Wizard, "Quick Casting"))
+            { Cooldown = 7f, Beats = 12, BeatSeconds = 0.15f, Reach = 6.5f, Radius = 1.4f, Damage = 30f },
+
+            new Technique(TechniqueKind.SpiritSpring, TechniqueShape.Ground, "Spirit Spring", "A spring wells up where the party stands. It slows enemies, and their life heals the party.",
+                Half(HeroClass.Shaman, "Thunderstruck"), Half(HeroClass.Cleric, "Wide Grace"))
+            { Cooldown = 9f, Beats = 8, BeatSeconds = 0.5f, Reach = 3.6f, Radius = 4f, Damage = 16f, Heal = 0.012f, Ailments = Ailments.Slow },
+
+            new Technique(TechniqueKind.BallLightning, TechniqueShape.Chase, "Ball Lightning", "A crackling ball of lightning hunts enemies down.",
+                Half(HeroClass.Shaman, "Ancient Totem"), Half(HeroClass.Rogue, "Quick Hands"))
+            { Cooldown = 6f, Beats = 16, BeatSeconds = 0.18f, Reach = 6.5f, Radius = 1.8f, Damage = 22f },
+
+            new Technique(TechniqueKind.Cyclone, TechniqueShape.Crowd, "Cyclone", "A cyclone settles on the biggest crowd, slows it and pulls it together.",
+                Half(HeroClass.Shaman, "Thunderstruck"), Half(HeroClass.Druid, "Spreading Reach"))
+            { Cooldown = 7f, Beats = 10, BeatSeconds = 0.25f, Reach = 6.5f, Radius = 3f, Damage = 17f, Ailments = Ailments.Slow, Push = -0.35f },
+
+            new Technique(TechniqueKind.RestlessDead, TechniqueShape.Smite, "Restless Dead", "Angry spirits rise from under the strongest enemies and curse everyone beside them.",
+                Half(HeroClass.Warlock, "Spite"), Half(HeroClass.Shaman, "Quick Spirits"))
+            { Cooldown = 7f, Beats = 6, BeatSeconds = 0.25f, Reach = 6.5f, Radius = 1.8f, Damage = 42f, Ailments = Ailments.Curse },
+
+            new Technique(TechniqueKind.FistOfThunder, TechniqueShape.Execute, "Fist of Thunder", "One thundering blow to the strongest enemy nearby, which stuns everyone beside it.",
+                Half(HeroClass.Shaman, "Thunderstruck"), Half(HeroClass.Barbarian, "Thick Hide"))
+            { Cooldown = 5f, Beats = 1, BeatSeconds = 0.3f, Reach = 6.5f, Radius = 3f, Damage = 420f, Ailments = Ailments.Hold },
+
+            new Technique(TechniqueKind.StormSpear, TechniqueShape.Spin, "Storm Spear", "A spear of lightning sweeps all the way round the party and throws enemies back.",
+                Half(HeroClass.Shaman, "Quick Spirits"), Half(HeroClass.Fighter, "Weapon Drill"))
+            { Cooldown = 6f, Beats = 14, BeatSeconds = 0.1f, Reach = 6f, Radius = 0.9f, Damage = 40f, Push = 0.5f },
+
+            new Technique(TechniqueKind.SongOfAges, TechniqueShape.Wave, "Song of Ages", "Three waves of an old song mark enemies to take 30% more damage, and every hit heals the party.",
+                Half(HeroClass.Shaman, "Forked Lightning"), Half(HeroClass.Bard, "Echo"))
+            { Cooldown = 8f, Beats = 3, BeatSeconds = 0.5f, Reach = 5f, Radius = 6.5f, Damage = 22f, Heal = 0.01f, Ailments = Ailments.Mark }
         };
 
         /// <summary>Every technique an upgrade leads to, whether or not the party has the other hero.</summary>
