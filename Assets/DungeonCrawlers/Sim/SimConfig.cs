@@ -737,6 +737,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of damage heroes take after an Oracle's Foresight, or behind a Knight who Holds the Line, or while Unstoppable.</summary>
         public float ForesightDamageTaken = 0.6f;
         public float HoldTheLineDamageTaken = 0.4f;
+
+        /// <summary>How far above or below the party an ability can be aimed, so that it stays on the screen.</summary>
+        public float SightHeight = 4.5f;
         public float UnstoppableDamageTaken = 0.5f;
 
         /// <summary>Seconds between the swings of a hero who spins.</summary>

@@ -55,7 +55,7 @@ At hero level 10 each class can take one of three prestige classes, listed in `P
 | Wizard | Archmage | Time Stop | A stronger Arcane Nova |
 | Cleric | High Priest | Miracle | Guardian Angel |
 | Cleric | War Priest | Holy Wrath | Smite |
-| Cleric | Oracle | Hallowed Sanctuary | Foresight |
+| Cleric | Oracle | Hallowed Ground | Foresight |
 | Rogue | Assassin | Assassinate | Backstab |
 | Rogue | Shadowdancer | Shadow Dance | Shadowstep |
 | Rogue | Trickster | Decoy | Flash Powder |
@@ -74,7 +74,7 @@ At hero level 10 each class can take one of three prestige classes, listed in `P
 | Bard | Skald | War Song | Battle Shout |
 | Bard | Virtuoso | Grand Encore | A quicker Soothing Song |
 | Bard | Siren | Siren's Call | Lullaby |
-| Shaman | Spiritwalker | Greater Spirit Totem | Spirit Link |
+| Shaman | Spiritwalker | Greater Totem | Spirit Link |
 | Shaman | Elementalist | Fire Totem | Lava Burst |
 | Shaman | Earthbinder | Earth Totem | Stone Spikes |
 

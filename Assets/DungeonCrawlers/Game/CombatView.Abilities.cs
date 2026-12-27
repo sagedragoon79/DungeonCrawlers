@@ -62,6 +62,29 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        private static readonly Color MissileLight = new Color(1f, 0.55f, 1f);
+        private const float TrailSeconds = 0.03f;
+        private float _nextTrail;
+
+        /// <summary>Light that falls on a hero from above.</summary>
+        private void AddPillar(Vector2 foot)
+        {
+            AddBeam(foot + new Vector2(0f, 2.6f), new Vector2(0f, -2.8f), Faded(HolyLight, 0.75f), 0.55f, 0.8f);
+            AddBeam(foot + new Vector2(0f, 2.6f), new Vector2(0f, -2.8f), Color.white, 0.4f, 0.25f);
+        }
+
+        /// <summary>Splinters of ice that fly out, unlike a Blizzard, which snows from above.</summary>
+        private void AddFrostNova(Vector2 position, float radius)
+        {
+            AddEffect(_art.Circle, position, 0f, new Color(0.85f, 0.95f, 1f, 0.45f), 0.35f, 0.4f, radius);
+            AddEffect(_art.Ring, position, 0f, Color.white, 0.5f, 0.4f, radius);
+            for (int i = 0; i < 12; i++)
+            {
+                Vector2 way = Quaternion.Euler(0f, 0f, i * 30f) * Vector2.right;
+                AddBeam(position + way * (radius * 0.45f), way * (radius * 0.55f), Color.white, 0.5f, 0.2f);
+            }
+        }
+
         private static Color Faded(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 
         private void AddAutoAbility(CombatSim sim, in SimEvent simEvent, Vector2 position)
@@ -105,6 +128,16 @@ namespace DungeonCrawlers.Game
 
                     break;
 
+                case AutoAbility.Foresight:
+                    foreach (Hero ally in sim.Heroes)
+                        if (!ally.IsDown) AddPillar(ally.Position.ToUnity());
+                    break;
+
+                case AutoAbility.Unstoppable:
+                    AddEffect(_art.Ring, position, 0f, HolyLight, 0.8f, radius * 1.3f, 0.7f);
+                    AddPillar(position);
+                    break;
+
                 case AutoAbility.BattleShout:
                 case AutoAbility.Lullaby:
                     for (int i = 0; i < 5; i++)
@@ -135,11 +168,39 @@ namespace DungeonCrawlers.Game
             float radius = simEvent.Radius;
             AddEffect(_art.Circle, position, 0f, Faded(color, 0.45f), 0.45f, pulls ? radius : radius * 0.3f, pulls ? 0.3f : radius);
             AddEffect(_art.Ring, position, 0f, color, 0.5f, pulls ? radius : radius * 0.3f, pulls ? 0.3f : radius);
+            if (signature == Signature.SirensCall)
+                for (int i = 0; i < 8; i++)
+                {
+                    // Notes at the rim and lines that lead inwards.
+                    Vector2 way = Quaternion.Euler(0f, 0f, i * 45f) * Vector2.right;
+                    AddEffect(_art.Note, position + way * radius, 0f, color, 0.8f, 1.2f, 1.8f);
+                    AddBeam(position + way * radius, way * (-radius * 0.7f), color, 0.5f, 0.14f);
+                }
+
+            if (signature == Signature.SummonDemon) AddDemon(position, radius);
             if (signature != Signature.HolyWrath) return;
             for (int i = 0; i < 7; i++)
             {
                 Vector2 foot = position + UnityEngine.Random.insideUnitCircle * radius;
                 AddBeam(foot + new Vector2(0f, 3f), new Vector2(0f, -3f), Faded(HolyLight, 0.9f), 0.4f + i * 0.03f, 0.3f);
+            }
+        }
+
+        /// <summary>Two horns and a pair of eyes that rise out of the flames.</summary>
+        private void AddDemon(Vector2 position, float radius)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                AddBeam(position + new Vector2(side * 0.5f, 0.7f), new Vector2(side * 0.5f, 0.5f), Blood, 0.9f, 0.4f);
+                AddBeam(position + new Vector2(side * 0.95f, 1.1f), new Vector2(side * -0.1f, 0.8f), Bone, 0.9f, 0.25f);
+                AddEffect(_art.Circle, position + new Vector2(side * 0.4f, 0.3f), 0f, new Color(1f, 0.9f, 0.3f), 0.9f, 0.25f, 0.15f, isOnTop: true);
+            }
+
+            AddEffect(_art.Circle, position + new Vector2(0f, 0.2f), 0f, Blood, 0.9f, 1.1f, 0.8f);
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 foot = position + UnityEngine.Random.insideUnitCircle * radius;
+                AddBeam(foot, new Vector2(0f, 1f), Fire, 0.6f, 0.25f);
             }
         }
 

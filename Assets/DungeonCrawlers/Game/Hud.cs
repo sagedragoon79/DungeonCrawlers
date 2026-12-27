@@ -167,6 +167,8 @@ namespace DungeonCrawlers.Game
                 string signature = HeroInfo.NameOfButton(sim.Heroes[i].Stats);
                 bool isLong = signature.Length > LongestLine;
                 _abilities[i].Name.text = isLong ? InTwoLines(signature) : signature;
+                // A long name that is a single word cannot be broken, so it is written smaller.
+                _abilities[i].Name.fontSize = isLong && !signature.Contains(" ") ? 13 : 16;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
                 _heroNews[i].color = info.Color;
                 _heroNewsUntil[i] = 0f;

@@ -7,8 +7,8 @@ namespace DungeonCrawlers.Sim
     // Team techniques: how two heroes learn one, and what each of them does.
     public sealed partial class CombatSim
     {
-        /// <summary>A shelter waits until the party has lost this much health.</summary>
-        private const float ShelterBelow = 0.75f;
+        /// <summary>A shelter waits until the party has less than this share of its health, like the heroes' own healing.</summary>
+        private const float ShelterBelow = 0.85f;
         private const float ChargeStep = 1.5f;
         private const float ChaseSpeed = 5f;
 

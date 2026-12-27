@@ -431,6 +431,12 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Finds the enemy in range with the most others around it.</summary>
+        /// <summary>
+        /// The screen is much wider than it is high, so nothing is aimed too far above or below the party. A leaping
+        /// hero would leave the screen.
+        /// </summary>
+        private bool IsInSight(Vector2 position) => MathF.Abs(position.Y - PartyPosition.Y) <= Config.SightHeight;
+
         private int FindCrowd(Hero hero, out Vector2 target) =>
             FindCrowd(hero.Position, hero.Stats.SignatureReach, hero.Stats.SignatureRadius, out target);
 
@@ -441,7 +447,7 @@ namespace DungeonCrawlers.Sim
             _grid.Query(from, reach + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)
             {
-                if (!Touches(_enemies[i], from, reach)) continue;
+                if (!Touches(_enemies[i], from, reach) || reach > Config.SightHeight && !IsInSight(_enemies[i].Position)) continue;
                 int crowd = CrowdAt(_enemies[i].Position, radius);
                 if (crowd <= best) continue;
                 best = crowd;
