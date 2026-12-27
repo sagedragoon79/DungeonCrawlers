@@ -91,6 +91,9 @@ namespace DungeonCrawlers.Sim
     {
         public readonly ChestStats Stats;
 
+        /// <summary>On the back of a goblin, or gone with it. Nobody can work on it any more.</summary>
+        public bool IsStolen { get; internal set; }
+
         public Chest(ChestStats stats, Vector2 position) : base(position, stats.LockSeconds) => Stats = stats;
     }
 

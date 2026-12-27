@@ -228,7 +228,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadEndingEvent(sim, simEvent)) continue;
+                if (ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) continue;
 
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;

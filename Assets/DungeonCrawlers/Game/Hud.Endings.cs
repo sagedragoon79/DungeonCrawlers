@@ -42,7 +42,13 @@ namespace DungeonCrawlers.Game
 
         private void DrawBossBar(CombatSim sim)
         {
-            _bossBar.SetActive(sim.BossHealth >= 0f);
+            if (sim.BossHealth < 0f)
+            {
+                DrawSurpriseBar(sim);
+                return;
+            }
+
+            _bossBar.SetActive(true);
             if (!sim.IsEscaping)
             {
                 ShowBossBar(sim.Config.Dungeon.BossName, sim.BossHealth, BossRed);

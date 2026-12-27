@@ -153,6 +153,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Index of the hero whose curse this is.</summary>
         public int CursedBy;
 
+        /// <summary>A Wraith that was a soul. It is worth little and leaves no soul of its own.</summary>
+        public bool IsRisen;
+
+        /// <summary>Sent by a waking dungeon. Drops coins and a boost.</summary>
+        public bool CarriesTreasure;
+
         /// <summary>Too mighty to be pushed around, healed or frozen for long.</summary>
         public bool IsBoss => Type == EnemyType.Boss || Type == EnemyType.Gravewarden;
 
@@ -368,7 +374,34 @@ namespace DungeonCrawlers.Sim
         ShrineHelped,
 
         /// <summary>Subject is the index of the shrine.</summary>
-        ShrineCharged
+        ShrineCharged,
+
+        /// <summary>Subject is the <see cref="SurpriseKind"/>.</summary>
+        SurpriseStarted,
+
+        /// <summary>For these three, Subject is 1 if the goblin has a chest.</summary>
+        GoblinGrabbed,
+        GoblinCaught,
+        GoblinEscaped,
+
+        /// <summary>The party laid a soul to rest. Subject is how many that makes.</summary>
+        SoulFreed,
+        SoulRose,
+
+        /// <summary>A hero started to help with the cracked wall.</summary>
+        WallHelped,
+        WallSmashed,
+        WallBroken,
+
+        /// <summary>The party has been in the vault for too long.</summary>
+        VaultFalling,
+
+        /// <summary>For these two, Subject is the hero with the torch.</summary>
+        TorchLit,
+        TorchPassed,
+
+        /// <summary>Subject is how many champions the dungeon sent.</summary>
+        DungeonWoke
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

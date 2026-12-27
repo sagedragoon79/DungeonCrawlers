@@ -106,6 +106,16 @@ Two shrines appear during a run, between the chests. Stay inside the ring to cha
 | Insight | Signature abilities return 25% sooner |
 | Wind | Walks 15% faster and attacks 5% faster |
 
+## Dungeon surprises
+
+Something out of the ordinary happens in every run: one surprise at depth 1, and one or two further down. They come on the first floor, at 0:50 and 1:50. All but the vault are over when the boss arrives. A bar at the top shows how it is going.
+
+- **Treasure goblin:** a goblin grabs a chest and runs. Catch it within 16 seconds and the chest opens at once, with the goblin's own coins on top. Otherwise both are gone.
+- **Restless souls:** for 40 seconds, half of the dead leave a soul behind. Walk over it within eight seconds, or it rises as a Wraith. Every twelfth soul laid to rest leaves a boost. A standing Paladin or Cleric reaches souls from further away.
+- **Cracked wall:** a weak spot in the left or right wall takes twelve seconds to break. A Barbarian needs three, and a Fighter helps a little. Behind it lies a vault with a golden chest. Don't stay, because after seven seconds the ceiling starts to come down, harder and harder.
+- **Darkness:** the lights go out for 45 seconds, and one hero carries a torch that burns down. Each of the four braziers lights it again once. Enemies outside the light are faster, tougher and hit harder, but drop three times the gold and more boosts. If the bearer falls, the closest hero takes the torch.
+- **Waking dungeon:** every kill disturbs the dungeon, and every quiet moment or fallen hero calms it. When it wakes, it sends one or two champions that carry coins and a boost.
+
 ## Heroes and races
 
 A new player starts with four heroes: a Paladin, a Ranger, a Wizard and a Cleric. The rest are found along the way. There is one hero for every race and class, 80 in all, each with their own name.
@@ -229,7 +239,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, and runes and trinkets are in `Rune.cs` and `Trinket.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, and runes and trinkets are in `Rune.cs` and `Trinket.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -256,6 +266,8 @@ To see how many parties survive the floors below the first, and what it pays, ru
 To compare the races, run the test `RaceReport` the same way.
 
 `BlessingReport` compares the blessings of an altar, and `BargainReport` the bargains of an idol.
+
+`SurpriseReport` compares runs with each of the surprises.
 
 `TraitReport` compares the party traits, and `EquipmentReport` the runes and trinkets.
 
