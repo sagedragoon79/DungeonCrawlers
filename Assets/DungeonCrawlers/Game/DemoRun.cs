@@ -321,11 +321,11 @@ namespace DungeonCrawlers.Game
         /// <summary>Walks in circles, keeps the party alive and takes the first card every time.</summary>
         private IEnumerator PlayUntil(Func<bool> done)
         {
-            while (!done())
+            CombatSim sim = _game.Sim;
+            // The clock stops when a run ends, so nothing that waits for it would ever come. This is checked first
+            // because what a shot waits for, such as a chest, may never have appeared.
+            while (!sim.IsOver && !done())
             {
-                CombatSim sim = _game.Sim;
-                // The clock stops when a run ends, so nothing that waits for it would ever come.
-                if (sim.IsOver) yield break;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
                 if (_heading.HasValue) Move = _heading.Value;
                 if (_meetsBoss)
@@ -359,6 +359,8 @@ namespace DungeonCrawlers.Game
 
                 yield return null;
             }
+
+            if (sim.IsOver) Debug.LogWarning("DEMO the run ended early, so the next pictures show its end");
         }
 
         private void TakeFirstCard()
