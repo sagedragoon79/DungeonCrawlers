@@ -8,7 +8,7 @@ namespace DungeonCrawlers.Sim
     /// Everything the player owns between runs, and the rules for spending it. Buying returns false and
     /// changes nothing when it is not allowed.
     /// </summary>
-    public sealed class Profile
+    public sealed partial class Profile
     {
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
 
@@ -130,7 +130,8 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>The run upgrades a class can learn to start every run with.</summary>
-        public static IEnumerable<Upgrade> Talents(HeroClass heroClass) => Upgrade.All.Where(u => u.Class == heroClass);
+        public static IEnumerable<Upgrade> Talents(HeroClass heroClass) =>
+            Upgrade.All.Where(u => u.Class == heroClass && !u.IsQuestCard);
 
         public bool KnowsTalent(HeroProgress hero, Upgrade talent) => hero.Talents.Contains(talent.Name);
 
@@ -287,6 +288,7 @@ namespace DungeonCrawlers.Sim
         {
             Depths.ApplyTo(config, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
+            BeginQuests(config);
             // Every run until all classes are found. After that, a rescue is followed by a run without a captive.
             bool meetsCaptive = Data.CaptiveDue || AllClasses.Any(c => CountOf(c) == 0);
             _captive = meetsCaptive ? FindStranger(new SimRandom(seed), Data.ChosenDepth, false) : null;
@@ -357,6 +359,7 @@ namespace DungeonCrawlers.Sim
             }
             else if (run.IsOver && _captive == null) Data.CaptiveDue = true;
 
+            KeepQuests(run);
             // Falling on the way out costs the hoard, not the victory over the boss.
             if (run.BossesBeaten > 0)
                 Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);
@@ -416,11 +419,11 @@ namespace DungeonCrawlers.Sim
 
         private static int RankOf(List<Rank> ranks, string id) => ranks.Find(r => r.Id == id)?.Value ?? 0;
 
-        private static void Raise(List<Rank> ranks, string id)
+        private static void Raise(List<Rank> ranks, string id, int by = 1)
         {
             Rank rank = ranks.Find(r => r.Id == id);
             if (rank == null) ranks.Add(rank = new Rank { Id = id });
-            rank.Value++;
+            rank.Value += by;
         }
     }
 }

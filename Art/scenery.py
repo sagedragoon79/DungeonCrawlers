@@ -214,6 +214,11 @@ def mug():
     s=S(); s.rows(12,[(22,28),(23,29),(26,29),(26,29),(26,29),(26,29),(26,29),(26,29),(23,29),(22,28)],'steel'); s.rows(8,[(5,22)]*21,'wood'); s.rows(12,[(5,22)]*2,'steel'); s.rows(23,[(5,22)]*2,'steel')
     for x in(10,16): s.rows(14,[(x,x)]*9,(25,)*4,edge=False)
     s.rows(3,[(8,12),(6,20),(4,23),(4,23),(4,23),(5,22),(6,9)],'white'); return s.done()
+def board():
+    s=S(); s.rows(7,[[(4,6),(25,27)]]*24,'wood'); s.poly([(1,8),(15,1),(16,1),(30,8),(30,10),(1,10)],'leather'); s.rows(11,[(2,29)]*14,'wood')
+    s.rows(13,[(5,12)]*9,'bone'); s.rows(12,[(15,20)]*6,'white'); s.rows(14,[(22,27)]*8,'bone'); s.rows(19,[(15,20)]*4,'bone')
+    for y,a,b in((16,6,11),(18,6,10),(14,16,19),(17,23,26),(19,23,25),(21,16,19)): s.rows(y,[(a,b)],(5,)*4,edge=False)
+    s.px(8,(8,13),(9,13),(17,12),(24,14),(25,14)); s.px(10,(17,19)); return s.done()
 
 # In the order of PickupType. The rest is looked up by name.
 PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Magnet=magnet,Hourglass=hourglass)
@@ -222,4 +227,4 @@ BLESSINGS=dict(War=might,Swiftness=haste,Stone=shield,Life=heart,Renewal=leaf,In
 THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,GateIcon=gateicon,Hoard=hoard,Gem=gem,BigGem=biggem,
     Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),
     EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
-    TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug)
+    TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug,TownBoard=board)

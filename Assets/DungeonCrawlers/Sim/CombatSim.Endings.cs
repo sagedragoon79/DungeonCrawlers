@@ -50,6 +50,9 @@ namespace DungeonCrawlers.Sim
 
         public bool WardenCame { get; private set; }
         public bool WardenBeaten { get; private set; }
+
+        /// <summary>On all floors together.</summary>
+        public int WardensBeaten { get; private set; }
         public bool CanGoDeeper => Floor < Config.MaxFloors;
 
         /// <summary>Where the stairs down lead.</summary>
@@ -231,6 +234,7 @@ namespace DungeonCrawlers.Sim
         private void OnWardenDied(in Enemy warden)
         {
             WardenBeaten = true;
+            WardensBeaten++;
             Sack += Config.WardenGold * Config.GoldScale;
             Emit(SimEventType.WardenBeaten, warden.Position, Vector2.Zero, warden.Radius, warden.Id);
         }
