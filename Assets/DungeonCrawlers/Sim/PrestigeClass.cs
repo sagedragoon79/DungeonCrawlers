@@ -15,6 +15,9 @@ namespace DungeonCrawlers.Sim
         public readonly string Description;
         private readonly Action<HeroStats> _apply;
 
+        /// <summary>The hero attacks in another way, instead of better in the same way.</summary>
+        private bool _replacesAttack;
+
         private PrestigeClass(string id, HeroClass heroClass, string name, string description, Action<HeroStats> apply)
         {
             Id = id;
@@ -25,6 +28,9 @@ namespace DungeonCrawlers.Sim
         }
 
         public void ApplyTo(HeroStats stats) => _apply(stats);
+
+        /// <summary>Whether one hero can take both.</summary>
+        public bool GoesWith(PrestigeClass other) => other != this && !(_replacesAttack && other._replacesAttack);
 
         public static readonly IReadOnlyList<PrestigeClass> All = new[]
         {
@@ -145,7 +151,7 @@ namespace DungeonCrawlers.Sim
                     s.ArcDegrees = 200f;
                     s.Knockback = 0.6f;
                     s.MaxHealth *= 2f;
-                }),
+                }) { _replacesAttack = true },
             new PrestigeClass("stormcaller", HeroClass.Druid, "Stormcaller",
                 "Calls lightning that jumps between enemies instead of growing thorns.", s =>
                 {
@@ -154,7 +160,7 @@ namespace DungeonCrawlers.Sim
                     s.Radius = 2.8f;
                     s.Jumps = 4;
                     s.OnHit = Ailments.None;
-                }),
+                }) { _replacesAttack = true },
             new PrestigeClass("grove-keeper", HeroClass.Druid, "Grove Keeper",
                 "Heroes slowly regain health and revive 25% faster. Thorns spread wider.", s =>
                 {

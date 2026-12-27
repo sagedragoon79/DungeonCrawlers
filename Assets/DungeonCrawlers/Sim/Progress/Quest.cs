@@ -110,7 +110,8 @@ namespace DungeonCrawlers.Sim
             new Quest("champions", "Big Game", "Defeat 50 champions. They appear from depth 6", 50, 3000, run => run.ChampionsSlain)
                 { Title = "the Hunter" },
             Win("depth-10", "Halfway Down", "Win at depth 10 or deeper", 4000, run => run.Config.Depth >= 10, "the Bold"),
-            Win("depth-20", "The Last Door", $"Win at depth {Depths.Max}", 10000, run => run.Config.Depth >= Depths.Max, "the Legend"),
+            Win("depth-20", "The Last Door", "Win at depth 20 or deeper", 10000, run => run.Config.Depth >= 20, "the Legend"),
+            Win("depth-30", "Behind the Last Door", $"Win at depth {Depths.Max}", 250000, run => run.Config.Depth >= Depths.Max, "the Endless"),
 
             Win("fated", "Written in the Stars", "Win 5 runs under an omen", 1500,
                 run => run.Rules.Any(r => r.Kind == RunRuleKind.Omen), "the Fated", 5),
@@ -122,6 +123,8 @@ namespace DungeonCrawlers.Sim
                 profile => profile.Roster.Select(h => h.Type).Distinct().Count()),
             new Quest("every-race", "Every Folk", "Have a hero of every race", Race.All.Count, 1500,
                 profile => profile.Roster.Select(h => h.People).Distinct().Count()),
+            new Quest("grand-master", "Nothing Left to Learn", $"Have a hero at level {HeroLevels.Max}", HeroLevels.Max, 100000,
+                profile => profile.Roster.Max(h => h.Level)),
             new Quest("full-house", "A Full House", "Have 20 heroes", 20, 3000, profile => profile.HeroCount)
         };
 

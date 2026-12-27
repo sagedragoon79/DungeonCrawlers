@@ -69,6 +69,7 @@ namespace DungeonCrawlers.Sim
             foreach (Hero hero in Heroes)
             foreach (PartyTrait trait in Traits.Active) trait.ApplyTo(hero.Class, hero.Stats);
             BeginRules();
+            BeginGreatWorks();
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
@@ -118,6 +119,7 @@ namespace DungeonCrawlers.Sim
             UpdateCage();
             UpdateShrines();
             UpdateRules();
+            BurnAroundPhoenix();
             UpdateSurprises();
             CastSignatures();
             HeroAttacks();
@@ -236,12 +238,18 @@ namespace DungeonCrawlers.Sim
                 hero.ReviveProgress = Math.Clamp(hero.ReviveProgress + (helped ? change : -change), 0f, 1f);
                 if (hero.ReviveProgress < 1f) continue;
 
-                hero.IsDown = false;
-                hero.ReviveProgress = 0f;
-                hero.Health = hero.Stats.MaxHealth * Config.ReviveHealthFraction;
-                hero.Cooldown = 0f;
-                Emit(SimEventType.HeroRevived, hero.Position, Vector2.Zero, 1f, i);
+                StandUp(i, Config.ReviveHealthFraction);
             }
+        }
+
+        private void StandUp(int heroIndex, float health)
+        {
+            Hero hero = Heroes[heroIndex];
+            hero.IsDown = false;
+            hero.ReviveProgress = 0f;
+            hero.Health = hero.Stats.MaxHealth * health;
+            hero.Cooldown = 0f;
+            Emit(SimEventType.HeroRevived, hero.Position, Vector2.Zero, 1f, heroIndex);
         }
 
         // Benefits from every hero still standing. Two of the same kind do not add up.
@@ -337,7 +345,7 @@ namespace DungeonCrawlers.Sim
             HeroesFallen++;
             Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
-            if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
+            if (Array.TrueForAll(Heroes, h => h.IsDown) && !Rise()) Outcome = RunOutcome.Lost;
         }
 
         /// <returns>The health actually gained.</returns>

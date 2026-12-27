@@ -111,6 +111,13 @@ namespace DungeonCrawlers.Sim
 
         private void LevelUpIfReady()
         {
+            if (_freeCards > 0)
+            {
+                _freeCards--;
+                OfferChoices();
+                return;
+            }
+
             if (Experience < ExperienceForNextLevel) return;
             Experience -= ExperienceForNextLevel;
             Level++;

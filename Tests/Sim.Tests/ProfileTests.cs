@@ -277,7 +277,13 @@ namespace DungeonCrawlers.Tests
             Hero(profile, heroClass).Level = HeroLevels.Max;
             foreach (Skill skill in Skill.All)
                 for (int rank = 0; rank < skill.MaxRank; rank++) Assert.That(profile.Learn(Hero(profile, heroClass), skill));
-            foreach (Upgrade talent in Profile.Talents(heroClass)) Assert.That(profile.LearnTalent(Hero(profile, heroClass), talent), talent.Name);
+            foreach (Upgrade talent in Profile.Talents(heroClass))
+            {
+                Assert.That(profile.LearnTalent(Hero(profile, heroClass), talent), talent.Name);
+                Assert.That(profile.LearnTalent(Hero(profile, heroClass), talent), talent.Name);
+                Assert.That(profile.LearnTalent(Hero(profile, heroClass), talent), Is.False, "two levels are the most");
+            }
+
             Assert.That(profile.SkillPoints(Hero(profile, heroClass)), Is.GreaterThanOrEqualTo(0));
             Assert.That(profile.Learn(Hero(profile, heroClass), Skill.All[0]), Is.False);
         }
@@ -386,7 +392,17 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void NothingGoesPastItsHighestRank()
         {
-            Profile profile = ProfileWith(gold: 1000000);
+            Profile profile = ProfileWith(gold: 100000000);
+            foreach (GreatWork work in GreatWork.All)
+            {
+                int before = profile.Gold;
+                Assert.That(profile.Build(work), work.Name);
+                Assert.That(before - profile.Gold, Is.EqualTo(work.CostAfter(0)));
+                if (work == GreatWork.HallOfHeroes) continue;
+                while (profile.Build(work)) { }
+                Assert.That(profile.WorkRank(work), Is.EqualTo(work.MaxRank));
+            }
+
             foreach (Gear gear in Gear.All)
             {
                 while (profile.Forge(Hero(profile, Someone), gear)) { }

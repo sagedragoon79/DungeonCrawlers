@@ -17,7 +17,7 @@ namespace DungeonCrawlers.Sim
 
         private const int OfferCount = 3;
 
-        /// <summary>However deep they are found, new heroes still have half of the levels ahead of them.</summary>
+        /// <summary>However deep they are found, new heroes still have most of the levels ahead of them.</summary>
         private const int MaxRecruitLevel = 15;
 
         /// <summary>There is one hero of every race and class to find.</summary>
@@ -123,7 +123,7 @@ namespace DungeonCrawlers.Sim
         public int SkillRank(HeroProgress hero, Skill skill) => RankOf(hero.Skills, skill.Id);
 
         public bool CanLearn(HeroProgress hero, Skill skill) =>
-            SkillPoints(hero) >= 1 && SkillRank(hero, skill) < skill.MaxRank;
+            SkillPoints(hero) >= 1 && SkillRank(hero, skill) < Skill.RanksAt(hero.Level);
 
         public bool Learn(HeroProgress hero, Skill skill)
         {
@@ -136,10 +136,11 @@ namespace DungeonCrawlers.Sim
         public static IEnumerable<Upgrade> Talents(HeroClass heroClass) =>
             Upgrade.All.Where(u => u.Class == heroClass && !u.IsQuestCard);
 
-        public bool KnowsTalent(HeroProgress hero, Upgrade talent) => hero.Talents.Contains(talent.Name);
+        /// <summary>The level of a run upgrade this hero starts with, or 0.</summary>
+        public int TalentRank(HeroProgress hero, Upgrade talent) => hero.Talents.Count(t => t == talent.Name);
 
         public bool CanLearnTalent(HeroProgress hero, Upgrade talent) =>
-            talent.Class == hero.Type && !KnowsTalent(hero, talent) && hero.Level >= Skill.TalentLevel &&
+            talent.Class == hero.Type && TalentRank(hero, talent) < Skill.TalentRanksAt(hero.Level) &&
             SkillPoints(hero) >= Skill.TalentPoints;
 
         public bool LearnTalent(HeroProgress hero, Upgrade talent)
@@ -163,15 +164,31 @@ namespace DungeonCrawlers.Sim
             return prestige != null && prestige.Class == hero.Type ? prestige : null;
         }
 
-        public bool CanPrestige(HeroProgress hero) =>
-            hero.Level >= HeroLevels.PrestigeLevel && PrestigeOf(hero) == null &&
-            PrestigeClass.For(hero.Type).Count > 0;
+        /// <returns>Null until the hero has chosen a second one.</returns>
+        public PrestigeClass SecondPrestigeOf(HeroProgress hero)
+        {
+            PrestigeClass first = PrestigeOf(hero), second = PrestigeClass.Find(hero.SecondPrestige);
+            return first != null && second != null && second.Class == hero.Type && second.GoesWith(first) ? second : null;
+        }
 
-        /// <summary>There is no way back from this choice.</summary>
+        /// <summary>True when there is a prestige class this hero can take now.</summary>
+        public bool CanPrestige(HeroProgress hero) => PrestigeClass.For(hero.Type).Any(p => CanChoose(hero, p));
+
+        public bool CanChoose(HeroProgress hero, PrestigeClass prestige)
+        {
+            if (prestige.Class != hero.Type) return false;
+            PrestigeClass first = PrestigeOf(hero);
+            return first == null
+                ? hero.Level >= HeroLevels.PrestigeLevel
+                : hero.Level >= HeroLevels.SecondPrestigeLevel && SecondPrestigeOf(hero) == null && prestige.GoesWith(first);
+        }
+
+        /// <summary>Takes a first or a second prestige class. There is no way back from this choice.</summary>
         public bool ChoosePrestige(HeroProgress hero, PrestigeClass prestige)
         {
-            if (prestige.Class != hero.Type || !CanPrestige(hero)) return false;
-            hero.Prestige = prestige.Id;
+            if (!CanChoose(hero, prestige)) return false;
+            if (PrestigeOf(hero) == null) hero.Prestige = prestige.Id;
+            else hero.SecondPrestige = prestige.Id;
             return true;
         }
 
@@ -222,7 +239,8 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>How many runes the hero's weapon can hold.</summary>
-        public int Sockets(HeroProgress hero) => Rune.SocketsFor(RankOf(hero.Gear, Gear.WeaponId));
+        public int Sockets(HeroProgress hero) =>
+            Rune.SocketsFor(RankOf(hero.Gear, Gear.WeaponId)) + WorkRank(GreatWork.RunicAnvil);
 
         /// <summary>The runes in the hero's weapon.</summary>
         public IEnumerable<Rune> SetRunes(HeroProgress hero) =>
@@ -294,6 +312,24 @@ namespace DungeonCrawlers.Sim
             if (!CanBuy(upgrade)) return false;
             Data.Gold -= GuildUpgrade.CostAfter(GuildRank(upgrade));
             Raise(Data.Guild, upgrade.Id);
+            return true;
+        }
+
+        // Great works
+
+        public int WorkRank(GreatWork work) => RankOf(Data.Guild, work.Id);
+
+        public bool CanBuild(GreatWork work)
+        {
+            int rank = WorkRank(work);
+            return rank < work.MaxRank && Gold >= work.CostAfter(rank);
+        }
+
+        public bool Build(GreatWork work)
+        {
+            if (!CanBuild(work)) return false;
+            Data.Gold -= work.CostAfter(WorkRank(work));
+            Raise(Data.Guild, work.Id);
             return true;
         }
 
@@ -373,6 +409,8 @@ namespace DungeonCrawlers.Sim
         {
             Depths.ApplyTo(config, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
+            config.FreeCards += WorkRank(GreatWork.WarRoom);
+            config.SecondChances += WorkRank(GreatWork.PhoenixStatue);
             FollowRules(config);
             BeginQuests(config);
             // Every run until all classes are found. After that, a rescue is followed by a run without a captive.
@@ -390,11 +428,14 @@ namespace DungeonCrawlers.Sim
         {
             HeroStats stats = config.StatsFor(hero.Type).Clone();
             PrestigeClass prestige = PrestigeOf(hero);
-            prestige?.ApplyTo(stats);
+            ApplyPrestige(hero, stats);
             hero.People.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
             foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(hero, gear));
+            float strength = GreatWork.HallStrength(WorkRank(GreatWork.HallOfHeroes));
+            stats.ScaleHealth(strength);
+            stats.ScalePower(strength);
 
             var setup = new HeroSetup(hero.Type, stats, prestige)
             {
@@ -410,6 +451,17 @@ namespace DungeonCrawlers.Sim
             }
 
             return setup;
+        }
+
+        private void ApplyPrestige(HeroProgress hero, HeroStats stats)
+        {
+            PrestigeClass first = PrestigeOf(hero), second = SecondPrestigeOf(hero);
+            Ailments ownAilments = stats.OnHit;
+            // Always in the same order, so it does not matter which one the hero took first.
+            foreach (PrestigeClass prestige in PrestigeClass.All)
+                if (prestige == first || prestige == second) prestige.ApplyTo(stats);
+            // One of the two may trade an ailment for something else, but the other one can still need it.
+            if (second != null) stats.OnHit |= ownAilments;
         }
 
         /// <summary>Turns auto-cast on or off for one hero, in the run and in every run after it.</summary>
@@ -494,7 +546,8 @@ namespace DungeonCrawlers.Sim
         private bool IsTaken(HeroClass heroClass, Race race) =>
             Known.Any(h => h.Type == heroClass && h.Race == race.Id);
 
-        private IEnumerable<Upgrade> KnownTalents(HeroProgress hero) => Talents(hero.Type).Where(t => KnowsTalent(hero, t));
+        private IEnumerable<Upgrade> KnownTalents(HeroProgress hero) =>
+            Talents(hero.Type).SelectMany(t => Enumerable.Repeat(t, TalentRank(hero, t)));
 
         /// <summary>Leaves out heroes of a class this version of the game does not have. Their save data stays.</summary>
         private IEnumerable<HeroProgress> Known => Data.Heroes.Where(IsKnown);

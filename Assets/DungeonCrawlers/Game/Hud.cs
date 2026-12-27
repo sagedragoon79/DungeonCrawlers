@@ -39,6 +39,7 @@ namespace DungeonCrawlers.Game
             { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
 
         /// <summary>Still easy to recognise. The light behind a working trinket shows the difference.</summary>
+        private static readonly Color PhoenixOrange = new Color(1f, 0.6f, 0.25f);
         private static readonly Color TrinketAsleep = new Color(1f, 1f, 1f, 0.8f);
 
         private sealed class AbilityButton
@@ -236,6 +237,12 @@ namespace DungeonCrawlers.Game
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {
                     ShowNews(simEvent.Subject, "Not yet!");
+                    continue;
+                }
+
+                if (simEvent.Type == SimEventType.PhoenixRose)
+                {
+                    ShowBanner(_kit.Art.Torch, PhoenixOrange, "The phoenix raises the party!");
                     continue;
                 }
 
