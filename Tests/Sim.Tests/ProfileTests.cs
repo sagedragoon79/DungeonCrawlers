@@ -297,9 +297,11 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.LearnTalent(learner, talent), Is.False);
 
             int place = System.Array.IndexOf(profile.Party, learner);
-            Hero hero = profile.StartRun(new SimConfig(), 1).Heroes[place];
+            CombatSim run = profile.StartRun(new SimConfig(), 1);
+            Hero hero = run.Heroes[place];
+            foreach (PartyTrait trait in run.Traits.Active) trait.ApplyTo(learner.Type, expected);
             Assert.That(hero.Upgrades[talent], Is.EqualTo(1));
-            Assert.That(hero.Stats.Damage, Is.EqualTo(expected.Damage));
+            Assert.That(hero.Stats.Damage, Is.EqualTo(expected.Damage).Within(0.001f));
         }
 
         [Test]

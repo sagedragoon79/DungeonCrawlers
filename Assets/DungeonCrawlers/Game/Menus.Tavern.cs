@@ -10,6 +10,7 @@ namespace DungeonCrawlers.Game
         private const int OfferCards = 3;
 
         private readonly Card[] _offers = new Card[OfferCards];
+        private readonly TraitNames[] _offerTraits = new TraitNames[OfferCards];
         private readonly Text[] _offerPrices = new Text[OfferCards];
         private GameObject _tavernScreen;
         private Text _tavernGold;
@@ -26,6 +27,7 @@ namespace DungeonCrawlers.Game
                 var size = new Vector2(350f, 400f);
                 _offers[i] = AddCard(_tavernScreen.transform, 0f, size, 20, () => Hire(index));
                 UiKit.Place((RectTransform)_offers[i].Button.transform, Top, new Vector2((i - 1) * 372f, -104f), size);
+                _offerTraits[i] = AddTraitNames(_offers[i], size.x);
                 _offerPrices[i] = _kit.Label(_offers[i].Button.transform, 28, TextAnchor.MiddleCenter);
                 UiKit.Place(_offerPrices[i].rectTransform, Bottom, new Vector2(0f, 14f), new Vector2(320f, 40f));
             }
@@ -50,7 +52,7 @@ namespace DungeonCrawlers.Game
                 // An empty seat stays on screen, so a gamepad always has somewhere to go.
                 bool isTaken = i < _profile.Data.Offers.Count;
                 Card card = _offers[i];
-                card.Portrait.enabled = isTaken;
+                card.Portrait.enabled = _offerTraits[i].Class.enabled = _offerTraits[i].Race.enabled = isTaken;
                 if (!isTaken)
                 {
                     card.Title.text = "Empty seat";
@@ -62,6 +64,7 @@ namespace DungeonCrawlers.Game
                 HeroProgress offer = _profile.Data.Offers[i];
                 HeroInfo info = HeroInfo.For(offer.Type);
                 card.Portrait.sprite = PortraitOf(offer);
+                DrawTraitNames(_offerTraits[i], offer);
                 card.Title.text = Profile.NameOf(offer);
                 card.Title.color = info.Color;
                 card.Subtitle.text = $"{_profile.TitleOf(offer)}, level {offer.Level}";

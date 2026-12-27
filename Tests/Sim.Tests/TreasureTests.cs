@@ -172,6 +172,7 @@ namespace DungeonCrawlers.Tests
                 Vector2 from = sim.PartyPosition;
                 sim.Step(Vector2.UnitX);
                 float speed = (sim.PartyPosition - from).Length() / CombatSim.StepSeconds / sim.Config.PartySpeed;
+                if (sim.Traits.Has(PartyTrait.Wild)) speed /= sim.Config.WildSpeed;
                 Assert.That(speed, Is.EqualTo(type == PickupType.Haste ? sim.Config.HasteWalk : 1f).Within(0.01f));
                 for (int i = 0; i < 9 * 60; i++) sim.Step(Vector2.Zero);
                 Assert.That(sim.BoostTime(type), Is.Zero);

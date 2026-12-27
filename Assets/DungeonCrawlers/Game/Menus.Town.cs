@@ -61,6 +61,7 @@ namespace DungeonCrawlers.Game
         private readonly Row[] _prestiges = new Row[PrestigeCards];
         private readonly Row[] _guild = new Row[GuildUpgrade.All.Count];
         private readonly Card[] _slots = new Card[CombatSim.PartySize];
+        private readonly TraitNames[] _slotTraits = new TraitNames[CombatSim.PartySize];
         private readonly Image[] _slotFrames = new Image[CombatSim.PartySize];
 
         private Profile _profile;
@@ -212,6 +213,7 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(_slotFrames[i].rectTransform, Top, new Vector2(x, -96f), new Vector2(264f, 208f));
                 _slots[i] = AddCard(_gateScreen.transform, 0f, new Vector2(256f, 200f), 19, () => ChooseSlot(index));
                 UiKit.Place((RectTransform)_slots[i].Button.transform, Top, new Vector2(x, -100f), new Vector2(256f, 200f));
+                _slotTraits[i] = AddTraitNames(_slots[i], 256f);
                 // A race and a prestige class together need the full width in small letters.
                 _slots[i].Subtitle.fontSize = 19;
                 UiKit.Place(_slots[i].Body.rectTransform, Top, new Vector2(0f, -172f), new Vector2(228f, 26f));
@@ -234,11 +236,13 @@ namespace DungeonCrawlers.Game
             _dungeon = _kit.Label(_gateScreen.transform, 22, TextAnchor.MiddleCenter);
             _dungeon.color = UiKit.Gold;
             UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
-            _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(130f, 32f), 440f,
+            _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(50f, 32f), 280f,
                 () => StartClicked?.Invoke());
-            _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(446f, 32f), new Vector2(172f, 84f),
+            _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(278f, 32f), new Vector2(160f, 84f),
                     () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start)))
                 .GetComponentInChildren<Text>();
+            SmallButton(_gateScreen.transform, Bottom, "Party\ntraits", new Vector2(446f, 32f), new Vector2(160f, 84f),
+                () => ShowTraits(TraitsInTown, () => Show(_gateScreen, _start)));
         }
 
         private void ChooseSlot(int slot)
@@ -275,11 +279,13 @@ namespace DungeonCrawlers.Game
 
         private void RefreshGate()
         {
+            PartyTraits traits = TraitsInTown;
             for (int i = 0; i < _slots.Length; i++)
             {
                 HeroProgress hero = _profile.Party[i];
                 _slotFrames[i].enabled = i == _slot;
                 _slots[i].Portrait.sprite = PortraitOf(hero);
+                DrawTraitNames(_slotTraits[i], hero, traits, i);
                 _slots[i].Title.text = Profile.NameOf(hero);
                 _slots[i].Title.color = HeroInfo.For(hero.Type).Color;
                 _slots[i].Subtitle.text = _profile.TitleOf(hero);
@@ -310,7 +316,7 @@ namespace DungeonCrawlers.Game
 
         private void Describe(HeroProgress hero)
         {
-            _gateSummary.text = $"{hero.People.Name}: {hero.People.Description}\n{hero.Class}: {HeroInfo.For(hero.Type).Summary.Replace("\n\n", "\n")}";
+            _gateSummary.text = $"{hero.People.Name}: {hero.People.Description}\n{hero.Class}: {HeroInfo.For(hero.Type).Summary.Replace("\n\n", "\n")}\n{TraitInfo.List(TraitsInTown)}";
         }
 
         /// <param name="hero">Who would join, or null when nobody of this class is free.</param>

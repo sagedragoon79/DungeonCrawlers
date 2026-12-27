@@ -65,6 +65,7 @@ namespace DungeonCrawlers.Game
             BuildExitScreen();
             BuildEndScreen();
             BuildTechniqueScreens();
+            BuildTraitScreen();
         }
 
         public void ShowUpgrades(CombatSim sim)

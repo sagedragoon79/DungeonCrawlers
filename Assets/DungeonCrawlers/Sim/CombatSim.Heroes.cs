@@ -470,7 +470,7 @@ namespace DungeonCrawlers.Sim
                 Hero hero = Heroes[i];
                 hero.LayOnHandsWait = MathF.Max(0f, hero.LayOnHandsWait - StepSeconds);
                 if (hero.IsDown || hero.Stats.LayOnHands <= 0f || hero.LayOnHandsWait > 0f) continue;
-                Hero wounded = MostWounded();
+                Hero wounded = MostWounded(hero);
                 if (wounded.Health >= wounded.Stats.MaxHealth * Config.LayOnHandsBelow) continue;
 
                 hero.LayOnHandsWait = hero.Stats.LayOnHandsCooldown;
@@ -479,11 +479,11 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private Hero MostWounded()
+        private Hero MostWounded(Hero healer)
         {
             Hero wounded = null;
             foreach (Hero hero in Heroes)
-                if (!hero.IsDown && (wounded == null || hero.Health / hero.Stats.MaxHealth < wounded.Health / wounded.Stats.MaxHealth))
+                if (!hero.IsDown && !Refuses(hero, healer) && (wounded == null || hero.Health / hero.Stats.MaxHealth < wounded.Health / wounded.Stats.MaxHealth))
                     wounded = hero;
             return wounded;
         }

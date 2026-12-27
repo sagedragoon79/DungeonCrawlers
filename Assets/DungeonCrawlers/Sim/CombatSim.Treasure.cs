@@ -195,7 +195,7 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.PickupTaken, PartyPosition, Vector2.Zero, 1.5f, (int)type);
             if (type == PickupType.Coins)
             {
-                Gold += Config.CoinGold * Config.GoldScale;
+                Gold += Config.CoinGold * Config.GoldScale * (Traits.Has(PartyTrait.PartnersInCrime) ? Config.PartnersCoinValue : 1f);
                 return;
             }
 

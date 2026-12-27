@@ -41,6 +41,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Stress tests are kept apart from normal play.</summary>
         public bool Practice;
 
+        /// <summary>The party traits that were on.</summary>
+        public List<string> Traits = new List<string>();
+
         public List<HeroRecord> Heroes = new List<HeroRecord>();
 
         /// <summary>The team techniques learned during the run.</summary>
@@ -69,7 +72,8 @@ namespace DungeonCrawlers.Sim
                 Rescued = run.Cage?.IsOpen == true ? $"{run.Cage.Captive.Name}, {run.Cage.Captive.Race.Name} {run.Cage.Captive.Class}" : "",
                 BossHealth = run.BossHealth,
                 Formation = run.Formation.ToString(),
-                Practice = run.IsPractice
+                Practice = run.IsPractice,
+                Traits = run.Traits.Active.Select(t => t.Name).ToList()
             };
             for (int i = 0; i < run.Heroes.Length; i++)
             {
