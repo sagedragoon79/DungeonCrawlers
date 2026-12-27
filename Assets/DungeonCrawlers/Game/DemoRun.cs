@@ -186,8 +186,9 @@ namespace DungeonCrawlers.Game
 
             sim.FillRoom = true;
             Hero wizard = sim.Heroes[2];
+            // Soon after the storm has passed, when its damage is shown. A trinket may make the button recharge faster.
             yield return PlayUntil(() => wizard.SignatureTotal >= 1f && wizard.SignatureTime <= 0f &&
-                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - 0.5f);
+                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - wizard.Stats.SignatureDuration - 1.5f);
             yield return Capture("Abilities");
 
             float measureFrom = sim.Time + StressWarmupSeconds;
@@ -591,7 +592,9 @@ namespace DungeonCrawlers.Game
             _chasesGoblin = false;
 
             sim = StartSurprise(SurpriseKind.RestlessSouls);
-            yield return PlayUntil(() => sim.Souls.Count >= 7);
+            // The dead only leave souls for a while, so everyone has to, and the picture may not wait for more after that.
+            sim.Config.SoulChance = 1f;
+            yield return PlayUntil(() => sim.Souls.Count >= 7 || sim.Time >= sim.Config.SoulSeconds);
             yield return Capture("Souls");
 
             sim = StartSurprise(SurpriseKind.CrackedWall);
@@ -646,10 +649,11 @@ namespace DungeonCrawlers.Game
         {
             _touring = true;
             CombatSim sim = StartWithWeakBoss();
+            // Not before the picture below, or the party could charge them by accident.
             sim.Config.Shrines = new[]
             {
-                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 0f, ChargeSeconds = 0.5f },
-                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 1f, ChargeSeconds = 0.5f }
+                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 5f, ChargeSeconds = 0.5f },
+                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 6f, ChargeSeconds = 0.5f }
             };
             // Leaves time to walk to both before the boss sends the idol to sleep.
             sim.Config.BossSeconds = 40f;
@@ -662,10 +666,10 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < sim.Config.Shrines.Length; i++)
             {
                 yield return PlayUntil(() => sim.Shrines.Count > i);
-                _goal = sim.Shrines[i];
+                _goal = sim.Shrines.FirstOrDefault(s => !s.IsOpen) ?? sim.Shrines[i];
                 yield return WaitForOffer(sim);
-                // The first blessing, and the greediest bargain.
-                _game.ChooseUpgrade(i == 0 ? 0 : sim.Config.Bargains.Length);
+                // The first blessing, and the greediest bargain. The party may pass the idol on its way to the altar.
+                if (sim.Offer != null) _game.ChooseUpgrade(sim.Offer.Kind == ShrineKind.Altar ? 0 : sim.Config.Bargains.Length);
                 _takesCards = true;
                 _goal = null;
             }
@@ -797,9 +801,9 @@ namespace DungeonCrawlers.Game
         {
             _takesCards = false;
             // An upgrade may come first, and its cards have to go before the shrine can charge.
-            while (!sim.IsOver && sim.Offer == null)
+            while (!sim.IsOver && sim.Offer == null && !_goal.IsOpen)
             {
-                yield return PlayUntil(() => sim.IsChoosing);
+                yield return PlayUntil(() => sim.IsChoosing || _goal.IsOpen);
                 if (sim.Offer == null && sim.IsChoosing) TakeFirstCard();
             }
         }
