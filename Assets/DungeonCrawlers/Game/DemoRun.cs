@@ -151,6 +151,7 @@ namespace DungeonCrawlers.Game
             yield return TourMastery();
             yield return TourRules();
             yield return TourTechniques();
+            yield return TourClasses();
             yield return TourDungeons();
             yield return TourEnding();
             yield return TourSurprises();
@@ -264,9 +265,12 @@ namespace DungeonCrawlers.Game
             _game.Menus.OpenOaths();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Oaths");
+            // Gold and experience only differ from the second depth on.
+            Profile.ChangeDepth(1);
             _game.Menus.OpenPlace(0);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("PartySworn");
+            Profile.ChangeDepth(-1);
 
             _touring = true;
             _game.StartRun();
@@ -342,6 +346,65 @@ namespace DungeonCrawlers.Game
             }
 
             party.CopyTo(Profile.Party, 0);
+        }
+
+        /// <summary>Tanks, the Shaman, and the abilities that prestige classes bring.</summary>
+        private IEnumerator TourClasses()
+        {
+            var party = (HeroProgress[])Profile.Party.Clone();
+            yield return ShowPrestige(HeroClass.Fighter, "TrainingFighter");
+            yield return ShowPrestige(HeroClass.Shaman, "TrainingShaman");
+            yield return CaptureAbility(HeroClass.Fighter, "knight", "ShieldWall");
+            yield return CaptureAbility(HeroClass.Barbarian, "juggernaut", "JuggernautShout");
+            yield return CaptureAbility(HeroClass.Druid, "shapeshifter", "BearRoar");
+            yield return CaptureAbility(HeroClass.Shaman, null, "SpiritTotem");
+            yield return CaptureAbility(HeroClass.Wizard, null, "Blizzard");
+            Hero wizard = Array.Find(_game.Sim.Heroes, h => h.Class == HeroClass.Wizard);
+            yield return PlayUntil(() => wizard.NovaWait > wizard.Stats.NovaCooldown - 0.2f);
+            yield return Capture("FrostNova");
+            yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "BlastWave");
+            yield return CaptureAbility(HeroClass.Wizard, "archmage", "ArcaneNova");
+            party.CopyTo(Profile.Party, 0);
+            _game.EnterTown();
+        }
+
+        /// <summary>The training hall of someone who can take a prestige class.</summary>
+        private IEnumerator ShowPrestige(HeroClass heroClass, string label)
+        {
+            Profile.SetPartyMember(0, heroClass);
+            int level = Profile.Party[0].Level;
+            Profile.Party[0].Level = HeroLevels.PrestigeLevel + 2;
+            // The town opens with the first hero of the party.
+            _game.EnterTown();
+            _game.Menus.OpenPlace(2);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture(label);
+            Profile.Party[0].Level = level;
+        }
+
+        /// <param name="prestige">Null for none.</param>
+        private IEnumerator CaptureAbility(HeroClass heroClass, string prestige, string label)
+        {
+            Invite(heroClass);
+            int index = Array.FindIndex(Profile.Party, h => h.Type == heroClass);
+            string before = Profile.Party[index].Prestige;
+            Profile.Party[index].Prestige = prestige;
+            _game.StartRun();
+            Profile.Party[index].Prestige = before;
+            CombatSim sim = _game.Sim;
+            sim.FillRoom = true;
+            sim.AutoCast = false;
+            yield return PlayUntil(() => sim.Time >= 4f);
+            Hero hero = sim.Heroes[index];
+            yield return PlayUntil(() =>
+            {
+                sim.RequestCast(index);
+                return hero.SignatureWait > 0f && hero.LeapTime <= 0f;
+            });
+            // Rings need a moment to spread.
+            float spread = sim.Time + 0.15f;
+            yield return PlayUntil(() => sim.Time >= spread);
+            yield return Capture(label);
         }
 
         /// <summary>Makes room for a class that is not in the party yet, without sending its partners home.</summary>
@@ -531,6 +594,8 @@ namespace DungeonCrawlers.Game
             foreach (Technique technique in Technique.All)
                 if (Array.Exists(sim.Heroes, h => h.Class == technique.First.Class) && Array.Exists(sim.Heroes, h => h.Class == technique.Second.Class))
                     sim.Learn(technique);
+            yield return PlayUntil(() => sim.Time >= 4f && !sim.IsChoosing);
+            yield return Capture("SixTechniques");
 
             for (int i = 0; i < sim.Config.Shrines.Length; i++)
             {

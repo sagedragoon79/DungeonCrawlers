@@ -220,7 +220,8 @@ namespace DungeonCrawlers.Game
                 {
                     TeamTechnique team = sim.Techniques[simEvent.Subject];
                     if (!starts && team.Total < 1f) continue;
-                    _techniqueCallout.Label.color = TechniqueInfo.ColorOf(team.Technique.Kind);
+                    // Lighter than the effect it often sits on.
+                    _techniqueCallout.Label.color = Color.Lerp(TechniqueInfo.ColorOf(team.Technique.Kind), Color.white, 0.45f);
                     // Higher than the callout of a pickup, which it would otherwise cover.
                     Show(_techniqueCallout, starts ? $"{team.Technique.Name}!" : TechniqueInfo.Result(team),
                         sim.PartyPosition.ToUnity() + new Vector2(0f, 1.4f));

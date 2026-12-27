@@ -14,6 +14,7 @@ namespace DungeonCrawlers.Game
         private const float MainPointerDistance = 3.6f;
 
         private const float ArrowGap = 0.35f;
+        private const float HeroReach = 0.4f;
 
         /// <summary>From the middle of an arrow to its tip, at its normal size.</summary>
         private const float ArrowRadius = 0.25f;
@@ -50,6 +51,13 @@ namespace DungeonCrawlers.Game
             _view = FromParty(new Rect(0f, 0f, Screen.width, Screen.height));
             _covered.Clear();
             foreach (Rect area in covered) _covered.Add(FromParty(area));
+            // In a Snake, the last heroes walk where a badge would go.
+            foreach (Hero hero in sim.Heroes)
+            {
+                Vector2 place = Vector2.Lerp(hero.PreviousPosition.ToUnity(), hero.Position.ToUnity(), blend) - _party;
+                _covered.Add(new Rect(place - Vector2.one * HeroReach, Vector2.one * (HeroReach * 2f)));
+            }
+
             // What a boss is about to do must stay visible.
             foreach (Enemy enemy in sim.Enemies)
             {

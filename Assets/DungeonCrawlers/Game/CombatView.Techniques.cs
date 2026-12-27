@@ -145,6 +145,13 @@ namespace DungeonCrawlers.Game
             {
                 case TechniqueShape.Rain:
                     if (technique.Kind == TechniqueKind.Thunderstorm) Lightning(position, color);
+                    else if (technique.Kind == TechniqueKind.HammersOfDawn)
+                        AddEffect(_art.Hammer, position + new Vector2(0f, 0.6f), 0f, Color.white, 0.5f, 1.5f, 1.5f, isOnTop: true);
+                    else if (technique.Kind == TechniqueKind.FalconDive)
+                    {
+                        AddBeam(position + new Vector2(-2.5f, 2.5f), new Vector2(2.5f, -2.5f), Transparent(color, 0.6f), 0.3f, 0.3f);
+                        AddEffect(_art.Falcon, position, 0f, Color.white, 0.5f, 1.5f, 1.5f, isOnTop: true);
+                    }
                     else AddBeam(position + new Vector2(-1f, 5f), new Vector2(1f, -5f), color, 0.3f, radius * 0.35f);
                     Disc(position, color, 0.6f, 0.4f, radius * 0.4f, radius);
                     AddEffect(_art.Ring, position, 0f, accent, 0.4f, radius * 0.5f, radius);
@@ -201,7 +208,7 @@ namespace DungeonCrawlers.Game
                     AddBeam(position, direction, accent, 0.35f, radius * 1.1f);
                     AddBeam(position, direction, Light, 0.25f, radius * 0.35f);
                     if (technique.Kind == TechniqueKind.BlackArrow)
-                        AddEffect(_art.Arrow, position + direction * 0.4f, Degrees(direction), Light, 0.4f, 4f, 4f);
+                        AddEffect(_art.Arrow, position + direction * 0.4f, Degrees(direction), Light, 0.5f, 4f, 4f, isOnTop: true);
                     break;
 
                 case TechniqueShape.Star:

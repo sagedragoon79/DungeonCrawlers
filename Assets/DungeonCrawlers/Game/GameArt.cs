@@ -88,6 +88,10 @@ namespace DungeonCrawlers.Game
         public readonly Sprite[] GoblinLoot;
         public readonly Sprite Soul;
         public readonly Sprite Totem;
+        public readonly Sprite Hammer;
+
+        /// <summary>Dives to the lower right.</summary>
+        public readonly Sprite Falcon;
 
         /// <summary>In the right wall, with its middle on the face of the wall.</summary>
         public readonly Sprite CrackedWall;
@@ -170,6 +174,8 @@ namespace DungeonCrawlers.Game
             GoblinLoot = _sheet.Frames("GoblinLoot");
             Soul = _sheet.One("Soul");
             Totem = _sheet.One("Totem");
+            Hammer = _sheet.One("Hammer");
+            Falcon = _sheet.One("Falcon");
             CrackedWall = _sheet.One("CrackedWall");
             Rubble = _sheet.One("Rubble");
             Torch = _sheet.One("Torch");

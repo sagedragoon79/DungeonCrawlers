@@ -170,6 +170,8 @@ namespace DungeonCrawlers.Game
                         blast.a = 0.6f;
                         AddEffect(_art.Circle, position, 0f, blast, 0.28f,
                             simEvent.Radius * 0.4f, simEvent.Radius);
+                        if (sim.Heroes[simEvent.Subject].Stats.Shot == ShotStyle.Fireball)
+                            AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.35f, 0.9f), 0.35f, simEvent.Radius * 0.5f, simEvent.Radius);
                         break;
                     case SimEventType.Pulse:
                         AddEffect(_art.Ring, position, 0f, new Color(1f, 0.92f, 0.55f, 0.6f), 0.35f, 0.4f, simEvent.Radius);
@@ -465,7 +467,8 @@ namespace DungeonCrawlers.Game
         {
             switch (stats.Shot)
             {
-                case ShotStyle.Firebolt: return Fire;
+                case ShotStyle.Firebolt:
+                case ShotStyle.Fireball: return Fire;
                 case ShotStyle.Frostbolt: return Frozen;
                 case ShotStyle.ShadowBolt: return HeroInfo.For(HeroClass.Warlock).Color;
                 default: return Arcane;
@@ -757,12 +760,14 @@ namespace DungeonCrawlers.Game
             AddEffect(_art.Square, from + direction * 0.5f, angle, color, duration, width, 0f, direction.magnitude);
         }
 
+        /// <param name="isOnTop">For what must not disappear behind other effects.</param>
         private void AddEffect(Sprite sprite, Vector2 position, float angle, Color color, float duration, float startScale,
-            float endScale, float length = 0f)
+            float endScale, float length = 0f, bool isOnTop = false)
         {
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(sprite, "Effect", EffectOrder);
             view.enabled = true;
             view.sprite = _art.Fit(sprite, startScale);
+            view.sortingOrder = isOnTop ? EffectOrder + 2 : EffectOrder;
             view.color = color;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
             view.transform.localScale = length > 0f ? new Vector3(length, startScale, 1f) : Vector3.one * startScale;

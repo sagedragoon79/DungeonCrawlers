@@ -651,7 +651,7 @@ namespace DungeonCrawlers.Sim
                 projectile.Position += projectile.Velocity * StepSeconds;
                 projectile.Life -= StepSeconds;
 
-                if (projectile.Style == ShotStyle.Firebolt || projectile.Style == ShotStyle.Frostbolt ||
+                if (projectile.Style == ShotStyle.Firebolt || projectile.Style == ShotStyle.Fireball || projectile.Style == ShotStyle.Frostbolt ||
                     projectile.Style == ShotStyle.Missile) UpdateBolt(ref projectile);
                 else UpdateArrow(ref projectile);
 
@@ -697,7 +697,7 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>Firebolts, frostbolts and missiles fly until they touch something, then explode.</summary>
+        /// <summary>Firebolts, fireballs, frostbolts and missiles fly until they touch something, then explode.</summary>
         private void UpdateBolt(ref Projectile bolt)
         {
             if (NearestEnemy(bolt.Position, 0f) < 0) return;

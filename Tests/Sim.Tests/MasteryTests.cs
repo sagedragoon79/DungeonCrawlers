@@ -107,7 +107,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(PrestigeClass.All.All(p => PrestigeClass.For(p.Class).Any(p.GoesWith)), "everyone has a second one to take");
         }
 
-        [TestCase("pyromancer", "archmage", Signature.BlastWave, ShotStyle.Firebolt)]
+        [TestCase("pyromancer", "archmage", Signature.BlastWave, ShotStyle.Fireball)]
         [TestCase("archmage", "pyromancer", Signature.ArcaneNova, ShotStyle.Missile)]
         [TestCase("cryomancer", "pyromancer", Signature.Blizzard, ShotStyle.Frostbolt)]
         public void TheFirstPrestigeClassDecidesTheAbility(string first, string second, Signature signature, ShotStyle shot)

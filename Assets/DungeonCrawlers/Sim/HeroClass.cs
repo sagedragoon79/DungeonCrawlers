@@ -78,7 +78,8 @@ namespace DungeonCrawlers.Sim
         Spear,
 
         /// <summary>Turns towards the nearest enemy as it flies.</summary>
-        Missile
+        Missile,
+        Fireball
     }
 
     public enum CompanionType

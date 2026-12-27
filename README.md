@@ -47,7 +47,7 @@ At hero level 10 each class can take one of three prestige classes (the Fighter 
 | Fighter: Knight | **Shield Wall** draws enemies to the Knight and protects the whole party. Much tougher |
 | Barbarian: Juggernaut | Leap ends in a shout that draws enemies and weakens their blows. Takes 30% less damage |
 | Druid: Shapeshifter | A bear that **roars** to draw enemies and heals itself |
-| Wizard: Pyromancer | Hotter firebolts. **Blast Wave** burns everyone close by and throws them back |
+| Wizard: Pyromancer | **Fireballs** that burst wider and burn hotter. **Blast Wave** burns everyone close by and throws them back |
 | Wizard: Cryomancer | Frostbolts, a bigger **Blizzard** and more Frost Novas |
 | Wizard: Archmage | Magic missiles that seek their target, and **Arcane Nova** |
 | Shaman: Spiritwalker | Lightning heals the most hurt hero, and the totem heals more |

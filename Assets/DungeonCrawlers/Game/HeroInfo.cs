@@ -57,9 +57,14 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>What a card does, with the name of the ability this hero really has.</summary>
-        public static string Describe(Upgrade upgrade, HeroStats stats) =>
-            upgrade.Description.Replace(NameOf(BaseStats.StatsFor(upgrade.Class).Signature), NameOf(stats.Signature));
+        private static string NameOf(ShotStyle shot) => shot == ShotStyle.Missile ? "Magic Missile" : shot.ToString();
+
+        /// <summary>What a card does, with the names of the ability and the shot this hero really has.</summary>
+        public static string Describe(Upgrade upgrade, HeroStats stats)
+        {
+            HeroStats plain = BaseStats.StatsFor(upgrade.Class);
+            return upgrade.Description.Replace(NameOf(plain.Signature), NameOf(stats.Signature)).Replace(NameOf(plain.Shot), NameOf(stats.Shot));
+        }
 
         private static readonly SimConfig BaseStats = new SimConfig();
 

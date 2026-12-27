@@ -104,12 +104,20 @@ namespace DungeonCrawlers.Sim
                     s.Damage *= 1.5f;
                 }),
             new PrestigeClass("pyromancer", HeroClass.Wizard, "Pyromancer",
-                "Fireballs burn three times as hot. Blast Wave throws back and burns all around.", s =>
+                "Fireballs burst wider and burn three times as hot. Blast Wave throws everyone back.", s =>
                 {
                     s.OnHit |= Ailments.Burn;
                     s.BurnPower *= 3f;
                     s.Radius *= 1.15f;
-                }) { _form = s => SetSignature(s, Signature.BlastWave, 10f, 4.5f, 60f) },
+                })
+                {
+                    _form = s =>
+                    {
+                        s.Shot = ShotStyle.Fireball;
+                        s.Radius *= 1.15f;
+                        SetSignature(s, Signature.BlastWave, 10f, 4.5f, 60f);
+                    }
+                },
             new PrestigeClass("cryomancer", HeroClass.Wizard, "Cryomancer",
                 "Frostbolts slow enemies. Blizzard is wider and longer, and Frost Nova comes sooner.", s =>
                 {
