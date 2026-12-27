@@ -13,6 +13,8 @@ namespace DungeonCrawlers.Editor
             if (!assetPath.StartsWith(Folder)) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
+            // A .meta file with only a GUID is read as one from an old Unity version, which makes the sheet a cubemap.
+            importer.textureShape = TextureImporterShape.Texture2D;
             importer.filterMode = FilterMode.Point;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.mipmapEnabled = false;
