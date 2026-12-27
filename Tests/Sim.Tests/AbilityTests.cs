@@ -172,6 +172,8 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd(c =>
             {
                 c.EnemyDamageScale = 0.2f;
+                // Armour blocks damage as well.
+                c.Paladin.DamageTaken = 1f;
                 PrestigeClass.Find("cryomancer").ApplyTo(c.Wizard);
                 // Frost Novas freeze enemies too, outside of any ability.
                 c.Cleric.Heal = c.Wizard.AutoCooldown = c.Cleric.AutoCooldown = 0f;

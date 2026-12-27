@@ -62,16 +62,17 @@ namespace DungeonCrawlers.Sim
         public static readonly IReadOnlyList<PrestigeClass> All = new[]
         {
             new PrestigeClass("crusader", HeroClass.Paladin, "Crusader",
-                "A Burning Blade, Consecration all around, and a Holy Flare when enemies come close.", s =>
+                "A Burning Blade. Consecration burns enemies and heals heroes. Holy Flare weakens.", s =>
                 {
                     s.OnHit |= Ailments.Burn;
                     s.Damage *= 1.3f;
+                    s.DamageTaken *= 0.92f;
                     s.HolyDamage += 0.4f;
                 })
                 {
                     _form = s =>
                     {
-                        Button(s, Signature.Consecration, 11f, 3.4f, damage: 10f, seconds: 4f, ailments: Ailments.Burn);
+                        Button(s, Signature.Consecration, 11f, 3.4f, damage: 14f, seconds: 5f, heal: 6f, ailments: Ailments.Burn);
                         Auto(s, AutoAbility.HolyFlare, 7f, 2.6f, damage: 25f, ailments: Ailments.Weaken);
                     }
                 },
@@ -79,6 +80,8 @@ namespace DungeonCrawlers.Sim
                 "Bashes weaken. Divine Shield draws enemies in vain. The party takes 8% less damage.", s =>
                 {
                     s.PartyDamageTaken = 0.92f;
+                    s.DamageTaken *= 0.92f;
+                    s.Damage *= 1.4f;
                     s.MaxHealth *= 1.1f;
                     s.OnHit |= Ailments.Weaken;
                     s.Knockback *= 1.3f;
@@ -87,14 +90,16 @@ namespace DungeonCrawlers.Sim
                     _form = s =>
                     {
                         Button(s, Signature.DivineShield, 13f, 7f, seconds: 3f);
-                        Auto(s, AutoAbility.LayOnHands, 11f, heal: 18f, name: "Greater Lay on Hands");
+                        Auto(s, AutoAbility.LayOnHands, 10f, heal: 24f, name: "Greater Lay on Hands");
                     }
                 },
             new PrestigeClass("avenger", HeroClass.Paladin, "Avenger",
-                "Hits harder when hurt. Day of Wrath strikes back at all, Rebuke throws them off.", s =>
+                "Hits harder when hurt, and every hit heals. Day of Wrath strikes back, Rebuke throws.", s =>
                 {
                     s.Thorns = 0.7f;
                     s.Rage += 0.6f;
+                    s.LifeSteal = 0.02f;
+                    s.DamageTaken *= 0.92f;
                     s.MaxHealth *= 1.2f;
                 })
                 {
@@ -429,13 +434,14 @@ namespace DungeonCrawlers.Sim
                     s.Shots++;
                     s.ThrowRange += 1.5f;
                     s.Pierce += 2;
-                    s.Damage *= 1.15f;
+                    s.Damage *= 1.5f;
                     s.MaxHealth *= 1.15f;
+                    s.DamageTaken *= 0.8f;
                 })
                 {
                     _form = s =>
                     {
-                        Button(s, Signature.Leap, 11f, 3f, reach: 8f, damage: 45f, seconds: 0.4f, name: "Dragon Leap");
+                        Button(s, Signature.Leap, 11f, 3f, reach: 8f, damage: 80f, seconds: 0.4f, heal: 1f, name: "Dragon Leap");
                         s.SignatureSpins = 2;
                         Auto(s, AutoAbility.SpearSweep, 6f, 2.6f, damage: 25f, push: 2f);
                     }
@@ -443,14 +449,15 @@ namespace DungeonCrawlers.Sim
             new PrestigeClass("knight", HeroClass.Fighter, "Knight",
                 "Much tougher. Shield Wall draws enemies and protects all, Hold the Line whoever is hurt.", s =>
                 {
+                    s.Damage *= 1.4f;
                     s.MaxHealth *= 1.3f;
-                    s.DamageTaken *= 0.8f;
+                    s.DamageTaken *= 0.75f;
                 })
                 {
                     _form = s =>
                     {
                         Button(s, Signature.ShieldWall, 12f, 7f, seconds: 3.5f);
-                        Auto(s, AutoAbility.HoldTheLine, 12f, seconds: 4f);
+                        Auto(s, AutoAbility.HoldTheLine, 10f, seconds: 4f);
                     }
                 },
             new PrestigeClass("skald", HeroClass.Bard, "Skald",

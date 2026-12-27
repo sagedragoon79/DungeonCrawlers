@@ -702,7 +702,7 @@ namespace DungeonCrawlers.Sim
             for (int z = _zoneCount - 1; z >= 0; z--)
             {
                 ref Zone zone = ref _zones[z];
-                if (zone.Type == ZoneType.Sanctuary || zone.Type == ZoneType.Field && Heroes[zone.HeroIndex].Stats.Signature == Signature.AncientGrove)
+                if (zone.Type == ZoneType.Sanctuary || zone.Type == ZoneType.Field && HealsInside(Heroes[zone.HeroIndex].Stats.Signature))
                     HealInside(zone);
                 else if (zone.Type == ZoneType.SpiritTotem) HealEveryone(zone);
                 if (zone.Type != ZoneType.Sanctuary && zone.Type != ZoneType.Decoy && (zone.NextTick -= StepSeconds) <= 0f)
@@ -718,12 +718,18 @@ namespace DungeonCrawlers.Sim
             }
         }
 
+        private static bool HealsInside(Signature field) => field == Signature.AncientGrove || field == Signature.Consecration;
+
         private void HealInside(in Zone sanctuary)
         {
             Hero cleric = Heroes[sanctuary.HeroIndex];
             foreach (Hero hero in Heroes)
-                if (Vector2.Distance(hero.Position, sanctuary.Position) <= sanctuary.Radius)
-                    cleric.SignatureTotal += Heal(hero, cleric.Stats.SignatureHeal * StepSeconds, cleric);
+            {
+                if (Vector2.Distance(hero.Position, sanctuary.Position) > sanctuary.Radius) continue;
+                float healed = Heal(hero, cleric.Stats.SignatureHeal * StepSeconds, cleric);
+                // What a Consecration achieves is told as damage.
+                if (cleric.Stats.Signature != Signature.Consecration) cleric.SignatureTotal += healed;
+            }
         }
 
         private void HealEveryone(in Zone totem)
