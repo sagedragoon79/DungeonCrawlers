@@ -98,7 +98,7 @@ Four chests appear during a run, and the last one is golden. An arrow beside the
 | Rogue, Bard | Pick the lock |
 | Wizard | Casts Knock, which undoes three seconds of the lock at once |
 | Barbarian | Smashes the chest every second |
-| Fighter, Druid, Warlock | Pry it, grow roots into it or send an imp, which helps a little |
+| Fighter, Druid, Warlock, Shaman | Pry it, grow roots into it, send an imp or ask the spirits, which helps a little |
 
 Different classes add up, but two of the same class do not. Fallen heroes cannot help.
 
@@ -162,7 +162,7 @@ Every hero brings one trait from their class and one from their race. Any two he
 | Martial | Fighter, Barbarian | Dwarf, Orc | Everyone takes 8% less damage |
 | Holy | Paladin, Cleric | Dragonkin | Healing by heroes is 10% stronger, and everyone slowly regains health |
 | Arcane | Wizard, Bard | Gnome | All signature abilities return 12% sooner |
-| Wild | Ranger, Druid | Elf | The party walks 8% faster |
+| Wild | Ranger, Druid, Shaman | Elf | The party walks 8% faster |
 | Shadow | Rogue, Warlock | Halfling, Fiendkin | Everyone has 6% more chance of a critical hit |
 
 A Human fills in for one trait that is a hero short, whichever the party needs. Three more bonuses have rules of their own:

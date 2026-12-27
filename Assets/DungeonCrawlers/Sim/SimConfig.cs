@@ -838,7 +838,7 @@ namespace DungeonCrawlers.Sim
         public HeroStats Shaman = new HeroStats
         {
             Attack = AttackStyle.Lightning, Signature = Signature.SpiritTotem,
-            MaxHealth = 115f, Damage = 23f, Cooldown = 0.95f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyReviveSpeed = 1.25f,
+            MaxHealth = 115f, Damage = 21f, Cooldown = 0.95f, Range = 7f, Radius = 2.5f, Jumps = 2, PartyReviveSpeed = 1.25f,
             ChestHelp = ChestHelp.Spirits, ChestPower = 0.4f,
             SignatureCooldown = 15f, SignatureRadius = 3.2f, SignatureDuration = 7f, SignatureDamage = 8f, SignatureHeal = 4.5f
         };

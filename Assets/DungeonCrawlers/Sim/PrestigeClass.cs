@@ -300,10 +300,10 @@ namespace DungeonCrawlers.Sim
                     s.Jumps++;
                 }),
             new PrestigeClass("spiritwalker", HeroClass.Shaman, "Spiritwalker",
-                "Lightning also mends the most hurt hero. Spirit Totem heals 50% more.", s =>
+                "Lightning also mends the most hurt hero. Spirit Totem heals 25% more.", s =>
                 {
-                    s.LightningHeal = 2f;
-                    s.SignatureHeal *= 1.5f;
+                    s.LightningHeal = 1.5f;
+                    s.SignatureHeal *= 1.25f;
                     s.PartyReviveSpeed = 1.75f;
                 }),
             new PrestigeClass("elementalist", HeroClass.Shaman, "Elementalist",
