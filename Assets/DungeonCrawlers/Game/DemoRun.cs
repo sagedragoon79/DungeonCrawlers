@@ -315,12 +315,15 @@ namespace DungeonCrawlers.Game
             {
                 Invite(technique.First.Class, technique.Second.Class);
                 Invite(technique.Second.Class, technique.First.Class);
+                // With a Bard along, the Paladin's card for this one leads to two techniques.
+                bool isShared = technique.Kind == TechniqueKind.ShieldCharge;
+                if (isShared) Invite(HeroClass.Bard, technique.First.Class, technique.Second.Class);
                 _game.StartRun();
                 CombatSim sim = _game.Sim;
                 sim.FillRoom = true;
                 // Signature abilities would cover the technique.
                 sim.AutoCast = false;
-                if (technique == Technique.All[0]) yield return LearnFromCards(technique);
+                if (technique == Technique.All[0] || isShared) yield return LearnFromCards(technique, isShared ? "Shared" : "");
                 else
                 {
                     yield return PlayUntil(() => sim.Time >= 3f);
@@ -341,15 +344,15 @@ namespace DungeonCrawlers.Game
             party.CopyTo(Profile.Party, 0);
         }
 
-        /// <summary>Makes room for a class that is not in the party yet, without sending its partner home.</summary>
-        private void Invite(HeroClass heroClass, HeroClass partner)
+        /// <summary>Makes room for a class that is not in the party yet, without sending its partners home.</summary>
+        private void Invite(HeroClass heroClass, params HeroClass[] partners)
         {
             if (Array.Exists(Profile.Party, h => h.Type == heroClass)) return;
-            Profile.SetPartyMember(Array.FindIndex(Profile.Party, h => h.Type != partner), heroClass);
+            Profile.SetPartyMember(Array.FindIndex(Profile.Party, h => !partners.Contains(h.Type)), heroClass);
         }
 
         /// <summary>Both heroes are one card short, so the first cards on offer complete the technique.</summary>
-        private IEnumerator LearnFromCards(Technique technique)
+        private IEnumerator LearnFromCards(Technique technique, string label)
         {
             CombatSim sim = _game.Sim;
             Array.Find(sim.Heroes, h => h.Class == technique.First.Class).Upgrades[technique.First] = Technique.Mastery;
@@ -357,7 +360,7 @@ namespace DungeonCrawlers.Game
             _takesCards = false;
             yield return PlayUntil(() => sim.IsChoosing);
             yield return new WaitForSecondsRealtime(1f);
-            yield return Capture("TechniqueCard");
+            yield return Capture("TechniqueCard" + label);
             for (int i = 0; i < sim.Choices.Count; i++)
             {
                 if (sim.Choices[i].Upgrade != technique.Second) continue;
@@ -367,7 +370,7 @@ namespace DungeonCrawlers.Game
 
             _takesCards = true;
             yield return new WaitForSecondsRealtime(1f);
-            yield return Capture("TechniqueLearned");
+            yield return Capture("TechniqueLearned" + label);
             _game.StopCelebrating();
         }
 

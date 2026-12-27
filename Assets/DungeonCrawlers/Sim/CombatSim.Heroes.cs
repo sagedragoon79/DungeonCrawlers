@@ -395,9 +395,11 @@ namespace DungeonCrawlers.Sim
 
         private float RallyHaste(Hero hero) => hero.RallyTime > 0f ? Heroes[hero.RalliedBy].Stats.RallyHaste : 0f;
 
+        /// <summary>A distance below zero pulls the enemy in, but never past the middle.</summary>
         private void Push(ref Enemy enemy, Vector2 from, float distance)
         {
             distance *= Config.StatsFor(enemy.Type).KnockbackTaken;
+            distance = MathF.Max(distance, -Vector2.Distance(from, enemy.Position));
             enemy.Position = KeepInRoom(enemy, enemy.Position + DirectionTo(from, enemy.Position) * distance);
         }
 
@@ -673,7 +675,7 @@ namespace DungeonCrawlers.Sim
                 ref Enemy enemy = ref _enemies[i];
                 if (enemy.Health <= 0f || !Touches(enemy, centre, radius)) continue;
                 Afflict(ref enemy, ailments, heroIndex);
-                if (push > 0f) Push(ref enemy, centre, push);
+                if (push != 0f) Push(ref enemy, centre, push);
                 total += DamageEnemy(i, damage, heroIndex);
             }
 

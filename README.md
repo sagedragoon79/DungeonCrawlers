@@ -160,9 +160,9 @@ Hero cards at the dungeon gate and in the tavern show both traits beside the por
 
 ## Team techniques
 
-When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which technique they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
+When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which techniques they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
 
-Any four different classes share at least one. The pause menu and the dungeon gate list the ones a party can learn.
+Every two classes have one together, so any four different classes can learn six. One upgrade can lead to more than one of them. The pause menu and the dungeon gate list the ones a party can learn.
 
 | Technique | Upgrades | What it does |
 | --- | --- | --- |
@@ -181,6 +181,36 @@ Any four different classes share at least one. The pause menu and the dungeon ga
 | **Thousand Cuts** | Rogue's Keen Edge, Fighter's Weapon Drill | Twenty lightning-fast cuts jump from enemy to enemy. |
 | **War Drums** | Barbarian's Thick Hide, Bard's Sharp Notes | Three thundering beats throw enemies back and stop them in their tracks. |
 | **Blighted Grove** | Warlock's Spite, Druid's Deep Roots | Cursed roots hold a whole crowd and feed its life to the party. |
+| **Silent Verdict** | Paladin's Heavy Blade, Rogue's Shadow Flurry | Ghostly blades fall on the strongest enemies nearby and mark them to take 30% more damage. |
+| **Sacred Grove** | Paladin's Iron Skin, Druid's Spreading Reach | Holy roots hold everyone around the party, and their life heals it. |
+| **Eclipse** | Warlock's Soul Hunger, Paladin's Challenge | Rings of light and shadow spread out from the party, burning and cursing enemies. |
+| **Hammers of Dawn** | Barbarian's Earthshaker, Paladin's Long Reach | Golden hammers crash down all around and stop enemies in their tracks. |
+| **Shield Charge** | Fighter's War Cry, Paladin's Challenge | A wall of shields charges the biggest crowd and throws it back. |
+| **Battle Hymn** | Paladin's Challenge, Bard's Showstopper | Three waves of song slow enemies, and every blow heals the party. |
+| **Crossfire** | Ranger's Sharp Arrows, Rogue's Weak Spots | Arrows and daggers fly out in six directions at once, again and again. |
+| **Falcon Dive** | Druid's Fast Growth, Ranger's Arrow Storm | A flock of falcons dives at enemies all around and slows them. |
+| **Black Arrow** | Warlock's Soul Hunger, Ranger's Split Shot | A giant cursed arrow flies through everything in a long line. |
+| **Giant Slayer** | Ranger's Arrow Storm, Barbarian's Thick Hide | One enormous shot at the strongest enemy nearby, which throws back everyone beside it. |
+| **Spear Rain** | Ranger's Arrow Storm, Fighter's Weapon Drill | Spears rain on the biggest crowd and pin it to the floor. |
+| **Whistling Arrows** | Ranger's Quick Draw, Bard's Showstopper | A singing stream of arrows sweeps all the way round the party. |
+| **Shadowflame** | Wizard's Big Blast, Rogue's Keen Edge | A black flame hunts enemies down and sets them alight. |
+| **Wildfire** | Wizard's Hot Flames, Druid's Fast Growth | Thorns grow under the biggest crowd and go up in flames. |
+| **Void Rift** | Wizard's Deep Freeze, Warlock's Spite | A hole in the world opens under the biggest crowd and pulls everyone in. |
+| **Earthquake** | Wizard's Deep Freeze, Barbarian's Earthshaker | The whole floor shakes, and enemies near and far can hardly walk. |
+| **Dragon Lance** | Wizard's Deep Freeze, Fighter's War Cry | Dragon fire bursts from a spear and burns everything in a long line. |
+| **Chain Lightning** | Wizard's Quick Casting, Bard's Showstopper | Lightning jumps from enemy to enemy in time with the music. |
+| **Last Rites** | Rogue's Shadow Flurry, Cleric's Hallowed Ground | A final blow to the strongest enemy nearby. Its life heals the party. |
+| **Spring Rain** | Cleric's Holy Might, Druid's Wild Power | When the party is hurt, warm rain heals it and slows every enemy nearby. |
+| **Soul Harvest** | Cleric's Hallowed Ground, Warlock's Soul Hunger | Rings of pale light draw the life out of enemies and give it to the party. |
+| **Wrath of Heaven** | Cleric's Mending, Barbarian's Wild Swings | Lightning strikes the strongest enemies nearby and stuns everyone beside them. |
+| **Spirit Guard** | Cleric's Wide Grace, Fighter's War Cry | Ghostly shields circle the party and push away anyone who comes close. |
+| **Choir of Light** | Cleric's Hallowed Ground, Bard's Sharp Notes | Beams of light shine out in six directions and mark enemies to take 30% more damage. |
+| **Viper Nest** | Rogue's Shadow Flurry, Druid's Deep Roots | Snakes pour over the biggest crowd. Their venom makes it take 30% more damage. |
+| **Blood Frenzy** | Barbarian's Earthshaker, Rogue's Quick Hands | Axe and dagger tear from enemy to enemy, and every cut heals the party. |
+| **Angry Swarm** | Druid's Fast Growth, Bard's Echo | Bees follow the tune, chase enemies and slow them. |
+| **Infernal Axe** | Warlock's Dark Power, Barbarian's Great Axe | A demon's axe sweeps all the way round the party and curses everyone it hits. |
+| **Ghost Riders** | Warlock's Fast Whispers, Fighter's Footwork | Dead knights ride through the biggest crowd and leave a curse behind. |
+| **Grand Finale** | Fighter's Long Arm, Bard's Quick Fingers | On the last note, spears shoot out in six directions and throw enemies back. |
 
 ## Omens, gods and oaths
 
