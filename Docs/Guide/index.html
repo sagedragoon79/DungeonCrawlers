@@ -82,7 +82,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
   <div id="crypt" role="group" aria-label="Classes"></div>
 </header>
 <nav class="scroll" aria-label="Sections">
-  <a href="#classes">Classes</a><a href="#cut">Fighter</a><a href="#planned">Planned</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
+  <a href="#classes">Classes</a><a href="#tanks">Tanks</a><a href="#cut">Fighter</a><a href="#planned">Planned</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
 </nav>
 <main id="main"><section><p id="wait">Loading the guide.</p></section></main>
 <script>
@@ -95,7 +95,7 @@ const num = v => Number(v).toLocaleString('en-US');
 const words = n => n.replace(/([a-z])([A-Z])/g, '$1 $2');
 const map = (list, draw) => list.map(draw).join('');
 const now = text => text.replace(/, next .*$/, '');
-let G, B, N, S;
+let G, B, N, S, K;
 
 const sprite = (name, k = 2) => {
   const at = S.at[name];
@@ -231,6 +231,20 @@ const fighter = () => {
   <div class="list"><h3>What else changes</h3><ul class="list">${map(f.gone, o => `<li><div>${line(o[0], o[1])}</div></li>`)}</ul></div></div></section>`;
 };
 
+const tanks = () => {
+  const t = N.tanks, fill = text => esc(text.replace(/{(\w+)}/g, (_, k) => K[k]));
+  const name = x => G.classes.find(c => c.name === x.hero).prestiges.find(p => p.Id === x.prestige)?.Name || x.hero;
+  const bar = v => `<b>${v}%</b><div class="bar"><i style="width:${v}%"></i></div>`;
+  const heads = ['Tank', 'Wins, new', ...K.depths.map(d => 'Wins, depth ' + d), 'Hits it takes', 'Its falls', 'Others lose', 'Its damage'];
+  const rows = [...K.results].sort((a, b) => b.trained.won - a.trained.won || b.hard.won - a.hard.won);
+  const cells = x => [`<b>${esc(name(x))}</b>${x.hero === 'Rogue' ? ' <span class="soft">(no tank)</span>' : x.prestige ? ` <span class="soft">${esc(x.hero)}</span>` : ''}`, bar(x.hard.won), ...x.trained.wonAtDepth.map(bar),
+    Math.round(x.hard.hits) + '%', x.hard.frontFalls + ' a run', Math.round(x.hard.backHurt) + ' health a minute', Math.round(x.hard.damage) + '% of the party'];
+  return `<section id="tanks"><h2>${esc(t.title)}</h2><p>${esc(t.intro)}</p>
+  <div class="scroll"><table class="stack"><thead><tr>${map(heads, h => `<th>${esc(h)}</th>`)}</tr></thead><tbody>${map(rows, x => `<tr>${map(cells(x), (v, i) => `<td data-l="${esc(heads[i])}">${v}</td>`)}</tr>`)}</tbody></table></div>
+  <p class="soft">New: ${fill(t.hard).replace(/^N/, 'n')}. Depths: ${fill(t.trained).replace(/^H/, 'h')}. The last four columns are from the runs with new heroes.</p>
+  <ul class="list two">${map(t.findings, f => `<li><div>${line(f[0], f[1])}</div></li>`)}</ul><p class="soft">${fill(t.note)}</p></section>`;
+};
+
 const planned = () => `<section id="planned"><div><span class="tag">Not in the game yet</span></div><h2>${esc(N.planned.title)}</h2><p>${esc(N.planned.intro)}</p>
   ${map(N.planned.tables, t => `<details data-c="${esc(t.name)}"><summary>${esc(t.name)}</summary>${t.open ? `<p>${esc(t.open)}</p>` : ''}<div class="scroll"><table class="stack"><thead><tr><th>Class</th><th>Normal attack</th><th>Button</th><th>By itself</th></tr></thead><tbody>${map(t.rows, r => `<tr>${map(r, (v, i) => `<td data-l="${['Class', 'Attack', 'Button', 'By itself'][i]}">${i ? esc(v) : `<b>${esc(v)}</b>`}</td>`)}</tr>`)}</tbody></table></div></details>`)}
   <ul class="list two">${map(N.planned.notes, n => `<li><div>${esc(n)}</div></li>`)}</ul></section>`;
@@ -248,7 +262,7 @@ const line = (name, text) => `<b>${esc(name)}</b>${esc(text)}`;
 
 const page = () => {
   const c = G.config, L = G.levels, at = d => G.depths[d - 1], sum = n => L.experience.slice(0, n - 1).reduce((a, b) => a + b, 0);
-  return `<section id="classes"><div id="detail" style="display:grid;gap:22px"></div></section>${fighter()}${planned()}
+  return `<section id="classes"><div id="detail" style="display:grid;gap:22px"></div></section>${tanks()}${fighter()}${planned()}
   <section id="techniques"><h2>Team techniques</h2><p>When two heroes each raise the right card to level 5 in the same run, they learn a shared attack that works by itself while both stand. Any four different classes can learn six. Choose one class to see all of its techniques, or a whole party to see what it can learn.</p>
   <div class="chips" id="mix" role="group" aria-label="Classes in the party">${map(G.classes, x => `<button type="button" data-c="${esc(x.name)}">${esc(x.name)}</button>`)}</div><p class="soft" id="found" aria-live="polite"></p><ul class="list two" id="techs"></ul></section>
   <section id="heroes"><h2>Races and party traits</h2><p>There is one named hero for every race and class, ${G.races.length * G.classes.length} in all. Four are there from the start: a Paladin, a Ranger, a Wizard and a Cleric. The rest wait in cages in the dungeon or in the tavern.</p>
@@ -297,8 +311,8 @@ const follow = () => {
 };
 
 const load = file => fetch(file).then(r => { if (!r.ok) throw Error(file); return r.json(); });
-Promise.all(['guide.json', 'bots.json', 'notes.json', 'sprites.json'].map(load)).then(async data => {
-  [G, B, N, S] = data;
+Promise.all(['guide.json', 'bots.json', 'notes.json', 'sprites.json', 'tanks.json'].map(load)).then(async data => {
+  [G, B, N, S, K] = data;
   $('version').textContent = N.version;
   // The picture is a room of the Crypt, drawn once from the game's own floor and wall.
   const sheet = new Image();

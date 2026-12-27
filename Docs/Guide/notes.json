@@ -557,5 +557,42 @@
    "Hourglass",
    "Makes all abilities ready"
   ]
- ]
+ ],
+ "tanks": {
+  "title": "Tanks compared",
+  "intro": "Every tank led the same Ranger, Wizard and Cleric, who had no prestige classes. Only the hero in front changed. The Rogue shows how the party does without a tank.",
+  "hard": "New heroes at 1.6 times the normal difficulty",
+  "trained": "Heroes at level {level} with skills at rank {skill} and gear at rank {gear}",
+  "findings": [
+   [
+    "Two tanks are far ahead",
+    "Juggernaut and Shapeshifter still win about 70% at depth 12. The best of the others, Guardian, wins 25%."
+   ],
+   [
+    "The Paladin is the weakest tank",
+    "It draws plenty of attacks, but falls about three times a run and deals only a fifth of the damage. All three of its prestige classes improve on that, Guardian most of all."
+   ],
+   [
+    "Guardian protects best",
+    "The three heroes behind it lose the least health, just ahead of Shapeshifter and Juggernaut. It deals little damage in return."
+   ],
+   [
+    "Knight sits with the Paladins",
+    "At depth 11 it does as well as Guardian and Avenger, but at depth 12 it falls back to the level of a Crusader."
+   ],
+   [
+    "Plain Fighter and Barbarian are not tanks",
+    "Neither draws enemies, so they take only about 40% of the hits. Prestige classes make the tank."
+   ],
+   [
+    "Why Juggernaut leads",
+    "The shout after its leap matters most, then the health it regains from each enemy the leap hits. Without the shout it drops to 28% at depths 11 and 12, and without the healing to 52%, from 86%."
+   ],
+   [
+    "Why Shapeshifter leads",
+    "It has many small advantages: twice the health, its own healing and the healing bloom for the party. Taking any single one away leaves it ahead of every Paladin."
+   ]
+  ],
+  "note": "Bots played each tank {runs} times in each setting, half of them well and half clumsily, with abilities on auto-cast. With 100 runs a depth, 10 points either way can be luck. Bots back away from crowds more than you may, so trust the order more than the exact numbers. A Paladin also gets the Holy party trait from the Cleric, which is included."
+ }
 }

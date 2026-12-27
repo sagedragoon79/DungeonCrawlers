@@ -11,7 +11,7 @@ using DungeonCrawlers.Tests;
 
 /// <summary>
 /// Writes guide.json, everything the game guide shows that comes from the rules. With --bots it also plays the
-/// prestige classes against each other and writes bots.json, which takes a few minutes.
+/// prestige classes against each other and writes bots.json, which takes a few minutes. With --tanks it compares the tanks and writes tanks.json.
 /// </summary>
 internal static class Program
 {
@@ -20,11 +20,12 @@ internal static class Program
 
     private static readonly HeroClass[] Classes = (HeroClass[])Enum.GetValues(typeof(HeroClass));
 
-    /// <param name="args">The folder of the game's repository, the folder to write to, and optionally --bots.</param>
+    /// <param name="args">The folder of the game's repository, the folder to write to, and optionally --bots, or --tanks with or without --quick.</param>
     private static void Main(string[] args)
     {
         string game = args[0], output = args[1];
         if (args.Contains("--bots")) Write(output, "bots.json", PlayBots());
+        else if (args.Contains("--tanks")) Write(output, "tanks.json", Tanks.Play(args.Contains("--quick") ? 20 : 400));
         else Write(output, "guide.json", Describe(File.ReadAllText(Path.Combine(game, "Assets/DungeonCrawlers/Game/HeroInfo.cs"))));
     }
 

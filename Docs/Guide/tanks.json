@@ -1,0 +1,524 @@
+{
+  "runs": 400,
+  "level": 30,
+  "skill": 5,
+  "gear": 10,
+  "depths": [
+    11,
+    12,
+    13,
+    14
+  ],
+  "results": [
+    {
+      "hero": "Paladin",
+      "prestige": "",
+      "hard": {
+        "won": 41,
+        "wonWell": 50,
+        "wonClumsily": 32,
+        "wonAtDepth": null,
+        "minutes": 4.7,
+        "hits": 70.8,
+        "frontHurt": 366.4,
+        "backHurt": 388.6,
+        "frontFalls": 3.1,
+        "backFalls": 2.6,
+        "damage": 20.1,
+        "partyDamage": 232
+      },
+      "brutal": {
+        "won": 4,
+        "wonWell": 5,
+        "wonClumsily": 2,
+        "wonAtDepth": null,
+        "minutes": 6.3,
+        "hits": 67.4,
+        "frontHurt": 373.6,
+        "backHurt": 464,
+        "frontFalls": 2.9,
+        "backFalls": 3.8,
+        "damage": 20.4,
+        "partyDamage": 214
+      },
+      "trained": {
+        "won": 9,
+        "wonWell": 10,
+        "wonClumsily": 8,
+        "wonAtDepth": [
+          31,
+          6,
+          0,
+          0
+        ],
+        "minutes": 7.3,
+        "hits": 79.4,
+        "frontHurt": 1223.3,
+        "backHurt": 1166.2,
+        "frontFalls": 1.8,
+        "backFalls": 2.9,
+        "damage": 13.2,
+        "partyDamage": 3329
+      }
+    },
+    {
+      "hero": "Paladin",
+      "prestige": "crusader",
+      "hard": {
+        "won": 60,
+        "wonWell": 68,
+        "wonClumsily": 51,
+        "wonAtDepth": null,
+        "minutes": 4.5,
+        "hits": 70.9,
+        "frontHurt": 375.9,
+        "backHurt": 380.8,
+        "frontFalls": 2.8,
+        "backFalls": 2.1,
+        "damage": 25.9,
+        "partyDamage": 244
+      },
+      "brutal": {
+        "won": 9,
+        "wonWell": 13,
+        "wonClumsily": 4,
+        "wonAtDepth": null,
+        "minutes": 5.1,
+        "hits": 68,
+        "frontHurt": 403.6,
+        "backHurt": 480.1,
+        "frontFalls": 3.1,
+        "backFalls": 3.9,
+        "damage": 28,
+        "partyDamage": 237
+      },
+      "trained": {
+        "won": 13,
+        "wonWell": 15,
+        "wonClumsily": 11,
+        "wonAtDepth": [
+          43,
+          9,
+          0,
+          0
+        ],
+        "minutes": 6.8,
+        "hits": 79.9,
+        "frontHurt": 1260.3,
+        "backHurt": 1145.7,
+        "frontFalls": 1.7,
+        "backFalls": 2.8,
+        "damage": 20.7,
+        "partyDamage": 3191
+      }
+    },
+    {
+      "hero": "Paladin",
+      "prestige": "guardian",
+      "hard": {
+        "won": 76,
+        "wonWell": 84,
+        "wonClumsily": 68,
+        "wonAtDepth": null,
+        "minutes": 4.7,
+        "hits": 75.7,
+        "frontHurt": 351.3,
+        "backHurt": 305.9,
+        "frontFalls": 1.7,
+        "backFalls": 1.2,
+        "damage": 20.6,
+        "partyDamage": 250
+      },
+      "brutal": {
+        "won": 18,
+        "wonWell": 26,
+        "wonClumsily": 10,
+        "wonAtDepth": null,
+        "minutes": 5.6,
+        "hits": 73,
+        "frontHurt": 398.1,
+        "backHurt": 412.6,
+        "frontFalls": 2.4,
+        "backFalls": 3.3,
+        "damage": 21.4,
+        "partyDamage": 264
+      },
+      "trained": {
+        "won": 22,
+        "wonWell": 26,
+        "wonClumsily": 17,
+        "wonAtDepth": [
+          61,
+          25,
+          0,
+          0
+        ],
+        "minutes": 7,
+        "hits": 86.6,
+        "frontHurt": 1260.8,
+        "backHurt": 816.9,
+        "frontFalls": 1.2,
+        "backFalls": 2.2,
+        "damage": 14.4,
+        "partyDamage": 3875
+      }
+    },
+    {
+      "hero": "Paladin",
+      "prestige": "avenger",
+      "hard": {
+        "won": 66,
+        "wonWell": 76,
+        "wonClumsily": 56,
+        "wonAtDepth": null,
+        "minutes": 4.6,
+        "hits": 78.7,
+        "frontHurt": 398,
+        "backHurt": 335.8,
+        "frontFalls": 3,
+        "backFalls": 1.8,
+        "damage": 29.5,
+        "partyDamage": 246
+      },
+      "brutal": {
+        "won": 11,
+        "wonWell": 16,
+        "wonClumsily": 6,
+        "wonAtDepth": null,
+        "minutes": 5.2,
+        "hits": 75.3,
+        "frontHurt": 438.8,
+        "backHurt": 448.8,
+        "frontFalls": 3.6,
+        "backFalls": 4,
+        "damage": 29.2,
+        "partyDamage": 247
+      },
+      "trained": {
+        "won": 19,
+        "wonWell": 24,
+        "wonClumsily": 14,
+        "wonAtDepth": [
+          55,
+          21,
+          0,
+          0
+        ],
+        "minutes": 6.9,
+        "hits": 86.2,
+        "frontHurt": 1370.1,
+        "backHurt": 946,
+        "frontFalls": 1.6,
+        "backFalls": 2.5,
+        "damage": 20.1,
+        "partyDamage": 3327
+      }
+    },
+    {
+      "hero": "Fighter",
+      "prestige": "",
+      "hard": {
+        "won": 31,
+        "wonWell": 37,
+        "wonClumsily": 24,
+        "wonAtDepth": null,
+        "minutes": 4.2,
+        "hits": 39.3,
+        "frontHurt": 271.3,
+        "backHurt": 412,
+        "frontFalls": 3.2,
+        "backFalls": 3.6,
+        "damage": 27.6,
+        "partyDamage": 221
+      },
+      "brutal": {
+        "won": 2,
+        "wonWell": 2,
+        "wonClumsily": 0,
+        "wonAtDepth": null,
+        "minutes": 4.8,
+        "hits": 37.7,
+        "frontHurt": 276.6,
+        "backHurt": 464.2,
+        "frontFalls": 2.8,
+        "backFalls": 4.6,
+        "damage": 28.2,
+        "partyDamage": 195
+      },
+      "trained": {
+        "won": 8,
+        "wonWell": 12,
+        "wonClumsily": 4,
+        "wonAtDepth": [
+          27,
+          3,
+          0,
+          0
+        ],
+        "minutes": 5.1,
+        "hits": 35.3,
+        "frontHurt": 1135.3,
+        "backHurt": 1976,
+        "frontFalls": 1.9,
+        "backFalls": 3.3,
+        "damage": 19.1,
+        "partyDamage": 2540
+      }
+    },
+    {
+      "hero": "Fighter",
+      "prestige": "knight",
+      "hard": {
+        "won": 56,
+        "wonWell": 62,
+        "wonClumsily": 51,
+        "wonAtDepth": null,
+        "minutes": 4.4,
+        "hits": 70,
+        "frontHurt": 284.5,
+        "backHurt": 340.4,
+        "frontFalls": 2.1,
+        "backFalls": 2.4,
+        "damage": 31.5,
+        "partyDamage": 243
+      },
+      "brutal": {
+        "won": 4,
+        "wonWell": 6,
+        "wonClumsily": 2,
+        "wonAtDepth": null,
+        "minutes": 4.8,
+        "hits": 67.5,
+        "frontHurt": 314.5,
+        "backHurt": 428.5,
+        "frontFalls": 2.4,
+        "backFalls": 4.2,
+        "damage": 32.6,
+        "partyDamage": 232
+      },
+      "trained": {
+        "won": 18,
+        "wonWell": 22,
+        "wonClumsily": 13,
+        "wonAtDepth": [
+          63,
+          8,
+          0,
+          0
+        ],
+        "minutes": 6.1,
+        "hits": 80.6,
+        "frontHurt": 1102.3,
+        "backHurt": 1077.1,
+        "frontFalls": 1.6,
+        "backFalls": 2.7,
+        "damage": 22.6,
+        "partyDamage": 3468
+      }
+    },
+    {
+      "hero": "Barbarian",
+      "prestige": "",
+      "hard": {
+        "won": 36,
+        "wonWell": 44,
+        "wonClumsily": 28,
+        "wonAtDepth": null,
+        "minutes": 4.3,
+        "hits": 43,
+        "frontHurt": 317.4,
+        "backHurt": 444.9,
+        "frontFalls": 3.2,
+        "backFalls": 4.3,
+        "damage": 31.3,
+        "partyDamage": 228
+      },
+      "brutal": {
+        "won": 2,
+        "wonWell": 2,
+        "wonClumsily": 1,
+        "wonAtDepth": null,
+        "minutes": 4.8,
+        "hits": 40.8,
+        "frontHurt": 323,
+        "backHurt": 503.2,
+        "frontFalls": 3,
+        "backFalls": 5.4,
+        "damage": 33,
+        "partyDamage": 202
+      },
+      "trained": {
+        "won": 6,
+        "wonWell": 9,
+        "wonClumsily": 2,
+        "wonAtDepth": [
+          21,
+          1,
+          0,
+          0
+        ],
+        "minutes": 5.1,
+        "hits": 38.7,
+        "frontHurt": 1302.7,
+        "backHurt": 2032.8,
+        "frontFalls": 1.6,
+        "backFalls": 3.7,
+        "damage": 36.2,
+        "partyDamage": 2156
+      }
+    },
+    {
+      "hero": "Barbarian",
+      "prestige": "juggernaut",
+      "hard": {
+        "won": 80,
+        "wonWell": 86,
+        "wonClumsily": 74,
+        "wonAtDepth": null,
+        "minutes": 4.3,
+        "hits": 71.1,
+        "frontHurt": 233.2,
+        "backHurt": 315.7,
+        "frontFalls": 0.8,
+        "backFalls": 1.3,
+        "damage": 35.8,
+        "partyDamage": 253
+      },
+      "brutal": {
+        "won": 20,
+        "wonWell": 26,
+        "wonClumsily": 14,
+        "wonAtDepth": null,
+        "minutes": 4.7,
+        "hits": 67.9,
+        "frontHurt": 289.4,
+        "backHurt": 433,
+        "frontFalls": 1.9,
+        "backFalls": 4.1,
+        "damage": 38.3,
+        "partyDamage": 267
+      },
+      "trained": {
+        "won": 61,
+        "wonWell": 64,
+        "wonClumsily": 58,
+        "wonAtDepth": [
+          97,
+          75,
+          56,
+          16
+        ],
+        "minutes": 6.1,
+        "hits": 86.1,
+        "frontHurt": 1145,
+        "backHurt": 993.7,
+        "frontFalls": 0.4,
+        "backFalls": 1.1,
+        "damage": 53.2,
+        "partyDamage": 7584
+      }
+    },
+    {
+      "hero": "Druid",
+      "prestige": "shapeshifter",
+      "hard": {
+        "won": 88,
+        "wonWell": 94,
+        "wonClumsily": 82,
+        "wonAtDepth": null,
+        "minutes": 4.3,
+        "hits": 65.6,
+        "frontHurt": 293.4,
+        "backHurt": 314.1,
+        "frontFalls": 0.6,
+        "backFalls": 0.7,
+        "damage": 37.6,
+        "partyDamage": 254
+      },
+      "brutal": {
+        "won": 29,
+        "wonWell": 34,
+        "wonClumsily": 24,
+        "wonAtDepth": null,
+        "minutes": 4.7,
+        "hits": 63.1,
+        "frontHurt": 371.1,
+        "backHurt": 448.1,
+        "frontFalls": 2.1,
+        "backFalls": 3.4,
+        "damage": 38.6,
+        "partyDamage": 281
+      },
+      "trained": {
+        "won": 52,
+        "wonWell": 57,
+        "wonClumsily": 48,
+        "wonAtDepth": [
+          93,
+          69,
+          48,
+          0
+        ],
+        "minutes": 6.3,
+        "hits": 73.7,
+        "frontHurt": 1130.5,
+        "backHurt": 1056.1,
+        "frontFalls": 0.7,
+        "backFalls": 1.3,
+        "damage": 28.4,
+        "partyDamage": 5799
+      }
+    },
+    {
+      "hero": "Rogue",
+      "prestige": "",
+      "hard": {
+        "won": 3,
+        "wonWell": 6,
+        "wonClumsily": 0,
+        "wonAtDepth": null,
+        "minutes": 4,
+        "hits": 36.6,
+        "frontHurt": 219.5,
+        "backHurt": 442.4,
+        "frontFalls": 5,
+        "backFalls": 4.6,
+        "damage": 26.3,
+        "partyDamage": 174
+      },
+      "brutal": {
+        "won": 0,
+        "wonWell": 0,
+        "wonClumsily": 0,
+        "wonAtDepth": null,
+        "minutes": 0,
+        "hits": 35.8,
+        "frontHurt": 209.9,
+        "backHurt": 444.6,
+        "frontFalls": 3.8,
+        "backFalls": 4.3,
+        "damage": 28.4,
+        "partyDamage": 152
+      },
+      "trained": {
+        "won": 0,
+        "wonWell": 1,
+        "wonClumsily": 0,
+        "wonAtDepth": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "minutes": 6.7,
+        "hits": 33.6,
+        "frontHurt": 820.1,
+        "backHurt": 1846.6,
+        "frontFalls": 3,
+        "backFalls": 3.5,
+        "damage": 17.1,
+        "partyDamage": 2044
+      }
+    }
+  ]
+}
