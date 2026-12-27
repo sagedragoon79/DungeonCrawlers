@@ -803,7 +803,7 @@ namespace DungeonCrawlers.Sim
         {
             Attack = AttackStyle.Sweep, Signature = Signature.Taunt,
             MaxHealth = 165f, Damage = 17f, Cooldown = 0.8f, Range = 2.4f, ArcDegrees = 130f, Knockback = 0.7f,
-            HolyDamage = 1.3f, Auto = AutoAbility.LayOnHands, AutoHeal = 15f, AutoCooldown = 15f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
+            HolyDamage = 1.3f, DamageTaken = 0.92f, Auto = AutoAbility.LayOnHands, AutoHeal = 18f, AutoCooldown = 13f, PartyReviveSpeed = 1.25f, Prayer = 0.75f,
             SignatureCooldown = 12f, SignatureRadius = 7f, SignatureDuration = 3.5f
         };
 

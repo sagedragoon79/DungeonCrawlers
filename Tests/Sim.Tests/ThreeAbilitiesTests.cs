@@ -44,6 +44,31 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void ConsecrationHealsHeroesInside()
+        {
+            // The party trait heals a little as well, so this is about the difference.
+            Assert.That(HealthAfterConsecration(6f), Is.GreaterThan(HealthAfterConsecration(0f) + 10f));
+        }
+
+        private static float HealthAfterConsecration(float heal)
+        {
+            var config = new SimConfig { EnemyDamageScale = 0f };
+            PrestigeClass.Find("crusader").ApplyTo(config.Paladin);
+            config.Paladin.SignatureHeal = heal;
+            config.Cleric.Heal = 0f;
+            config.Cleric.Auto = AutoAbility.None;
+            var sim = new CombatSim(config, 1);
+            for (int i = 0; i < 60 * 8; i++)
+            {
+                sim.RequestCast(0);
+                if (i == 0) sim.Heroes[0].Health = 50f;
+                sim.Step(System.Numerics.Vector2.Zero);
+            }
+
+            return sim.Heroes[0].Health;
+        }
+
+        [Test]
         public void RechargeBringsBothAbilitiesBackSooner()
         {
             HeroStats plain = new SimConfig().Bard, trained = plain.Clone();

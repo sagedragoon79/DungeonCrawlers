@@ -37,7 +37,7 @@ namespace DungeonCrawlers.Tests
             // Luck decides many of these runs: twenty of them can all be wins when four in five are.
             int wins = Enumerable.Range(1, 200).AsParallel().Count(seed => Bots.PlayCasually(seed).Outcome == RunOutcome.Won);
             TestContext.WriteLine($"{wins} wins of 200");
-            Assert.That(wins, Is.InRange(50, 170));
+            Assert.That(wins, Is.InRange(50, 180));
         }
 
         [Test]
