@@ -26,6 +26,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>The run waits while the player reads about a new technique.</summary>
         private bool _celebrating;
+
+        /// <summary>The new technique on screen. One card can teach several.</summary>
+        private int _celebrated;
         private float _unspentTime;
 
         /// <summary>What the player chose last, which an oath can overrule for a run.</summary>
@@ -67,7 +70,7 @@ namespace DungeonCrawlers.Game
             _hud.Menus.UpgradeChosen += ChooseUpgrade;
             _hud.Menus.LeaveDungeonClicked += LeaveDungeon;
             _hud.Menus.GoDeeperClicked += GoDeeper;
-            _hud.Menus.TechniqueSeen += StopCelebrating;
+            _hud.Menus.TechniqueSeen += CelebrateNext;
             _hud.Menus.TownClicked += EnterTown;
             _hud.Menus.MainMenuClicked += EnterMainMenu;
             _hud.Menus.PauseClicked += Pause;
@@ -128,6 +131,7 @@ namespace DungeonCrawlers.Game
             if (Sim.Techniques.Count > known)
             {
                 _celebrating = true;
+                _celebrated = known;
                 ShowLearned();
                 return;
             }
@@ -149,14 +153,21 @@ namespace DungeonCrawlers.Game
             CloseMenu();
         }
 
-        /// <summary>Closes the screen about a new technique.</summary>
+        private void CelebrateNext()
+        {
+            _celebrated++;
+            if (_celebrated < Sim.Techniques.Count) ShowLearned();
+            else StopCelebrating();
+        }
+
+        /// <summary>Closes the screen about a new technique, and skips any others.</summary>
         public void StopCelebrating()
         {
             _celebrating = false;
             if (!Sim.IsChoosing) CloseMenu();
         }
 
-        private void ShowLearned() => _hud.Menus.ShowLearned(Sim.Techniques[Sim.Techniques.Count - 1]);
+        private void ShowLearned() => _hud.Menus.ShowLearned(Sim.Techniques[_celebrated]);
 
         public void EnterTown()
         {

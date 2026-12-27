@@ -38,21 +38,67 @@ namespace DungeonCrawlers.Tests
             for (int i = 0; i < seconds * 60f; i++) sim.Step(Vector2.Zero);
         }
 
-        [Test]
-        public void AnyFourDifferentClassesShareATechnique()
-        {
-            foreach (HeroClass heroClass in AllClasses)
-                Assert.That(Technique.All.Count(t => t.First.Class == heroClass || t.Second.Class == heroClass), Is.EqualTo(3));
-            Upgrade[] halves = Technique.All.SelectMany(t => new[] { t.First, t.Second }).ToArray();
-            Assert.That(halves, Is.Unique);
-            Assert.That(Technique.All.Select(t => t.Kind), Is.Unique);
-            Assert.That(Technique.All.Count, Is.EqualTo(Enum.GetValues(typeof(TechniqueKind)).Length));
+        /// <summary>Every party of four different classes.</summary>
+        private static IEnumerable<HeroClass[]> MixedParties() => Enumerable.Range(0, 1 << AllClasses.Length)
+            .Select(mask => AllClasses.Where((_, i) => (mask >> i & 1) == 1).ToArray()).Where(party => party.Length == 4);
 
-            for (int mask = 0; mask < 1 << AllClasses.Length; mask++)
+        [Test]
+        public void EveryTwoClassesShareOneTechnique()
+        {
+            var pairs = Technique.All.Select(t => t.First.Class < t.Second.Class ? (t.First.Class, t.Second.Class) : (t.Second.Class, t.First.Class)).ToArray();
+            Assert.That(pairs, Is.Unique);
+            Assert.That(pairs.Length, Is.EqualTo(AllClasses.Length * (AllClasses.Length - 1) / 2));
+            Assert.That(Technique.All.Select(t => t.Kind), Is.Unique);
+            Assert.That(Technique.All.Select(t => t.Name), Is.Unique);
+            Assert.That(Technique.All.Count, Is.EqualTo(Enum.GetValues(typeof(TechniqueKind)).Length));
+            foreach (HeroClass[] party in MixedParties())
+                Assert.That(Technique.For(party).Count, Is.EqualTo(6), string.Join(", ", party));
+        }
+
+        [Test]
+        public void NoPartyLearnsMuchMoreCheaplyThanAnother()
+        {
+            Upgrade[] halves = Technique.All.SelectMany(t => new[] { t.First, t.Second }).ToArray();
+            Assert.That(halves.Any(u => u.IsQuestCard), Is.False, "a new player could not learn it");
+            foreach (HeroClass[] party in MixedParties())
             {
-                HeroClass[] party = AllClasses.Where((_, i) => (mask >> i & 1) == 1).ToArray();
-                if (party.Length == 4) Assert.That(Technique.For(party), Is.Not.Empty, string.Join(", ", party));
+                int upgrades = Technique.For(party).SelectMany(t => new[] { t.First, t.Second }).Distinct().Count();
+                Assert.That(upgrades, Is.InRange(9, 12), string.Join(", ", party));
             }
+        }
+
+        [Test]
+        public void OneCardCanTeachTwoTechniques()
+        {
+            Technique charge = Get(TechniqueKind.ShieldCharge), hymn = Get(TechniqueKind.BattleHymn);
+            Assert.That(charge.Second, Is.SameAs(hymn.First), "both need this");
+            HeroClass[] party = { HeroClass.Paladin, HeroClass.Fighter, HeroClass.Bard, HeroClass.Cleric };
+            var sim = new CombatSim(new SimConfig { FirstLevelExperience = 1, EnemyDamageScale = 0f, BossSeconds = 9999f }, 1, party);
+            sim.Heroes[0].Upgrades[charge.Second] = Technique.Mastery - 1;
+            sim.Heroes[1].Upgrades[charge.First] = sim.Heroes[2].Upgrades[hymn.Second] = Technique.Mastery;
+            while (!sim.IsChoosing) sim.Step(Bots.Kite(sim));
+            sim.Choose(sim.Choices.ToList().FindIndex(c => c.Upgrade == charge.Second));
+            Assert.That(sim.Techniques.Select(t => t.Technique), Is.EquivalentTo(new[] { charge, hymn }));
+        }
+
+        [Test]
+        public void AVoidRiftPullsEnemiesIn()
+        {
+            CombatSim sim = OnlyTechnique(Get(TechniqueKind.VoidRift));
+            sim.Config.EnemyHealthScale = 100f;
+            Run(sim, 6f);
+            // Nobody walks any more, so only the rift moves them.
+            foreach (EnemyType type in Enum.GetValues(typeof(EnemyType))) sim.Config.StatsFor(type).Speed = 0f;
+            sim.Learn(Get(TechniqueKind.VoidRift));
+            TeamTechnique rift = sim.Techniques[0];
+            while (!rift.IsActive) sim.Step(Vector2.Zero);
+            float before = Near().Average(), radius = rift.Technique.Radius;
+            int inside = Near().Count(d => d < radius * 0.4f);
+            while (rift.IsActive) sim.Step(Vector2.Zero);
+            Assert.That(Near().Count(d => d < radius * 0.4f), Is.GreaterThan(inside));
+            Assert.That(Near().Average(), Is.LessThan(before));
+
+            float[] Near() => sim.Enemies.ToArray().Select(e => Vector2.Distance(e.Position, rift.Position)).ToArray();
         }
 
         [Test]
@@ -98,7 +144,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void EveryTechniqueWorksAndBothHeroesGetTheCredit([Values] TechniqueKind kind)
         {
-            bool heals = kind == TechniqueKind.DawnAegis;
+            bool heals = Get(kind).Shape == TechniqueShape.Shelter;
             CombatSim sim = OnlyTechnique(Get(kind));
             Run(sim, 15f);
             Assert.That(sim.Heroes.Sum(h => h.DamageDealt), Is.Zero);
@@ -122,7 +168,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(started, Is.InRange(heals ? 1 : 2, 4));
             Assert.That(ended, Is.InRange(started - 1, started));
             Assert.That(hits, Is.GreaterThan(started * Get(kind).Beats / 2));
-            if (heals) Assert.That(sim.Heroes[1].DamageBlocked, Is.GreaterThan(0f));
+            if (heals) Assert.That(sim.Heroes[1].DamageBlocked, Get(kind).Shields ? Is.GreaterThan(0f) : (NUnit.Framework.Constraints.IResolveConstraint)Is.Zero);
             // Curses go off after the technique, and those bursts belong to the Warlock alone.
             else Assert.That(sim.Heroes[1].DamageDealt, Is.EqualTo(sim.Techniques[0].RunTotal * 0.5f).Within(1).Percent);
         }
@@ -202,16 +248,22 @@ namespace DungeonCrawlers.Tests
             return sim;
         }
 
-        /// <summary>How soon a player who aims for a technique gets one, and how often one falls into the lap of others.</summary>
+        /// <summary>
+        /// How soon a player who aims for techniques gets them, and how often they fall into the lap of others.
+        /// The parties need twelve different upgrades for all six techniques, then ten and nine.
+        /// </summary>
         [Test, Explicit]
         public void LearningReport()
         {
+            HeroClass[][] parties = new[] { Standard }.Concat(new[] { 10, 9 }.Select(n => MixedParties()
+                .First(p => Technique.For(p).SelectMany(t => new[] { t.First, t.Second }).Distinct().Count() == n))).ToArray();
+            foreach (HeroClass[] classes in parties)
             foreach (bool trained in new[] { false, true })
             foreach (bool aims in new[] { false, true })
             {
                 CombatSim[] runs = Enumerable.Range(1, 100).AsParallel().Select(seed =>
                 {
-                    HeroSetup[] party = Standard.Select(c => new HeroSetup(c, new SimConfig().StatsFor(c).Clone())).ToArray();
+                    HeroSetup[] party = classes.Select(c => new HeroSetup(c, new SimConfig().StatsFor(c).Clone())).ToArray();
                     if (trained)
                         foreach (HeroSetup hero in party) hero.KnownUpgrades.AddRange(Profile.Talents(hero.Class));
                     var sim = new CombatSim(new SimConfig(), seed, party) { AutoCast = true };
@@ -226,7 +278,7 @@ namespace DungeonCrawlers.Tests
                     return sim;
                 }).ToArray();
                 float[] first = runs.Where(r => r.Techniques.Count > 0).Select(r => r.Techniques[0].LearnedAt).OrderBy(t => t).ToArray();
-                TestContext.Out.WriteLine($"trained {trained}, aims {aims}: {first.Length} of 100 runs learn one, " +
+                TestContext.Out.WriteLine($"{string.Join(", ", classes)}, trained {trained}, aims {aims}: {first.Length} of 100 runs learn one, " +
                                           $"typically at {(first.Length == 0 ? 0f : first[first.Length / 2]):0}s; {runs.Average(r => r.Techniques.Count):0.0} per run, run level {runs.Average(r => r.Level):0.0}, {runs.Count(r => r.Outcome == RunOutcome.Won)} wins");
             }
         }
@@ -234,14 +286,15 @@ namespace DungeonCrawlers.Tests
         /// <summary>The card that brings the party closest to any technique it does not know.</summary>
         private static int Closest(CombatSim sim)
         {
+            HeroClass[] party = sim.Heroes.Select(h => h.Class).ToArray();
             int Score(UpgradeChoice choice)
             {
-                Technique technique = Technique.With(choice.Upgrade);
-                if (technique == null || sim.LevelOf(technique.First.Class == choice.Upgrade.Class ? technique.First : technique.Second) >= Technique.Mastery) return 0;
-                return 1 + sim.LevelOf(technique.First) + sim.LevelOf(technique.Second);
+                if (choice.Upgrade == null || sim.LevelOf(choice.Upgrade) >= Technique.Mastery) return 0;
+                return Technique.For(party).Where(t => t.First == choice.Upgrade || t.Second == choice.Upgrade)
+                    .Select(t => 1 + sim.LevelOf(t.First) + sim.LevelOf(t.Second)).DefaultIfEmpty(0).Max();
             }
 
-            return Enumerable.Range(0, sim.Choices.Count).OrderByDescending(i => Score(sim.Choices[i])).First();
+            return Enumerable.Range(0, sim.Choices.Count).OrderByDescending(i => Score(sim.Choices[i])).FirstOrDefault();
         }
     }
 }
