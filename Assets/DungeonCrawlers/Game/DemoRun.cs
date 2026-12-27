@@ -324,6 +324,8 @@ namespace DungeonCrawlers.Game
             while (!done())
             {
                 CombatSim sim = _game.Sim;
+                // The clock stops when a run ends, so nothing that waits for it would ever come.
+                if (sim.IsOver) yield break;
                 Move = new Vector2(Mathf.Cos(sim.Time * 0.8f), Mathf.Sin(sim.Time * 0.8f));
                 if (_heading.HasValue) Move = _heading.Value;
                 if (_meetsBoss)
@@ -338,8 +340,10 @@ namespace DungeonCrawlers.Game
                     Move = toGoal.magnitude > 1.5f ? toGoal.normalized : Vector2.zero;
                 }
 
+                // Standing in a corner is deadly, so there the heroes stay at full health.
+                float health = _heading.HasValue ? 1f : 0.6f;
                 foreach (Hero hero in sim.Heroes)
-                    if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * 0.6f);
+                    if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * health);
 
                 if (sim.IsChoosing && _takesCards)
                 {

@@ -356,7 +356,10 @@ namespace DungeonCrawlers.Game
         {
             Text label = _kit.Label(_fight.transform, 24, TextAnchor.MiddleCenter);
             UiKit.Place(label.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320f, 32f));
-            label.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            Outline outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.black;
+            // Thick, because effects of the same color can be right behind the words.
+            outline.effectDistance = new Vector2(2f, -2f);
             label.enabled = false;
             return label;
         }

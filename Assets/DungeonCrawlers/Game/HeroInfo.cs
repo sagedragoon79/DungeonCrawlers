@@ -51,8 +51,8 @@ namespace DungeonCrawlers.Game
                 case Sim.Signature.Taunt: return $"Blocked {total}";
                 case Sim.Signature.FrostNova: return $"Froze {total}";
                 case Sim.Signature.Sanctuary: return $"Healed {total}";
-                case Sim.Signature.Rally: return $"Added {total} damage";
-                case Sim.Signature.Encore: return $"Saved {total} seconds";
+                case Sim.Signature.Rally: return $"+{total} damage";
+                case Sim.Signature.Encore: return $"Saved {total}s";
                 default: return $"Dealt {total}";
             }
         }
