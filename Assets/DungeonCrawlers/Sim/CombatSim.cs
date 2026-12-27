@@ -123,6 +123,7 @@ namespace DungeonCrawlers.Sim
             HeroAttacks();
             LayOnHands();
             Bloom();
+            FrostNovas();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -298,6 +299,19 @@ namespace DungeonCrawlers.Sim
             return guardian == null ? damage : Block(guardian, damage, guardian.Stats.PartyDamageTaken);
         }
 
+        /// <summary>A Knight behind their shield takes the edge off every blow against the others.</summary>
+        private float ShieldFromWall(Hero target, float damage)
+        {
+            foreach (Hero knight in Heroes)
+            {
+                if (knight == target || knight.IsDown || knight.TauntTime <= 0f || knight.Stats.Signature != Signature.ShieldWall) continue;
+                knight.SignatureTotal += damage * (1f - Config.ShieldWallDamageTaken);
+                return Block(knight, damage, Config.ShieldWallDamageTaken);
+            }
+
+            return damage;
+        }
+
         /// <returns>The damage that still gets through.</returns>
         private static float Block(Hero blocker, float damage, float shareTaken)
         {
@@ -320,10 +334,12 @@ namespace DungeonCrawlers.Sim
             if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
             damage = ShieldFromAegis(damage);
+            damage = ShieldFromWall(hero, damage);
             if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);
             if (hero.TauntTime > 0f)
             {
-                hero.SignatureTotal += damage * (1f - Config.TauntDamageTaken);
+                // For a Juggernaut this counts the damage of the Leap.
+                if (hero.Stats.Signature != Signature.Leap) hero.SignatureTotal += damage * (1f - Config.TauntDamageTaken);
                 damage = Block(hero, damage, Config.TauntDamageTaken);
             }
 

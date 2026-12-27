@@ -216,7 +216,7 @@ namespace DungeonCrawlers.Sim
                 // Healing a boss would only make its fight drag on.
                 if (i == healer || enemy.IsBoss || enemy.Health <= 0f || enemy.Health >= enemy.MaxHealth) continue;
                 if (Vector2.Distance(enemy.Position, centre) > radius) continue;
-                enemy.Health = MathF.Min(enemy.MaxHealth, enemy.Health + enemy.MaxHealth * Config.ShamanHeal);
+                enemy.Health = MathF.Min(enemy.MaxHealth, enemy.Health + enemy.MaxHealth * Config.WitchDoctorHeal);
                 healed = true;
             }
 
@@ -581,7 +581,7 @@ namespace DungeonCrawlers.Sim
                 Hero hero = Heroes[i];
                 if (hero.IsDown) continue;
                 float distance = Vector2.Distance(hero.Position, from);
-                if (hero.TauntTime > 0f && distance <= hero.Stats.SignatureRadius) distance -= 1000f;
+                if (hero.TauntTime > 0f && distance <= hero.TauntRadius) distance -= 1000f;
                 if (distance >= best) continue;
                 best = distance;
                 nearest = i;

@@ -117,7 +117,7 @@ namespace DungeonCrawlers.Tests
             sim.Heroes[2].AutoCast = true;
             Assert.That(sim.AutoCast, Is.False);
             HashSet<SimEventType> seen = Run(sim, 2f);
-            Assert.That(seen, Does.Contain(SimEventType.FrostNova));
+            Assert.That(seen, Does.Contain(SimEventType.Blizzard));
             Assert.That(seen, Does.Not.Contain(SimEventType.Taunt));
             Assert.That(seen, Does.Not.Contain(SimEventType.VolleyHit));
         }

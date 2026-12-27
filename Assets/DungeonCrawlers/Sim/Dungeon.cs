@@ -97,7 +97,7 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Slime, 2, 2.5f),
                     new SpawnRule(EnemyType.Bat, 2, 4f),
                     new SpawnRule(EnemyType.Boar, 3, 1.7f),
-                    new SpawnRule(EnemyType.Shaman, 4, 0.8f)
+                    new SpawnRule(EnemyType.WitchDoctor, 4, 0.8f)
                 };
                 config.BossMoves = new[] { BossMove.Pools, BossMove.Charge, BossMove.Summon };
                 config.EscapeDanger = EscapeDanger.Flood;

@@ -32,34 +32,35 @@ namespace DungeonCrawlers.Sim
 
         public string NameFor(HeroClass heroClass) => _heroNames[(int)heroClass];
 
-        // Names are in the order of HeroClass: Paladin, Ranger, Wizard, Cleric, Rogue, Druid, Warlock, Barbarian, Fighter, Bard.
+        // Names are in the order of HeroClass: Paladin, Ranger, Wizard, Cleric, Rogue, Druid, Warlock, Barbarian, Fighter, Bard,
+        // Shaman.
         public static readonly Race Human = new Race("human", "Human",
             "4% more damage, healing and health. Learns 15% faster.", s =>
             {
                 s.ScalePower(1.04f);
                 s.ScaleHealth(1.04f);
                 s.Learning *= 1.15f;
-            }, "Alden", "Mara", "Corwin", "Elise", "Jory", "Wren", "Silas", "Hilde", "Roland", "Tamsin");
+            }, "Alden", "Mara", "Corwin", "Elise", "Jory", "Wren", "Silas", "Hilde", "Roland", "Tamsin", "Oren");
 
         public static readonly Race Elf = new Race("elf", "Elf",
             "Attacks 8% faster.", s => s.Cooldown /= 1.08f,
-            "Caelith", "Sylwen", "Ilarion", "Lunara", "Vaelis", "Faelar", "Nythera", "Torael", "Aerin", "Lirael");
+            "Caelith", "Sylwen", "Ilarion", "Lunara", "Vaelis", "Faelar", "Nythera", "Torael", "Aerin", "Lirael", "Isilme");
 
         public static readonly Race Dwarf = new Race("dwarf", "Dwarf",
             "Takes 10% less damage.", s => s.DamageTaken *= 0.9f,
-            "Borin", "Dagny", "Orsik", "Helga", "Nabbi", "Mossbeard", "Durgan", "Brunhild", "Thrain", "Kettil");
+            "Borin", "Dagny", "Orsik", "Helga", "Nabbi", "Mossbeard", "Durgan", "Brunhild", "Thrain", "Kettil", "Hroda");
 
         public static readonly Race Halfling = new Race("halfling", "Halfling",
             "Lucky: 12% more chance of a critical hit.", s => s.CritChance += 0.12f,
-            "Perrin", "Rosie", "Milo", "Poppy", "Pip", "Clover", "Tobin", "Bramble", "Corrin", "Fennel");
+            "Perrin", "Rosie", "Milo", "Poppy", "Pip", "Clover", "Tobin", "Bramble", "Corrin", "Fennel", "Barley");
 
         public static readonly Race Orc = new Race("orc", "Orc",
             "Up to 25% more damage when wounded.", s => s.Rage += 0.25f,
-            "Morga", "Ruk", "Zogar", "Shura", "Snik", "Urtha", "Vazgul", "Grosh", "Karga", "Dromm");
+            "Morga", "Ruk", "Zogar", "Shura", "Snik", "Urtha", "Vazgul", "Grosh", "Karga", "Dromm", "Zulka");
 
         public static readonly Race Gnome = new Race("gnome", "Gnome",
             "Signature ability returns 15% sooner.", s => s.SignatureCooldown *= 0.85f,
-            "Boddy", "Nissa", "Fizwick", "Tilly", "Zook", "Burdock", "Quill", "Bimble", "Gimble", "Lilli");
+            "Boddy", "Nissa", "Fizwick", "Tilly", "Zook", "Burdock", "Quill", "Bimble", "Gimble", "Lilli", "Wizzle");
 
         public static readonly Race Dragonkin = new Race("dragonkin", "Dragonkin",
             "Attacks set enemies on fire, or burn hotter if they already do.", s =>
@@ -67,11 +68,11 @@ namespace DungeonCrawlers.Sim
                 if (s.OnHit.HasFlag(Ailments.Burn)) s.BurnPower *= 1.35f;
                 else s.BurnPower *= 0.25f;
                 s.OnHit |= Ailments.Burn;
-            }, "Aurax", "Sesska", "Pyrrhus", "Vaskia", "Kivrin", "Thessar", "Umbrax", "Krazoth", "Drakar", "Zinnara");
+            }, "Aurax", "Sesska", "Pyrrhus", "Vaskia", "Kivrin", "Thessar", "Umbrax", "Krazoth", "Drakar", "Zinnara", "Tempest");
 
         public static readonly Race Fiendkin = new Race("fiendkin", "Fiendkin",
             "1.5% of all damage dealt returns as health.", s => s.LifeSteal += 0.015f,
-            "Penance", "Ashka", "Malphas", "Solace", "Shade", "Nettle", "Azra", "Ruin", "Valor", "Lyric");
+            "Penance", "Ashka", "Malphas", "Solace", "Shade", "Nettle", "Azra", "Ruin", "Valor", "Lyric", "Cinder");
 
         public static readonly IReadOnlyList<Race> All = new[] { Human, Elf, Dwarf, Halfling, Orc, Gnome, Dragonkin, Fiendkin };
 
@@ -89,7 +90,8 @@ namespace DungeonCrawlers.Sim
                 case HeroClass.Cleric: return Dwarf;
                 case HeroClass.Rogue: return Halfling;
                 case HeroClass.Warlock: return Fiendkin;
-                case HeroClass.Barbarian: return Orc;
+                case HeroClass.Barbarian:
+                case HeroClass.Shaman: return Orc;
                 case HeroClass.Fighter: return Dragonkin;
                 default: return Human;
             }

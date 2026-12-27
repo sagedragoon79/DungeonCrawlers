@@ -71,6 +71,7 @@ namespace DungeonCrawlers.Sim
             {
                 s.Heal *= 1.1f;
                 s.LayOnHands *= 1.1f;
+                s.LightningHeal *= 1.1f;
                 s.Bloom *= 1.1f;
                 s.SignatureHeal *= 1.1f;
                 s.DrainShare *= 1.1f;
@@ -86,7 +87,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>See <see cref="SimConfig.WildSpeed"/>.</summary>
         public static readonly PartyTrait Wild = new PartyTrait(PartyTraitKind.Wild, "Wild",
             "The party walks 8% faster.",
-            new[] { HeroClass.Ranger, HeroClass.Druid }, new[] { Race.Elf });
+            new[] { HeroClass.Ranger, HeroClass.Druid, HeroClass.Shaman }, new[] { Race.Elf });
 
         public static readonly PartyTrait Shadow = new PartyTrait(PartyTraitKind.Shadow, "Shadow",
             "Everyone has 6% more chance of a critical hit.",

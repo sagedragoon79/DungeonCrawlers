@@ -4,7 +4,10 @@ using System.Linq;
 
 namespace DungeonCrawlers.Sim
 {
-    /// <summary>A stronger form a hero class can take for good once it reaches <see cref="HeroLevels.PrestigeLevel"/>.</summary>
+    /// <summary>
+    /// A stronger form a hero class can take for good once it reaches <see cref="HeroLevels.PrestigeLevel"/>. One that
+    /// brings its own signature ability or attack sets all of its numbers, so it can also follow another prestige class.
+    /// </summary>
     public sealed class PrestigeClass
     {
         /// <summary>Written to save files, so it must never change.</summary>
@@ -71,26 +74,32 @@ namespace DungeonCrawlers.Sim
                     s.Damage *= 1.5f;
                 }),
             new PrestigeClass("pyromancer", HeroClass.Wizard, "Pyromancer",
-                "Fire burns three times as hot and explosions are wider.", s =>
+                "Fireballs burn three times as hot. Blast Wave throws back and burns all around.", s =>
                 {
+                    s.Shot = ShotStyle.Firebolt;
+                    s.OnHit |= Ailments.Burn;
+                    SetSignature(s, Signature.BlastWave, 10f, 4.5f, 60f);
                     s.BurnPower *= 3f;
                     s.Radius *= 1.15f;
                 }),
             new PrestigeClass("cryomancer", HeroClass.Wizard, "Cryomancer",
-                "Frostbolts slow enemies. Frost Nova is wider and lasts longer.", s =>
+                "Frostbolts slow enemies. Blizzard is wider and longer, and Frost Nova comes sooner.", s =>
                 {
                     s.Shot = ShotStyle.Frostbolt;
                     s.OnHit = Ailments.Slow;
                     s.Damage *= 1.5f;
-                    s.SignatureRadius *= 1.25f;
-                    s.SignatureDuration += 1f;
+                    SetSignature(s, Signature.Blizzard, 12f, 3.75f, 25f, 3.5f);
+                    s.NovaCooldown = 7f;
+                    s.NovaSeconds = 2f;
                 }),
             new PrestigeClass("archmage", HeroClass.Wizard, "Archmage",
-                "Throws two firebolts at once. Frost Nova returns 25% sooner.", s =>
+                "Three Magic Missiles seek out enemies. Arcane Nova hits everyone around very hard.", s =>
                 {
-                    s.Shots++;
-                    s.Damage *= 0.8f;
-                    s.SignatureCooldown *= 0.75f;
+                    s.Shot = ShotStyle.Missile;
+                    s.Shots += 2;
+                    s.Damage *= 0.65f;
+                    s.Radius *= 0.6f;
+                    SetSignature(s, Signature.ArcaneNova, 9f, 4.5f, 95f);
                 }),
             new PrestigeClass("high-priest", HeroClass.Cleric, "High Priest",
                 "Heals 60% more and revives fallen heroes 2.5 times as fast.", s =>
@@ -134,7 +143,7 @@ namespace DungeonCrawlers.Sim
                     s.OnHit |= Ailments.Slow;
                 }),
             new PrestigeClass("shapeshifter", HeroClass.Druid, "Shapeshifter",
-                "A bear with heavy claws and twice the health. Still grows thorns at a distance.", s =>
+                "A bear with heavy claws and twice the health. Its Roar draws enemies to it.", s =>
                 {
                     s.Attack = AttackStyle.Sweep;
                     s.ThrowRange = s.Range;
@@ -145,6 +154,8 @@ namespace DungeonCrawlers.Sim
                     s.ArcDegrees = 200f;
                     s.Knockback = 0.6f;
                     s.MaxHealth *= 2f;
+                    SetSignature(s, Signature.Roar, 12f, 7f, 20f, 3.5f);
+                    s.SignatureHeal = 30f;
                 }),
             new PrestigeClass("stormcaller", HeroClass.Druid, "Stormcaller",
                 "Calls lightning that jumps between enemies instead of growing thorns.", s =>
@@ -191,9 +202,10 @@ namespace DungeonCrawlers.Sim
                     s.MaxHealth *= 0.9f;
                 }),
             new PrestigeClass("juggernaut", HeroClass.Barbarian, "Juggernaut",
-                "Takes 30% less damage. Leap lands wider and hits harder.", s =>
+                "Takes 30% less damage. Leap ends in a shout that draws enemies and weakens them.", s =>
                 {
-                    s.DamageTaken = 0.7f;
+                    s.DamageTaken *= 0.7f;
+                    s.ShoutSeconds = 3.5f;
                     s.SignatureRadius *= 1.25f;
                     s.SignatureDamage *= 1.3f;
                 }),
@@ -224,6 +236,13 @@ namespace DungeonCrawlers.Sim
                     s.Pierce += 2;
                     s.Damage *= 1.15f;
                 }),
+            new PrestigeClass("knight", HeroClass.Fighter, "Knight",
+                "Shield Wall draws enemies and shields everyone. 30% more health, 15% less damage taken.", s =>
+                {
+                    s.MaxHealth *= 1.3f;
+                    s.DamageTaken *= 0.85f;
+                    SetSignature(s, Signature.ShieldWall, 12f, 7f, 0f, 3.5f);
+                }),
             new PrestigeClass("skald", HeroClass.Bard, "Skald",
                 "War songs make the whole party attack 25% faster instead of 10%.",
                 s => s.PartyHaste = 0.25f),
@@ -240,8 +259,41 @@ namespace DungeonCrawlers.Sim
                     s.OnHit |= Ailments.Slow;
                     s.Damage *= 1.2f;
                     s.Jumps++;
+                }),
+            new PrestigeClass("spiritwalker", HeroClass.Shaman, "Spiritwalker",
+                "Lightning also mends the most hurt hero. Spirit Totem heals 50% more.", s =>
+                {
+                    s.LightningHeal = 2f;
+                    s.SignatureHeal *= 1.5f;
+                    s.PartyReviveSpeed = 1.75f;
+                }),
+            new PrestigeClass("elementalist", HeroClass.Shaman, "Elementalist",
+                "Lightning hits 40% harder and jumps twice more. Spirit Totem sets enemies on fire.", s =>
+                {
+                    s.Damage *= 1.4f;
+                    s.Jumps += 2;
+                    s.TotemAilments |= Ailments.Burn;
+                }),
+            new PrestigeClass("earthbinder", HeroClass.Shaman, "Earthbinder",
+                "Lightning slows enemies. Spirit Totem is wider and holds them in place.", s =>
+                {
+                    s.OnHit |= Ailments.Slow;
+                    s.TotemAilments |= Ailments.Hold;
+                    s.SignatureRadius *= 1.3f;
+                    s.SignatureDamage *= 1.5f;
                 })
         };
+
+        private static void SetSignature(HeroStats s, Signature signature, float cooldown, float radius, float damage, float duration = 0f)
+        {
+            s.Signature = signature;
+            s.SignatureCooldown = cooldown;
+            s.SignatureRadius = radius;
+            s.SignatureDamage = damage;
+            s.SignatureDuration = duration;
+            // Only a Blizzard is followed by Frost Novas.
+            if (signature != Signature.Blizzard) s.NovaCooldown = 0f;
+        }
 
         public static IReadOnlyList<PrestigeClass> For(HeroClass heroClass) =>
             All.Where(p => p.Class == heroClass).ToArray();

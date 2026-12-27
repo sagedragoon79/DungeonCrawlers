@@ -13,7 +13,8 @@ namespace DungeonCrawlers.Sim
         Warlock,
         Barbarian,
         Fighter,
-        Bard
+        Bard,
+        Shaman
     }
 
     /// <summary>How a hero attacks on their own. Prestige classes can change it.</summary>
@@ -40,14 +41,31 @@ namespace DungeonCrawlers.Sim
     {
         Taunt,
         Volley,
-        FrostNova,
+
+        /// <summary>Freezes the biggest group in reach.</summary>
+        Blizzard,
         Sanctuary,
         ShadowStrike,
         Entangle,
         SoulDrain,
         Leap,
         Rally,
-        Encore
+        Encore,
+
+        /// <summary>A Pyromancer's. Throws everyone around the hero back and sets them on fire.</summary>
+        BlastWave,
+
+        /// <summary>An Archmage's. Hits everyone around the hero hard.</summary>
+        ArcaneNova,
+
+        /// <summary>A Shapeshifter's Taunt. It hurts enemies and heals the bear.</summary>
+        Roar,
+
+        /// <summary>A Knight's Taunt. The rest of the party takes less damage too.</summary>
+        ShieldWall,
+
+        /// <summary>A Shaman's. Heals the whole party and hurts enemies around it for as long as it stands.</summary>
+        SpiritTotem
     }
 
     public enum ShotStyle
@@ -57,7 +75,10 @@ namespace DungeonCrawlers.Sim
         Frostbolt,
         Dagger,
         ShadowBolt,
-        Spear
+        Spear,
+
+        /// <summary>Turns towards the nearest enemy as it flies.</summary>
+        Missile
     }
 
     public enum CompanionType
@@ -85,6 +106,9 @@ namespace DungeonCrawlers.Sim
         Hold = 8,
 
         /// <summary>Bursts on death and hurts enemies nearby.</summary>
-        Curse = 16
+        Curse = 16,
+
+        /// <summary>Deals less damage.</summary>
+        Weaken = 32
     }
 }

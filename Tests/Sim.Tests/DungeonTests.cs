@@ -215,7 +215,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ShamansHealWoundedEnemies()
         {
-            CombatSim sim = OnlyEnemy(EnemyType.Shaman, c =>
+            CombatSim sim = OnlyEnemy(EnemyType.WitchDoctor, c =>
             {
                 c.EnemyHealthScale = 100f;
                 c.EnemyDamageScale = 0f;

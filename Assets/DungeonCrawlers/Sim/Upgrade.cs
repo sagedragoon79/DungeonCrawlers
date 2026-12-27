@@ -57,8 +57,9 @@ namespace DungeonCrawlers.Sim
             new Upgrade(HeroClass.Wizard, "Hot Flames", "Firebolt deals 25% more damage", s => s.Damage *= 1.25f),
             new Upgrade(HeroClass.Wizard, "Big Blast", "Firebolt explodes 15% wider", s => s.Radius *= 1.15f),
             new Upgrade(HeroClass.Wizard, "Quick Casting", "Casts 14% faster", s => s.Cooldown *= 0.88f),
-            new Upgrade(HeroClass.Wizard, "Deep Freeze", "Frost Nova is wider and lasts longer", s =>
+            new Upgrade(HeroClass.Wizard, "Deep Freeze", "Blizzard is wider, lasts longer and hits 10% harder", s =>
             {
+                s.SignatureDamage *= 1.1f;
                 s.SignatureRadius *= 1.1f;
                 s.SignatureDuration += 0.4f;
             }),
@@ -166,6 +167,20 @@ namespace DungeonCrawlers.Sim
                 s.SignatureCooldown *= 0.94f;
             }),
 
+            new Upgrade(HeroClass.Shaman, "Thunderstruck", "Lightning deals 25% more damage", s => s.Damage *= 1.25f),
+            new Upgrade(HeroClass.Shaman, "Quick Spirits", "Lightning strikes 14% faster", s => s.Cooldown *= 0.88f),
+            new Upgrade(HeroClass.Shaman, "Forked Lightning", "Lightning strikes one more enemy and jumps further", s =>
+            {
+                s.Jumps++;
+                s.Radius *= 1.08f;
+            }),
+            new Upgrade(HeroClass.Shaman, "Ancient Totem", "Spirit Totem heals and hurts 20% more, for longer", s =>
+            {
+                s.SignatureHeal *= 1.2f;
+                s.SignatureDamage *= 1.2f;
+                s.SignatureDuration += 0.5f;
+            }),
+
             // One for each class, in the order of HeroClass.
             new Upgrade(HeroClass.Paladin, "Retribution", "Enemies that bite the Paladin are struck back. 10% more health", s =>
             {
@@ -210,6 +225,8 @@ namespace DungeonCrawlers.Sim
                 s.Damage *= 1.1f;
             }) { IsQuestCard = true },
             new Upgrade(HeroClass.Bard, "Grand Chorus", "The whole party attacks 5% faster", s => s.PartyHaste += 0.05f)
+                { IsQuestCard = true },
+            new Upgrade(HeroClass.Shaman, "Ancestral Rage", "The whole party deals 4% more damage", s => s.PartyDamage += 0.04f)
                 { IsQuestCard = true }
         };
     }

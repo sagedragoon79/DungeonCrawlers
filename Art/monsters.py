@@ -295,6 +295,6 @@ def gravewarden(f=0):
 
 # In the order of EnemyType, DungeonKind and CompanionType.
 ENEMIES=dict(Skeleton=skeleton,Bat=bat,Archer=archer,Slime=slime,Slimelet=slimelet,Brute=brute,Spiderling=spiderling,Webspinner=webspinner,Imp=imp,
-    Ember=ember,Boar=boar,Sporecap=sporecap,Shaman=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden)
+    Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden)
 BOSSES=dict(Crypt=boneking,Caverns=broodmother,Forge=golem,Marsh=mirequeen,Sanctum=palelich)
 COMPANIONS=dict(Wolf=wolf,Skeleton=servant)

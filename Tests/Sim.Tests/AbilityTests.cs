@@ -39,16 +39,16 @@ namespace DungeonCrawlers.Tests
             CombatSim sim = Crowd();
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
-            Assert.That(Saw(sim, SimEventType.FrostNova));
+            Assert.That(Saw(sim, SimEventType.Blizzard));
 
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
-            Assert.That(Saw(sim, SimEventType.FrostNova), Is.False);
+            Assert.That(Saw(sim, SimEventType.Blizzard), Is.False);
 
             Run(sim, sim.Config.Wizard.SignatureCooldown);
             sim.RequestCast(Wizard);
             sim.Step(Vector2.Zero);
-            Assert.That(Saw(sim, SimEventType.FrostNova));
+            Assert.That(Saw(sim, SimEventType.Blizzard));
         }
 
         [Test]

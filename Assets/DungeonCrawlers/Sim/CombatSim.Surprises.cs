@@ -447,7 +447,8 @@ namespace DungeonCrawlers.Sim
         private bool IsInTheDark(Vector2 position) =>
             IsDark && Vector2.Distance(position, Heroes[TorchBearer].Position) > LightRadius;
 
-        private float DamageOf(in Enemy enemy) => IsInTheDark(enemy.Position) ? enemy.Damage * Config.DarkDamage : enemy.Damage;
+        private float DamageOf(in Enemy enemy) => enemy.Damage * (IsInTheDark(enemy.Position) ? Config.DarkDamage : 1f) *
+                                                  (enemy.WeakenTime > 0f ? Config.WeakenedDamage : 1f);
 
         // The waking dungeon
 

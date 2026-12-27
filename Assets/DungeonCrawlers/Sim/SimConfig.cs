@@ -71,6 +71,20 @@ namespace DungeonCrawlers.Sim
         public float Bloom;
         public float BloomCooldown;
 
+        /// <summary>Health the most wounded hero gains each time this hero's lightning strikes an enemy.</summary>
+        public float LightningHeal;
+
+        /// <summary>
+        /// Seconds between Frost Novas, which freeze enemies that crowd around this hero without being asked.
+        /// Zero for a hero who has none.
+        /// </summary>
+        public float NovaCooldown;
+        public float NovaRadius;
+        public float NovaSeconds;
+
+        /// <summary>Above zero, a Leap ends with a shout that draws and weakens enemies for this many seconds.</summary>
+        public float ShoutSeconds;
+
         /// <summary>Damage multiplier against undead enemies.</summary>
         public float HolyDamage = 1f;
 
@@ -132,11 +146,14 @@ namespace DungeonCrawlers.Sim
         /// <summary>Damage of one hit, or of each tick for abilities that last.</summary>
         public float SignatureDamage;
 
-        /// <summary>Health per second in a Sanctuary, per enemy hit by a Leap, or for every hero from an Encore.</summary>
+        /// <summary>Health per second in a Sanctuary, per enemy hit by a Leap, for every hero from an Encore, or for a roaring bear.</summary>
         public float SignatureHeal;
 
         /// <summary>Number of hits in a Shadow Strike. Its radius is the furthest it can go from one hit to the next.</summary>
         public int Strikes;
+
+        /// <summary>What a Spirit Totem leaves on the enemies around it.</summary>
+        public Ailments TotemAilments = Ailments.Slow;
 
         /// <summary>How much faster the party attacks during a Rally: 0.4 is 40% faster.</summary>
         public float RallyHaste;
@@ -170,6 +187,7 @@ namespace DungeonCrawlers.Sim
             Damage *= factor;
             Heal *= factor;
             LayOnHands *= factor;
+            LightningHeal *= factor;
             Bloom *= factor;
             SignatureDamage *= factor;
             SignatureHeal *= factor;
@@ -427,8 +445,8 @@ namespace DungeonCrawlers.Sim
         public float DashSpeed = 9f;
         public float DashSeconds = 0.65f;
 
-        /// <summary>Share of their health that enemies regain near a Shaman.</summary>
-        public float ShamanHeal = 0.2f;
+        /// <summary>Share of their health that enemies regain near a Witch Doctor.</summary>
+        public float WitchDoctorHeal = 0.2f;
 
         public float EnemyShotSpeed = 5f;
 
@@ -454,7 +472,7 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Ember = new EnemyStats { Health = 16f, Speed = 2.7f, Damage = 12f, Radius = 0.3f, Experience = 1, BlastRadius = 1.6f };
         public EnemyStats Boar = new EnemyStats { Health = 48f, Speed = 1.7f, Damage = 9f, Radius = 0.45f, Experience = 2, KnockbackTaken = 0.5f, AttackCooldown = 2.5f, DashRange = 4.5f };
         public EnemyStats Sporecap = new EnemyStats { Health = 22f, Speed = 1.7f, Damage = 4f, Radius = 0.35f, Experience = 1, PoolDamage = 2f };
-        public EnemyStats Shaman = new EnemyStats { Health = 40f, Speed = 1.6f, Damage = 5f, Radius = 0.35f, Experience = 3, ShootRange = 6.5f, AttackCooldown = 3f, HealRadius = 3.5f };
+        public EnemyStats WitchDoctor = new EnemyStats { Health = 40f, Speed = 1.6f, Damage = 5f, Radius = 0.35f, Experience = 3, ShootRange = 6.5f, AttackCooldown = 3f, HealRadius = 3.5f };
         public EnemyStats Shieldbearer = new EnemyStats { Health = 42f, Speed = 1.6f, Damage = 9f, Radius = 0.38f, Experience = 2, IsUndead = true, KnockbackTaken = 0.5f, ShotDamageTaken = 0.4f };
         public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 11f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true };
         public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
@@ -703,6 +721,22 @@ namespace DungeonCrawlers.Sim
         public float ShatterDamage = 18f;
         public float ShatterRadius = 1.4f;
 
+        /// <summary>Share of damage the others still take behind a Shield Wall.</summary>
+        public float ShieldWallDamageTaken = 0.7f;
+
+        public float WeakenedDamage = 0.7f;
+        public float WeakenSeconds = 5f;
+
+        /// <summary>How far away a Juggernaut's shout is heard.</summary>
+        public float ShoutRadius = 6f;
+
+        /// <summary>Enemies that have to stand around a Wizard before their Frost Nova goes off.</summary>
+        public int NovaCrowd = 3;
+
+        /// <summary>How quickly missiles turn, in radians per second, and how far they look for someone to hit.</summary>
+        public float MissileTurn = 7f;
+        public float MissileSight = 5f;
+
         /// <summary>Share of damage a taunting hero still takes.</summary>
         public float TauntDamageTaken = 0.25f;
 
@@ -729,8 +763,9 @@ namespace DungeonCrawlers.Sim
 
         public HeroStats Wizard = new HeroStats
         {
-            Attack = AttackStyle.Shoot, Signature = Signature.FrostNova, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
+            Attack = AttackStyle.Shoot, Signature = Signature.Blizzard, Shot = ShotStyle.Firebolt, OnHit = Ailments.Burn,
             MaxHealth = 90f, Damage = 30f, Cooldown = 1.4f, Range = 7.5f, ProjectileSpeed = 10f, Radius = 1.8f,
+            NovaCooldown = 12f, NovaRadius = 2.4f, NovaSeconds = 1.5f,
             ChestHelp = ChestHelp.Knock, ChestPower = 3f,
             SignatureCooldown = 12f, SignatureReach = 7.5f, SignatureRadius = 3f, SignatureDuration = 2.5f, SignatureDamage = 25f
         };
@@ -794,6 +829,14 @@ namespace DungeonCrawlers.Sim
             SignatureCooldown = 16f, EncoreSeconds = 5f, SignatureHeal = 34f
         };
 
+        public HeroStats Shaman = new HeroStats
+        {
+            Attack = AttackStyle.Lightning, Signature = Signature.SpiritTotem,
+            MaxHealth = 105f, Damage = 24f, Cooldown = 0.95f, Range = 7f, Radius = 2.5f, Jumps = 1, PartyReviveSpeed = 1.25f,
+            ChestHelp = ChestHelp.Spirits, ChestPower = 0.4f,
+            SignatureCooldown = 15f, SignatureRadius = 3.2f, SignatureDuration = 7f, SignatureDamage = 9f, SignatureHeal = 4.5f
+        };
+
         public HeroStats StatsFor(HeroClass heroClass)
         {
             switch (heroClass)
@@ -807,7 +850,8 @@ namespace DungeonCrawlers.Sim
                 case HeroClass.Warlock: return Warlock;
                 case HeroClass.Barbarian: return Barbarian;
                 case HeroClass.Fighter: return Fighter;
-                default: return Bard;
+                case HeroClass.Bard: return Bard;
+                default: return Shaman;
             }
         }
 
@@ -827,7 +871,7 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Ember: return Ember;
                 case EnemyType.Boar: return Boar;
                 case EnemyType.Sporecap: return Sporecap;
-                case EnemyType.Shaman: return Shaman;
+                case EnemyType.WitchDoctor: return WitchDoctor;
                 case EnemyType.Shieldbearer: return Shieldbearer;
                 case EnemyType.Wraith: return Wraith;
                 case EnemyType.Necromancer: return Necromancer;

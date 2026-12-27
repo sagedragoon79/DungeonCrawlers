@@ -83,6 +83,7 @@ namespace DungeonCrawlers.Sim
             Master(HeroClass.Barbarian),
             Master(HeroClass.Fighter),
             Master(HeroClass.Bard),
+            Master(HeroClass.Shaman),
 
             Win("motley-crew", "All Sorts", "Win with four different classes and four different races", 1000,
                 run => run.Traits.Has(PartyTrait.MotleyCrew)),

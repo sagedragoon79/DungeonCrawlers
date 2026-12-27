@@ -66,6 +66,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds left of a Taunt.</summary>
         public float TauntTime;
 
+        /// <summary>How far the current Taunt reaches.</summary>
+        public float TauntRadius;
+
+        /// <summary>Seconds until this hero's Frost Nova is ready again.</summary>
+        public float NovaWait;
+
         /// <summary>Seconds left in the air. Nothing can hurt a leaping hero.</summary>
         public float LeapTime;
         public Vector2 LeapFrom;
@@ -83,7 +89,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// What the latest signature ability has achieved: damage blocked by a Taunt, enemies frozen by a
-        /// Frost Nova, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
+        /// Blizzard, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
         /// Rally, the extra damage).
         /// </summary>
         public float SignatureTotal;
@@ -155,6 +161,7 @@ namespace DungeonCrawlers.Sim
         public float SlowTime;
         public float HoldTime;
         public float CurseTime;
+        public float WeakenTime;
 
         /// <summary>Index of the hero whose curse this is.</summary>
         public int CursedBy;
@@ -269,7 +276,8 @@ namespace DungeonCrawlers.Sim
         Sanctuary,
         Thorns,
         Entangle,
-        SoulDrain
+        SoulDrain,
+        SpiritTotem
     }
 
     /// <summary>An area on the floor that keeps working after the ability is cast.</summary>
@@ -310,7 +318,17 @@ namespace DungeonCrawlers.Sim
         HeroRevived,
         Taunt,
         VolleyHit,
+        Blizzard,
+
+        /// <summary>The small one that goes off by itself.</summary>
         FrostNova,
+        BlastWave,
+        ArcaneNova,
+        Shout,
+        SpiritTotem,
+
+        /// <summary>Direction leads to the hero who was healed.</summary>
+        LightningHeal,
         Sanctuary,
         Shatter,
 
