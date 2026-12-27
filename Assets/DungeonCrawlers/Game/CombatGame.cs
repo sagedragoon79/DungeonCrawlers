@@ -294,11 +294,18 @@ namespace DungeonCrawlers.Game
         /// <summary>Turns auto-cast on for everyone, or off if everyone already uses it.</summary>
         private void ToggleAutoCast()
         {
+            if (IsSilent) return;
             bool isOn = !Sim.AutoCast;
             for (int i = 0; i < CombatSim.PartySize; i++) _profile.SetAutoCast(Sim, i, isOn);
         }
 
-        private void ToggleAutoCast(int heroIndex) => _profile.SetAutoCast(Sim, heroIndex, !Sim.Heroes[heroIndex].AutoCast);
+        private void ToggleAutoCast(int heroIndex)
+        {
+            if (!IsSilent) _profile.SetAutoCast(Sim, heroIndex, !Sim.Heroes[heroIndex].AutoCast);
+        }
+
+        /// <summary>The buttons say so, and a press must not quietly change what the hero does in the next run.</summary>
+        private bool IsSilent => Sim.Rules.Contains(RunRule.Silence);
 
         private void ToggleFillRoom() => Sim.FillRoom = !Sim.FillRoom;
 

@@ -14,6 +14,8 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Characters stay visible, as shadows.</summary>
         private static readonly Color Darkness = new Color(0.03f, 0.03f, 0.09f, 0.68f);
+        /// <summary>Yellow, so nobody takes the light for a danger zone.</summary>
+        private static readonly Color TorchLight = new Color(1f, 0.9f, 0.4f);
         private static readonly Color Risen = new Color(0.6f, 0.85f, 1f);
 
         private readonly List<SpriteRenderer> _souls = new List<SpriteRenderer>();
@@ -21,6 +23,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _braziers = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _brazierRings = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _carried = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _carriedGlows = new List<SpriteRenderer>();
         private readonly SpriteRenderer[] _dark = new SpriteRenderer[5];
         private readonly SpriteRenderer[] _vaultWalls = new SpriteRenderer[3];
         private readonly SpriteRenderer[] _rubble = new SpriteRenderer[2];
@@ -191,7 +194,7 @@ namespace DungeonCrawlers.Game
             _torchGlow.sprite = _art.Fit(_art.Circle, sim.LightRadius);
             _torchGlow.transform.position = light;
             _torchGlow.transform.localScale = Vector3.one * sim.LightRadius;
-            _torchGlow.color = Fire * new Color(1f, 1f, 1f, 0.07f + 0.01f * Mathf.Sin(sim.Time * 13f));
+            _torchGlow.color = TorchLight * new Color(1f, 1f, 1f, 0.07f + 0.01f * Mathf.Sin(sim.Time * 13f));
 
             // On whole pixels, or lines would show where the five parts meet.
             float radius = OnPixel(sim.LightRadius);
@@ -215,7 +218,7 @@ namespace DungeonCrawlers.Game
 
         private static float OnPixel(float value) => Mathf.Round(value * SpriteSheet.PixelsPerUnit) / SpriteSheet.PixelsPerUnit;
 
-        /// <summary>Coins over the head of a champion that is worth chasing.</summary>
+        /// <summary>Coins over the head of a champion that is worth chasing, and a red glow around its feet.</summary>
         private void DrawCarriedTreasure(CombatSim sim, float blend)
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
@@ -223,17 +226,30 @@ namespace DungeonCrawlers.Game
             foreach (Enemy enemy in enemies)
             {
                 if (!enemy.CarriesTreasure) continue;
-                if (count == _carried.Count) _carried.Add(NewRenderer(null, "Carried treasure", EffectOrder));
+                if (count == _carried.Count)
+                {
+                    _carried.Add(NewRenderer(null, "Carried treasure", EffectOrder));
+                    _carriedGlows.Add(NewRenderer(_art.Circle, "Carrier glow", GroundOrder + 3));
+                }
+
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 _carried[count].transform.position = position + new Vector2(0f, enemy.Radius + 0.75f + 0.08f * Mathf.Sin(sim.Time * 5f));
+                Color glow = SurpriseInfo.ColorOf(SurpriseKind.WakingDungeon);
+                glow.a = 0.45f + 0.2f * Mathf.Sin(sim.Time * 6f);
+                float size = enemy.Radius * 2.6f;
+                _carriedGlows[count].sprite = _art.Fit(_art.Circle, size);
+                _carriedGlows[count].color = glow;
+                _carriedGlows[count].transform.position = position;
+                _carriedGlows[count].transform.localScale = Vector3.one * size;
                 count++;
             }
 
             Match(_carried, count, null, "Carried treasure", EffectOrder);
+            Match(_carriedGlows, count, _art.Circle, "Carrier glow", GroundOrder + 3);
             for (int i = 0; i < count; i++) _carried[i].sprite = _art.Pickups[(int)PickupType.Coins];
         }
 
-        /// <summary>A goblin, or a brazier once the torch burns low, matters more than any chest.</summary>
+        /// <summary>A goblin, a brazier once the torch burns low, or a champion with treasure matters more than any chest.</summary>
         /// <returns>False if the pointer is free for something else.</returns>
         private bool PointToSurprise(CombatSim sim)
         {
@@ -245,11 +261,24 @@ namespace DungeonCrawlers.Game
                     return PointIfOffScreen(enemy.Position.ToUnity(), _art.Enemies[(int)EnemyType.Goblin][0]);
                 }
 
-            if (!sim.IsDark || sim.LightRadius > sim.Config.TorchLight * 0.7f || sim.Braziers.Count == 0) return false;
+            if (!sim.IsDark || sim.LightRadius > sim.Config.TorchLight * 0.7f || sim.Braziers.Count == 0) return PointToChampion(sim);
             Vector2 nearest = sim.Braziers[0].ToUnity();
             foreach (System.Numerics.Vector2 brazier in sim.Braziers)
                 if (Vector2.Distance(brazier.ToUnity(), _party) < Vector2.Distance(nearest, _party)) nearest = brazier.ToUnity();
             return PointIfOffScreen(nearest, _art.Brazier);
+        }
+
+        private bool PointToChampion(CombatSim sim)
+        {
+            Vector2? nearest = null;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                Vector2 position = enemy.Position.ToUnity();
+                if (enemy.CarriesTreasure && (nearest == null || Vector2.Distance(position, _party) < Vector2.Distance(nearest.Value, _party)))
+                    nearest = position;
+            }
+
+            return nearest.HasValue && PointIfOffScreen(nearest.Value, _art.WakingEye);
         }
 
         private bool PointIfOffScreen(Vector2 target, Sprite icon)

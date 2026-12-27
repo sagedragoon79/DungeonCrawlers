@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 
@@ -6,6 +7,25 @@ namespace DungeonCrawlers.Game
     // What omens and the cards of patron gods do in a fight.
     public sealed partial class CombatView
     {
+        /// <summary>Where a star is when its circle appears, seen from where it lands.</summary>
+        private static readonly Vector2 StarStart = new Vector2(3.5f, 9f);
+
+        private readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>();
+
+        /// <summary>Every star reaches its circle at the moment it hurts.</summary>
+        private void DrawStars(CombatSim sim)
+        {
+            int count = 0;
+            foreach (Hazard hazard in sim.Hazards)
+            {
+                if (!hazard.IsStar || hazard.Warning <= 0f) continue;
+                if (count == _stars.Count) _stars.Add(NewRenderer(_art.FallingStar, "Falling star", EffectOrder + 1));
+                _stars[count++].transform.position = hazard.Position.ToUnity() + StarStart * (hazard.Warning / hazard.WarningSeconds);
+            }
+
+            Match(_stars, count, _art.FallingStar, "Falling star", EffectOrder + 1);
+        }
+
         /// <returns>False if the event is about something else.</returns>
         private bool ReadRuleEvent(CombatSim sim, in SimEvent simEvent)
         {

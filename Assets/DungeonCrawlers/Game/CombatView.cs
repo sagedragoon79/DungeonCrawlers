@@ -298,6 +298,7 @@ namespace DungeonCrawlers.Game
             _time = time;
             DrawZones(sim);
             DrawHazards(sim);
+            DrawStars(sim);
             DrawBossWarning(sim);
             DrawGems(sim, blend);
             _mainSpot = null;

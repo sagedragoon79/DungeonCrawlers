@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
@@ -28,6 +27,9 @@ namespace DungeonCrawlers.Game
         private readonly RuleCard[] _omens = new RuleCard[OmenCards];
         private readonly RuleCard[] _patrons = new RuleCard[RunRule.Patrons.Count];
         private readonly OathRow[] _oaths = new OathRow[RunRule.Oaths.Count];
+        private readonly Text[] _giftNames = new Text[4];
+        private readonly Text[] _gifts = new Text[4];
+        private Text _noGod;
         private GameObject _fortuneScreen;
         private GameObject _templeScreen;
         private GameObject _oathScreen;
@@ -74,7 +76,18 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _patrons.Length; i++)
             {
                 RunRule patron = RunRule.Patrons[i];
-                _patrons[i] = AddRuleCard(_templeScreen, i, 556f, 19, () => Try(_profile.SwitchPatron(patron)));
+                _patrons[i] = AddRuleCard(_templeScreen, i, 260f, 23, () => Try(_profile.SwitchPatron(patron)));
+            }
+
+            _noGod = Heading(_templeScreen, 26, -520f);
+            _noGod.text = "Press a god to see their four gifts.";
+            for (int i = 0; i < _gifts.Length; i++)
+            {
+                var place = new Vector2(i % 2 == 0 ? -309f : 309f, -432f - i / 2 * 136f);
+                _giftNames[i] = _kit.Label(_templeScreen.transform, 28, TextAnchor.UpperLeft);
+                UiKit.Place(_giftNames[i].rectTransform, Top, place, new Vector2(590f, 36f));
+                _gifts[i] = _kit.Label(_templeScreen.transform, 24, TextAnchor.UpperLeft, true);
+                UiKit.Place(_gifts[i].rectTransform, Top, place - new Vector2(0f, 38f), new Vector2(590f, 88f));
             }
 
             _oathScreen = Screen("Oath screen", 1f);
@@ -151,8 +164,19 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _patrons.Length; i++)
             {
                 RunRule patron = RunRule.Patrons[i];
-                IEnumerable<string> cards = PatronCard.Of(patron).Select(c => $"<color=#ffd966>{c.Name}</color>\n{c.Describe(1)}.");
-                DrawRule(_patrons[i], patron, patron == _profile.Patron, "You follow this god", "Press to pray", $"{patron.Description}\n{string.Join("\n", cards)}");
+                DrawRule(_patrons[i], patron, patron == _profile.Patron, "You follow this god", "Press to pray", patron.Description);
+            }
+
+            // Only one god at a time, in letters large enough for a phone.
+            PatronCard[] cards = PatronCard.Of(_profile.Patron).ToArray();
+            _noGod.enabled = cards.Length == 0;
+            for (int i = 0; i < _gifts.Length; i++)
+            {
+                _giftNames[i].enabled = _gifts[i].enabled = i < cards.Length;
+                if (i >= cards.Length) continue;
+                _giftNames[i].text = cards[i].Name;
+                _giftNames[i].color = RuleInfo.ColorOf(cards[i].Patron);
+                _gifts[i].text = cards[i].Describe(1) + ".";
             }
         }
 

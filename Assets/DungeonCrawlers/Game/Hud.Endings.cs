@@ -29,7 +29,9 @@ namespace DungeonCrawlers.Game
             else if (simEvent.Type == SimEventType.WardenBeaten) text = $"+{sim.Config.WardenGold * sim.Config.GoldScale:N0} gold in the sack";
             else return false;
             _pickupCallout.Label.color = UiKit.Gold;
-            Show(_pickupCallout, text, sim.PartyPosition.ToUnity() + Vector2.up);
+            // Away from the gate, so the news does not run across the pointer to it.
+            float side = sim.GatePosition.Y >= sim.PartyPosition.Y ? -3.2f : 1f;
+            Show(_pickupCallout, text, sim.PartyPosition.ToUnity() + new Vector2(0f, side));
             return true;
         }
 

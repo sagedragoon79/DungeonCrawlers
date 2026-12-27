@@ -50,6 +50,14 @@ namespace DungeonCrawlers.Game
             _view = FromParty(new Rect(0f, 0f, Screen.width, Screen.height));
             _covered.Clear();
             foreach (Rect area in covered) _covered.Add(FromParty(area));
+            // What a boss is about to do must stay visible.
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                if (enemy.Type != EnemyType.Boss && enemy.Type != EnemyType.Gravewarden) continue;
+                Vector2 boss = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend) - _party;
+                float reach = enemy.Radius * 1.3f;
+                _covered.Add(new Rect(boss - Vector2.one * reach, Vector2.one * (reach * 2f)));
+            }
         }
 
         private Rect FromParty(Rect pixels)

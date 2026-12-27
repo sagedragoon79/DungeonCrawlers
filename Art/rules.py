@@ -55,6 +55,9 @@ def sacrifice(s): s.rows(9,[[(10,13),(18,21)],(9,22),(9,22),(9,22),(10,21),(11,2
 
 def fortune():
     s=S(); s.poly([(6,30),(9,22),(22,22),(25,30)],'wood'); s.rows(20,[(8,23)]*3,'gold'); s.ell(15.5,12,10.5,10.5,'violet'); s.ell(14.5,13,6.5,6,(27,28,29,30),edge=False); star(s,14,13,4.5,'gold',edge=False); s.px(19,(10,5),(11,5),(9,6),(9,7),(10,6)); s.px(11,(20,8),(19,17),(9,14)); return s.done()
+def fallingstar():
+    """Comes from the upper right. Its middle is the point that lands."""
+    s=S(32,48); s.poly([(30,1),(31,5),(20,36),(9,30)],'lava'); s.poly([(30,1),(17,33),(13,30)],(10,10,11,11),edge=False); star(s,12,35,11,'gold',5,.5); s.ell(11.5,34.5,3,3,(11,11,19,19),edge=False); return s.done()
 def temple():
     s=S(); s.poly([(1,10),(15,1),(16,1),(30,10)],'white'); s.rows(10,[(2,29)]*2,'gold')
     s.rows(12,[(5,26)]*14,'night')
@@ -66,3 +69,5 @@ RULES={'blood-moon':omen(moon),'falling-stars':omen(stars),'swarm':omen(swarm),'
     'war':god(war,'crimson'),'trickster':god(trickster,'blue'),'grave':god(grave,'green'),
     'silence':oath(silence),'poverty':oath(poverty),'long-road':oath(road),'fasting':oath(fasting),'valor':oath(valor),'sacrifice':oath(sacrifice)}
 PLACES=dict(TownFortune=fortune,TownTemple=temple)
+# Drawn around the middle of the star, not of the picture.
+STAR=fallingstar; STAR_PIVOT=(12,13)

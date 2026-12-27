@@ -106,6 +106,7 @@ namespace DungeonCrawlers.Game
         public readonly Sprite QuestBoard;
         public readonly Sprite FortuneTeller;
         public readonly Sprite Temple;
+        public readonly Sprite FallingStar;
 
         public readonly Sprite Square;
 
@@ -181,6 +182,7 @@ namespace DungeonCrawlers.Game
             QuestBoard = _sheet.One("TownBoard");
             FortuneTeller = _sheet.One("TownFortune");
             Temple = _sheet.One("TownTemple");
+            FallingStar = _sheet.One("FallingStar");
 
             _atlas = new Texture2D(AtlasWidth, AtlasHeight, TextureFormat.RGBA32, false)
             {
