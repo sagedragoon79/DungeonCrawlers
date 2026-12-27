@@ -230,7 +230,7 @@ namespace DungeonCrawlers.Game
                 () => ChangeDepth(1));
             _depth = _kit.Label(_gateScreen.transform, 30, TextAnchor.MiddleCenter);
             UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-352f, 74f), new Vector2(220f, 40f));
-            _depthDetails = _kit.Label(_gateScreen.transform, 17, TextAnchor.UpperCenter);
+            _depthDetails = _kit.Label(_gateScreen.transform, 19, TextAnchor.UpperCenter);
             _depthDetails.color = UiKit.Muted;
             UiKit.Place(_depthDetails.rectTransform, Bottom, new Vector2(-352f, 24f), new Vector2(220f, 48f));
             _dungeon = _kit.Label(_gateScreen.transform, 22, TextAnchor.MiddleCenter);
@@ -324,7 +324,7 @@ namespace DungeonCrawlers.Game
             button.Portrait.color = hero != null ? Color.white : count > 0 ? new Color(0.5f, 0.5f, 0.5f) : Color.black;
             button.Name.text = heroClass.ToString();
             button.Name.color = hero != null ? Color.white : UiKit.Muted;
-            button.Level.text = hero == null ? count > 0 ? "In the party" : "Not found" : count > 1 ? $"Lv {hero.Level} ({count})" : $"Lv {hero.Level}";
+            button.Level.text = hero == null ? count > 0 ? "In party" : "Not found" : count > 1 ? $"Lv {hero.Level} ({count})" : $"Lv {hero.Level}";
             button.Dot.enabled = false;
         }
 
@@ -363,27 +363,27 @@ namespace DungeonCrawlers.Game
         {
             _training = AddHeroPanel("Training hall");
             Transform body = _training.Body;
-            var size = new Vector2(364f, 84f);
+            var size = new Vector2(364f, 82f);
             for (int i = 0; i < _skills.Length; i++)
             {
                 Skill skill = Skill.All[i];
-                _skills[i] = AddRow(body, new Vector2(320f, -192f - i * 88f), size, 22, 18, () => Try(_profile.Learn(_chosen, skill)));
+                _skills[i] = AddRow(body, new Vector2(320f, -192f - i * 86f), size, 22, 18, () => Try(_profile.Learn(_chosen, skill)));
             }
 
             for (int i = 0; i < _talents.Length; i++)
             {
                 int index = i;
-                _talents[i] = AddRow(body, new Vector2(696f, -192f - i * 88f), size, 22, 18,
+                _talents[i] = AddRow(body, new Vector2(696f, -192f - i * 86f), size, 22, 18,
                     () => Try(_profile.LearnTalent(_chosen, Profile.Talents(_chosen.Type).ElementAt(index))));
             }
 
             _prestigeTitle = _kit.Label(body, 20, TextAnchor.UpperLeft);
             _prestigeTitle.color = UiKit.Gold;
-            UiKit.Place(_prestigeTitle.rectTransform, TopLeft, new Vector2(320f, -546f), new Vector2(740f, 28f));
+            UiKit.Place(_prestigeTitle.rectTransform, TopLeft, new Vector2(320f, -536f), new Vector2(740f, 26f));
             for (int i = 0; i < _prestiges.Length; i++)
             {
                 int index = i;
-                _prestiges[i] = AddRow(body, new Vector2(320f + i * 249f, -574f), new Vector2(242f, 138f), 20, 18,
+                _prestiges[i] = AddRow(body, new Vector2(320f + i * 249f, -562f), new Vector2(242f, 130f), 20, 18,
                     () => ClickPrestige(PrestigeClass.For(_chosen.Type)[index]));
             }
 
@@ -563,6 +563,8 @@ namespace DungeonCrawlers.Game
                 bool turnsPage = i == perPage;
                 buttons[i].Frame.gameObject.SetActive(turnsPage || index < roster.Length);
                 buttons[i].Portrait.enabled = !turnsPage;
+                // A hero's level stands beside the name, because race and class need the whole second line.
+                buttons[i].Level.alignment = turnsPage ? TextAnchor.MiddleRight : TextAnchor.UpperRight;
                 if (turnsPage)
                 {
                     buttons[i].Frame.color = Color.clear;
@@ -591,7 +593,7 @@ namespace DungeonCrawlers.Game
         {
             button.Frame.color = isChosen ? UiKit.Gold : Color.clear;
             button.Portrait.sprite = PortraitOf(hero);
-            button.Name.text = $"{Profile.NameOf(hero)}\n<size=15>{hero.People.Name} {hero.Class}</size>";
+            button.Name.text = $"{Profile.NameOf(hero)}\n<size=18>{hero.People.Name} {hero.Class}</size>";
             // White, because some class colours disappear on the highlight. The portrait shows the class.
             button.Name.color = Color.white;
             button.Level.text = $"Lv {hero.Level}";
@@ -616,7 +618,7 @@ namespace DungeonCrawlers.Game
                     Frame = frame,
                     Portrait = _kit.Box(button.transform, "Portrait", Color.white),
                     Name = _kit.Label(button.transform, isColumn ? 22 : 18, isColumn ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter),
-                    Level = _kit.Label(button.transform, isColumn ? 18 : 15, isColumn ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter),
+                    Level = _kit.Label(button.transform, isColumn ? 20 : 18, isColumn ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter),
                     Dot = _kit.Box(button.transform, "News", UiKit.Gold, _kit.Art.Circle)
                 };
                 item.Level.color = UiKit.Muted;
@@ -625,14 +627,14 @@ namespace DungeonCrawlers.Game
                     var left = new Vector2(0f, 0.5f);
                     UiKit.Place(item.Portrait.rectTransform, left, new Vector2(6f, 0f), Vector2.one * 42f);
                     UiKit.Place(item.Name.rectTransform, left, new Vector2(56f, 0f), new Vector2(140f, 50f));
-                    UiKit.Place(item.Level.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(80f, 30f));
+                    UiKit.Place(item.Level.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(80f, 44f));
                     UiKit.Place(item.Dot.rectTransform, new Vector2(1f, 0.5f), new Vector2(-8f, 0f), Vector2.one * 12f);
                 }
                 else
                 {
                     UiKit.Place(item.Portrait.rectTransform, Top, new Vector2(0f, -4f), Vector2.one * 48f);
                     UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -54f), new Vector2(cell.x - 10f, 24f));
-                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -76f), new Vector2(cell.x - 10f, 20f));
+                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -76f), new Vector2(cell.x - 10f, 22f));
                     UiKit.Place(item.Dot.rectTransform, TopRight, new Vector2(-6f, -6f), Vector2.one * 12f);
                 }
 
