@@ -247,6 +247,10 @@ namespace DungeonCrawlers.Game
             _game.Menus.OpenPlace(2);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Mastery");
+            veteran.Level = HeroLevels.MasteryLevel;
+            _game.Menus.ClickPrestige(PrestigeClass.For(veteran.Type)[1]);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PrestigeChange");
             _game.Menus.OpenPlace(3);
             _game.Menus.ShowGuildPage(1);
             yield return new WaitForSecondsRealtime(0.5f);
