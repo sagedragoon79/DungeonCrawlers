@@ -22,6 +22,7 @@ namespace DungeonCrawlers.Game
         private SpriteRenderer _gateRing;
         private SpriteRenderer _scytheArea;
         private SpriteRenderer _scytheFill;
+        private SpriteRenderer _scytheEdge;
         private float _shakeUntil;
 
         private void BuildEndings()
@@ -30,6 +31,7 @@ namespace DungeonCrawlers.Game
             _gateRing = NewRenderer(_art.Ring, "Gate ring", GroundOrder + 1);
             _scytheArea = NewRenderer(_art.Half, "Scythe area", GroundOrder + 3);
             _scytheFill = NewRenderer(_art.Half, "Scythe warning", GroundOrder + 4);
+            _scytheEdge = NewRenderer(_art.HalfEdge, "Scythe edge", DangerEdgeOrder);
         }
 
         /// <returns>False if the event is about something else.</returns>
@@ -83,7 +85,7 @@ namespace DungeonCrawlers.Game
         /// <summary>The whole half circle shows at once. It fills up until the scythe comes down.</summary>
         private void DrawScythe(CombatSim sim)
         {
-            _scytheArea.enabled = _scytheFill.enabled = false;
+            _scytheArea.enabled = _scytheFill.enabled = _scytheEdge.enabled = false;
             if (!sim.WardenCame || sim.WardenBeaten || sim.IsOver) return;
             foreach (Enemy enemy in sim.Enemies)
             {
@@ -93,6 +95,7 @@ namespace DungeonCrawlers.Game
                 Quaternion turn = Quaternion.Euler(0f, 0f, Degrees(enemy.DashDirection.ToUnity()));
                 Show(_scytheArea, reach, 0.35f);
                 Show(_scytheFill, reach * done, 0.35f);
+                DrawEdge(_scytheEdge, _art.HalfEdge, enemy.Position.ToUnity(), turn, reach, Danger);
 
                 void Show(SpriteRenderer area, float radius, float alpha)
                 {

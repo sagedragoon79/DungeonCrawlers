@@ -50,6 +50,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _traps = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _trapRings = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _trapWarnings = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _trapEdges = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _trapBacks = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _trapFills = new List<SpriteRenderer>();
         private readonly List<float> _sprungUntil = new List<float>();
@@ -362,7 +363,8 @@ namespace DungeonCrawlers.Game
             IReadOnlyList<Trap> traps = sim.Traps;
             Match(_traps, traps.Count, null, "Trap", FloorOrder + 5);
             Match(_trapRings, traps.Count, _art.Ring, "Trap reach", GroundOrder + 1);
-            Match(_trapWarnings, traps.Count, _art.Circle, "Trap warning", GroundOrder);
+            Match(_trapWarnings, traps.Count, _art.Circle, "Trap warning", GroundOrder + 4);
+            Match(_trapEdges, traps.Count, _art.Ring, "Trap warning edge", DangerEdgeOrder);
             Match(_trapBacks, traps.Count, _art.Square, "Trap back", EffectOrder + 10);
             Match(_trapFills, traps.Count, _art.Square, "Trap progress", EffectOrder + 11);
             while (_sprungUntil.Count < traps.Count) _sprungUntil.Add(0f);
@@ -385,6 +387,8 @@ namespace DungeonCrawlers.Game
                 float grown = 1f - Mathf.Clamp01(trap.Warning / sim.Config.TrapWarningSeconds);
                 ring.a = 0.45f;
                 PlaceShape(_trapWarnings[i], _art.Circle, position, Mathf.Lerp(0.3f, 1f, grown) * sim.Config.TrapRadius, ring);
+                _trapEdges[i].enabled = false;
+                if (trap.Warning > 0f) DrawEdge(_trapEdges[i], _art.Ring, position, Quaternion.identity, sim.Config.TrapRadius, ring);
 
                 bool showProgress = trap.IsFound && !trap.IsDisarmed && trap.Progress > 0f;
                 _trapBacks[i].enabled = _trapFills[i].enabled = showProgress;
