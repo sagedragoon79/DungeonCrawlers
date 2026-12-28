@@ -23,6 +23,7 @@ namespace DungeonCrawlers.Tests
 
         private static Vector2 Steer(CombatSim sim, float comfort)
         {
+            if (sim.Map != null) return Explore(sim, comfort);
             Vector2 party = sim.PartyPosition;
             Vector2 move = Vector2.Zero;
             foreach (Enemy enemy in sim.Enemies)
@@ -105,6 +106,196 @@ namespace DungeonCrawlers.Tests
             return Limit(move);
         }
 
+        /// <summary>
+        /// Walks through a dungeon of many rooms: visits everything it has seen, then everything it has not, and tries
+        /// a few steps in every direction to stay out of trouble.
+        /// </summary>
+        private static Vector2 Explore(CombatSim sim, float comfort)
+        {
+            Vector2 party = sim.PartyPosition;
+            Vector2 goal = ChooseGoal(sim, out float pull);
+            Vector2 way = sim.WayTo(goal) - party;
+            way = way.Length() < 0.3f ? Vector2.Zero : Vector2.Normalize(way);
+
+            Vector2 best = Vector2.Zero;
+            float bestScore = -Danger(sim, party, comfort);
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = i * MathF.PI / 8f;
+                var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                Vector2 there = party + direction * 1.6f;
+                if (!sim.Map.Fits(party, there, 0.9f)) continue;
+                float score = pull * Vector2.Dot(direction, way) - Danger(sim, there, comfort);
+                if (score <= bestScore) continue;
+                bestScore = score;
+                best = direction;
+            }
+
+            return best;
+        }
+
+        /// <summary>Explores until a time, then walks to a place and never leaves it, except for downed heroes close by.</summary>
+        public static Func<CombatSim, Vector2> Camp(Func<CombatSim, Vector2> place, float from = 20f)
+        {
+            Vector2? spot = null;
+            return sim =>
+            {
+                if (sim.Time < from) return Kite(sim);
+                if (sim.IsEscaping) return Kite(sim);
+                spot ??= place(sim);
+                Vector2 way = sim.WayTo(spot.Value) - sim.PartyPosition;
+                return way.Length() < 0.4f ? Vector2.Zero : Limit(way);
+            };
+        }
+
+        /// <summary>The middle of an ordinary hallway.</summary>
+        public static Vector2 Hallway(CombatSim sim) => sim.Traps[0].Position + new Vector2(0.01f);
+
+        /// <summary>The far corner of the chamber with the longest way from the hall.</summary>
+        public static Vector2 DeadEnd(CombatSim sim)
+        {
+            Vector2 best = sim.PartyPosition;
+            float furthest = 0f;
+            foreach (MapRoom room in sim.Map.Rooms)
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    Vector2 spot = sim.Map.CentreOf(corner % 2 == 0 ? room.Cells.X + 1 : room.Cells.Right - 2, corner < 2 ? room.Cells.Y + 1 : room.Cells.Top - 2);
+                    float distance = sim.WalkTo(spot);
+                    if (float.IsInfinity(distance) || distance <= furthest) continue;
+                    furthest = distance;
+                    best = spot;
+                }
+
+            return best;
+        }
+
+        /// <summary>The far end of the secret room, or the hall while it is closed.</summary>
+        public static Vector2 SecretRoom(CombatSim sim)
+        {
+            foreach (MapDoor door in sim.Map.Doors)
+                if (door.IsSecret) sim.Map.Open(door);
+            foreach (MapRoom room in sim.Map.Rooms)
+                if (room.Kind == RoomKind.Secret) return sim.Map.CentreOf(room.Cells.X + 1, room.Cells.Y + 1);
+            return Vector2.Zero;
+        }
+
+        private static float Danger(CombatSim sim, Vector2 at, float comfort)
+        {
+            float danger = 0f;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                float distance = MathF.Max(0.4f, Vector2.Distance(at, enemy.Position) - enemy.Radius);
+                if (distance >= comfort || !sim.Map.Sees(at, enemy.Position)) continue;
+                danger += (enemy.Type == EnemyType.Boss ? 5f : 1f) * (1f / distance - 1f / comfort);
+            }
+
+            foreach (Hazard hazard in sim.Hazards)
+                if (Vector2.Distance(at, hazard.Position) < hazard.Radius + 1f) danger += 2f;
+            foreach (Trap trap in sim.Traps)
+                if (trap.IsFound && !trap.IsDisarmed && Vector2.Distance(at, trap.Position) < sim.Config.TrapRadius + 1f) danger += 1f;
+            return danger;
+        }
+
+        private static Vector2 ChooseGoal(CombatSim sim, out float pull)
+        {
+            Vector2 party = sim.PartyPosition;
+            pull = 1.5f;
+            foreach (Hero hero in sim.Heroes)
+                if (hero.IsDown && Vector2.Distance(hero.Position, party) > 1f)
+                {
+                    pull = 3f;
+                    return hero.Position;
+                }
+
+            if (sim.IsEscaping)
+            {
+                pull = 4f;
+                return sim.HoardOrGate();
+            }
+
+            if (sim.BossHealth > 0f)
+            {
+                // The great hall is the best place for it. Around in circles, so the boss never pins the party down.
+                float angle = MathF.Atan2(party.Y * 1.6f, party.X) + 0.9f;
+                return new Vector2(MathF.Cos(angle) * sim.Map.Plan.HallWidth, MathF.Sin(angle) * sim.Map.Plan.HallHeight) * 0.3f;
+            }
+
+            foreach (Gem gem in sim.Gems)
+                if (!gem.IsPulled && Vector2.Distance(gem.Position, party) < 6f && sim.WalkTo(gem.Position) < 9f) return gem.Position;
+            foreach (Pickup pickup in sim.Pickups)
+                if (sim.WalkTo(pickup.Position) < 9f) return pickup.Position;
+
+            Vector2 goal = party;
+            float nearest = float.MaxValue;
+            bool healthy = sim.Health() > 0.6f;
+            if (healthy)
+            {
+                foreach (Chest chest in sim.Chests) Consider(chest.Position, !chest.IsOpen);
+                foreach (Shrine shrine in sim.Shrines) Consider(shrine.Position, !shrine.IsOpen);
+                if (sim.Cage != null) Consider(sim.Cage.Position, !sim.Cage.IsOpen);
+                if (sim.KeyIsFound) Consider(sim.KeyPosition, sim.KeyIsHere);
+                if (sim.CrackedWall != null) Consider(sim.CrackedWall.Position - new Vector2(sim.CrackedWall.Side * 1.5f, 0f), !sim.VaultIsOpen);
+                foreach (MapDoor door in sim.Map.Doors)
+                {
+                    // The door itself is a wall. Stand on the side that can be reached.
+                    Vector2 side = (door.IsSideways ? Vector2.UnitX : Vector2.UnitY) * 1.6f;
+                    Vector2 front = sim.WalkTo(door.Position + side) < sim.WalkTo(door.Position - side) ? door.Position + side : door.Position - side;
+                    Consider(front, door.IsFound && !door.IsOpen);
+                }
+
+                foreach (Enemy enemy in sim.Enemies) Consider(enemy.Position, enemy.Type == EnemyType.Goblin);
+            }
+
+            if (nearest < float.MaxValue) return goal;
+
+            for (int y = 1; y < sim.Map.Height - 1; y++)
+            for (int x = 1; x < sim.Map.Width - 1; x++)
+                if (sim.Map.IsOpen(x, y) && !sim.Map.IsExplored(x, y)) Consider(sim.Map.CentreOf(x, y), true);
+            if (nearest < float.MaxValue) return goal;
+
+            // Nothing left to find, so from room to room.
+            CellRect room = sim.Map.Rooms[(int)(sim.Time / 12f) % sim.Map.Rooms.Count].Cells;
+            return sim.Map.CentreOf(room.X + room.Width / 2, room.Y + room.Height / 2);
+
+            void Consider(Vector2 place, bool isUseful)
+            {
+                if (!isUseful) return;
+                float distance = sim.WalkTo(place);
+                if (distance >= nearest) return;
+                nearest = distance;
+                goal = place;
+            }
+        }
+
+        /// <summary>From 0 to 1, for the whole party.</summary>
+        private static float Health(this CombatSim sim)
+        {
+            float health = 0f, full = 0f;
+            foreach (Hero hero in sim.Heroes)
+            {
+                health += hero.Health;
+                full += hero.Stats.MaxHealth;
+            }
+
+            return health / full;
+        }
+
+        private static Vector2 HoardOrGate(this CombatSim sim)
+        {
+            Vector2 goal = sim.GatePosition;
+            float best = float.MaxValue;
+            foreach (Vector2 pile in sim.Hoard)
+            {
+                float there = sim.WalkTo(pile);
+                float walk = there + Vector2.Distance(pile, sim.GatePosition) * 1.5f;
+                if (there >= best || walk / sim.Config.PartySpeed * 1.4f > sim.EscapeTime) continue;
+                best = there;
+                goal = pile;
+            }
+
+            return goal;
+        }
+
         /// <summary>Breaks into the vault, empties it and leaves again. Null when there is nothing to do there, or while it is too dangerous.</summary>
         private static Vector2? ToVault(CombatSim sim)
         {
@@ -157,9 +348,21 @@ namespace DungeonCrawlers.Tests
 
         private static Vector2 Limit(Vector2 move) => move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;
 
+        /// <summary>The next steps toward a place, around walls if there are any.</summary>
+        public static Vector2 Toward(CombatSim sim, Vector2 goal) => Vector2.Normalize(sim.WayTo(goal) - sim.PartyPosition + new Vector2(0.0001f));
+
+        /// <summary>Shows a party every room before its first step, except that it still has to find secrets and traps.</summary>
+        public static void RevealMap(CombatSim sim)
+        {
+            if (sim.Map == null) return;
+            foreach (MapRoom room in sim.Map.Rooms)
+                sim.Map.Look(sim.Map.CentreOf(room.Cells.X + room.Cells.Width / 2, room.Cells.Y + room.Cells.Height / 2), 40f);
+        }
+
         /// <summary>Takes the nearest pile for as long as there is time to reach the gate afterwards.</summary>
         public static Vector2 ToHoardOrGate(CombatSim sim)
         {
+            if (sim.Map != null) return Toward(sim, sim.HoardOrGate());
             Vector2 goal = sim.GatePosition;
             float best = float.MaxValue;
             foreach (Vector2 pile in sim.Hoard)
@@ -187,11 +390,20 @@ namespace DungeonCrawlers.Tests
             IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f, int floors = 1)
         {
             var sim = new CombatSim(config ?? new SimConfig(), seed, party) { Formation = formation, AutoCast = true };
+            Vector2 move = Vector2.Zero;
+            float nextDecision = 0f;
             while (!sim.IsOver && sim.Time < maxSeconds)
             {
                 if (sim.IsChoosing) sim.Choose(0);
                 DecideAtGate(sim, floors);
-                sim.Step(bot(sim));
+                // Between walls a new plan every step only makes the party tremble.
+                if (sim.Map == null || sim.Time >= nextDecision)
+                {
+                    move = bot(sim);
+                    nextDecision = sim.Time + 0.15f;
+                }
+
+                sim.Step(move);
             }
 
             return sim;

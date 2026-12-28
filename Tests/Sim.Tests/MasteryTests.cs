@@ -223,12 +223,13 @@ namespace DungeonCrawlers.Tests
             Assert.That(run.IsOver, Is.False);
             Assert.That(run.Heroes.All(h => !h.IsDown && h.Health > 1f));
             Assert.That(run.SecondChances, Is.Zero);
-            float health = 0f;
-            foreach (Enemy enemy in run.Enemies) health += enemy.Health;
+            // Whoever struck the last blow may have done so from afar.
+            run.AddEnemy(EnemyType.Brute, run.PartyPosition + new Vector2(2f, 0f));
+            int brute = run.Enemies[run.EnemyCount - 1].Id;
             run.Step(Vector2.Zero);
-            float left = 0f;
-            foreach (Enemy enemy in run.Enemies) left += enemy.Health;
-            Assert.That(left, Is.LessThan(health * 0.95f), "the flames burn those around");
+            bool burned = true;
+            foreach (Enemy enemy in run.Enemies) burned &= enemy.Id != brute || enemy.Health < enemy.MaxHealth * 0.5f;
+            Assert.That(burned, "the flames burn those around");
 
             while (!run.IsOver)
             {

@@ -42,7 +42,7 @@ namespace DungeonCrawlers.Tests
             {
                 if (run.IsChoosing) run.Choose(0);
                 Vector2 way = run.Cage.Position - run.PartyPosition;
-                run.Step(way.Length() > 1.5f ? Vector2.Normalize(way) : Vector2.Zero);
+                run.Step(way.Length() > 1.5f ? Bots.Toward(run, run.Cage.Position) : Vector2.Zero);
                 Assert.That(run.Time, Is.LessThan(60f));
             }
         }

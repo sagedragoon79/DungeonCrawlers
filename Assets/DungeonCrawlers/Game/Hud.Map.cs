@@ -1,0 +1,160 @@
+using DungeonCrawlers.Sim;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DungeonCrawlers.Game
+{
+    // The small map in the corner, and news about doors, the key and traps.
+    public sealed partial class Hud
+    {
+        /// <summary>The free space between the text at the top right and the buttons below.</summary>
+        private static readonly Vector2 MiniMapSize = new Vector2(180f, 108f);
+        private const float MiniMapSeconds = 0.1f;
+
+        private static readonly Color32 Unknown = new Color32(0, 0, 0, 0);
+        private static readonly Color32 Seen = new Color32(0x5a, 0x69, 0x88, 0xff);
+        private static readonly Color32 InSight = new Color32(0x8b, 0x9b, 0xb4, 0xff);
+        private static readonly Color32 PartyDot = new Color32(0x63, 0xc7, 0x4d, 0xff);
+        private static readonly Color32 BossDot = new Color32(0xff, 0x00, 0x44, 0xff);
+        private static readonly Color32 TreasureDot = new Color32(0xfe, 0xe7, 0x61, 0xff);
+        private static readonly Color32 ShrineDot = new Color32(0x2c, 0xe8, 0xf5, 0xff);
+        private static readonly Color32 CaptiveDot = new Color32(0xf6, 0x75, 0x7a, 0xff);
+        private static readonly Color32 DoorDot = new Color32(0xf7, 0x76, 0x22, 0xff);
+        private static readonly Color32 GateDot = new Color32(0xff, 0xff, 0xff, 0xff);
+
+        private Image _miniMapBack;
+        private RawImage _miniMap;
+        private Texture2D _miniMapTexture;
+        private Color32[] _miniMapPixels;
+        private DungeonMap _miniMapOf;
+        private float _nextMiniMap;
+
+        private void BuildMiniMap()
+        {
+            _miniMapBack = _kit.Box(_fight.transform, "Small map", UiKit.Panel);
+            _covers.Add(_miniMapBack);
+            var child = new GameObject("Map", typeof(RectTransform));
+            child.transform.SetParent(_miniMapBack.transform, false);
+            _miniMap = child.AddComponent<RawImage>();
+            _miniMap.raycastTarget = false;
+        }
+
+        private void DrawMiniMap(CombatSim sim)
+        {
+            DungeonMap map = sim.Map;
+            _miniMapBack.gameObject.SetActive(map != null);
+            if (map == null) return;
+            if (map != _miniMapOf) FitMiniMap(map);
+            else if (Time.unscaledTime < _nextMiniMap) return;
+            _nextMiniMap = Time.unscaledTime + MiniMapSeconds;
+
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+                _miniMapPixels[y * map.Width + x] = !map.IsOpen(x, y) ? Unknown
+                    : map.IsVisible(x, y) ? InSight : map.IsExplored(x, y) ? Seen : Unknown;
+
+            foreach (MapDoor door in map.Doors)
+            {
+                if (door.IsOpen || !door.IsFound) continue;
+                for (int y = door.Cells.Y; y < door.Cells.Top; y++)
+                for (int x = door.Cells.X; x < door.Cells.Right; x++)
+                    _miniMapPixels[y * map.Width + x] = DoorDot;
+            }
+
+            foreach (Trap trap in sim.Traps)
+                if (trap.IsFound && !trap.IsDisarmed) Mark(map, trap.Position, BossDot, 0);
+            foreach (Shrine shrine in sim.Shrines)
+                if (!shrine.IsOpen) Mark(map, shrine.Position, ShrineDot, 1);
+            foreach (Chest chest in sim.Chests)
+                if (!chest.IsOpen && !chest.IsStolen) Mark(map, chest.Position, TreasureDot, 1);
+            if (sim.KeyIsHere && sim.KeyIsFound) Mark(map, sim.KeyPosition, TreasureDot, 0);
+            if (sim.CageIsHere && !sim.Cage.IsOpen) Mark(map, sim.Cage.Position, CaptiveDot, 1);
+            if (sim.IsEscaping) Mark(map, sim.GatePosition, GateDot, 1);
+            foreach (Enemy enemy in sim.Enemies)
+                if (enemy.Type == EnemyType.Boss || enemy.Type == EnemyType.Gravewarden) Mark(map, enemy.Position, BossDot, 1);
+            Mark(map, sim.PartyPosition, PartyDot, 1);
+            _miniMapTexture.SetPixels32(_miniMapPixels);
+            _miniMapTexture.Apply(false);
+        }
+
+        /// <summary>Every dungeon has its own shape.</summary>
+        private void FitMiniMap(DungeonMap map)
+        {
+            _miniMapOf = map;
+            if (_miniMapTexture != null) Destroy(_miniMapTexture);
+            _miniMapTexture = new Texture2D(map.Width, map.Height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Small map"
+            };
+            _miniMapPixels = new Color32[map.Width * map.Height];
+            _miniMap.texture = _miniMapTexture;
+            float scale = Mathf.Min(MiniMapSize.x / map.Width, MiniMapSize.y / map.Height);
+            Vector2 size = new Vector2(map.Width, map.Height) * scale;
+            UiKit.Place(_miniMapBack.rectTransform, Vector2.one, new Vector2(-20f, -192f), size + Vector2.one * 8f);
+            UiKit.Place(_miniMap.rectTransform, Vector2.one * 0.5f, Vector2.zero, size);
+        }
+
+        private void Mark(DungeonMap map, System.Numerics.Vector2 position, Color32 color, int reach)
+        {
+            System.Numerics.Vector2 cell = position + map.HalfSize;
+            for (int y = Mathf.Max(0, (int)cell.Y - reach); y <= Mathf.Min(map.Height - 1, (int)cell.Y + reach); y++)
+            for (int x = Mathf.Max(0, (int)cell.X - reach); x <= Mathf.Min(map.Width - 1, (int)cell.X + reach); x++)
+                _miniMapPixels[y * map.Width + x] = color;
+        }
+
+        /// <returns>False if the event is about something else.</returns>
+        private bool ReadMapEvent(CombatSim sim, in SimEvent simEvent)
+        {
+            int scout = MapInfo.ScoutOf(sim);
+            switch (simEvent.Type)
+            {
+                // The banner has room for about 46 letters.
+                case SimEventType.KeyFound:
+                    ShowBanner(_kit.Art.Key, UiKit.Gold, "A key! It must fit a locked door somewhere.");
+                    return true;
+                case SimEventType.KeyTaken:
+                    ShowBanner(_kit.Art.Key, UiKit.Gold, "You have the key to the treasury!");
+                    return true;
+                case SimEventType.DoorFound:
+                    ShowBanner(_kit.Art.Padlock, UiKit.Gold,
+                        sim.HasKey ? "A locked door, and you have the key!" : "A locked door! Pick it, or find the key.");
+                    return true;
+                case SimEventType.SecretFound:
+                    ShowBanner(_kit.Art.Rubble, MapInfo.Secret, "You found a secret passage!");
+                    if (scout >= 0) ShowNews(scout, "Look, here!");
+                    return true;
+                case SimEventType.DoorOpened:
+                    if (!sim.Map.Doors[simEvent.Subject].IsSecret) ShowBanner(_kit.Art.GoldenChest, UiKit.Gold, "The treasury is open!");
+                    return true;
+                case SimEventType.TrapFound:
+                    if (scout >= 0) ShowNews(scout, "Watch out!");
+                    CallTrap("A trap!", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.TrapDisarmed:
+                    bool isRebuilt = sim.Traps[simEvent.Subject].Charges > 0;
+                    if (isRebuilt) ShowNews(scout, "Ready for them");
+                    CallTrap(isRebuilt ? "Now it catches monsters" : "Trap disarmed", MapInfo.Rebuilt, simEvent);
+                    return true;
+                case SimEventType.TrapTriggered:
+                case SimEventType.TrapSprung:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void CallTrap(string text, Color color, in SimEvent simEvent)
+        {
+            _pickupCallout.Label.color = color;
+            Show(_pickupCallout, text, simEvent.Position.ToUnity() + Vector2.up);
+        }
+
+        private static string KeyText(CombatSim sim)
+        {
+            if (!sim.HasKey) return "";
+            foreach (MapDoor door in sim.Map.Doors)
+                if (!door.IsSecret && !door.IsOpen) return "Treasury key   ";
+            return "";
+        }
+    }
+}

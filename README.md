@@ -88,7 +88,15 @@ When a hero falls, hold the party beside them for three seconds to revive them. 
 
 ## Dungeons
 
-The depths take turns through five dungeons, each with its own room, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
+The depths take turns through five dungeons, each with its own floor plan, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
+
+Every run builds a new map: a great hall in the middle, hallways that lead off it, and side rooms at their ends. Rooms stay dark until the party has looked into them, and the small map at the top right fills in along the way. Walls stop everyone's shots and sight, so a hallway is a good place to make a horde line up, but enemies come from both ends. Only Wraiths and the Gravewarden pass through walls. Arrows beside the party point along the way to walk.
+
+- **The treasury** lies behind a locked door and holds the golden chest. Find the key in one of the side rooms, or pick, smash or knock the lock like that of a chest.
+- **Secret passages** hide behind a thin crack in a wall. One leads to a hidden room with a chest, and another is a shortcut. They open when the party comes close enough to notice them.
+- **Traps** lie in the hallways: spikes, webs, flames, spores or frost, depending on the dungeon. A trap goes off just after a hero steps on it and hits everyone on it, enemies too. Stay near a known trap without stepping on it to disarm it.
+
+Rogues, Rangers, Bards and Halflings are scouts. Each point of scouting, up to three, lets the party notice traps and secrets from further away and disarm traps faster. With a scout, a disarmed trap is rebuilt: it then goes off six times under crowds of enemies and leaves heroes alone.
 
 | Depths | Dungeon | New enemies | Boss |
 | --- | --- | --- | --- |
@@ -102,7 +110,7 @@ From depth 6, some enemies are champions with a coloured ring: gold giants, blue
 
 ### After the boss
 
-A fallen boss heals the party a little and spills its hoard: eight piles of gold all over the room. A gate opens on the far side, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
+A fallen boss heals the party a little and spills its hoard: eight piles of gold around it. A gate opens a long walk away, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
 
 The piles go into a sack, which only counts once the party is out. After 25 seconds the **Gravewarden** comes for anyone still inside. It is nearly as fast as the party, and it carries gold for those who can beat it.
 
@@ -115,7 +123,7 @@ Beating the first boss opens the next depth, even if the party falls afterwards.
 
 ## Treasure
 
-Four chests appear during a run, and the last one is golden. An arrow beside the party points to a chest that is off screen. Stay inside its ring to work on the lock, which takes six seconds, or nine for the golden one. Progress stays if you have to leave. Some heroes make it faster:
+Every dungeon holds four chests in its side rooms. The golden one is in the treasury, and one more is in the secret room. An arrow beside the party points to a chest that it has seen and is now off screen. Stay inside its ring to work on the lock, which takes six seconds, or nine for the golden one. Progress stays if you have to leave. Some heroes make it faster:
 
 | Class | How they help |
 | --- | --- |
@@ -130,7 +138,7 @@ Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on
 
 ## Shrines
 
-Two shrines appear during a run, between the chests. Stay inside the ring to charge one. The fight then waits while you choose.
+Two shrines stand in the side rooms of a dungeon. Stay inside the ring to charge one. The fight then waits while you choose.
 
 - **Altar:** choose one of three blessings for the whole party, which last until the run ends. A Paladin or a Cleric prays, which charges it in four seconds instead of seven. Both together take less than three.
 - **Cursed idol:** offers a handful of gold for one curse, or the whole hoard for three. Each curse gives every enemy, the boss included, 10% more health and 8% more damage until the run ends. A standing Warlock carries one curse at no cost, and you can always leave the gold. The idol falls asleep when the boss arrives.
@@ -372,7 +380,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the floor plans are in `DungeonMap.cs` and what happens in them in `CombatSim.Map.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -393,6 +401,8 @@ dotnet test Tests/Sim.Tests
 ```
 
 To compare the difficulty of the dungeons, run the test `DungeonReport` the same way as the one below.
+
+`DungeonMapReport` compares each dungeon with one open room, and `CampReport` shows how far a party gets that never leaves a hallway.
 
 To see how many parties survive the floors below the first, and what it pays, run `FloorReport` the same way.
 

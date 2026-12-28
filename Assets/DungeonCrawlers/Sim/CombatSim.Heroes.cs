@@ -430,13 +430,13 @@ namespace DungeonCrawlers.Sim
             return crowd;
         }
 
-        /// <summary>Finds the enemy in range with the most others around it.</summary>
         /// <summary>
         /// The screen is much wider than it is high, so nothing is aimed too far above or below the party. A leaping
         /// hero would leave the screen.
         /// </summary>
         private bool IsInSight(Vector2 position) => MathF.Abs(position.Y - PartyPosition.Y) <= Config.SightHeight;
 
+        /// <summary>Finds the enemy in range with the most others around it.</summary>
         private int FindCrowd(Hero hero, out Vector2 target) =>
             FindCrowd(hero.Position, hero.Stats.SignatureReach, hero.Stats.SignatureRadius, out target);
 
@@ -512,7 +512,10 @@ namespace DungeonCrawlers.Sim
         {
             distance *= Config.StatsFor(enemy.Type).KnockbackTaken;
             distance = MathF.Max(distance, -Vector2.Distance(from, enemy.Position));
-            enemy.Position = KeepInRoom(enemy, enemy.Position + DirectionTo(from, enemy.Position) * distance);
+            Vector2 offset = DirectionTo(from, enemy.Position) * distance;
+            enemy.Position = Map != null && !Config.StatsFor(enemy.Type).PassesWalls
+                ? Slide(enemy.Position, offset, enemy.Radius)
+                : KeepInRoom(enemy, enemy.Position + offset);
         }
 
         private void Afflict(ref Enemy enemy, Ailments ailments, int heroIndex)
@@ -905,14 +908,15 @@ namespace DungeonCrawlers.Sim
             return nearest;
         }
 
-        private static bool Touches(in Enemy enemy, Vector2 centre, float radius)
+        /// <summary>Close enough, and not behind a wall.</summary>
+        private bool Touches(in Enemy enemy, Vector2 centre, float radius)
         {
             float reach = radius + enemy.Radius;
-            return reach > 0f && Vector2.DistanceSquared(enemy.Position, centre) <= reach * reach;
+            return reach > 0f && Vector2.DistanceSquared(enemy.Position, centre) <= reach * reach && Sees(centre, enemy.Position);
         }
 
         /// <summary>Behind a wall, and not in an open vault.</summary>
-        private bool IsOutside(Vector2 position) => ClampToWalls(position, 0f) != position;
+        private bool IsOutside(Vector2 position) => Map != null ? !Map.IsOpenAt(position) : ClampToWalls(position, 0f) != position;
 
         private static Vector2 Rotate(Vector2 value, float radians)
         {

@@ -39,6 +39,25 @@ namespace DungeonCrawlers.Game
         public readonly Sprite[] Floors;
         public readonly Sprite[] Walls;
 
+        /// <summary>Walls seen from above, and the light line along their edge.</summary>
+        public readonly Sprite[] WallTops;
+        public readonly Color[] RimColors =
+        {
+            new Color32(0x5a, 0x69, 0x88, 0xff), new Color32(0x5a, 0x69, 0x88, 0xff), new Color32(0x73, 0x3e, 0x39, 0xff),
+            new Color32(0x3e, 0x89, 0x48, 0xff), new Color32(0x8b, 0x9b, 0xb4, 0xff)
+        };
+
+        /// <summary>Planks for locked doors. Repeats, because hallways differ in width.</summary>
+        public readonly Sprite DoorLeaf;
+        public readonly Sprite Padlock;
+
+        /// <summary>All that shows of a hidden door.</summary>
+        public readonly Sprite WallCrack;
+        public readonly Sprite Key;
+
+        /// <summary>Waiting and going off, indexed by <see cref="Sim.TrapKind"/>.</summary>
+        public readonly Sprite[][] Traps;
+
         /// <summary>Indexed by <see cref="Sim.PickupType"/>.</summary>
         public readonly Sprite[] Pickups;
 
@@ -146,6 +165,12 @@ namespace DungeonCrawlers.Game
             Bear = _sheet.Frames("Bear");
             Floors = Names<DungeonKind>().Select(n => _sheet.One("Floor/" + n)).ToArray();
             Walls = Names<DungeonKind>().Select(n => _sheet.One("Wall/" + n)).ToArray();
+            WallTops = Names<DungeonKind>().Select(n => _sheet.One("WallTop/" + n)).ToArray();
+            DoorLeaf = _sheet.One("DoorLeaf");
+            Padlock = _sheet.One("Padlock");
+            WallCrack = _sheet.One("WallCrack");
+            Key = _sheet.One("Key");
+            Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();
             _shots = Names<ShotStyle>().Select(_sheet.One).ToArray();
             Chest = _sheet.One("Chest");

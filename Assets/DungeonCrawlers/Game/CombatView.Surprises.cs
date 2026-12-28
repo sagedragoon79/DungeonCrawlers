@@ -132,9 +132,11 @@ namespace DungeonCrawlers.Game
         {
             CrackedWall wall = sim.CrackedWall;
             bool isOpen = sim.VaultIsOpen;
+            // On a map the vault is one more part of it, and needs no walls of its own.
+            bool isApart = isOpen && sim.Map == null;
             _crackedWall.enabled = wall != null && !isOpen;
-            _vaultFloor.enabled = isOpen;
-            foreach (SpriteRenderer view in _vaultWalls) view.enabled = isOpen;
+            _vaultFloor.enabled = isApart;
+            foreach (SpriteRenderer view in _vaultWalls) view.enabled = isApart;
             foreach (SpriteRenderer view in _rubble) view.enabled = isOpen;
             if (wall == null) return;
 
@@ -143,8 +145,12 @@ namespace DungeonCrawlers.Game
             _crackedWall.flipX = wall.Side < 0f;
             if (!isOpen) return;
 
-            int kind = (int)sim.Config.Dungeon.Kind;
             Vector2 min = sim.VaultMin.ToUnity(), max = sim.VaultMax.ToUnity();
+            for (int i = 0; i < _rubble.Length; i++)
+                _rubble[i].transform.position = new Vector2(door.x + wall.Side * 0.3f, i == 0 ? min.y : max.y);
+            if (!isApart) return;
+
+            int kind = (int)sim.Config.Dungeon.Kind;
             Vector2 middle = (min + max) * 0.5f, size = max - min;
             _vaultFloor.sprite = _art.Floors[kind];
             _vaultFloor.drawMode = SpriteDrawMode.Tiled;
@@ -155,8 +161,6 @@ namespace DungeonCrawlers.Game
             Place(_vaultWalls[0], new Vector2(middle.x + shift, max.y + 0.5f), new Vector2(size.x, 1f));
             Place(_vaultWalls[1], new Vector2(middle.x + shift, min.y - 0.5f), new Vector2(size.x, 1f));
             Place(_vaultWalls[2], new Vector2(door.x + wall.Side * (size.x + 0.5f), middle.y), new Vector2(1f, size.y));
-            for (int i = 0; i < _rubble.Length; i++)
-                _rubble[i].transform.position = new Vector2(door.x + wall.Side * 0.3f, i == 0 ? min.y : max.y);
 
             void Place(SpriteRenderer view, Vector2 position, Vector2 extent)
             {
@@ -174,8 +178,9 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < sim.Braziers.Count; i++)
             {
                 Vector2 brazier = sim.Braziers[i].ToUnity();
+                // Its fire shows through the dark, but not through walls nobody has looked behind.
+                _braziers[i].enabled = _brazierRings[i].enabled = !IsUnseen(brazier);
                 _braziers[i].transform.position = brazier + new Vector2(0f, 0.4f);
-                // Its fire shows through the dark.
                 _braziers[i].sortingOrder = EffectOrder;
                 _brazierRings[i].sprite = _art.Fit(_art.Ring, sim.Config.BrazierReach);
                 _brazierRings[i].transform.position = brazier;
