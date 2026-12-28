@@ -29,6 +29,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Four walking frames each, indexed by <see cref="Sim.EnemyType"/>. The boss has its own list.</summary>
         public readonly Sprite[][] Enemies;
 
+        /// <summary>With closed eyes. Null for those who never lie around a key.</summary>
+        public readonly Sprite[] SleepingEnemies;
+
         /// <summary>Four frames each, indexed by <see cref="Sim.DungeonKind"/>.</summary>
         public readonly Sprite[][] Bosses;
 
@@ -178,6 +181,7 @@ namespace DungeonCrawlers.Game
         public GameArt(float sweepDegrees, float coneDegrees)
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
+            SleepingEnemies = Names<EnemyType>().Select(n => _sheet.Has("Asleep/" + n) ? _sheet.One("Asleep/" + n) : null).ToArray();
             Bosses = Names<DungeonKind>().Select(n => _sheet.Frames("Boss/" + n)).ToArray();
             Companions = Names<CompanionType>().Select(n => _sheet.Frames("Companion/" + n)).ToArray();
             Bear = _sheet.Frames("Bear");

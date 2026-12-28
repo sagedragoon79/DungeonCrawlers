@@ -587,25 +587,23 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>The monsters around the key, close enough to see and far enough away that they sleep on.</summary>
+        /// <summary>The monsters around the key. They sleep deeper than in play, so the party can stand among them, away from the buttons.</summary>
         private IEnumerator ShowSleepers(CombatSim sim)
         {
-            // Well inside the picture, which is wider than it is high.
-            bool SeesSleeper()
+            bool AnyAsleep()
             {
                 foreach (Enemy enemy in sim.Enemies)
-                {
-                    Vector2 way = (enemy.Position - sim.PartyPosition).ToUnity();
-                    if (enemy.IsAsleep && Mathf.Abs(way.x) < 8f && Mathf.Abs(way.y) < 4.5f && sim.Map.Sees(enemy.Position, sim.PartyPosition)) return true;
-                }
-
+                    if (enemy.IsAsleep) return true;
                 return false;
             }
 
             Action openFire = HoldFire(sim);
-            yield return WalkTo(sim.KeyPosition, () => SeesSleeper() || sim.HasKey);
-            if (SeesSleeper()) yield return Capture("Sleepers");
-            else Debug.LogWarning("DEMO the sleeping monsters woke up too early");
+            float wakeDistance = sim.Config.WakeDistance;
+            sim.Config.WakeDistance = 0f;
+            yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
+            if (AnyAsleep()) yield return Capture("Sleepers");
+            else Debug.LogWarning("DEMO found no sleeping monsters");
+            sim.Config.WakeDistance = wakeDistance;
             openFire();
         }
 

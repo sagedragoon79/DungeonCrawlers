@@ -313,5 +313,16 @@ def soullantern(f=0):
 # In the order of EnemyType, DungeonKind and CompanionType.
 ENEMIES=dict(Skeleton=skeleton,Bat=bat,Archer=archer,Slime=slime,Slimelet=slimelet,Brute=brute,Spiderling=spiderling,Webspinner=webspinner,Imp=imp,
     Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden,Egg=egg,SoulLantern=soullantern)
+# Eyes in pose 0 of everyone who can lie around a key: left, top, right and bottom, the colour of the lid and that of the line below it.
+EYES=dict(Skeleton=([(11,10,13,12),(18,10,20,12)],2,INK),Bat=([(12,14,13,15),(17,14,18,15)],27,INK),Archer=([(12,9,14,11),(17,9,19,11)],2,INK),
+    Slime=([(11,23,12,25),(19,23,20,25)],12,INK),Brute=([(17,10,20,13),(27,10,30,13)],13,INK),Spiderling=([(9,14,9,14),(11,13,12,13),(14,14,14,14)],INK,INK),
+    Webspinner=([(15,26,16,27),(23,26,24,27),(18,28,19,29),(21,28,22,29)],27,INK),Imp=([(12,11,13,12),(18,11,19,12)],8,INK),
+    Ember=([(11,18,13,20),(18,18,20,20)],10,INK),Boar=([(9,15,10,16),(21,15,22,16)],4,INK),Sporecap=([(11,18,12,20),(18,18,19,20)],2,INK),
+    WitchDoctor=([(11,11,12,12),(18,11,19,12)],12,INK),Shieldbearer=([(11,9,13,11),(18,9,20,11)],24,INK),Wraith=([(12,12,13,13),(18,12,19,13)],24,21),
+    Necromancer=([(12,9,14,11),(17,9,19,11)],2,INK))
+def asleep(name):
+    s=ENEMIES[name](0); boxes,lid,line=EYES[name]
+    for x0,y0,x1,y1 in boxes: s.g[y0:y1,x0:x1+1]=lid; s.g[y1,x0:x1+1]=line
+    return s
 BOSSES=dict(Crypt=boneking,Caverns=broodmother,Forge=golem,Marsh=mirequeen,Sanctum=palelich)
 COMPANIONS=dict(Wolf=wolf,Skeleton=servant)

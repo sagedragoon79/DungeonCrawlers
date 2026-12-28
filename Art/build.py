@@ -14,7 +14,7 @@ import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
 from equipment import RUNES,TRINKETS
 from items import ITEMS
-from monsters import BOSSES,COMPANIONS,ENEMIES,bear
+from monsters import BOSSES,COMPANIONS,ENEMIES,EYES,asleep,bear
 from passages import PASSAGES,TRAPS,spring,walltop
 from rules import PLACES,RULES,STAR,STAR_PIVOT
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,totem,wall
@@ -31,6 +31,7 @@ for c in CLASSES:
     for r in RACES: add(f'Hero/{c}/{r.lower()}',[heroes.hero(c,r,f,d) for d in DIRS for f in WALK])
 for group,things in(('Enemy',ENEMIES),('Boss',BOSSES),('Companion',COMPANIONS)):
     for n,fn in things.items(): add(f'{group}/{n}',[fn(f).g for f in range(4)])
+for n in EYES: add(f'Asleep/{n}',[asleep(n).g])
 add('Bear',[bear(f).g for f in range(4)])
 for k in KINDS:
     add(f'Floor/{k}',[floor(k).g],tiled=True); add(f'Wall/{k}',[wall(k).g],tiled=True); add(f'WallTop/{k}',[walltop(k).g],tiled=True)

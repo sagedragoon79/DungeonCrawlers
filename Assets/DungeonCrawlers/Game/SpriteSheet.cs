@@ -55,6 +55,8 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        public bool Has(string name) => _rows.ContainsKey(name);
+
         public Sprite One(string name) => Frames(name)[0];
 
         /// <summary>Made when they are first needed, because a run shows only a few of the 80 heroes.</summary>
