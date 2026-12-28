@@ -141,6 +141,7 @@ namespace DungeonCrawlers.Tests
             config.EnemyDamageScale = 0f;
             config.BossSeconds = 110f;
             config.Boss.Health = 1e9f;
+            config.BossChangesBelow = 0f;
             var sim = new CombatSim(config, 2) { AutoCast = true };
             var seen = new HashSet<EnemyType>();
             var actions = new HashSet<BossAction>();

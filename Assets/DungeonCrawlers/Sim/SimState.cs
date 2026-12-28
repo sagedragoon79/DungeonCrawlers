@@ -332,7 +332,16 @@ namespace DungeonCrawlers.Sim
         WarnCharge,
         Charge,
         WarnFan,
-        Spiral
+        Spiral,
+
+        /// <summary>Ran into something or is worn out. Takes extra damage.</summary>
+        Dazed,
+
+        /// <summary>Under the floor and on the hunt. Hardly anything hurts it there.</summary>
+        Dive,
+
+        /// <summary>About to burst out of the floor where it is.</summary>
+        Surface
     }
 
     public enum SimEventType
@@ -417,6 +426,22 @@ namespace DungeonCrawlers.Sim
         /// <summary>Direction leads to where the boss reappears.</summary>
         BossBlinked,
         BossEnraged,
+
+        /// <summary>The boss has lost enough health to show what it kept back.</summary>
+        BossChanged,
+
+        /// <summary>Radius is the boss's own.</summary>
+        BossDazed,
+        BossDived,
+        BossSurfaced,
+        EggLaid,
+        EggHatched,
+
+        /// <summary>Direction leads to the boss.</summary>
+        LanternRaised,
+
+        /// <summary>The last lantern is gone, so the boss can be hurt again.</summary>
+        LanternsBroken,
 
         /// <summary>The boss is dead. Direction leads to the gate.</summary>
         EscapeStarted,

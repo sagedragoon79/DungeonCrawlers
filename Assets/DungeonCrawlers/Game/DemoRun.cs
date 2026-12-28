@@ -189,6 +189,9 @@ namespace DungeonCrawlers.Game
             sim.Formation = Formation.Diamond;
             yield return CaptureBoss(BossAction.WarnBurst);
             yield return CaptureBoss(BossAction.WarnCharge);
+            yield return CaptureLastMove(BossMove.Rings, "BossRings");
+            yield return CaptureLastMove(BossMove.Eggs, "BossEggs");
+            yield return CaptureLastMove(BossMove.Lanterns, "BossLanterns");
 
             yield return CaptureChest();
             yield return CaptureCage();
@@ -791,6 +794,23 @@ namespace DungeonCrawlers.Game
             float middle = _game.Sim.Time + _game.Sim.Config.BossWarningSeconds * 0.5f;
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
+            _meetsBoss = false;
+        }
+
+        /// <summary>The second part of a boss fight, with one move out of the five dungeons.</summary>
+        private IEnumerator CaptureLastMove(BossMove move, string shot)
+        {
+            CombatSim sim = _game.Sim;
+            sim.Config.BossChangesBelow = 2f;
+            sim.Config.BossLastMoves = new[] { move };
+            _meetsBoss = true;
+            bool Shows() => move == BossMove.Rings ? sim.Hazards.Length > 20
+                : ToEnemy(sim, e => e.Type == (move == BossMove.Eggs ? EnemyType.Egg : EnemyType.SoulLantern)) != Vector2.zero;
+            float latest = sim.Time + 20f;
+            yield return PlayUntil(() => Shows() || sim.Time > latest);
+            float middle = sim.Time + sim.Config.BossWarningSeconds * 0.5f;
+            yield return PlayUntil(() => sim.Time >= middle);
+            yield return Capture(shot);
             _meetsBoss = false;
         }
 

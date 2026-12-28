@@ -29,6 +29,12 @@ namespace DungeonCrawlers.Tests
             foreach (Enemy enemy in sim.Enemies)
             {
                 Vector2 offset = party - enemy.Position;
+                if (sim.Config.StatsFor(enemy.Type).IsRooted)
+                {
+                    if (offset.Length() > 3f) move -= Vector2.Normalize(offset) * 1.5f;
+                    continue;
+                }
+
                 float distance = MathF.Max(0.1f, offset.Length() - enemy.Radius);
                 float weight = enemy.Type == EnemyType.Boss ? 5f : 1f;
                 if (distance < comfort) move += Vector2.Normalize(offset + new Vector2(0.001f)) * weight / distance;
@@ -185,6 +191,7 @@ namespace DungeonCrawlers.Tests
             foreach (Enemy enemy in sim.Enemies)
             {
                 float distance = MathF.Max(0.4f, Vector2.Distance(at, enemy.Position) - enemy.Radius);
+                if (sim.Config.StatsFor(enemy.Type).IsRooted) continue;
                 if (distance >= comfort || !sim.Map.Sees(at, enemy.Position)) continue;
                 danger += (enemy.Type == EnemyType.Boss ? 5f : 1f) * (1f / distance - 1f / comfort);
             }
@@ -215,6 +222,8 @@ namespace DungeonCrawlers.Tests
 
             if (sim.BossHealth > 0f)
             {
+                foreach (Enemy enemy in sim.Enemies)
+                    if (sim.Config.StatsFor(enemy.Type).IsRooted) return enemy.Position;
                 // The great hall is the best place for it. Around in circles, so the boss never pins the party down.
                 float angle = MathF.Atan2(party.Y * 1.6f, party.X) + 0.9f;
                 return new Vector2(MathF.Cos(angle) * sim.Map.Plan.HallWidth, MathF.Sin(angle) * sim.Map.Plan.HallHeight) * 0.3f;
