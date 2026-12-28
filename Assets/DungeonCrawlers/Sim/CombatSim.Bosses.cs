@@ -265,7 +265,8 @@ namespace DungeonCrawlers.Sim
                     break;
 
                 case BossMove.Lanterns:
-                    PutAround(EnemyType.SoulLantern, boss.Position, Config.BossLanterns, Config.BossLanternDistance, Config.LanternSeconds, SimEventType.LanternRaised);
+                    // Only the missing ones, or a party that is slow to break them faces more and more.
+                    PutAround(EnemyType.SoulLantern, boss.Position, Config.BossLanterns - LanternCount, Config.BossLanternDistance, Config.LanternSeconds, SimEventType.LanternRaised);
                     ReturnToChase();
                     break;
 
