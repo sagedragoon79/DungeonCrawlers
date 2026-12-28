@@ -21,7 +21,10 @@ namespace DungeonCrawlers.Game
         /// </summary>
         private static readonly int[] ShapeRadii = { 1, 2, 3, 4, 6 };
 
-        private readonly SpriteSheet _sheet = new SpriteSheet();
+        private readonly SpriteSheet _sheet = new SpriteSheet("sprites");
+
+        /// <summary>Everything that flashes, burns and bursts.</summary>
+        public readonly EffectArt Effects = new EffectArt();
 
         /// <summary>Four walking frames each, indexed by <see cref="Sim.EnemyType"/>. The boss has its own list.</summary>
         public readonly Sprite[][] Enemies;

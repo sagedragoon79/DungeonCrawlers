@@ -92,7 +92,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Stones from the ceiling land in dust, everything else that erupts is fire.</summary>
         private static Color EruptionColor(CombatSim sim) =>
-            sim.IsEscaping && sim.Config.EscapeDanger == EscapeDanger.FallingStones ? Dust : Fire;
+            StonesFall(sim) ? Dust : Fire;
+
+        private static bool StonesFall(CombatSim sim) => sim.IsEscaping && sim.Config.EscapeDanger == EscapeDanger.FallingStones;
 
         /// <summary>How far the camera is off while the ground shakes.</summary>
         private Vector2 Shake()

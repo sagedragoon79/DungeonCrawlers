@@ -1,0 +1,191 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DungeonCrawlers.Game
+{
+    // The small animated pictures that every effect is put together from. None of them is ever stretched: a bigger
+    // blast has more of them, so its pixels stay as small as those of the characters.
+    public sealed partial class CombatView
+    {
+        /// <summary>A phone has to draw them all, on top of a full room.</summary>
+        private const int MaxParticles = 300;
+
+        /// <summary>Hits, trails and the like stop here, which leaves room for the abilities.</summary>
+        private const int MaxMinorParticles = 140;
+
+        /// <summary>For abilities that hit many places at once.</summary>
+        private const int MostPieces = 20;
+
+        private const int ParticleOrder = EffectOrder + 1;
+
+        private struct Particle
+        {
+            public SpriteRenderer Renderer;
+            public Sprite[] Frames;
+            public Vector2 Position;
+            public Vector2 Velocity;
+            public float Gravity;
+
+            /// <summary>Below zero while the particle waits for its turn.</summary>
+            public float Age;
+            public float Duration;
+
+            /// <summary>Above zero, the frames repeat with this many a second. Otherwise they play once.</summary>
+            public float FramesPerSecond;
+        }
+
+        private readonly List<Particle> _particles = new List<Particle>();
+
+        private EffectArt Fx => _art.Effects;
+
+        /// <summary>Something that comes out of the floor. Characters in front of it cover it.</summary>
+        private void Stand(Sprite[] frames, Vector2 at, float seconds, float delay = 0f) =>
+            Play(frames, at, seconds, delay, order: OrderFor(at));
+
+        /// <param name="delay">Seconds until it shows up.</param>
+        /// <param name="gravity">Units per second that it falls faster every second.</param>
+        /// <param name="tint">For grey pictures.</param>
+        /// <param name="framesPerSecond">Repeats the frames instead of playing them once.</param>
+        /// <param name="length">For rays and bolts, which repeat to this length.</param>
+        /// <param name="isMinor">Left out while a lot is going on.</param>
+        private void Play(Sprite[] frames, Vector2 at, float seconds, float delay = 0f, Vector2 velocity = default, float gravity = 0f,
+            Color? tint = null, float angle = 0f, int order = ParticleOrder, float framesPerSecond = 0f, float length = 0f,
+            float scale = 1f, bool isMinor = false)
+        {
+            if (_particles.Count >= (isMinor ? MaxMinorParticles : MaxParticles)) return;
+            SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(frames[0], "Effect", order);
+            view.sprite = frames[0];
+            view.drawMode = length > 0f ? SpriteDrawMode.Tiled : SpriteDrawMode.Simple;
+            if (length > 0f) view.size = new Vector2(length, frames[0].rect.height / SpriteSheet.PixelsPerUnit);
+            view.color = tint ?? Color.white;
+            view.sortingOrder = order;
+            view.enabled = delay <= 0f;
+            view.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, angle));
+            view.transform.localScale = Vector3.one * scale;
+            _particles.Add(new Particle
+            {
+                Renderer = view, Frames = frames, Position = at, Velocity = velocity, Gravity = gravity, Age = -delay, Duration = seconds,
+                FramesPerSecond = framesPerSecond
+            });
+        }
+
+        private void DrawParticles()
+        {
+            float seconds = Time.deltaTime;
+            for (int i = _particles.Count - 1; i >= 0; i--)
+            {
+                Particle particle = _particles[i];
+                particle.Age += seconds;
+                if (particle.Age >= particle.Duration)
+                {
+                    Recycle(particle.Renderer);
+                    _particles[i] = _particles[_particles.Count - 1];
+                    _particles.RemoveAt(_particles.Count - 1);
+                    continue;
+                }
+
+                if (particle.Age >= 0f)
+                {
+                    particle.Renderer.enabled = true;
+                    int count = particle.Frames.Length;
+                    int frame = particle.FramesPerSecond > 0f ? (int)(particle.Age * particle.FramesPerSecond) % count
+                        : (int)(particle.Age / particle.Duration * count);
+                    particle.Renderer.sprite = particle.Frames[frame];
+                    if (particle.Velocity != Vector2.zero || particle.Gravity != 0f)
+                    {
+                        particle.Velocity.y -= particle.Gravity * seconds;
+                        particle.Position += particle.Velocity * seconds;
+                        particle.Renderer.transform.position = particle.Position;
+                    }
+                }
+
+                _particles[i] = particle;
+            }
+        }
+
+        private void ClearParticles()
+        {
+            foreach (Particle particle in _particles) Recycle(particle.Renderer);
+            _particles.Clear();
+        }
+
+        /// <summary>Spreads points evenly over a circle, from the middle outwards, so that no part of an area stays empty.</summary>
+        private static Vector2 Spot(int index, int count, float radius, float turn)
+        {
+            float distance = radius * 0.88f * Mathf.Sqrt((index + 0.5f) / count);
+            return OnCircle(turn + index * 137.5f) * distance + Random.insideUnitCircle * 0.12f;
+        }
+
+        private static int PiecesFor(float radius, float perSquareUnit) =>
+            Mathf.Clamp(Mathf.RoundToInt(Mathf.PI * radius * radius * perSquareUnit), 3, MostPieces);
+
+        /// <summary>Fills a circle with pictures that start in the middle and spread to the edge.</summary>
+        /// <param name="spreadSeconds">How long the edge comes after the middle.</param>
+        private void Fill(Sprite[] frames, Vector2 centre, float radius, int count, float seconds, float spreadSeconds, bool isStanding = false,
+            Color? tint = null)
+        {
+            float turn = Random.Range(0f, 360f);
+            // Most of each picture has to stay inside, or an attack looks bigger than it is.
+            float reach = Mathf.Max(radius * 0.4f, radius - frames[0].rect.width / SpriteSheet.PixelsPerUnit * 0.3f);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 spot = Spot(i, count, reach, turn);
+                float delay = spot.magnitude / radius * spreadSeconds;
+                if (isStanding) Stand(frames, centre + spot, seconds * Random.Range(0.9f, 1.15f), delay);
+                else Play(frames, centre + spot, seconds * Random.Range(0.9f, 1.15f), delay, tint: tint);
+            }
+        }
+
+        /// <summary>Splinters that fly up and out and fall down again.</summary>
+        private void Spray(Sprite[] frames, Vector2 at, int count, float speed, float seconds = 0.45f, float delay = 0f, bool isMinor = false)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 way = OnCircle(Random.Range(0f, 360f)) * (speed * Random.Range(0.5f, 1f)) + new Vector2(0f, speed * 0.6f);
+                Play(frames, at, seconds * Random.Range(0.7f, 1.1f), delay, way, speed * 3f, framesPerSecond: 14f, isMinor: isMinor);
+            }
+        }
+
+        /// <summary>Things that drift up around a hero.</summary>
+        private void Rise(Sprite[] frames, Vector2 foot, int count, float seconds, Color? tint = null, float width = 0.45f, float speed = 1.3f)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 from = foot + new Vector2(((i + 0.5f) / count * 2f - 1f) * width, Random.Range(-0.35f, 0.35f));
+                Play(frames, from, seconds, i * 0.07f % 0.3f, new Vector2(0f, speed * Random.Range(0.8f, 1.2f)), tint: tint);
+            }
+        }
+
+        /// <summary>A beam of light from a point to where the direction leads.</summary>
+        private void Ray(Vector2 from, Vector2 direction, Element element, float seconds, Color? tint = null, float delay = 0f) =>
+            Play(Fx.Ray(element), from + direction * 0.5f, seconds, delay, tint: tint, angle: Degrees(direction), length: direction.magnitude);
+
+        /// <summary>Crackling lightning, with a flash where it strikes.</summary>
+        private void Bolt(Vector2 from, Vector2 direction, float seconds = 0.2f, float delay = 0f)
+        {
+            float length = direction.magnitude;
+            if (length < 0.05f) return;
+            Play(Fx.Bolt, from + direction * 0.5f, seconds, delay, angle: Degrees(direction), framesPerSecond: 22f, length: length);
+            Play(Fx.Puff(Element.Storm), from + direction, 0.25f, delay);
+        }
+
+        /// <summary>Falls from the sky onto a point and bursts there.</summary>
+        private void Drop(Sprite[] frames, Vector2 target, Vector2 velocity, float delay, Element impact)
+        {
+            const float seconds = 0.22f;
+            Play(frames, target - velocity * seconds, seconds, delay, velocity, framesPerSecond: 14f);
+            Play(Fx.Puff(impact), target, 0.3f, delay + seconds);
+        }
+
+        /// <summary>The path of a blade.</summary>
+        private void Swing(Vector2 from, float degrees, float radius, Color color, float seconds)
+        {
+            Sprite[] frames = Fx.Slash(radius, out float scale);
+            Play(frames, from, seconds, tint: color, angle: degrees, scale: scale);
+        }
+
+        /// <summary>A ring that grows or closes in, on the floor.</summary>
+        private void Wave(Vector2 at, Color color, float seconds, float from, float to) =>
+            AddEffect(_art.Ring, at, 0f, color, seconds, from, to);
+    }
+}
