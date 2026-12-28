@@ -182,6 +182,25 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void TheLichOnlyReplacesMissingLanterns()
+        {
+            CombatSim sim = LastMove(DungeonKind.Sanctum, BossMove.Lanterns, c =>
+            {
+                c.BossActionSeconds = 2f;
+                c.LanternSeconds = 15f;
+            });
+            int most = 0, lit = 0;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                lit += Watch(sim, CombatSim.StepSeconds).Count(e => e.Type == SimEventType.LanternRaised);
+                most = Math.Max(most, sim.LanternCount);
+            }
+
+            Assert.That(most, Is.EqualTo(sim.Config.BossLanterns));
+            Assert.That(lit, Is.GreaterThan(sim.Config.BossLanterns));
+        }
+
+        [Test]
         public void TheMireQueenDivesToThePartyAndWarnsBeforeSheSurfaces()
         {
             CombatSim sim = LastMove(DungeonKind.Marsh, BossMove.Dive, c =>
