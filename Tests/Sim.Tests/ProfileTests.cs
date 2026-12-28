@@ -500,7 +500,7 @@ namespace DungeonCrawlers.Tests
             }
         }
 
-        private static void SpendEverything(Profile profile)
+        internal static void SpendEverything(Profile profile)
         {
             foreach (Quest quest in Quest.All) profile.Claim(quest);
             foreach (HeroProgress member in profile.Party)

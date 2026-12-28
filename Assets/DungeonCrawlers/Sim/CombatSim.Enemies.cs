@@ -97,7 +97,7 @@ namespace DungeonCrawlers.Sim
 
             if (stats.PoolDamage > 0f && !HasPoolAt(dead.Position)) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage);
             if (dead.Trait == ChampionTrait.Volatile)
-                AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * 1.5f, Config.WindUpSeconds);
+                AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * Config.ChampionBlastDamage, Config.WindUpSeconds);
 
             if (dead.Type != EnemyType.Slime) return;
             var side = new Vector2(0.25f, 0f);
@@ -152,7 +152,11 @@ namespace DungeonCrawlers.Sim
                     continue;
                 }
 
-                if (enemy.Action != EnemyAction.Walk)
+                if (enemy.Type == EnemyType.Gravewarden)
+                {
+                    if (UpdateWarden(ref enemy, target)) continue;
+                }
+                else if (enemy.Action != EnemyAction.Walk)
                 {
                     Act(i, stats);
                     continue;
@@ -271,7 +275,7 @@ namespace DungeonCrawlers.Sim
             {
                 if (Heroes[i].IsDown || !Touches(enemy, Heroes[i].Position, Config.HeroRadius)) continue;
                 stopped = true;
-                HurtHero(i, DamageOf(enemy), index);
+                HurtHero(i, DamageOf(enemy) * Config.MarkedDamageScale, index);
             }
 
             if (!stopped) return;
@@ -302,11 +306,11 @@ namespace DungeonCrawlers.Sim
             return push;
         }
 
-        private void FireAt(Vector2 from, Vector2 direction, float damage, float slow = 0f) =>
+        private void FireAt(Vector2 from, Vector2 direction, float damage, float slow = 0f, bool pierces = false) =>
             Add(ref _enemyShots, ref _enemyShotCount, new EnemyShot
             {
                 Position = from, PreviousPosition = from, Velocity = direction * Config.EnemyShotSpeed, Damage = damage,
-                Life = EnemyShotLifetime, Slow = slow
+                Life = EnemyShotLifetime, Slow = slow, Pierces = pierces
             });
 
         private void MoveEnemyShots()
@@ -320,10 +324,11 @@ namespace DungeonCrawlers.Sim
 
                 for (int h = 0; h < PartySize && shot.Life > 0f; h++)
                 {
-                    if (Heroes[h].IsDown || Vector2.Distance(Heroes[h].Position, shot.Position) > reach) continue;
+                    if (Heroes[h].IsDown || (shot.HeroesHit & 1 << h) != 0 || Vector2.Distance(Heroes[h].Position, shot.Position) > reach) continue;
                     HurtHero(h, shot.Damage);
                     WebTime = MathF.Max(WebTime, shot.Slow);
-                    shot.Life = 0f;
+                    shot.HeroesHit |= 1 << h;
+                    if (!shot.Pierces) shot.Life = 0f;
                 }
 
                 if (shot.Life <= 0f || IsOutside(shot.Position) || IsInPillar(shot.Position)) _enemyShots[s] = _enemyShots[--_enemyShotCount];

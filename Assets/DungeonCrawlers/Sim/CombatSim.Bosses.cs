@@ -22,10 +22,13 @@ namespace DungeonCrawlers.Sim
         private float _spiralDebt;
         private float _bossTimer;
         private int _bossTurn;
-        private Vector2 _bossAim;
+        private Vector2 _bossAim = Vector2.UnitX;
         private readonly bool[] _hitByCharge = new bool[PartySize];
 
         public BossAction BossAction { get; private set; }
+
+        /// <summary>Where a charge or a fan of shots goes, from the moment the boss warns of it.</summary>
+        public Vector2 BossAim => _bossAim;
         public bool BossIsEnraged { get; private set; }
 
         /// <summary>The boss has lost enough health to use its last moves.</summary>
@@ -166,7 +169,7 @@ namespace DungeonCrawlers.Sim
             {
                 if (_hitByCharge[i] || !Touches(boss, Heroes[i].Position, Config.HeroRadius)) continue;
                 _hitByCharge[i] = true;
-                HurtHero(i, Config.BossChargeDamage);
+                HurtHero(i, Config.BossChargeDamage * Config.MarkedDamageScale);
             }
 
             if (Vector2.Dot(boss.Position - from, _bossAim) < stride * CrashShare) Daze(boss, Config.BossDazedSeconds);
@@ -234,7 +237,7 @@ namespace DungeonCrawlers.Sim
 
                 case BossMove.Eruptions:
                     foreach (Hero hero in Heroes)
-                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossWarningSeconds);
+                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossEruptionWarningSeconds);
                     ReturnToChase();
                     break;
 
@@ -397,7 +400,7 @@ namespace DungeonCrawlers.Sim
         }
 
         private void BossShoots(in Enemy boss, float angle) =>
-            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage, Config.BossShotSlow);
+            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage * Config.MarkedDamageScale, Config.BossShotSlow, pierces: true);
 
         private void ReturnToChase()
         {

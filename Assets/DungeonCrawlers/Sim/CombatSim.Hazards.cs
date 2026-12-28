@@ -96,7 +96,7 @@ namespace DungeonCrawlers.Sim
         private void AddHazard(HazardType type, Vector2 position, float radius, float damage, float warning, float life) =>
             Add(ref _hazards, ref _hazardCount, new Hazard
             {
-                Type = type, Position = position, Radius = radius, Damage = damage,
+                Type = type, Position = position, Radius = radius, Damage = damage * Config.MarkedDamageScale,
                 Warning = warning, WarningSeconds = warning, Life = life
             });
 

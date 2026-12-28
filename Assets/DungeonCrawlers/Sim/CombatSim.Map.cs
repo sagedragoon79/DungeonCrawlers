@@ -527,7 +527,7 @@ namespace DungeonCrawlers.Sim
                 return;
             }
 
-            float damage = Config.TrapDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * (holds ? 0.5f : 1f);
+            float damage = Config.TrapDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * (holds ? 0.5f : 1f) * Config.MarkedDamageScale;
             for (int h = 0; h < PartySize; h++)
             {
                 if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;

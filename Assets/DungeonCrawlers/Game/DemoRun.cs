@@ -708,9 +708,10 @@ namespace DungeonCrawlers.Game
             sim.AutoCast = false;
             foreach (Hero hero in sim.Heroes) hero.Stats.Range = -10f;
             _heading = Vector2.zero;
-            float calm = sim.Time + 2f;
+            // Its touch would leave nobody to look at.
+            sim.Config.WardenTouchKills = false;
             float limit = sim.Time + 15f;
-            yield return PlayUntil(() => sim.Time >= limit || sim.Time >= calm && !sim.IsChoosing && WardenIsClose(sim));
+            yield return PlayUntil(() => sim.Time >= limit || !sim.IsChoosing && WardenRaisesScythe(sim));
             yield return Capture("Gravewarden");
             _heading = null;
             _touring = false;
@@ -825,10 +826,10 @@ namespace DungeonCrawlers.Game
         private static float DistanceTo(CombatSim sim, System.Numerics.Vector2 point) =>
             System.Numerics.Vector2.Distance(sim.PartyPosition, point);
 
-        private static bool WardenIsClose(CombatSim sim)
+        private static bool WardenRaisesScythe(CombatSim sim)
         {
             foreach (Enemy enemy in sim.Enemies)
-                if (enemy.Type == EnemyType.Gravewarden) return DistanceTo(sim, enemy.Position) < 3f;
+                if (enemy.Type == EnemyType.Gravewarden) return enemy.Action == EnemyAction.WindUp && enemy.ActionTime < sim.Config.WardenCleaveWarning * 0.4f;
             return false;
         }
 
