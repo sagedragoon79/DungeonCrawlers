@@ -99,10 +99,11 @@ namespace DungeonCrawlers.Game
             _songsOn = SmallButton(_musicScreen.transform, Top, ">", new Vector2(588f, -272f), new Vector2(72f, 330f), () => TurnSongPage(1));
             _songPage = _kit.Label(_musicScreen.transform, 22, TextAnchor.MiddleCenter);
             _songPage.color = UiKit.Muted;
-            UiKit.Place(_songPage.rectTransform, Bottom, new Vector2(250f, 14f), new Vector2(160f, 72f));
+            UiKit.Place(_songPage.rectTransform, Top, new Vector2(588f, -236f), new Vector2(100f, 32f));
 
             _volume = AddVolume(-369f, change => _music.Volume += change);
-            _soundVolume = AddVolume(-9f, change => _sounds.Volume += change);
+            // Far enough apart that a thumb does not hit the wrong one.
+            _soundVolume = AddVolume(71f, change => _sounds.Volume += change);
             SmallButton(_musicScreen.transform, Bottom, "Next song", new Vector2(439f, 14f), new Vector2(200f, 72f), () => _music.Next());
         }
 
@@ -178,7 +179,7 @@ namespace DungeonCrawlers.Game
             bool hasPages = SongPages > 1;
             _songsBack.gameObject.SetActive(hasPages);
             _songsOn.gameObject.SetActive(hasPages);
-            _songPage.text = hasPages ? $"Page {_page + 1} of {SongPages}" : "";
+            _songPage.text = hasPages ? $"{_page + 1} of {SongPages}" : "";
         }
     }
 }
