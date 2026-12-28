@@ -221,6 +221,12 @@ namespace DungeonCrawlers.Game
         private void DrawLockPointer(CombatSim sim)
         {
             if (PointToSurprise(sim)) return;
+            if (StandsInPuzzle(sim))
+            {
+                _lockPointer.Hide();
+                return;
+            }
+
             Locked nearest = null;
             float best = float.MaxValue;
             foreach (Locked target in _locks)

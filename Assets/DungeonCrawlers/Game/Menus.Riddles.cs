@@ -30,12 +30,18 @@ namespace DungeonCrawlers.Game
                 if (isOffered) _answerLabels[i].text = puzzle.Answers[i];
             }
 
-            Open(_riddleScreen, _answers[0], GuardSeconds);
+            Open(_riddleScreen, _answers[0], GuardSeconds, true);
         }
 
         private void BuildRiddleScreen()
         {
             _riddleScreen = Screen("Riddle screen", 0.75f);
+            // The dungeon stays visible around the question, but not behind the words.
+            Image panel = _kit.Box(_riddleScreen.transform, "Riddle", new Color(0.08f, 0.07f, 0.12f, 0.97f));
+            UiKit.Fill(panel.rectTransform);
+            panel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+            panel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            panel.rectTransform.sizeDelta = new Vector2(1140f, -20f);
             PixelImage face = _kit.Portrait(_riddleScreen.transform, "Face");
             face.sprite = _kit.Art.StoneFace[1];
             UiKit.Place(face.rectTransform, Top, new Vector2(0f, -28f), new Vector2(160f, 168f));

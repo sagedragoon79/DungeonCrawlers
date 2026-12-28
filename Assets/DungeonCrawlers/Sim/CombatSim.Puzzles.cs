@@ -249,7 +249,9 @@ namespace DungeonCrawlers.Sim
             if (puzzle.Shine()) return true;
             // It goes on to the next wall.
             Vector2 end = puzzle.Light[puzzle.Light.Count - 1];
-            for (int i = 0; i < 40 && Map.IsFloorAt(end + puzzle.Heading * 0.5f); i++) end += puzzle.Heading * 0.5f;
+            // Small steps, so that it does not stop visibly short of it.
+            Vector2 step = puzzle.Heading / 16f;
+            for (int i = 0; i < 320 && Map.IsFloorAt(end + step); i++) end += step;
             puzzle.EndLight(end);
             return false;
         }

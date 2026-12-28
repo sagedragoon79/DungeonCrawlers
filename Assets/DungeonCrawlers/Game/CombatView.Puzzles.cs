@@ -7,6 +7,9 @@ namespace DungeonCrawlers.Game
     // The puzzle of a floor. All but the stone face lies on the floor, so that heroes walk over it.
     public sealed partial class CombatView
     {
+        /// <summary>From its middle to a little past its outermost parts.</summary>
+        private const float PuzzleRadius = 5f;
+
         private const float BeamWidth = 6f / SpriteSheet.PixelsPerUnit;
 
         private readonly List<SpriteRenderer> _puzzleParts = new List<SpriteRenderer>();
@@ -18,6 +21,10 @@ namespace DungeonCrawlers.Game
         private int _puzzleGlowCount;
         private int _beamCount;
         private int _puzzleBarCount;
+
+        /// <summary>The party is busy with it. Anything drawn between its parts would be in the way.</summary>
+        private static bool StandsInPuzzle(CombatSim sim) =>
+            sim.Puzzle != null && !sim.Puzzle.IsOver && (sim.PartyPosition - sim.Puzzle.Position).Length() < PuzzleRadius;
 
         private void DrawPuzzle(CombatSim sim)
         {
@@ -79,9 +86,10 @@ namespace DungeonCrawlers.Game
             for (int i = 1; i < puzzle.Light.Count; i++)
             {
                 Vector2 from = puzzle.Light[i - 1].ToUnity(), to = puzzle.Light[i].ToUnity();
+                bool isLast = i == puzzle.Light.Count - 1;
                 float flicker = 0.9f + 0.1f * Mathf.Sin(sim.Time * 9f + i);
-                AddBeam(from, to, BeamWidth * 3f, new Color(PuzzleInfo.Light.r, PuzzleInfo.Light.g, PuzzleInfo.Light.b, 0.28f * flicker), FloorOrder + 6);
-                AddBeam(from, to, BeamWidth, PuzzleInfo.Light, FloorOrder + 7);
+                AddBeam(from, to, BeamWidth * 3f, new Color(PuzzleInfo.Light.r, PuzzleInfo.Light.g, PuzzleInfo.Light.b, 0.28f * flicker), FloorOrder + 6, isLast);
+                AddBeam(from, to, BeamWidth, PuzzleInfo.Light, FloorOrder + 7, isLast);
             }
 
             AddPart(_art.Lamp, puzzle.Lamp.ToUnity(), FloorOrder + 8);
@@ -113,8 +121,10 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Light only runs along the rows and columns of the puzzle.</summary>
-        private void AddBeam(Vector2 from, Vector2 to, float width, Color color, int order)
+        /// <param name="isLast">It ends exactly there, at a wall. Otherwise it reaches half its width further, which fills the corner at a mirror.</param>
+        private void AddBeam(Vector2 from, Vector2 to, float width, Color color, int order, bool isLast)
         {
+            if (isLast) to -= (to - from).normalized * (width * 0.5f);
             if (_beamCount == _beams.Count) _beams.Add(NewRenderer(_art.Square, "Beam", order));
             SpriteRenderer view = _beams[_beamCount++];
             view.sortingOrder = order;

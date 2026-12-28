@@ -61,6 +61,14 @@ namespace DungeonCrawlers.Game
                 _covered.Add(new Rect(place - Vector2.one * HeroReach, Vector2.one * (HeroReach * 2f)));
             }
 
+            // Bosses, the gate and surprises are pointed at even from inside a puzzle.
+            if (StandsInPuzzle(sim))
+                for (int i = 0; i < _puzzlePartCount; i++)
+                {
+                    Bounds part = _puzzleParts[i].bounds;
+                    _covered.Add(new Rect((Vector2)part.min - _party, part.size));
+                }
+
             // What a boss is about to do must stay visible.
             foreach (Enemy enemy in sim.Enemies)
             {
