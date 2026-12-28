@@ -86,6 +86,9 @@ namespace DungeonCrawlers.Game
         private int _slot;
         private PrestigeClass _confirming;
 
+        /// <summary>What the player had when the screen was last filled in. Less means that something was bought.</summary>
+        private int _goldShown;
+
         /// <summary>The town changed something that has to be saved.</summary>
         public event Action ProfileChanged;
 
@@ -132,12 +135,14 @@ namespace DungeonCrawlers.Game
         {
             if (!worked) return;
             _confirming = null;
+            if (_profile.Data.Gold != _goldShown) PlaySound(_profile.Data.Gold < _goldShown ? SoundKind.Buy : SoundKind.Coins);
             ProfileChanged?.Invoke();
             RefreshTown();
         }
 
         private void RefreshTown()
         {
+            if (_profile != null) _goldShown = _profile.Data.Gold;
             if (_open == _townScreen) RefreshPlaces();
             else if (_open == _gateScreen) RefreshGate();
             else if (_open == _smith.Screen) RefreshSmith();
@@ -506,6 +511,7 @@ namespace DungeonCrawlers.Game
                 () =>
                 {
                     _profile.ChangePrestige(hero, choice);
+                    PlaySound(SoundKind.Buy);
                     ProfileChanged?.Invoke();
                     Return();
                 }, Return);

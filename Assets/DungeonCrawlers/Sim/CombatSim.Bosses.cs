@@ -98,6 +98,7 @@ namespace DungeonCrawlers.Sim
                         BossShoots(boss, angle);
                     }
 
+                    Emit(SimEventType.BossShot, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     ReturnToChase();
                     return true;
 
@@ -106,6 +107,7 @@ namespace DungeonCrawlers.Sim
                     BossAction = BossAction.Charge;
                     _bossTimer = Config.BossChargeSeconds;
                     Array.Clear(_hitByCharge, 0, PartySize);
+                    Emit(SimEventType.BossCharged, boss.Position, _bossAim, boss.Radius, boss.Id);
                     return true;
 
                 case BossAction.Charge:
@@ -117,6 +119,7 @@ namespace DungeonCrawlers.Sim
                     float middle = MathF.Atan2(_bossAim.Y, _bossAim.X);
                     for (int i = 0; i < Config.BossFanShots; i++)
                         BossShoots(boss, middle + (i / (Config.BossFanShots - 1f) - 0.5f) * Config.BossFanDegrees * MathF.PI / 180f);
+                    Emit(SimEventType.BossShot, boss.Position, _bossAim, boss.Radius, boss.Id);
                     ReturnToChase();
                     return true;
 
@@ -130,6 +133,7 @@ namespace DungeonCrawlers.Sim
                         _spiralDebt -= 2f;
                         BossShoots(boss, _spiralAngle);
                         BossShoots(boss, _spiralAngle + MathF.PI);
+                        Emit(SimEventType.BossShot, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     }
 
                     if (_bossTimer <= 0f) ReturnToChase();
@@ -238,6 +242,7 @@ namespace DungeonCrawlers.Sim
                 case BossMove.Eruptions:
                     foreach (Hero hero in Heroes)
                         if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossEruptionWarningSeconds);
+                    Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     ReturnToChase();
                     break;
 
@@ -249,16 +254,19 @@ namespace DungeonCrawlers.Sim
                         if (Map == null || !IsOutside(PartyPosition + offset)) AddPool(ClampToRoom(PartyPosition + offset, 0f), Config.BossPoolDamage);
                     }
 
+                    Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     ReturnToChase();
                     break;
 
                 case BossMove.Rings:
                     SendRings(boss.Position);
+                    Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     ReturnToChase();
                     break;
 
                 case BossMove.FireLines:
                     SendFireLines(boss.Position);
+                    Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     Daze(boss, Config.BossWarningSeconds + Config.FireLineTurnSeconds + Config.FireLineWait * Config.FireLineLength);
                     break;
 
@@ -281,6 +289,7 @@ namespace DungeonCrawlers.Sim
 
                 default:
                     for (int i = 0; i < Config.BossSummons; i++) AddEnemy(Config.BossSummon, FindSpawnPoint());
+                    Emit(SimEventType.BossSummoned, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     ReturnToChase();
                     break;
             }

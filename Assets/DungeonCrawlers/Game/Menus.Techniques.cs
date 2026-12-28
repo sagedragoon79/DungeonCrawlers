@@ -43,6 +43,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Interrupts the run to show what two heroes have just learned.</summary>
         public void ShowLearned(TeamTechnique team)
         {
+            PlaySound(SoundKind.Technique);
             Technique technique = team.Technique;
             _learnedFirst.sprite = PartyPortrait(technique.First.Class);
             _learnedSecond.sprite = PartyPortrait(technique.Second.Class);

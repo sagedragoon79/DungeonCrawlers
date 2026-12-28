@@ -373,6 +373,10 @@ namespace DungeonCrawlers.Sim
     public enum SimEventType
     {
         Sweep,
+
+        /// <summary>One attack, however many shots it sends off.</summary>
+        HeroShot,
+        ThornsGrew,
         Explosion,
         Pulse,
 
@@ -442,12 +446,23 @@ namespace DungeonCrawlers.Sim
         TechniqueEnded,
         LevelUp,
         HeroLevelUp,
+        GemTaken,
         BossArrived,
         BossWarnBurst,
         BossWarnCharge,
 
         /// <summary>Direction points along the middle of the cone.</summary>
         BossWarnFan,
+
+        /// <summary>The floor around the boss or under the heroes is about to break open.</summary>
+        BossWarnFloor,
+
+        /// <summary>A charge begins after its warning.</summary>
+        BossCharged,
+
+        /// <summary>A burst or a fan of shots flies off.</summary>
+        BossShot,
+        BossSummoned,
 
         /// <summary>Direction leads to where the boss reappears.</summary>
         BossBlinked,
@@ -473,6 +488,9 @@ namespace DungeonCrawlers.Sim
         EscapeStarted,
         HoardTaken,
         WardenArrived,
+
+        /// <summary>It raises its scythe. Direction is the middle of the half circle where it will come down.</summary>
+        WardenWarned,
 
         /// <summary>The scythe came down. Direction is the middle of its half circle.</summary>
         WardenCleaved,

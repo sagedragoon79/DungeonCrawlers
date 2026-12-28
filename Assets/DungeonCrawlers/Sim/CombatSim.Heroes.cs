@@ -493,7 +493,8 @@ namespace DungeonCrawlers.Sim
                         Pulse(h);
                         break;
                     case AttackStyle.Thorns:
-                        AddZone(ZoneType.Thorns, h, _enemies[target].Position);
+                        AddZone(ZoneType.Thorns, h, at);
+                        Emit(SimEventType.ThornsGrew, at, Vector2.Zero, hero.Stats.Radius, h);
                         break;
                     default:
                         Lightning(h, target);
@@ -632,6 +633,7 @@ namespace DungeonCrawlers.Sim
         private void Shoot(int heroIndex, Vector2 direction)
         {
             Hero hero = Heroes[heroIndex];
+            Emit(SimEventType.HeroShot, hero.Position, direction, 0f, heroIndex);
             float middle = (hero.Stats.Shots - 1) * 0.5f;
             for (int shot = 0; shot < hero.Stats.Shots; shot++)
             {

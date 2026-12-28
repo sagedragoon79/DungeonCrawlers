@@ -94,7 +94,7 @@ namespace DungeonCrawlers.Game
             }
 
             _play = TextButton(_mainScreen.transform, "Play", new Vector2(0f, 220f), 400f, () => TownClicked?.Invoke());
-            TextButton(_mainScreen.transform, "Music", new Vector2(0f, 116f), 400f, ShowMusic);
+            TextButton(_mainScreen.transform, "Sound", new Vector2(0f, 116f), 400f, ShowMusic);
             if (CanQuit) TextButton(_mainScreen.transform, "Quit game", new Vector2(0f, 12f), 400f, () => QuitClicked?.Invoke());
 
             _pauseScreen = Screen("Pause screen", 0.8f);
@@ -105,7 +105,7 @@ namespace DungeonCrawlers.Game
                 () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));
             TextButton(_pauseScreen.transform, "Party traits", new Vector2(-140f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause));
             TextButton(_pauseScreen.transform, "Quests", new Vector2(140f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause));
-            TextButton(_pauseScreen.transform, "Music", new Vector2(420f, 292f), 270f, () => ShowMusic(OpenPause));
+            TextButton(_pauseScreen.transform, "Sound", new Vector2(420f, 292f), 270f, () => ShowMusic(OpenPause));
             TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,
                 () => Ask("Leave this run?", $"The party returns to town. {_keptText}", "Leave", () => LeaveClicked?.Invoke(), OpenPause));
             if (CanQuit)

@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/DungeonCrawlers/Sim/**/*.cs" LinkBase="Sim" />
     <Compile Include="../../Assets/DungeonCrawlers/Game/ThumbStick.cs" LinkBase="Game" />
     <Compile Include="../../Assets/DungeonCrawlers/Game/Playlist.cs" LinkBase="Game" />
+    <Compile Include="../../Assets/DungeonCrawlers/Game/Sound*.cs" Exclude="../../Assets/DungeonCrawlers/Game/SoundPlayer.cs" LinkBase="Game" />
   </ItemGroup>
 
   <ItemGroup>

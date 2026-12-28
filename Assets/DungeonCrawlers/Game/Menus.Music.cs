@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The music screen: which genre plays, which song, and how loud. The main menu and the pause menu open it.
+    // The sound screen: which genre plays, which song, and how loud music and sounds are. The main menu and the pause menu open it.
     public sealed partial class Menus
     {
         private const int SongRows = 12;
@@ -19,10 +19,15 @@ namespace DungeonCrawlers.Game
         private Text _songPlaying;
         private Text _songPage;
         private Text _volume;
+        private Text _soundVolume;
         private Button _songsBack;
         private Button _songsOn;
         private Button _firstGenre;
         private MusicPlayer _music;
+        private SoundPlayer _sounds;
+
+        /// <summary>A button makes its click only if it caused no other sound.</summary>
+        private int _soundFrame = -1;
         private Playlist.Song[] _songList;
         private Action _leaveMusic;
 
@@ -38,7 +43,25 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Opens the music screen from the main menu.</summary>
+        public SoundPlayer Sounds
+        {
+            set
+            {
+                _sounds = value;
+                _kit.Pressed += () =>
+                {
+                    if (_soundFrame != Time.frameCount) _sounds.Play(SoundKind.Click);
+                };
+            }
+        }
+
+        private void PlaySound(SoundKind kind)
+        {
+            _sounds.Play(kind);
+            _soundFrame = Time.frameCount;
+        }
+
+        /// <summary>Opens the sound screen from the main menu.</summary>
         public void ShowMusic() => ShowMusic(() => Open(_mainScreen, _play, 0f));
 
         private void ShowMusic(Action leave)
@@ -50,7 +73,7 @@ namespace DungeonCrawlers.Game
         private void BuildMusicScreen()
         {
             _musicScreen = Screen("Music screen", 1f);
-            Heading(_musicScreen, 40, -28f).text = "Music";
+            Heading(_musicScreen, 40, -28f).text = "Sound";
             SmallButton(_musicScreen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f), () => _leaveMusic());
             _songPlaying = Heading(_musicScreen, 24, -84f);
             _songPlaying.color = UiKit.Gold;
@@ -76,14 +99,29 @@ namespace DungeonCrawlers.Game
             _songsOn = SmallButton(_musicScreen.transform, Top, ">", new Vector2(588f, -272f), new Vector2(72f, 330f), () => TurnSongPage(1));
             _songPage = _kit.Label(_musicScreen.transform, 22, TextAnchor.MiddleCenter);
             _songPage.color = UiKit.Muted;
-            UiKit.Place(_songPage.rectTransform, Bottom, new Vector2(60f, 14f), new Vector2(200f, 72f));
+            UiKit.Place(_songPage.rectTransform, Bottom, new Vector2(250f, 14f), new Vector2(160f, 72f));
 
-            SmallButton(_musicScreen.transform, Bottom, "-", new Vector2(-494f, 14f), new Vector2(90f, 72f), () => ChangeVolume(-1));
-            _volume = _kit.Label(_musicScreen.transform, 26, TextAnchor.MiddleCenter);
-            UiKit.Place(_volume.rectTransform, Bottom, new Vector2(-332f, 14f), new Vector2(220f, 72f));
-            SmallButton(_musicScreen.transform, Bottom, "+", new Vector2(-170f, 14f), new Vector2(90f, 72f), () => ChangeVolume(1));
-            SmallButton(_musicScreen.transform, Bottom, "Next song", new Vector2(389f, 14f), new Vector2(300f, 72f), () => _music.Next());
+            _volume = AddVolume(-369f, change => _music.Volume += change);
+            _soundVolume = AddVolume(-9f, change => _sounds.Volume += change);
+            SmallButton(_musicScreen.transform, Bottom, "Next song", new Vector2(439f, 14f), new Vector2(200f, 72f), () => _music.Next());
         }
+
+        /// <returns>The label between a button for less and one for more.</returns>
+        private Text AddVolume(float x, Action<int> change)
+        {
+            AddVolumeButton("-", x - 135f, () => change(-1));
+            AddVolumeButton("+", x + 135f, () => change(1));
+            Text label = _kit.Label(_musicScreen.transform, 24, TextAnchor.MiddleCenter);
+            UiKit.Place(label.rectTransform, Bottom, new Vector2(x, 14f), new Vector2(190f, 72f));
+            return label;
+        }
+
+        private void AddVolumeButton(string text, float x, Action onClick) =>
+            SmallButton(_musicScreen.transform, Bottom, text, new Vector2(x, 14f), new Vector2(72f, 72f), () =>
+            {
+                onClick();
+                RefreshTown();
+            });
 
         private void ChooseGenre(int button)
         {
@@ -96,12 +134,6 @@ namespace DungeonCrawlers.Game
         {
             int index = _page * SongRows + row;
             if (index < _songList.Length) _music.Play(_songList[index]);
-        }
-
-        private void ChangeVolume(int change)
-        {
-            _music.Volume += change;
-            RefreshTown();
         }
 
         private int SongPages => Mathf.Max(1, (_songList.Length + SongRows - 1) / SongRows);
@@ -117,7 +149,8 @@ namespace DungeonCrawlers.Game
             Playlist playlist = _music.Playlist;
             _songList = playlist.ChosenSongs.ToArray();
             _songPlaying.text = _music.Volume == 0 ? "Music is off" : playlist.Current == null ? "" : $"Now playing: {playlist.Current.Title}";
-            _volume.text = _music.Volume == 0 ? "Off" : $"Volume {_music.Volume * 100 / MusicPlayer.MaxVolume}%";
+            _volume.text = _music.Volume == 0 ? "Music off" : $"Music {_music.Volume * 100 / MusicPlayer.MaxVolume}%";
+            _soundVolume.text = _sounds.Volume == 0 ? "Effects off" : $"Effects {_sounds.Volume * 100 / SoundPlayer.MaxVolume}%";
 
             for (int i = 0; i < _genres.Length; i++)
             {
@@ -136,7 +169,9 @@ namespace DungeonCrawlers.Game
                 _songs[i].transform.parent.gameObject.SetActive(isUsed);
                 if (!isUsed) continue;
                 Playlist.Song song = _songList[index];
-                _songs[i].text = playlist.Genre == null ? $"{song.Title}  <size=20><color=#ccc7e0>{song.Genre}</color></size>" : song.Title;
+                string made = song.Moment == Moment.Boss ? "boss fight" : song.Moment == Moment.Escape ? "escape" : "";
+                string note = string.Join(", ", new[] { playlist.Genre == null ? song.Genre : "", made }.Where(t => t != ""));
+                _songs[i].text = note == "" ? song.Title : $"{song.Title}  <size=20><color=#ccc7e0>{note}</color></size>";
                 _songs[i].color = song == playlist.Current ? UiKit.Gold : Color.white;
             }
 

@@ -18,6 +18,9 @@ namespace DungeonCrawlers.Game
 
         public GameArt Art { get; }
 
+        /// <summary>Any button was used. Comes after whatever the button does.</summary>
+        public event Action Pressed;
+
         public Image Box(Transform parent, string label, Color color, Sprite sprite = null)
         {
             var child = new GameObject(label, typeof(RectTransform));
@@ -64,7 +67,11 @@ namespace DungeonCrawlers.Game
             Image image = Box(parent, "Button", new Color(0.25f, 0.22f, 0.36f, 0.85f));
             image.raycastTarget = true;
             Place(image.rectTransform, corner, offset, size);
-            image.gameObject.AddComponent<PressButton>().Pressed += onPress;
+            image.gameObject.AddComponent<PressButton>().Pressed += () =>
+            {
+                onPress();
+                Pressed?.Invoke();
+            };
             Text label = Label(image.transform, fontSize, TextAnchor.MiddleCenter);
             Fill(label.rectTransform);
             return label;
@@ -83,7 +90,11 @@ namespace DungeonCrawlers.Game
             colors.highlightedColor = colors.selectedColor = new Color(0.35f, 0.28f, 0.6f);
             colors.pressedColor = new Color(0.55f, 0.46f, 0.85f);
             button.colors = colors;
-            button.onClick.AddListener(() => onClick());
+            button.onClick.AddListener(() =>
+            {
+                onClick();
+                Pressed?.Invoke();
+            });
             return button;
         }
 
