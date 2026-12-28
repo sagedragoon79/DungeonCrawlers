@@ -22,6 +22,9 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>Where the face is in the boss's picture: 0 is the bottom, 1 the top.</summary>
+        public static float FaceHeight(Dungeon dungeon) => dungeon.Kind == DungeonKind.Caverns ? 0.06f : 1f;
+
         /// <summary>The boss's name, or what to do about it right now.</summary>
         public static string Title(CombatSim sim)
         {

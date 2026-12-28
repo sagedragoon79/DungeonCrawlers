@@ -34,7 +34,7 @@ namespace DungeonCrawlers.Game
             : string.Join(", ", names, 0, names.Length - 1) + " and " + names[names.Length - 1];
 
         /// <summary>A picture from the sprite sheet, which keeps its pixels square and even.</summary>
-        public Image Portrait(Transform parent, string label)
+        public PixelImage Portrait(Transform parent, string label)
         {
             var child = new GameObject(label, typeof(RectTransform));
             child.transform.SetParent(parent, false);
