@@ -1,0 +1,100 @@
+namespace DungeonCrawlers.Game
+{
+    /// <summary>Every sound of the game. Each has a file of the same name, or several that take turns: Hit 1, Hit 2 and so on.</summary>
+    public enum SoundKind
+    {
+        None,
+
+        // Plain attacks and blows, heard all the time
+        Sweep,
+        Arrow,
+        Throw,
+        FireShot,
+        FrostShot,
+        ShadowShot,
+        ArcaneShot,
+        Thorns,
+        Pulse,
+        Zap,
+        Note,
+        Blast,
+        Hit,
+        Crit,
+        Death,
+        Shatter,
+        Gem,
+
+        // Abilities and team techniques, by what they are made of
+        Fire,
+        Frost,
+        Thunder,
+        Holy,
+        Nature,
+        Shadow,
+        Arcane,
+        Slam,
+        Blades,
+        ArrowRain,
+        Falling,
+        Smoke,
+        Bones,
+        Music,
+        Heal,
+        Shield,
+        Roar,
+        Horn,
+        Clock,
+
+        // The party
+        Hurt,
+        Fallen,
+        Revived,
+        LevelUp,
+
+        // Bosses
+        BossArrives,
+        BossWarns,
+        FloorWarns,
+        ScytheWarns,
+        BossCharges,
+        BossShoots,
+        BossRages,
+        BossDazed,
+        BossVanishes,
+        BossFalls,
+        WardenArrives,
+        Scythe,
+        Eruption,
+        Hatch,
+
+        // The dungeon
+        Discovery,
+        Chest,
+        Coins,
+        Pickup,
+        Item,
+        RareItem,
+        Key,
+        Door,
+        Gate,
+        Smash,
+        Trap,
+        Disarm,
+        Prayer,
+        Curse,
+        Water,
+        Goblin,
+        Soul,
+        Torch,
+        Alarm,
+        Rune,
+
+        // Menus
+        Click,
+        Choose,
+        Buy,
+        Technique,
+        Victory,
+        Defeat
+    }
+}

@@ -14,7 +14,7 @@ namespace DungeonCrawlers.Tests
         /// <summary>No enemies, and one chest right at the start.</summary>
         private static SimConfig OneChest(params ChestStats[] chests) => new SimConfig
         {
-            FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f, BossSeconds = 9999f,
+            FirstWaveSpawnsPerSecond = 0f, SpawnsPerSecondPerWave = 0f, BossSeconds = 9999f, ChestTrapChance = 0f, MimicChance = 0f,
             Chests = chests.Length > 0 ? chests : new[] { new ChestStats { LockSeconds = 6f, Coins = 3, Boosts = 1 } }
         };
 

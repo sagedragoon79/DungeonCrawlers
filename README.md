@@ -151,6 +151,11 @@ Every dungeon holds four chests in its side rooms. The golden one is in the trea
 
 Different classes add up, but two of the same class do not. Fallen heroes cannot help.
 
+Not every chest is what it seems:
+
+- **Trapped chests** look like any other until the party has had them in sight for five seconds, or half that with a standing Ranger, Rogue, Bard or Halfling. Then steel spikes stick out of the lid, and the lock has to wait until the trap is disarmed. Staying in the ring does that in four seconds, and scouts are up to seven times as fast. If the lock opens before anyone notices, the trap goes off in the whole ring just after.
+- **Mimics** attack when the lock is half open. One lunges like a boar, and leaves the chest's treasure, three more coins and a rare item or better when it dies. Golden chests are never mimics.
+
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
 ## Shrines
@@ -288,7 +293,11 @@ Every two classes have one together, so any four different classes can learn six
 
 ## Music
 
-The Music button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. With all genres mixed, a boss song of the genre that is playing goes first, and otherwise one of any genre. The volume goes down to off. The game remembers the genre and the volume on each device.
+The Sound button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. With all genres mixed, a boss song of the genre that is playing goes first, and otherwise one of any genre. The volume goes down to off. The game remembers the genre and the volume on each device.
+
+## Sound effects
+
+Attacks, abilities, bosses, treasure and menus have sounds of their own, with a volume beside that of the music. In a crowd only some of the small ones play, so there is always room for the rest. When a boss is about to strike, everything else gets quieter for a moment and a rough double note warns of it. A rumble means that the floor is about to break open. Things far from the party sound fainter, and those to the side come from that side.
 
 ## Omens, gods and oaths
 
@@ -426,6 +435,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Music`: the script that puts songs into the game.
+- `Sounds`: the scripts that make the sound effects, or put recordings in their place.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
 
@@ -444,6 +454,15 @@ cd Music && python3 add_song.py song.wav Tavern "Last Round"
 ```
 
 Add `Boss` or `Escape` at the end for a song that this genre plays in those moments. The script keeps the part of the song that repeats best, usually 40 to 60 seconds, makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. The game repeats a loop for two minutes and then fades to the next song. One song adds about 0.7 MB to the game.
+
+Every sound effect is made by a function in `Sounds/make_sounds.py`. After changing one, make it again by its name. To use a recording instead, name the sound and one or more files, which then take turns. Both need Python with NumPy and SciPy, and ffmpeg:
+
+```
+cd Sounds && python3 make_sounds.py Chest
+cd Sounds && python3 add_sound.py Chest chest.wav
+```
+
+The names are in `SoundKind.cs`, `SoundMap.cs` says when each one plays, and `SoundTraits.cs` how loud and how often.
 
 The tests need the .NET 10 SDK but not Unity:
 

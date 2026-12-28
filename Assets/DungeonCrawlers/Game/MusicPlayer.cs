@@ -35,6 +35,9 @@ namespace DungeonCrawlers.Game
 
         public event Action SongStarted;
 
+        /// <summary>The music steps back while they warn of something.</summary>
+        public SoundPlayer Sounds { private get; set; }
+
         public Playlist Playlist { get; private set; }
 
         /// <summary>From 0, which is off, to <see cref="MaxVolume"/>.</summary>
@@ -104,7 +107,6 @@ namespace DungeonCrawlers.Game
             {
                 _fadeLeft -= Time.unscaledDeltaTime;
                 if (_fadeLeft <= 0f) Next();
-                else SetLoudness();
             }
             else if (_played >= SecondsPerSong - FadeSeconds)
             {
@@ -112,6 +114,8 @@ namespace DungeonCrawlers.Game
                 if (Playlist.StaysOn) _played -= 1f;
                 else Fade(FadeSeconds);
             }
+            // Every frame, because a warning can turn it down at any time.
+            SetLoudness();
         }
 
         /// <summary>Switches to a boss or escape song if the player's choice has one, and back afterwards.</summary>
@@ -128,7 +132,7 @@ namespace DungeonCrawlers.Game
             // Ears hear the square as an even scale.
             float share = (float)_volume / MaxVolume;
             float fade = _fadeSeconds > 0f ? Mathf.Clamp01(_fadeLeft / _fadeSeconds) : 1f;
-            _source.volume = share * share * fade;
+            _source.volume = share * share * fade * Sounds.MusicShare;
         }
 
         private void StartSong(Playlist.Song song)

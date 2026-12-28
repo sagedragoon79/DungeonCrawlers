@@ -88,14 +88,52 @@ namespace DungeonCrawlers.Sim
         public bool IsOpen { get; internal set; }
     }
 
+    /// <summary>What a chest hides besides its treasure.</summary>
+    public enum ChestSecret
+    {
+        None,
+
+        /// <summary>Goes off when the lock opens, unless the party notices and disarms it first.</summary>
+        Trap,
+
+        /// <summary>Not a chest at all. It bites when the lock is half open.</summary>
+        Mimic
+    }
+
     public sealed class Chest : Locked
     {
         public readonly ChestStats Stats;
 
+        /// <summary>The player must not see this before the party finds out.</summary>
+        public readonly ChestSecret Secret;
+
+        /// <summary>The party knows about the trap, which has to be disarmed before anyone goes on with the lock.</summary>
+        public bool TrapIsFound { get; internal set; }
+        public bool TrapIsDisarmed { get; internal set; }
+
+        /// <summary>From 0 to 1, when the trap is disarmed.</summary>
+        public float DisarmProgress { get; internal set; }
+
+        /// <summary>The trap is in the way of the lock.</summary>
+        public bool HasKnownTrap => TrapIsFound && !TrapIsDisarmed;
+
+        /// <summary>Seconds the party has had this chest in sight.</summary>
+        internal float SeenFor;
+
+        /// <summary>The enemy this turned into, or -1.</summary>
+        internal int MimicId = -1;
+
+        /// <summary>It showed its teeth and left its place.</summary>
+        public bool IsAwake => MimicId >= 0;
+
         /// <summary>On the back of a goblin, or gone with it. Nobody can work on it any more.</summary>
         public bool IsStolen { get; internal set; }
 
-        public Chest(ChestStats stats, Vector2 position) : base(position, stats.LockSeconds) => Stats = stats;
+        public Chest(ChestStats stats, Vector2 position, ChestSecret secret = ChestSecret.None) : base(position, stats.LockSeconds)
+        {
+            Stats = stats;
+            Secret = secret;
+        }
     }
 
     /// <summary>A hero waiting in a dungeon to be set free.</summary>
