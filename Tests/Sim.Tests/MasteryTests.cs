@@ -70,6 +70,67 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void EachChangeOfPrestigeClassCostsTheSameHeroTwiceAsMuch()
+        {
+            Profile profile = Rich(gold: 35000);
+            HeroProgress hero = profile.Party[0], other = profile.Party[1];
+            PrestigeClass[] classes = PrestigeClass.For(hero.Type).ToArray();
+            Assert.That(profile.ChangePrestige(hero, classes[0]), Is.False, "nothing would change");
+            Assert.That(profile.ChangePrestige(hero, PrestigeClass.For(other.Type)[0]), Is.False);
+
+            Assert.That(profile.ChangePrestige(hero, classes[1]));
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(classes[1]));
+            Assert.That(profile.Gold, Is.EqualTo(25000));
+            Assert.That(profile.ChangePrestige(hero, classes[2]));
+            Assert.That(profile.Gold, Is.EqualTo(5000));
+            Assert.That(profile.ChangePrestige(hero, classes[0]), Is.False, "too expensive");
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(classes[2]));
+
+            Assert.That(Profile.PrestigeChangeCost(hero), Is.EqualTo(40000));
+            Assert.That(Profile.PrestigeChangeCost(other), Is.EqualTo(10000), "every hero has their own price");
+            Assert.That(hero.Level, Is.EqualTo(30));
+            Assert.That(hero.Gear.All(g => g.Value == Gear.PlainRanks));
+            hero.PrestigeChanges = int.MaxValue;
+            Assert.That(Profile.PrestigeChangeCost(hero), Is.GreaterThan(1000000), "it never overflows");
+        }
+
+        [Test]
+        public void TheFirstPrestigeClassIsFreeAndNeverAChange()
+        {
+            Profile profile = Rich();
+            HeroProgress hero = profile.Party[0];
+            hero.Prestige = "";
+            PrestigeClass choice = PrestigeClass.For(hero.Type)[0];
+            Assert.That(profile.ChangePrestige(hero, choice), Is.False);
+            Assert.That(profile.ChoosePrestige(hero, choice));
+            Assert.That(profile.Gold, Is.EqualTo(1080000));
+            Assert.That(hero.PrestigeChanges, Is.Zero);
+        }
+
+        [Test]
+        public void AChangeGivesUpTheSecondPrestigeClassAndLetsItBeChosenAgain()
+        {
+            Profile profile = Rich(level: HeroLevels.SecondPrestigeLevel);
+            HeroProgress hero = profile.Roster.First(h => h.Type == HeroClass.Druid);
+            PrestigeClass bear = PrestigeClass.Find("shapeshifter"), storm = PrestigeClass.Find("stormcaller");
+            PrestigeClass third = PrestigeClass.For(HeroClass.Druid).Single(p => p != bear && p != storm);
+            hero.Prestige = bear.Id;
+            Assert.That(profile.ChoosePrestige(hero, third));
+
+            Assert.That(profile.ChangePrestige(hero, storm), "even one that clashes with the class before");
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(storm));
+            Assert.That(profile.SecondPrestigeOf(hero), Is.Null);
+            int gold = profile.Gold;
+            Assert.That(profile.ChoosePrestige(hero, third));
+            Assert.That(profile.Gold, Is.EqualTo(gold));
+
+            Assert.That(profile.ChangePrestige(hero, storm), "keeps the first and gives up the second");
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(storm));
+            Assert.That(profile.CanChoose(hero, third));
+            Assert.That(profile.Prepare(hero, new SimConfig()).Prestige, Is.SameAs(storm));
+        }
+
+        [Test]
         public void ASecondPrestigeClassComesOnTopOfTheFirst()
         {
             foreach (HeroClass heroClass in Enum.GetValues<HeroClass>())

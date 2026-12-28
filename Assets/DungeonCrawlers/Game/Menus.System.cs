@@ -72,11 +72,17 @@ namespace DungeonCrawlers.Game
             else if (_open != _upgradeScreen && _open != _exitScreen) Show(_townScreen, _places[0].Button);
         }
 
+        /// <summary>
+        /// What players know the game by. The product and company names in the project settings stay as they are,
+        /// because they decide where saves are kept.
+        /// </summary>
+        private const string GameName = "Scoot. Loot. Boogie.";
+
         private void BuildSystemScreens()
         {
             _mainScreen = Screen("Main menu", 1f);
             Text title = Heading(_mainScreen, 80, -90f);
-            title.text = "Dungeon Crawlers";
+            title.text = GameName;
             title.color = UiKit.Gold;
             for (int i = 0; i < _mainPortraits.Length; i++)
             {

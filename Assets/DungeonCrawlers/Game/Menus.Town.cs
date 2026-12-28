@@ -432,11 +432,12 @@ namespace DungeonCrawlers.Game
         {
             IReadOnlyList<PrestigeClass> choices = PrestigeClass.For(_chosen.Type);
             PrestigeClass taken = _profile.PrestigeOf(_chosen), second = _profile.SecondPrestigeOf(_chosen);
+            string price = $"{Profile.PrestigeChangeCost(_chosen):N0} gold";
             _prestigeTitle.text = choices.Count == 0 ? ""
-                : _confirming != null ? $"Press again to choose {_confirming.Name}. This is permanent."
-                : second != null ? "Prestige classes"
-                : _profile.CanPrestige(_chosen) ? $"Choose a {(taken == null ? "" : "second ")}prestige class. This is permanent."
-                : taken != null ? $"Prestige class. A second one opens at level {HeroLevels.SecondPrestigeLevel}."
+                : _confirming != null ? $"Press again to choose {_confirming.Name}."
+                : second != null ? $"Press a class to start over with it for {price}."
+                : _profile.CanPrestige(_chosen) ? $"Choose a {(taken == null ? "" : "second ")}prestige class for free."
+                : taken != null ? $"Change to another class for {price}. A second one opens at level {HeroLevels.SecondPrestigeLevel}."
                 : $"Prestige classes, from level {HeroLevels.PrestigeLevel}";
             float step = (PrestigeWidth + PrestigeGap) / choices.Count, width = step - PrestigeGap;
             for (int i = 0; i < _prestiges.Length; i++)
@@ -451,7 +452,7 @@ namespace DungeonCrawlers.Game
                 _prestiges[i].Title.text = choice.Name;
                 _prestiges[i].Title.color = choice == taken || choice == second ? Done
                     : choice == _confirming ? UiKit.Gold
-                    : _profile.CanChoose(_chosen, choice) ? Color.white : UiKit.Muted;
+                    : _profile.CanChoose(_chosen, choice) || _profile.CanChangePrestige(_chosen, choice) ? Color.white : UiKit.Muted;
                 bool clashes = taken != null && choice != taken && !choice.GoesWith(taken);
                 _prestiges[i].Body.text = clashes ? $"Fights in a different way than a {taken.Name}. No hero can be both." : choice.Description;
             }
@@ -463,9 +464,14 @@ namespace DungeonCrawlers.Game
             rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
         }
 
-        private void ClickPrestige(PrestigeClass choice)
+        public void ClickPrestige(PrestigeClass choice)
         {
-            if (!_profile.CanChoose(_chosen, choice)) return;
+            if (!_profile.CanChoose(_chosen, choice))
+            {
+                if (_profile.CanChangePrestige(_chosen, choice)) AskToChange(choice);
+                return;
+            }
+
             if (_confirming == choice)
             {
                 Try(_profile.ChoosePrestige(_chosen, choice));
@@ -474,6 +480,33 @@ namespace DungeonCrawlers.Game
 
             _confirming = choice;
             RefreshTown();
+        }
+
+        private void AskToChange(PrestigeClass choice)
+        {
+            HeroProgress hero = _chosen;
+            PrestigeClass first = _profile.PrestigeOf(hero), second = _profile.SecondPrestigeOf(hero);
+            int cost = Profile.PrestigeChangeCost(hero);
+            string name = Profile.NameOf(hero);
+            string change = choice == first ? $"Gives up {second.Name} and stays {first.Name}."
+                : second == null ? $"Gives up {first.Name}."
+                : $"Gives up {first.Name} and {second.Name}.";
+            string again = hero.Level >= HeroLevels.SecondPrestigeLevel ? " A second class is free again." : "";
+            _confirming = null;
+            void Return()
+            {
+                Open(_training.Screen, _training.First, 0f);
+                RefreshTown();
+            }
+
+            Ask(choice == first ? $"Start {name} over as {choice.Name}?" : $"Change {name} to {choice.Name}?",
+                $"{change}{again}\nThis costs {cost:N0} gold. The next change costs twice as much.", "Change",
+                () =>
+                {
+                    _profile.ChangePrestige(hero, choice);
+                    ProfileChanged?.Invoke();
+                    Return();
+                }, Return);
         }
 
         // Shared pieces
