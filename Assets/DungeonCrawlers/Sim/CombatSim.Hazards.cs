@@ -27,7 +27,8 @@ namespace DungeonCrawlers.Sim
 
         private void PlacePillars()
         {
-            Vector2 half = Config.RoomHalfSize;
+            // On a map they stand in the great hall.
+            Vector2 half = Map == null ? Config.RoomHalfSize : new Vector2(Map.Plan.HallWidth, Map.Plan.HallHeight) * 0.5f;
             // Not every spot is free, so this can end with fewer pillars than asked for.
             for (int attempt = 0; attempt < Config.PillarCount * 20 && _pillars.Count < Config.PillarCount; attempt++)
             {
@@ -83,6 +84,15 @@ namespace DungeonCrawlers.Sim
         private void AddPool(Vector2 position, float damage) =>
             AddHazard(HazardType.Pool, position, Config.PoolRadius, damage, Config.PoolWarningSeconds, Config.PoolSeconds);
 
+        /// <summary>On a map, dead enemies leave pools with gaps between them. Otherwise a hallway would stay closed.</summary>
+        private bool HasPoolAt(Vector2 position)
+        {
+            if (Map == null) return false;
+            foreach (Hazard hazard in Hazards)
+                if (hazard.Type == HazardType.Pool && Vector2.Distance(hazard.Position, position) < Config.PoolRadius * Config.PoolGap) return true;
+            return false;
+        }
+
         private void AddHazard(HazardType type, Vector2 position, float radius, float damage, float warning, float life) =>
             Add(ref _hazards, ref _hazardCount, new Hazard
             {
@@ -130,6 +140,8 @@ namespace DungeonCrawlers.Sim
             float angle = _random.Angle();
             Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _random.Range(0f, Config.EruptionSpread);
             float damage = Config.EruptionDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1));
+            // In a hallway most of them hit the rock. Moved to the floor, they would leave no way through.
+            if (IsOutside(PartyPosition + offset) && Map != null) return;
             AddEruption(ClampToRoom(PartyPosition + offset, 0f), Config.EruptionRadius, damage, Config.EruptionWarningSeconds);
         }
     }

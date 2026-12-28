@@ -339,7 +339,7 @@ namespace DungeonCrawlers.Sim
         {
             foreach (Zone zone in Zones)
             {
-                if (zone.Type != ZoneType.Decoy || Vector2.Distance(position, zone.Position) > Config.DecoySight) continue;
+                if (zone.Type != ZoneType.Decoy || Vector2.Distance(position, zone.Position) > Config.DecoySight || !Sees(position, zone.Position)) continue;
                 decoy = zone.Position;
                 return true;
             }

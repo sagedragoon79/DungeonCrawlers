@@ -30,10 +30,12 @@ namespace DungeonCrawlers.Game
         private (Vector2 Position, PointerPlacement.Shape Shape)? _mainSpot;
 
         private Vector2 _party;
+        private CombatSim _sim;
 
         /// <summary>What the camera shows, and the parts of it behind bars and buttons, both measured from the party.</summary>
         private Rect _view;
         private readonly List<Rect> _covered = new List<Rect>();
+        private readonly List<Rect> _nothing = new List<Rect>();
 
         private void BuildPointers()
         {
@@ -48,6 +50,7 @@ namespace DungeonCrawlers.Game
         private void FindFreeView(CombatSim sim, float blend, List<Rect> covered)
         {
             _party = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
+            _sim = sim;
             _view = FromParty(new Rect(0f, 0f, Screen.width, Screen.height));
             _covered.Clear();
             foreach (Rect area in covered) _covered.Add(FromParty(area));
@@ -75,20 +78,28 @@ namespace DungeonCrawlers.Game
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
-        private void PointToMain(PointerBadge pointer, Vector2 target, Sprite icon) =>
-            _mainSpot = (Point(pointer, MainPointerDistance, target, icon), pointer.Shape);
+        private void PointToMain(PointerBadge pointer, Vector2 target, Sprite icon)
+        {
+            Point(pointer, MainPointerDistance, target, icon);
+            // Where it is now, which on its way to a new spot is not where it is going.
+            _mainSpot = (pointer.Offset.Value, pointer.Shape);
+        }
 
         /// <summary>Call after the other pointers, because this one steps aside for them.</summary>
         private void PointToLock(Vector2 target, Sprite icon) => Point(_lockPointer, LockPointerDistance, target, icon);
 
-        /// <summary>The badge keeps clear of whatever covers the screen, but its arrow always shows the true way.</summary>
-        /// <returns>Where the badge goes, measured from the party.</returns>
-        private Vector2 Point(PointerBadge pointer, float distance, Vector2 target, Sprite icon)
+        /// <summary>The badge keeps clear of whatever covers the screen, but its arrow always shows the way to walk.</summary>
+        private void Point(PointerBadge pointer, float distance, Vector2 target, Sprite icon)
         {
-            Vector2 direction = (target - _party).normalized;
-            Vector2 spot = PointerPlacement.Find(direction * distance, direction, pointer.Shape, pointer.Offset, _view, _covered, _mainSpot);
-            pointer.Show(_party, spot, direction, icon, 1f - Mathf.Exp(-GlideSpeed * _frameSeconds));
-            return spot;
+            // Around the next corner first, if there is one.
+            Vector2 direction = (_sim.WayTo(target.ToSim()).ToUnity() - _party).normalized;
+            Vector2 wanted = direction * distance;
+            // On a crowded screen a badge may cover a hero or a bar, but never the other badge.
+            Vector2 spot = PointerPlacement.Find(wanted, direction, pointer.Shape, pointer.Offset, _view, _covered, _mainSpot)
+                ?? PointerPlacement.Find(wanted, direction, pointer.Shape, pointer.Offset, _view, _nothing, _mainSpot) ?? wanted;
+            float glide = 1f - Mathf.Exp(-GlideSpeed * _frameSeconds);
+            bool wouldCross = _mainSpot.HasValue && PointerPlacement.Overlap(Vector2.Lerp(pointer.Offset ?? spot, spot, glide), pointer.Shape, _mainSpot.Value);
+            pointer.Show(_party, spot, direction, icon, wouldCross ? 1f : glide);
         }
 
         /// <summary>

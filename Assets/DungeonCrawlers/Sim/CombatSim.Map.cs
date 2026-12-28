@@ -1,0 +1,420 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace DungeonCrawlers.Sim
+{
+    // Everything that comes with a dungeon of several rooms: finding the way, what the party has seen, doors, secret
+    // passages and traps. A run without a map plan takes place in one open room, and none of this happens.
+    public sealed partial class CombatSim
+    {
+        /// <summary>How far the party sees. A little more than the screen shows.</summary>
+        private const float Sight = 15f;
+
+        /// <summary>The party walks into a secret passage or a door it has the key for from this close.</summary>
+        private const float DoorReach = 2.6f;
+        private const float KeyReach = 1.3f;
+
+        /// <summary>Nothing walks further than this between two looks at the walls.</summary>
+        private const float LongestStep = 0.4f;
+
+        /// <summary>Separate, so changing the map does not change which enemies or treasure come.</summary>
+        private readonly SimRandom _mapRandom;
+        private readonly List<Trap> _traps = new List<Trap>();
+        private readonly List<Chest> _unseenChests = new List<Chest>();
+        private readonly List<Shrine> _unseenShrines = new List<Shrine>();
+        private FlowField _toParty;
+        private FlowField _toGoblinGoal;
+        private int _lookedFrom;
+        private int _lookedAt;
+
+        /// <summary>Null when the whole dungeon is one open room.</summary>
+        public DungeonMap Map { get; private set; }
+
+        /// <summary>Traps the party has not found yet are here too.</summary>
+        public IReadOnlyList<Trap> Traps => _traps;
+
+        /// <summary>Where the key to the locked door lies, whether the party has seen it or not.</summary>
+        public Vector2 KeyPosition { get; private set; }
+        public bool KeyIsFound { get; private set; }
+
+        /// <summary>The key is still on the floor.</summary>
+        public bool KeyIsHere { get; private set; }
+        public bool HasKey { get; private set; }
+
+        // On all floors together.
+        public int SecretsFound { get; private set; }
+        public int TrapsDisarmed { get; private set; }
+        public int DoorsOpened { get; private set; }
+
+        /// <summary>How good the standing heroes together are at noticing things, up to a limit.</summary>
+        public int Scouting
+        {
+            get
+            {
+                int sum = 0;
+                foreach (Hero hero in Heroes)
+                    if (!hero.IsDown) sum += hero.Stats.Scouting;
+                return Math.Min(sum, Config.MaxScouting);
+            }
+        }
+
+        /// <summary>From how far away the party notices traps and secret passages.</summary>
+        public float NoticeRadius => Config.NoticeRadius + Config.NoticePerScouting * Scouting;
+
+        // Setting up
+
+        private void BuildMap()
+        {
+            _traps.Clear();
+            _unseenChests.Clear();
+            _unseenShrines.Clear();
+            KeyIsFound = KeyIsHere = HasKey = false;
+            _lookedFrom = -1;
+            Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
+            if (Map == null) return;
+
+            Config.RoomHalfSize = Map.HalfSize;
+            _toParty = new FlowField(Map);
+            _toGoblinGoal = new FlowField(Map);
+            _toParty.Lead(Vector2.Zero);
+            FurnishRooms();
+            SetTraps();
+        }
+
+        private void FurnishRooms()
+        {
+            var chambers = new List<MapRoom>();
+            MapRoom treasury = null, secret = null;
+            foreach (MapRoom room in Map.Rooms)
+            {
+                if (room.Kind == RoomKind.Chamber) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
+                if (room.Kind == RoomKind.Treasury) treasury = room;
+                if (room.Kind == RoomKind.Secret) secret = room;
+            }
+
+            int next = 0;
+            ChestStats[] chests = Config.Chests;
+            // Below the first floor there is one chest, and it is the good one.
+            for (int i = Floor > 1 ? Math.Max(0, chests.Length - 1) : 0; i < chests.Length; i++)
+            {
+                MapRoom room = i == chests.Length - 1 ? treasury : i == chests.Length - 2 ? secret : NextChamber();
+                _unseenChests.Add(new Chest(chests[i], SpotIn(room, _mapRandom)));
+            }
+
+            if (Floor == 1)
+                foreach (ShrineStats stats in Config.Shrines)
+                    _unseenShrines.Add(new Shrine(stats, SpotIn(NextChamber(), _mapRandom),
+                        stats.Kind == ShrineKind.Altar ? DrawBlessings() : Array.Empty<Blessing>()));
+
+            if (chests.Length == 0) return;
+            KeyIsHere = true;
+            KeyPosition = SpotIn(NextChamber(), _mapRandom);
+
+            MapRoom NextChamber() => chambers[next++ % chambers.Count];
+        }
+
+        /// <summary>Somewhere in a room with space to walk around it.</summary>
+        private Vector2 SpotIn(MapRoom room, SimRandom random)
+        {
+            const float margin = 2.6f;
+            Vector2 min = Map.MinOf(room.Cells) + new Vector2(margin);
+            Vector2 size = new Vector2(room.Cells.Width, room.Cells.Height) - new Vector2(margin * 2f);
+            return min + new Vector2(size.X * random.Next(), size.Y * random.Next());
+        }
+
+        private void SetTraps()
+        {
+            List<Vector2> spots = Map.TrapSpots;
+            for (int i = 0; i < Config.Map.Traps && spots.Count > 0; i++)
+            {
+                int pick = (int)(_mapRandom.Next() * spots.Count);
+                _traps.Add(new Trap(Config.Map.Trap, spots[pick]));
+                spots.RemoveAt(pick);
+            }
+        }
+
+        // Every step
+
+        private void UpdateMap()
+        {
+            if (Map == null) return;
+            _toParty.Lead(PartyPosition);
+            LookAround();
+            UpdateKey();
+            UpdateDoors();
+            UpdateTraps();
+        }
+
+        private void LookAround()
+        {
+            int cell = Map.CellAt(PartyPosition);
+            if (cell == _lookedFrom && Map.Version == _lookedAt) return;
+            _lookedFrom = cell;
+            _lookedAt = Map.Version;
+            Map.Look(PartyPosition, Sight);
+
+            for (int i = _unseenChests.Count - 1; i >= 0; i--)
+            {
+                Chest chest = _unseenChests[i];
+                if (!Map.IsExploredAt(chest.Position)) continue;
+                _unseenChests.RemoveAt(i);
+                _chests.Add(chest);
+                Emit(SimEventType.ChestAppeared, chest.Position, Vector2.Zero, 1f, _chests.Count - 1);
+            }
+
+            for (int i = _unseenShrines.Count - 1; i >= 0; i--)
+            {
+                Shrine shrine = _unseenShrines[i];
+                if (!Map.IsExploredAt(shrine.Position)) continue;
+                _unseenShrines.RemoveAt(i);
+                _shrines.Add(shrine);
+                Emit(SimEventType.ShrineAppeared, shrine.Position, Vector2.Zero, 1f, _shrines.Count - 1);
+            }
+        }
+
+        private void UpdateKey()
+        {
+            if (!KeyIsHere) return;
+            if (!KeyIsFound && Map.IsExploredAt(KeyPosition))
+            {
+                KeyIsFound = true;
+                Emit(SimEventType.KeyFound, KeyPosition, Vector2.Zero, 1f, 0);
+            }
+
+            if (Vector2.Distance(KeyPosition, PartyPosition) > KeyReach) return;
+            KeyIsHere = false;
+            HasKey = true;
+            Emit(SimEventType.KeyTaken, KeyPosition, Vector2.Zero, 1f, 0);
+        }
+
+        private void UpdateDoors()
+        {
+            for (int i = 0; i < Map.Doors.Count; i++)
+            {
+                MapDoor door = Map.Doors[i];
+                if (door.IsOpen) continue;
+                float distance = Vector2.Distance(door.Position, PartyPosition);
+                if (!door.IsFound)
+                {
+                    if (distance > (door.IsSecret ? NoticeRadius : Sight) || !SeesDoor(door)) continue;
+                    door.IsFound = true;
+                    if (door.IsSecret)
+                    {
+                        // The other end of a passage is no secret to someone who knows this one.
+                        bool isNew = !door.OtherEnd.IsFound;
+                        door.OtherEnd.IsFound = true;
+                        if (isNew) SecretsFound++;
+                    }
+
+                    Emit(door.IsSecret ? SimEventType.SecretFound : SimEventType.DoorFound, door.Position, Vector2.Zero, 1f, i);
+                }
+
+                bool near = distance <= DoorReach;
+                if (!(door.IsSecret ? near : near && HasKey || WorkOn(door))) continue;
+                Map.Open(door);
+                _toParty.Lead(PartyPosition);
+                if (!door.IsSecret) DoorsOpened++;
+                Emit(SimEventType.DoorOpened, door.Position, Vector2.Zero, 2f, i);
+            }
+        }
+
+        /// <summary>A door is part of the wall, so what counts is the floor right in front of it.</summary>
+        private bool SeesDoor(MapDoor door)
+        {
+            Vector2 axis = door.IsSideways ? Vector2.UnitX : Vector2.UnitY;
+            float side = Vector2.Dot(PartyPosition - door.Position, axis) < 0f ? -1f : 1f;
+            return Map.Sees(PartyPosition, door.Position + axis * side);
+        }
+
+        // Traps
+
+        private void UpdateTraps()
+        {
+            for (int i = 0; i < _traps.Count && !IsOver; i++)
+            {
+                Trap trap = _traps[i];
+                trap.Rest = MathF.Max(0f, trap.Rest - StepSeconds);
+                float distance = Vector2.Distance(trap.Position, PartyPosition);
+                if (!trap.IsFound && distance <= NoticeRadius && Map.Sees(PartyPosition, trap.Position)) FindTrap(i);
+
+                if (trap.Warning > 0f)
+                {
+                    trap.Warning -= StepSeconds;
+                    if (trap.Warning <= 0f) Spring(i);
+                    continue;
+                }
+
+                if (trap.IsDisarmed)
+                {
+                    if (trap.Charges > 0 && trap.Rest <= 0f && EnemiesOn(trap) >= Config.TrapCrowd) SetOff(i);
+                    continue;
+                }
+
+                if (trap.Rest <= 0f && Array.Exists(Heroes, h => !h.IsDown && h.LeapTime <= 0f && Vector2.Distance(h.Position, trap.Position) <= Config.TrapRadius))
+                {
+                    FindTrap(i);
+                    SetOff(i);
+                    continue;
+                }
+
+                if (trap.IsFound && distance <= Config.DisarmReach && Map.Sees(PartyPosition, trap.Position)) Disarm(i);
+            }
+        }
+
+        private void FindTrap(int index)
+        {
+            if (_traps[index].IsFound) return;
+            _traps[index].IsFound = true;
+            Emit(SimEventType.TrapFound, _traps[index].Position, Vector2.Zero, Config.TrapRadius, index);
+        }
+
+        private void SetOff(int index)
+        {
+            _traps[index].Warning = Config.TrapWarningSeconds;
+            Emit(SimEventType.TrapTriggered, _traps[index].Position, Vector2.Zero, Config.TrapRadius, index);
+        }
+
+        private void Disarm(int index)
+        {
+            Trap trap = _traps[index];
+            int scouting = Scouting;
+            trap.Progress += (1f + Config.DisarmPerScouting * scouting) / Config.DisarmSeconds * StepSeconds;
+            if (trap.Progress < 1f) return;
+            trap.Progress = 1f;
+            trap.IsDisarmed = true;
+            // Someone who knows how these work turns them on the monsters.
+            if (scouting > 0) trap.Charges = Config.TrapCharges;
+            TrapsDisarmed++;
+            Emit(SimEventType.TrapDisarmed, trap.Position, Vector2.Zero, Config.TrapRadius, index);
+        }
+
+        private int EnemiesOn(Trap trap)
+        {
+            int count = 0;
+            _grid.Query(trap.Position, Config.TrapRadius + MaxEnemyRadius, _nearby);
+            foreach (int i in _nearby)
+                if (_enemies[i].Health > 0f && Touches(_enemies[i], trap.Position, Config.TrapRadius))
+                    count += _enemies[i].IsBoss ? Config.TrapCrowd : 1;
+            return count;
+        }
+
+        private void Spring(int index)
+        {
+            Trap trap = _traps[index];
+            trap.Rest = Config.TrapRestSeconds;
+            Emit(SimEventType.TrapSprung, trap.Position, Vector2.Zero, Config.TrapRadius, index);
+            bool holds = trap.Kind == TrapKind.Webs || trap.Kind == TrapKind.Frost;
+
+            _grid.Query(trap.Position, Config.TrapRadius + MaxEnemyRadius, _nearby);
+            foreach (int i in _nearby)
+            {
+                ref Enemy enemy = ref _enemies[i];
+                if (enemy.Health <= 0f || !Touches(enemy, trap.Position, Config.TrapRadius)) continue;
+                if (holds)
+                {
+                    float seconds = Config.TrapHoldSeconds * (enemy.IsBoss ? Config.BossFreezeShare : 1f);
+                    enemy.FreezeTime = MathF.Max(enemy.FreezeTime, seconds);
+                }
+
+                Smite(i, enemy.MaxHealth * (enemy.IsBoss ? Config.TrapBossShare : Config.TrapEnemyShare) * (holds ? 0.5f : 1f));
+            }
+
+            if (trap.IsDisarmed)
+            {
+                trap.Charges--;
+                return;
+            }
+
+            float damage = Config.TrapDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * (holds ? 0.5f : 1f);
+            for (int h = 0; h < PartySize; h++)
+            {
+                if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;
+                HurtHero(h, damage);
+                if (holds) WebTime = MathF.Max(WebTime, Config.TrapHoldSeconds);
+            }
+
+            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage);
+        }
+
+        // Finding the way
+
+        /// <summary>
+        /// Where the party has to walk first to get somewhere: around the next corner, or straight there when nothing is
+        /// in between.
+        /// </summary>
+        public Vector2 WayTo(Vector2 target) => Map == null ? target : _toParty.FirstStop(PartyPosition, target);
+
+        /// <summary>How far the party has to walk to get somewhere. Infinity while there is no way.</summary>
+        public float WalkTo(Vector2 target) => Map == null ? Vector2.Distance(PartyPosition, target) : _toParty.DistanceFrom(target);
+
+        /// <summary>No wall is in between. Pillars do not count, because heroes shoot past them.</summary>
+        private bool Sees(Vector2 from, Vector2 to) => Map == null || Map.Sees(from, to);
+
+        /// <summary>Which way an enemy walks to get to a hero.</summary>
+        private Vector2 Chase(in Enemy enemy, EnemyStats stats, Vector2 target)
+        {
+            if (Map == null || stats.PassesWalls || Map.Fits(enemy.Position, target, enemy.Radius)) return DirectionTo(enemy.Position, target);
+            Vector2 way = _toParty.Toward(enemy.Position, enemy.Radius);
+            return way == Vector2.Zero ? DirectionTo(enemy.Position, target) : way;
+        }
+
+        /// <summary>An enemy that has lost the party comes back from somewhere closer.</summary>
+        private bool HasLostTheParty(in Enemy enemy, EnemyStats stats)
+        {
+            if (Map == null || enemy.IsBoss || enemy.Type == EnemyType.Goblin) return false;
+            float distance = stats.PassesWalls ? Vector2.Distance(enemy.Position, PartyPosition) : _toParty.DistanceFrom(enemy.Position);
+            return distance > Config.LostDistance;
+        }
+
+        private Vector2 FindSpawnPointOnMap(float distance)
+        {
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                int cell = _toParty.Pick(distance, distance + Config.SpawnDepth, _random);
+                if (cell < 0) break;
+                Vector2 point = Map.CentreOf(cell);
+                // Around a corner if possible.
+                if (attempt < 6 && Map.Sees(PartyPosition, point)) continue;
+                return ClampToRoom(point, 1.1f);
+            }
+
+            int anywhere = _toParty.Pick(0f, float.MaxValue, _random);
+            return ClampToRoom(Map.CentreOf(anywhere), 1.1f);
+        }
+
+        /// <summary>Anywhere the party can walk to.</summary>
+        private Vector2 RandomPlace(SimRandom random, float margin, float furthest = float.MaxValue)
+        {
+            int cell = _toParty.Pick(0f, furthest, random);
+            return ClampToRoom(Map.CentreOf(Math.Max(0, cell)), margin);
+        }
+
+        /// <summary>A free spot in a chamber, away from the party.</summary>
+        private Vector2 FindChestPointOnMap(SimRandom random)
+        {
+            const float apart = 3f;
+            Vector2 point = Vector2.Zero;
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                MapRoom room = Map.Rooms[(int)(random.Next() * Map.Rooms.Count)];
+                if (room.Kind == RoomKind.Treasury || room.Kind == RoomKind.Secret) continue;
+                point = ClampToRoom(SpotIn(room, random), 1.5f);
+                if (Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
+                if (CageIsHere && Vector2.Distance(Cage.Position, point) < apart) continue;
+                if (_shrines.Exists(s => Vector2.Distance(s.Position, point) < apart) || _unseenShrines.Exists(s => Vector2.Distance(s.Position, point) < apart)) continue;
+                if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart) && _unseenChests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
+            }
+
+            return point;
+        }
+
+        /// <summary>Moves something along a line and stops it at the first wall.</summary>
+        private Vector2 Slide(Vector2 from, Vector2 offset, float radius)
+        {
+            int steps = (int)MathF.Ceiling(offset.Length() / LongestStep);
+            for (int i = 0; i < steps; i++) from = ClampToRoom(from + offset / steps, radius);
+            return from;
+        }
+    }
+}

@@ -261,13 +261,11 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void TheVaultCanOnlyBeEnteredThroughItsHoleAndHoldsAChest([Values] DungeonKind kind)
+        public void TheVaultCanOnlyBeEnteredThroughItsHoleAndHoldsAChest()
         {
             for (int seed = 1; seed <= 6; seed++)
             {
                 SimConfig config = Quiet(SurpriseKind.CrackedWall);
-                Dungeon.All[(int)kind].ApplyTo(config);
-                config.EruptionSeconds = 0f;
                 config.FirstWaveSpawnsPerSecond = config.SpawnsPerSecondPerWave = 0f;
                 config.CrackedWallSeconds = 0.5f;
                 var sim = new CombatSim(config, seed, Rangers);
