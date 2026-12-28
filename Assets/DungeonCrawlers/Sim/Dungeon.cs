@@ -55,6 +55,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Brute, 5, 2f)
                 };
                 config.BossMoves = new[] { BossMove.Fan, BossMove.Charge, BossMove.Charge, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.Eggs, BossMove.Fan, BossMove.Charge, BossMove.Fan, BossMove.Charge };
+                config.BossDeepMove = BossMove.Pools;
                 config.BossSummon = EnemyType.Spiderling;
                 config.BossSummons = 12;
                 config.BossShotSlow = 1.5f;
@@ -79,6 +81,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Brute, 5, 0.5f)
                 };
                 config.BossMoves = new[] { BossMove.Eruptions, BossMove.Burst, BossMove.Eruptions, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.FireLines, BossMove.Eruptions, BossMove.Burst, BossMove.FireLines, BossMove.Summon };
+                config.BossDeepMove = BossMove.Fan;
                 config.BossSummon = EnemyType.Ember;
                 config.BossSummons = 6;
                 config.EscapeDanger = EscapeDanger.Cracks;
@@ -101,6 +105,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.WitchDoctor, 4, 0.8f)
                 };
                 config.BossMoves = new[] { BossMove.Pools, BossMove.Charge, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.Dive, BossMove.Pools, BossMove.Charge, BossMove.Dive, BossMove.Summon };
+                config.BossDeepMove = BossMove.Eruptions;
                 config.EscapeDanger = EscapeDanger.Flood;
                 config.EscapeDangerSeconds = 0.8f;
                 config.BossSummon = EnemyType.Sporecap;
@@ -119,6 +125,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Necromancer, 4, 1.2f)
                 };
                 config.BossMoves = new[] { BossMove.Spiral, BossMove.Blink, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.Lanterns, BossMove.Blink, BossMove.Spiral, BossMove.Summon, BossMove.Blink };
+                config.BossDeepMove = BossMove.Burst;
                 config.EscapeDanger = EscapeDanger.Volleys;
                 config.EscapeDangerSeconds = 2.2f;
                 config.BossSummon = EnemyType.Wraith;
@@ -144,6 +152,8 @@ namespace DungeonCrawlers.Sim
             config.Spawns = fresh.Spawns;
             config.Boss = fresh.Boss;
             config.BossMoves = fresh.BossMoves;
+            config.BossLastMoves = fresh.BossLastMoves;
+            config.BossDeepMove = fresh.BossDeepMove;
             config.BossSummon = fresh.BossSummon;
             config.BossSummons = fresh.BossSummons;
             config.BossShotSlow = fresh.BossShotSlow;

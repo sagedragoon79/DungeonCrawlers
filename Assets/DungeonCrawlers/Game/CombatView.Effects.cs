@@ -234,6 +234,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Fire comes up through the floor, or stones fall on it.</summary>
         private void AddEruption(CombatSim sim, Vector2 position, float radius)
         {
+            if (AddBossEruption(sim, position, radius)) return;
             bool isStone = StonesFall(sim);
             Wave(position, EruptionColor(sim), 0.35f, radius * 0.6f, radius);
             Fill(Fx.Burst(isStone ? Element.Dust : Element.Fire), position, radius, 4, 0.45f, 0.1f);

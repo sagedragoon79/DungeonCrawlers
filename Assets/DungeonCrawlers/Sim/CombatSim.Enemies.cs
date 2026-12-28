@@ -19,13 +19,7 @@ namespace DungeonCrawlers.Sim
         private const float SwiftSpeed = 1.5f;
 
         private bool _bossArrived;
-        private float _spiralAngle;
-        private float _spiralDebt;
-        private float _bossTimer;
-        private int _bossTurn;
-        private Vector2 _bossAim;
         private bool _fillRoom;
-        private readonly bool[] _hitByCharge = new bool[PartySize];
 
         /// <summary>The largest enemy that can be in the room, so lookups reach far enough to touch it.</summary>
         private float MaxEnemyRadius => _bossArrived ? Config.Boss.Radius : Config.Brute.Radius * (Config.ChampionChance > 0f ? GiantSize : 1f);
@@ -51,21 +45,6 @@ namespace DungeonCrawlers.Sim
 
         public int EnemyShotCount => _enemyShotCount;
         public ReadOnlySpan<EnemyShot> EnemyShots => new ReadOnlySpan<EnemyShot>(_enemyShots, 0, _enemyShotCount);
-
-        public BossAction BossAction { get; private set; }
-        public bool BossIsEnraged { get; private set; }
-
-        /// <summary>The boss's health from 1 to 0, or -1 before it arrives.</summary>
-        public float BossHealth
-        {
-            get
-            {
-                if (!_bossArrived) return -1f;
-                for (int i = 0; i < EnemyCount; i++)
-                    if (_enemies[i].Type == EnemyType.Boss) return MathF.Max(0f, _enemies[i].Health / _enemies[i].MaxHealth);
-                return 0f;
-            }
-        }
 
         /// <summary>
         /// Dead enemies are removed in one pass after all hero damage, so indices from the grid stay
@@ -138,6 +117,7 @@ namespace DungeonCrawlers.Sim
 
         private void UpdateEnemies()
         {
+            CountLanterns();
             // Summoned enemies join at the end of the list and wait for the next step.
             int count = EnemyCount;
             for (int i = 0; i < count && !IsOver; i++)
@@ -156,6 +136,12 @@ namespace DungeonCrawlers.Sim
                 if (enemy.Type == EnemyType.Boss && UpdateBoss(ref enemy, target)) continue;
 
                 EnemyStats stats = Config.StatsFor(enemy.Type);
+                if (stats.IsRooted)
+                {
+                    UpdateRooted(i);
+                    continue;
+                }
+
                 if (HasLostTheParty(enemy, stats))
                 {
                     enemy.Position = enemy.PreviousPosition = FindSpawnPoint();
@@ -313,156 +299,6 @@ namespace DungeonCrawlers.Sim
             return push;
         }
 
-        /// <returns>True while an attack replaces the boss's normal walking and biting.</returns>
-        private bool UpdateBoss(ref Enemy boss, Hero target)
-        {
-            _bossTimer -= StepSeconds;
-            if (!BossIsEnraged && boss.Health < boss.MaxHealth * Config.BossRageBelow)
-            {
-                BossIsEnraged = true;
-                Emit(SimEventType.BossEnraged, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
-            }
-
-            switch (BossAction)
-            {
-                case BossAction.Chase:
-                    if (_bossTimer > 0f || !Sees(boss.Position, target.Position)) return false;
-                    StartBossAttack(ref boss, target);
-                    return true;
-
-                case BossAction.WarnBurst:
-                    if (_bossTimer > 0f) return true;
-                    for (int i = 0; i < Config.BossBurstShots; i++)
-                    {
-                        float angle = i * MathF.PI * 2f / Config.BossBurstShots;
-                        BossShoots(boss, angle);
-                    }
-
-                    ReturnToChase();
-                    return true;
-
-                case BossAction.WarnCharge:
-                    if (_bossTimer > 0f) return true;
-                    BossAction = BossAction.Charge;
-                    _bossTimer = Config.BossChargeSeconds;
-                    Array.Clear(_hitByCharge, 0, PartySize);
-                    return true;
-
-                case BossAction.WarnFan:
-                    if (_bossTimer > 0f) return true;
-                    float middle = MathF.Atan2(_bossAim.Y, _bossAim.X);
-                    for (int i = 0; i < Config.BossFanShots; i++)
-                        BossShoots(boss, middle + (i / (Config.BossFanShots - 1f) - 0.5f) * Config.BossFanDegrees * MathF.PI / 180f);
-                    ReturnToChase();
-                    return true;
-
-                case BossAction.Spiral:
-                    // The first moment is quiet, as a warning.
-                    if (_bossTimer > Config.BossSpiralSeconds) return true;
-                    _spiralAngle += Config.BossSpiralTurn * StepSeconds;
-                    _spiralDebt += Config.BossSpiralShotsPerSecond * StepSeconds;
-                    while (_spiralDebt >= 2f)
-                    {
-                        _spiralDebt -= 2f;
-                        BossShoots(boss, _spiralAngle);
-                        BossShoots(boss, _spiralAngle + MathF.PI);
-                    }
-
-                    if (_bossTimer <= 0f) ReturnToChase();
-                    return true;
-
-                default:
-                    boss.Position = ClampToRoom(
-                        boss.Position + _bossAim * Config.BossChargeSpeed * StepSeconds, boss.Radius);
-                    for (int i = 0; i < PartySize; i++)
-                    {
-                        if (_hitByCharge[i] || !Touches(boss, Heroes[i].Position, Config.HeroRadius)) continue;
-                        _hitByCharge[i] = true;
-                        HurtHero(i, Config.BossChargeDamage);
-                    }
-
-                    if (_bossTimer <= 0f) ReturnToChase();
-                    return true;
-            }
-        }
-
-        private void StartBossAttack(ref Enemy boss, Hero target)
-        {
-            _bossTimer = Config.BossWarningSeconds;
-            // Aimed attacks keep the direction they start with, so moving during the warning dodges them.
-            _bossAim = DirectionTo(boss.Position, target.Position);
-            switch (Config.BossMoves[_bossTurn++ % Config.BossMoves.Length])
-            {
-                case BossMove.Burst:
-                    BossAction = BossAction.WarnBurst;
-                    Emit(SimEventType.BossWarnBurst, boss.Position, Vector2.Zero, boss.Radius * 2f, boss.Id);
-                    break;
-
-                case BossMove.Charge:
-                    BossAction = BossAction.WarnCharge;
-                    Emit(SimEventType.BossWarnCharge, boss.Position, _bossAim,
-                        Config.BossChargeSpeed * Config.BossChargeSeconds, boss.Id);
-                    break;
-
-                case BossMove.Fan:
-                    WarnFan(boss);
-                    break;
-
-                case BossMove.Blink:
-                    Vector2 from = boss.Position;
-                    boss.Position = boss.PreviousPosition = FindSpawnPoint(Config.BossBlinkDistance);
-                    _bossAim = DirectionTo(boss.Position, target.Position);
-                    Emit(SimEventType.BossBlinked, from, boss.Position - from, boss.Radius, boss.Id);
-                    WarnFan(boss);
-                    break;
-
-                case BossMove.Spiral:
-                    BossAction = BossAction.Spiral;
-                    _bossTimer += Config.BossSpiralSeconds;
-                    _spiralAngle = MathF.Atan2(_bossAim.Y, _bossAim.X) + MathF.PI * 0.5f;
-                    _spiralDebt = 0f;
-                    Emit(SimEventType.BossWarnBurst, boss.Position, Vector2.Zero, boss.Radius * 2f, boss.Id);
-                    break;
-
-                case BossMove.Eruptions:
-                    foreach (Hero hero in Heroes)
-                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossWarningSeconds);
-                    ReturnToChase();
-                    break;
-
-                case BossMove.Pools:
-                    for (int i = 0; i < Config.BossPools; i++)
-                    {
-                        float angle = _random.Angle();
-                        Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _random.Range(0f, Config.EruptionSpread);
-                        if (Map == null || !IsOutside(PartyPosition + offset)) AddPool(ClampToRoom(PartyPosition + offset, 0f), Config.BossPoolDamage);
-                    }
-
-                    ReturnToChase();
-                    break;
-
-                default:
-                    for (int i = 0; i < Config.BossSummons; i++) AddEnemy(Config.BossSummon, FindSpawnPoint());
-                    ReturnToChase();
-                    break;
-            }
-        }
-
-        private void WarnFan(in Enemy boss)
-        {
-            BossAction = BossAction.WarnFan;
-            Emit(SimEventType.BossWarnFan, boss.Position, _bossAim, Config.BossFanLength, boss.Id);
-        }
-
-        private void BossShoots(in Enemy boss, float angle) =>
-            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage, Config.BossShotSlow);
-
-        private void ReturnToChase()
-        {
-            BossAction = BossAction.Chase;
-            _bossTimer = Config.BossActionSeconds * (BossIsEnraged ? Config.BossRageWait : 1f);
-        }
-
         private void FireAt(Vector2 from, Vector2 direction, float damage, float slow = 0f) =>
             Add(ref _enemyShots, ref _enemyShotCount, new EnemyShot
             {
@@ -547,7 +383,11 @@ namespace DungeonCrawlers.Sim
 
         internal void AddEnemy(EnemyType type, Vector2 position, ChampionTrait trait = ChampionTrait.None)
         {
-            if (EnemyCount == _enemies.Length) return;
+            if (EnemyCount < _enemies.Length) _enemies[EnemyCount++] = NewEnemy(type, position, trait);
+        }
+
+        private Enemy NewEnemy(EnemyType type, Vector2 position, ChampionTrait trait = ChampionTrait.None)
+        {
             EnemyStats stats = Config.StatsFor(type);
             int growth = type == EnemyType.Boss || type == EnemyType.Gravewarden ? 0 : Wave - 1;
             float health = stats.Health * (1f + Config.EnemyHealthGrowthPerWave * growth) * Config.EnemyHealthScale * FloorHealth * CursedHealth;
@@ -555,7 +395,7 @@ namespace DungeonCrawlers.Sim
             float speed = stats.Speed * (1f + Config.EnemySpeedGrowthPerWave * growth) * _random.Range(0.85f, 1.2f);
             if (trait != ChampionTrait.None) health *= Config.ChampionHealth;
             if (trait == ChampionTrait.Swift) speed *= SwiftSpeed;
-            _enemies[EnemyCount++] = new Enemy
+            return new Enemy
             {
                 Id = _nextId++,
                 Type = type,

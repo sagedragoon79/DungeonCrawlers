@@ -106,7 +106,19 @@ Rogues, Rangers, Bards and Halflings are scouts. Each point of scouting, up to t
 | 4, 9, 14 and so on | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
 | 5, 10, 15 and so on | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
 
-From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
+From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health. From depth 11, every boss knows one more move.
+
+At 60% health a boss changes and brings out a move of its own:
+
+| Boss | Its own move | What to do |
+| --- | --- | --- |
+| The Bone King | Three rings of bone break through the floor, one further out after the other | Step into a ring that has just gone |
+| The Broodmother | Lays four eggs that hatch into spiderlings after six seconds | Smash them |
+| The Cinder Golem | Fire runs outward in a cross, then along the lines in between | Stand between the lines and strike, because it is worn out until the fire ends |
+| The Mire Queen | Dives, follows the party under the floor and bursts out of it | Leave the red circle |
+| The Pale Lich | Raises three soul lanterns. While one burns, he takes 40% of all damage | Break them, or wait ten seconds |
+
+A boss that charges into a wall or a pillar is dazed for two seconds and takes half again as much damage.
 
 ### After the boss
 

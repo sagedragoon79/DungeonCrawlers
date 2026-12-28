@@ -823,6 +823,7 @@ namespace DungeonCrawlers.Sim
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
+            damage *= BossOpenness(enemy);
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
@@ -882,7 +883,7 @@ namespace DungeonCrawlers.Sim
                 if (enemy.Health > 0f) enemy.CurseTime = MathF.Max(0f, enemy.CurseTime - StepSeconds);
                 if (enemy.BurnTime <= 0f || enemy.Health <= 0f) continue;
                 enemy.BurnTime -= StepSeconds;
-                float burn = Config.BurnDamagePerSecond * Heroes[enemy.BurnedBy].Stats.BurnPower * StepSeconds;
+                float burn = Config.BurnDamagePerSecond * Heroes[enemy.BurnedBy].Stats.BurnPower * StepSeconds * BossOpenness(enemy);
                 Heroes[enemy.BurnedBy].DamageDealt += MathF.Min(burn, enemy.Health);
                 enemy.Health -= burn;
                 // The last moment of fire still counts as burning, so Holy Fire works on this kill.
@@ -899,6 +900,8 @@ namespace DungeonCrawlers.Sim
             {
                 if (_enemies[i].Health <= 0f || !Touches(_enemies[i], from, range)) continue;
                 if (except != null && except.Contains(i)) continue;
+                // Nobody aims at a boss under the floor.
+                if (BossAction == BossAction.Dive && _enemies[i].Type == EnemyType.Boss) continue;
                 float distance = Vector2.Distance(_enemies[i].Position, from) - _enemies[i].Radius;
                 if (distance >= best) continue;
                 best = distance;
