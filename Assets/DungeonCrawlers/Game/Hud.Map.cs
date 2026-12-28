@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The small map in the corner, and news about doors, the key and traps.
+    // The small map in the corner, and news about doors, gates, the key, the spring and traps.
     public sealed partial class Hud
     {
         /// <summary>The free space between the text at the top right and the buttons below.</summary>
@@ -20,6 +20,8 @@ namespace DungeonCrawlers.Game
         private static readonly Color32 ShrineDot = new Color32(0x2c, 0xe8, 0xf5, 0xff);
         private static readonly Color32 CaptiveDot = new Color32(0xf6, 0x75, 0x7a, 0xff);
         private static readonly Color32 DoorDot = new Color32(0xf7, 0x76, 0x22, 0xff);
+        private static readonly Color32 SpringDot = new Color32(0x00, 0x99, 0xdb, 0xff);
+        private static readonly Color32 BarsDot = new Color32(0x3a, 0x44, 0x66, 0xff);
         private static readonly Color32 GateDot = new Color32(0xff, 0xff, 0xff, 0xff);
 
         private Image _miniMapBack;
@@ -50,17 +52,15 @@ namespace DungeonCrawlers.Game
 
             for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
-                _miniMapPixels[y * map.Width + x] = !map.IsOpen(x, y) ? Unknown
+                _miniMapPixels[y * map.Width + x] = !map.IsFloor(x, y) ? Unknown
                     : map.IsVisible(x, y) ? InSight : map.IsExplored(x, y) ? Seen : Unknown;
 
             foreach (MapDoor door in map.Doors)
-            {
-                if (door.IsOpen || !door.IsFound) continue;
-                for (int y = door.Cells.Y; y < door.Cells.Top; y++)
-                for (int x = door.Cells.X; x < door.Cells.Right; x++)
-                    _miniMapPixels[y * map.Width + x] = DoorDot;
-            }
+                if (!door.IsOpen && door.IsFound) Fill(map, door.Cells, DoorDot);
 
+            foreach (MapGate gate in map.Gates)
+                if (gate.IsShut) Fill(map, gate.Cells, BarsDot);
+            if (sim.SpringIsFound && !sim.SpringIsDry) Mark(map, sim.SpringPosition.Value, SpringDot, 1);
             foreach (Trap trap in sim.Traps)
                 if (trap.IsFound && !trap.IsDisarmed) Mark(map, trap.Position, BossDot, 0);
             foreach (Shrine shrine in sim.Shrines)
@@ -92,6 +92,13 @@ namespace DungeonCrawlers.Game
             Vector2 size = new Vector2(map.Width, map.Height) * scale;
             UiKit.Place(_miniMapBack.rectTransform, Vector2.one, new Vector2(-20f, -192f), size + Vector2.one * 8f);
             UiKit.Place(_miniMap.rectTransform, Vector2.one * 0.5f, Vector2.zero, size);
+        }
+
+        private void Fill(DungeonMap map, CellRect cells, Color32 color)
+        {
+            for (int y = cells.Y; y < cells.Top; y++)
+            for (int x = cells.X; x < cells.Right; x++)
+                _miniMapPixels[y * map.Width + x] = color;
         }
 
         private void Mark(DungeonMap map, System.Numerics.Vector2 position, Color32 color, int reach)
@@ -126,14 +133,34 @@ namespace DungeonCrawlers.Game
                 case SimEventType.DoorOpened:
                     if (!sim.Map.Doors[simEvent.Subject].IsSecret) ShowBanner(_kit.Art.GoldenChest, UiKit.Gold, "The treasury is open!");
                     return true;
+                case SimEventType.GateFell:
+                    Call("The gate falls!", UiKit.Gold, simEvent);
+                    return true;
+                case SimEventType.GateBroken:
+                    Call("The gate breaks!", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.GateRose:
+                    return true;
+                case SimEventType.SpringFound:
+                    Call("A healing spring", MapInfo.Spring, simEvent);
+                    return true;
+                case SimEventType.SpringUsed:
+                    Call("Healed! The spring runs dry", MapInfo.Spring, simEvent);
+                    return true;
+                case SimEventType.SleepersFound:
+                    if (scout >= 0) ShowNews(scout, "Shh, they sleep");
+                    return true;
+                case SimEventType.SleepersWoke:
+                    Call("They are awake!", MapInfo.Armed, simEvent);
+                    return true;
                 case SimEventType.TrapFound:
                     if (scout >= 0) ShowNews(scout, "Watch out!");
-                    CallTrap("A trap!", MapInfo.Armed, simEvent);
+                    Call("A trap!", MapInfo.Armed, simEvent);
                     return true;
                 case SimEventType.TrapDisarmed:
                     bool isRebuilt = sim.Traps[simEvent.Subject].Charges > 0;
                     if (isRebuilt) ShowNews(scout, "Ready for them");
-                    CallTrap(isRebuilt ? "Now it catches monsters" : "Trap disarmed", MapInfo.Rebuilt, simEvent);
+                    Call(isRebuilt ? "Now it catches monsters" : "Trap disarmed", MapInfo.Rebuilt, simEvent);
                     return true;
                 case SimEventType.TrapTriggered:
                 case SimEventType.TrapSprung:
@@ -143,7 +170,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        private void CallTrap(string text, Color color, in SimEvent simEvent)
+        private void Call(string text, Color color, in SimEvent simEvent)
         {
             _pickupCallout.Label.color = color;
             Show(_pickupCallout, text, simEvent.Position.ToUnity() + Vector2.up);

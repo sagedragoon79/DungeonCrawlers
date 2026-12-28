@@ -110,6 +110,7 @@ namespace DungeonCrawlers.Sim
             DropGem(dead.Position, value);
             MaybeDropBoost(dead.Position, value);
             OnSurprisingDeath(dead);
+            if (dead.IsGuardian) Scatter(0, 1, dead.Position);
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 
@@ -142,7 +143,7 @@ namespace DungeonCrawlers.Sim
             int count = EnemyCount;
             for (int i = 0; i < count && !IsOver; i++)
             {
-                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f) continue;
+                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f || _enemies[i].IsAsleep) continue;
                 ref Enemy enemy = ref _enemies[i];
                 enemy.AttackCooldown -= StepSeconds;
                 if (enemy.Type == EnemyType.Goblin)

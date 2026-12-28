@@ -544,10 +544,16 @@ namespace DungeonCrawlers.Game
             foreach (MapRoom room in sim.Map.Rooms)
             {
                 if (room.Kind != RoomKind.Chamber) continue;
-                System.Numerics.Vector2 middle = sim.Map.CentreOf(room.Cells.X + room.Cells.Width / 2, room.Cells.Y + room.Cells.Height / 2);
+                System.Numerics.Vector2 middle = room.Middle;
                 yield return WalkTo(middle, () => DistanceTo(sim, middle) < 2f);
                 yield return Capture("Chamber" + kind);
                 break;
+            }
+
+            if (sim.SpringPosition is System.Numerics.Vector2 spring)
+            {
+                yield return WalkTo(spring, () => DistanceTo(sim, spring) < 2.5f);
+                yield return Capture("Spring" + kind);
             }
 
             if (!seesDoors) yield break;

@@ -916,7 +916,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Behind a wall, and not in an open vault.</summary>
-        private bool IsOutside(Vector2 position) => Map != null ? !Map.IsOpenAt(position) : ClampToWalls(position, 0f) != position;
+        private bool IsOutside(Vector2 position) => Map != null ? !Map.IsFloorAt(position) : ClampToWalls(position, 0f) != position;
 
         private static Vector2 Rotate(Vector2 value, float radians)
         {

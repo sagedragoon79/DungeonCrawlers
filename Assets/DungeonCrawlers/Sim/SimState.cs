@@ -189,6 +189,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Sent by a waking dungeon. Drops coins and a boost.</summary>
         public bool CarriesTreasure;
 
+        /// <summary>Stays where it is until the party comes close or something hurts one of the sleepers.</summary>
+        public bool IsAsleep;
+
+        /// <summary>The biggest of the sleepers. Drops a boost.</summary>
+        public bool IsGuardian;
+
         /// <summary>Too mighty to be pushed around, healed or frozen for long.</summary>
         public bool IsBoss => Type == EnemyType.Boss || Type == EnemyType.Gravewarden;
 
@@ -503,7 +509,19 @@ namespace DungeonCrawlers.Sim
         TrapFound,
         TrapTriggered,
         TrapSprung,
-        TrapDisarmed
+        TrapDisarmed,
+
+        /// <summary>For these three, Subject is the index of the gate on the map.</summary>
+        GateFell,
+        GateRose,
+        GateBroken,
+
+        SpringFound,
+        SpringUsed,
+
+        /// <summary>The party sees monsters asleep around the key.</summary>
+        SleepersFound,
+        SleepersWoke
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

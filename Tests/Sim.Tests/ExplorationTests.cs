@@ -27,11 +27,12 @@ namespace DungeonCrawlers.Tests
             config.FirstWaveSpawnsPerSecond = config.SpawnsPerSecondPerWave = config.EruptionSeconds = config.EnemyDamageScale = 0f;
             config.BossSeconds = 9999f;
             config.FirstLevelExperience = int.MaxValue;
+            config.Map.Sleepers = 0;
             change?.Invoke(config);
             return new CombatSim(config, seed, party);
         }
 
-        private static void WalkTo(CombatSim sim, Vector2 place, float near = 0.3f)
+        private static void WalkTo(CombatSim sim, Vector2 place, float near = 0.6f)
         {
             float limit = sim.Time + 60f;
             while (Vector2.Distance(sim.PartyPosition, place) > near)
@@ -78,7 +79,7 @@ namespace DungeonCrawlers.Tests
                     sim.Step(move);
                     bool fine = Array.TrueForAll(sim.Heroes, h => sim.Map.IsOpenAt(h.Position));
                     foreach (Enemy enemy in sim.Enemies) fine &= config.StatsFor(enemy.Type).PassesWalls || sim.Map.IsOpenAt(enemy.Position);
-                    foreach (Gem gem in sim.Gems) fine &= gem.IsPulled || sim.Map.IsOpenAt(gem.Position);
+                    foreach (Gem gem in sim.Gems) fine &= gem.IsPulled || sim.Map.IsFloorAt(gem.Position);
                     if (!fine) Assert.Fail($"seed {seed} at {sim.Time:0.0} seconds");
                 }
             });
@@ -91,7 +92,7 @@ namespace DungeonCrawlers.Tests
             foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.Auto) = (-10f, AutoAbility.None);
             foreach (MapRoom room in sim.Map.Rooms.Where(r => r.Kind == RoomKind.Chamber))
             {
-                WalkTo(sim, sim.Map.CentreOf(room.Cells.X + room.Cells.Width / 2, room.Cells.Y + room.Cells.Height / 2), 1f);
+                WalkTo(sim, room.Middle, 1f);
                 Within(sim, 4f, () => false);
                 // New ones keep appearing further away, so only those that have had time to walk here count. Some have come and died.
                 var early = sim.Enemies.ToArray().Select(e => e.Id).ToHashSet();
@@ -115,6 +116,82 @@ namespace DungeonCrawlers.Tests
                 while (Vector2.Distance(sim.PartyPosition, far) > 0.3f && sim.Time < start + 5f) sim.Step(Bots.Toward(sim, far));
                 Assert.That(sim.Time - start, Is.LessThan(3.5f), $"pillar at {pillar.Position}");
             }
+        }
+
+        /// <summary>Walks through a gate with this many enemies behind the party, and stops on the other side.</summary>
+        private static MapGate LeadThroughAGate(CombatSim sim, int followers)
+        {
+            foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.ThrowRange, hero.Stats.Auto) = (-10f, -10f, AutoAbility.None);
+            MapGate gate = sim.Map.Gates[0];
+            Vector2 axis = gate.IsSideways ? Vector2.UnitX : Vector2.UnitY;
+            WalkTo(sim, gate.Position - axis * 3f);
+            for (int i = 0; i < followers; i++) sim.AddEnemy(EnemyType.Skeleton, gate.Position - axis * 3f + new Vector2(0.1f * (i - followers / 2)));
+            for (int i = 0; i < 90 && !gate.IsShut; i++) sim.Step(axis);
+            return gate;
+        }
+
+        [Test]
+        public void AGateFallsBehindThePartyAndHoldsTheHorde([Values] DungeonKind kind, [Range(1, 6)] int seed)
+        {
+            CombatSim sim = Quiet(NoScouts, seed, kind, c => c.Map.Traps = 0);
+            MapGate gate = LeadThroughAGate(sim, 8);
+            Assert.That(gate.IsShut);
+            Vector2 axis = gate.IsSideways ? Vector2.UnitX : Vector2.UnitY;
+            Assert.That(sim.Heroes.All(h => Vector2.Dot(h.Position - gate.Position, axis) > 0f), "nobody is locked out");
+            Assert.That(sim.Map.Sees(gate.Position - axis * 2f, gate.Position + axis * 2f), "bars do not block the view");
+            Within(sim, 2f, () => false);
+            Assert.That(sim.Enemies.ToArray().All(e => Vector2.Dot(e.Position - gate.Position, axis) < 0f), "they wait at the bars");
+            Assert.That(Within(sim, 5f, () => !gate.IsShut));
+            Assert.That(sim.Map.IsOpenAt(gate.Position));
+        }
+
+        [Test]
+        public void AGateStaysOpenWithoutAChase()
+        {
+            Assert.That(LeadThroughAGate(Quiet(NoScouts), 1).IsShut, Is.False);
+        }
+
+        [Test]
+        public void ABossSmashesAGate()
+        {
+            CombatSim sim = Quiet(NoScouts, 1, DungeonKind.Crypt, c => c.Map.Traps = 0);
+            MapGate gate = LeadThroughAGate(sim, 8);
+            sim.AddEnemy(EnemyType.Boss, gate.Position - (gate.IsSideways ? Vector2.UnitX : Vector2.UnitY) * 1.5f);
+            Within(sim, 0.1f, () => false);
+            Assert.That((gate.IsBroken, gate.IsShut), Is.EqualTo((true, false)));
+        }
+
+        [Test]
+        public void ASpringHealsAHurtPartyOnce([Values] DungeonKind kind)
+        {
+            CombatSim sim = Quiet(NoScouts, 2, kind);
+            Vector2 spring = sim.SpringPosition.Value;
+            WalkTo(sim, spring);
+            Assert.That((sim.SpringIsFound, sim.SpringIsDry), Is.EqualTo((true, false)), "nobody is thirsty");
+            foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.3f;
+            sim.Step(Vector2.Zero);
+            Assert.That(sim.SpringIsDry);
+            Assert.That(sim.Heroes.All(h => h.Health > h.Stats.MaxHealth * 0.7f));
+            foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.3f;
+            sim.Step(Vector2.Zero);
+            // The Cleric and the Paladin may help one of them.
+            Assert.That(sim.Heroes.Average(h => h.Health / h.Stats.MaxHealth), Is.LessThan(0.6f));
+        }
+
+        [Test]
+        public void MonstersSleepAroundTheKeyUntilThePartyComesClose([Values] DungeonKind kind)
+        {
+            CombatSim sim = Quiet(NoScouts, 4, kind, c => c.Map.Sleepers = 6);
+            foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.ThrowRange, hero.Stats.Auto) = (-10f, -10f, AutoAbility.None);
+            Assert.That(sim.EnemyCount, Is.Zero);
+            for (int i = 0; i < 60 * 60 && sim.EnemyCount == 0; i++) sim.Step(Bots.Toward(sim, sim.KeyPosition));
+            Assert.That(sim.EnemyCount, Is.EqualTo(6));
+            Vector2 bed = sim.Enemies[0].Position;
+            Within(sim, 1f, () => false);
+            Assert.That(sim.Enemies.ToArray().All(e => e.IsAsleep));
+            Assert.That(sim.Enemies[0].Position, Is.EqualTo(bed));
+            WalkTo(sim, sim.KeyPosition, 3f);
+            Assert.That(sim.Enemies.ToArray().Any(e => e.IsAsleep), Is.False);
         }
 
         [Test]
@@ -174,8 +251,8 @@ namespace DungeonCrawlers.Tests
             Assert.That(sim.DoorsOpened, Is.EqualTo(1));
             Assert.That(sim.KeyIsHere, Is.False, "it has no use any more");
 
-            CellRect treasury = sim.Map.Rooms.Single(r => r.Kind == RoomKind.Treasury).Cells;
-            WalkTo(sim, sim.Map.CentreOf(treasury.X + treasury.Width / 2, treasury.Y + treasury.Height / 2));
+            MapRoom treasury = sim.Map.Rooms.Single(r => r.Kind == RoomKind.Treasury);
+            WalkTo(sim, treasury.Middle);
             Assert.That(sim.Chests.Count(c => c.Stats.IsGolden), Is.EqualTo(1));
         }
 

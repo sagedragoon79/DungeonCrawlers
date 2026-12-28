@@ -36,7 +36,11 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it only adds the hallways.</summary>
         public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt", "The Bone King",
-            "Halls full of undead, and a locked treasury", config => config.Map = new MapPlan());
+            "Halls full of undead, and a locked treasury", config =>
+            {
+                config.Map = new MapPlan();
+                config.PillarCount = 3;
+            });
 
         /// <summary>Indexed by <see cref="DungeonKind"/>.</summary>
         public static readonly IReadOnlyList<Dungeon> All = new[]
@@ -44,7 +48,12 @@ namespace DungeonCrawlers.Sim
             Crypt,
             new Dungeon(DungeonKind.Caverns, "Spider Caverns", "The Broodmother", "Swarms, and webs that slow you", config =>
             {
-                config.Map = new MapPlan { HallWidth = 20, HallHeight = 16, ChamberWidth = 13, BendChance = 0.9f, Roughness = 3, Trap = TrapKind.Webs };
+                config.Map = new MapPlan
+                {
+                    HallWidth = 20, HallHeight = 16, ChamberWidth = 13, BendChance = 0.9f, Roughness = 3, Trap = TrapKind.Webs,
+                    Layouts = new[] { MapLayout.Winding, MapLayout.Crossroads, MapLayout.Cloister },
+                    Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Dividers }
+                };
                 config.PillarCount = 9;
                 config.Spawns = new[]
                 {
@@ -66,7 +75,12 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving", config =>
             {
-                config.Map = new MapPlan { HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 7, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames };
+                config.Map = new MapPlan
+                {
+                    HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 7, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames,
+                    Layouts = new[] { MapLayout.LongHalls, MapLayout.Cloister, MapLayout.Crossroads },
+                    Shapes = new[] { RoomShape.Open, RoomShape.Block, RoomShape.Columns, RoomShape.Dividers }
+                };
                 config.PillarCount = 4;
                 config.EruptionSeconds = 5f;
                 config.Spawns = new[]
@@ -90,7 +104,12 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "The Mire Queen", "Poison pools and charging boars", config =>
             {
-                config.Map = new MapPlan { HallWidth = 28, ChamberWidth = 16, HallwayWidth = 6, HallwayLength = 10, BendChance = 0.7f, Roughness = 2, Trap = TrapKind.Spores };
+                config.Map = new MapPlan
+                {
+                    HallWidth = 28, ChamberWidth = 16, HallwayWidth = 7, HallwayLength = 7, BendChance = 0.7f, Roughness = 2, Trap = TrapKind.Spores,
+                    Layouts = new[] { MapLayout.Galleries, MapLayout.Winding, MapLayout.Crossroads },
+                    Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Cross }
+                };
                 config.PillarCount = 6;
                 config.Spawns = new[]
                 {
@@ -108,7 +127,12 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "The Pale Lich", "Necromancers raise the dead", config =>
             {
-                config.Map = new MapPlan { HallWidth = 32, HallHeight = 12, ChamberWidth = 12, BendChance = 0.2f, Traps = 5, Trap = TrapKind.Frost };
+                config.Map = new MapPlan
+                {
+                    HallWidth = 32, HallHeight = 12, ChamberWidth = 12, BendChance = 0.2f, Traps = 5, Trap = TrapKind.Frost,
+                    Layouts = new[] { MapLayout.LongHalls, MapLayout.Galleries, MapLayout.Cloister },
+                    Shapes = new[] { RoomShape.Columns, RoomShape.Columns, RoomShape.Niches, RoomShape.Cross }
+                };
                 config.PillarCount = 8;
                 config.Spawns = new[]
                 {
