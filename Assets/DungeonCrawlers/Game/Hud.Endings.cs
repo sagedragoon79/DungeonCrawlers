@@ -18,7 +18,8 @@ namespace DungeonCrawlers.Game
             string text;
             if (simEvent.Type == SimEventType.BossChanged)
             {
-                ShowBanner(_kit.Art.Bosses[(int)sim.Config.Dungeon.Kind][0], BossRed, BossInfo.DescribeChange(sim.Config.Dungeon));
+                ShowBanner(_kit.Art.Bosses[(int)sim.Config.Dungeon.Kind][0], BossRed, BossInfo.DescribeChange(sim.Config.Dungeon),
+                    BossInfo.FaceHeight(sim.Config.Dungeon));
                 return true;
             }
 
