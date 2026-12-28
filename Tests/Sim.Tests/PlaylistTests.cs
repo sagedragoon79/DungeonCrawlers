@@ -51,6 +51,18 @@ namespace DungeonCrawlers.Tests
             Assert.That(new[] { playlist.Next().Title, playlist.Next().Title }, Is.EquivalentTo(new[] { "One", "Three" }));
         }
 
+        [Test]
+        public void KnowsWhetherThereIsAnotherSongToPlay()
+        {
+            var playlist = new Playlist(List, 1) { Genre = "Folk" };
+            playlist.Next();
+            Assert.That(playlist.HasOthers, Is.True);
+            playlist.Genre = "Metal";
+            Assert.That(playlist.HasOthers, Is.True, "a song of the old genre is still playing");
+            playlist.Next();
+            Assert.That(playlist.HasOthers, Is.False);
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("Polka")]

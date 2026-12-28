@@ -14,10 +14,17 @@ namespace DungeonCrawlers.Game
         /// <summary>A song that does not start within this time is skipped. Loading one takes a moment.</summary>
         private const float SecondsToStart = 3f;
 
+        /// <summary>A song is one loop of about 45 seconds, which repeats until it is time for the next song.</summary>
+        private const float SecondsPerSong = 120f;
+        private const float FadeSeconds = 3f;
+
         private AudioSource _source;
         private bool _remembers;
         private int _volume;
         private float _checkAt;
+
+        /// <summary>How long the current song has been heard.</summary>
+        private float _played;
 
         public event Action SongStarted;
 
@@ -31,9 +38,7 @@ namespace DungeonCrawlers.Game
             {
                 bool wasOff = _volume == 0;
                 _volume = Mathf.Clamp(value, 0, MaxVolume);
-                // Ears hear the square as an even scale.
-                float share = (float)_volume / MaxVolume;
-                _source.volume = share * share;
+                SetLoudness();
                 // A song that nobody hears would only use the battery.
                 if (_volume == 0) _source.Pause();
                 else if (wasOff) Unpause();
@@ -58,6 +63,7 @@ namespace DungeonCrawlers.Game
         {
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
+            _source.loop = true;
             _source.spatialBlend = 0f;
             _source.priority = 0;
             _source.mute = isDemo;
@@ -79,13 +85,34 @@ namespace DungeonCrawlers.Game
 
         private void Update()
         {
-            if (_volume > 0 && !_source.isPlaying && Time.unscaledTime >= _checkAt) Next();
+            if (_volume == 0) return;
+            if (!_source.isPlaying)
+            {
+                if (Time.unscaledTime >= _checkAt) Next();
+                return;
+            }
+
+            _played += Time.unscaledDeltaTime;
+            // A genre with a single song just goes on with it.
+            if (_played > SecondsPerSong - FadeSeconds && !Playlist.HasOthers) _played = SecondsPerSong - FadeSeconds;
+            if (_played >= SecondsPerSong) Next();
+            else SetLoudness();
+        }
+
+        private void SetLoudness()
+        {
+            // Ears hear the square as an even scale.
+            float share = (float)_volume / MaxVolume;
+            float fade = Mathf.Clamp01((SecondsPerSong - _played) / FadeSeconds);
+            _source.volume = share * share * fade;
         }
 
         private void StartSong(Playlist.Song song)
         {
             _checkAt = Time.unscaledTime + SecondsToStart;
             _source.Stop();
+            _played = 0f;
+            SetLoudness();
             AudioClip old = _source.clip;
             AudioClip clip = song == null ? null : Resources.Load<AudioClip>(song.Path);
             _source.clip = clip;

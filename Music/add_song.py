@@ -1,7 +1,8 @@
 """Puts a song into the game: python3 add_song.py song.wav Genre "Title"
 
-Makes every song equally loud, cuts silence off its ends and shrinks it for phones. Then it writes the list of
-songs again, so running it without arguments is enough after deleting or renaming one. Needs ffmpeg.
+Keeps only a part that can repeat without a seam, makes every song equally loud and shrinks it for phones. Then
+it writes the list of songs again, so running it without arguments is enough after deleting or renaming one.
+Needs ffmpeg and NumPy.
 """
 import hashlib
 import json
@@ -10,29 +11,34 @@ import re
 import subprocess
 import sys
 
+import numpy as np
+
+import loop
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "Assets/DungeonCrawlers/Resources/Music"
 LOUDNESS = -16  # LUFS, the usual level for phones
 PEAK = -1  # dB, leaves room for what compression adds
-SILENCE = "silenceremove=start_periods=1:start_threshold=-60dB"
-FADE_SECONDS = 0.5
+RAW = ["-f", "f32le", "-ar", str(loop.RATE), "-ac", "2"]
 
 
-def ffmpeg(*arguments):
-    return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-y", *arguments], check=True, capture_output=True, text=True).stderr
+def ffmpeg(*arguments, sound=None):
+    return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-y", *arguments], check=True, capture_output=True, input=sound)
 
 
 def convert(source, target):
-    # Silence at the end is silence at the start of the reversed song, and the same goes for the fade.
-    trim = f"{SILENCE},areverse,{SILENCE},afade=d={FADE_SECONDS},areverse"
-    report = ffmpeg("-i", str(source), "-af", f"{trim},loudnorm=print_format=json", "-f", "null", "-")
+    sound = np.frombuffer(ffmpeg("-i", str(source), *RAW, "-").stdout, np.float32).reshape(-1, 2)
+    part, start = loop.cut(sound)
+    print(f"{target.stem}: {len(part) / loop.RATE:.1f} seconds from {start:.1f}")
+    part = part.astype("<f4").tobytes()
+
+    report = ffmpeg(*RAW, "-i", "-", "-af", "loudnorm=print_format=json", "-f", "null", "-", sound=part).stderr.decode()
     measured = json.loads(re.search(r"\{[^{}]*\}\s*$", report).group())
     # One fixed gain keeps the quiet and loud parts of a song as they were made.
     gain = min(LOUDNESS - float(measured["input_i"]), PEAK - float(measured["input_tp"]))
     target.parent.mkdir(parents=True, exist_ok=True)
     # No tags, because they can hold the prompt or the name of the person who made it.
-    ffmpeg("-i", str(source), "-af", f"{trim},volume={gain}dB", "-ar", "44100", "-map_metadata", "-1", "-vn",
-           "-c:a", "libvorbis", "-q:a", "5", str(target))
+    ffmpeg(*RAW, "-i", "-", "-af", f"volume={gain}dB", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "5", str(target), sound=part)
 
 
 def write_meta(path):

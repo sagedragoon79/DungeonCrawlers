@@ -63,6 +63,9 @@ namespace DungeonCrawlers.Game
 
         public IEnumerable<Song> ChosenSongs => Songs.Where(song => _genre == null || song.Genre == _genre);
 
+        /// <summary>Whether <see cref="Next"/> would play something else.</summary>
+        public bool HasOthers => ChosenSongs.Any(song => song != Current);
+
         /// <summary>Moves on to the next song. Returns null if there are no songs at all.</summary>
         public Song Next()
         {

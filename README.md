@@ -437,13 +437,13 @@ cd Art && python3 build.py
 
 All sprites share one scale, 32 pixels to a unit, and the camera only zooms in whole steps. Draw something bigger on a bigger canvas instead of scaling it up.
 
-To add a song, give the script a sound file, a genre and a title. It needs Python and ffmpeg:
+To add a song, give the script a sound file, a genre and a title. It needs Python with NumPy, and ffmpeg:
 
 ```
 cd Music && python3 add_song.py song.wav Tavern "Last Round"
 ```
 
-It makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. Two minutes of music add about 1.5 MB to the game.
+It keeps the part of the song that repeats best, usually 40 to 60 seconds, makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. The game repeats a loop for two minutes and then fades to the next song. One song adds about 0.7 MB to the game.
 
 The tests need the .NET 10 SDK but not Unity:
 
