@@ -153,7 +153,8 @@ namespace DungeonCrawlers.Game
 
         // Choices
 
-        private void ChooseSlot(ItemSlot slot)
+        /// <summary>Shows what the hero wears in one place, and what the bag has for it.</summary>
+        public void ChooseSlot(ItemSlot slot)
         {
             _itemSlot = slot;
             _bagPage = 0;
@@ -268,7 +269,7 @@ namespace DungeonCrawlers.Game
 
         private void RefreshGear()
         {
-            _smith.Details.text = $"Items are this hero's alone. The bag holds {_profile.Bag.Count()} of {Profile.BagSize}.";
+            _smith.Details.text = $"Green is better than what is worn, red is worse. Bag: {_profile.Bag.Count()} of {Profile.BagSize}.";
             // It may have been sold to make room.
             if (_item != null && !_profile.CanWear(_chosen, _item)) _item = null;
             for (int i = 0; i < _worn.Length; i++)
@@ -290,7 +291,7 @@ namespace DungeonCrawlers.Game
             SetAction(_wearBest, "Party wears the best", canImprove ? UiKit.Gold : UiKit.Muted);
             SetAction(_sellRest, leftovers == 0 ? "Nothing to clear out"
                 : _selling == (object)_sellRest ? $"Sell {leftovers} for good?"
-                : $"Sell {leftovers} the party won't miss\n{_profile.Leftovers.Sum(Profile.SellPrice):N0} gold", leftovers == 0 ? UiKit.Muted : Color.white);
+                : $"Sell {leftovers} spare items\n{_profile.Leftovers.Sum(Profile.SellPrice):N0} gold", leftovers == 0 ? UiKit.Muted : Color.white);
             SetAction(_mystery, $"Mystery {_itemSlot.ToString().ToLowerInvariant()}\n{price:N0} gold", _profile.Gold >= price ? UiKit.Gold : CannotAfford);
         }
 

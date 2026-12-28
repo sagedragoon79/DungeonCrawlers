@@ -55,6 +55,8 @@ namespace DungeonCrawlers.Game
         };
 
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
+        /// <summary>Dark enough to dim glowing eyes, or a sleeper looks awake.</summary>
+        private static readonly Color Asleep = new Color(0.42f, 0.45f, 0.68f);
         private static readonly Color Stopped = new Color(0.65f, 0.55f, 0.85f);
         private static readonly Color Arcane = new Color(0.75f, 0.6f, 1f);
 
@@ -570,7 +572,8 @@ namespace DungeonCrawlers.Game
                 view.transform.position = position;
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
-                view.sortingOrder = OrderFor(position);
+                int order = OrderFor(position);
+                view.sortingOrder = sim.Config.StatsFor(enemy.Type).IsRooted ? BehindHeroes(position, order) : order;
                 view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
             }
@@ -597,6 +600,7 @@ namespace DungeonCrawlers.Game
             if (_enemyFlashes.TryGetValue(enemy.Id, out float until) && until > Time.time) return new Color(1f, 0.45f, 0.35f);
             if (enemy.FreezeTime > 0f) return Frozen;
             if (enemy.StopTime > 0f) return Stopped;
+            if (enemy.IsAsleep) return Asleep;
             if (enemy.Action == EnemyAction.WindUp) return Color.Lerp(Color.white, Danger, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
             if (enemy.Type == EnemyType.Egg && enemy.ActionTime < HatchingSeconds)
                 return Color.Lerp(Color.white, Danger, 0.35f + 0.35f * Mathf.Sin(Time.time * 20f));

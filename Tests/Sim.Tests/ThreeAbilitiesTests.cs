@@ -43,6 +43,24 @@ namespace DungeonCrawlers.Tests
             }
         }
 
+        [TestCase(1f, true)]
+        [TestCase(50f, false)]
+        public void AssassinateGoesOnAfterAKill(float enemyHealth, bool goesOn)
+        {
+            CombatSim sim = Crowd(HeroClass.Rogue, "assassin", enemyHealth);
+            sim.Heroes[0].Stats.Range = -10f;
+            sim.Heroes[0].Stats.Auto = AutoAbility.None;
+            int most = 0;
+            Run(sim, 8f, () =>
+            {
+                sim.RequestCast(0);
+                if (sim.Events.Any(e => e.Type == SimEventType.PrestigeAbility))
+                    most = Math.Max(most, sim.Events.Count(e => e.Type == SimEventType.EnemyDied));
+            });
+            Assert.That(most > 1, Is.EqualTo(goesOn), $"{most} killed at once");
+            Assert.That(most, Is.LessThanOrEqualTo(sim.Config.ExecutionBlows));
+        }
+
         [Test]
         public void NobodyLeapsOffTheScreen()
         {

@@ -243,8 +243,11 @@ namespace DungeonCrawlers.Game
             Profile.WearBest();
             Profile.Data.Gold = 1080000;
             _game.Menus.OpenPlace(1);
+            // The charm is a legendary one, so its power can be read.
+            _game.Menus.ChooseSlot(ItemSlot.Charm);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Legendary");
+            _game.Menus.ChooseSlot(ItemSlot.Weapon);
             _game.Menus.OpenPlace(2);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Mastery");
@@ -564,6 +567,16 @@ namespace DungeonCrawlers.Game
             }
 
             if (!seesDoors) yield break;
+            // Back and forth, until a crowd follows and the gate falls behind the party.
+            MapGate gate = sim.Map.Gates.Count > 0 ? sim.Map.Gates[0] : null;
+            for (int i = 0; gate != null && i < 4 && !gate.IsShut && !gate.IsBroken; i++)
+            {
+                System.Numerics.Vector2 axis = gate.IsSideways ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.UnitY;
+                System.Numerics.Vector2 side = gate.Position + axis * (i % 2 == 0 ? -4f : 4f);
+                yield return WalkTo(side, () => gate.IsShut || DistanceTo(sim, side) < 1f);
+            }
+
+            if (gate != null && gate.IsShut) yield return Capture("Gate");
             yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
             yield return Capture("Key");
             foreach (MapDoor door in sim.Map.Doors)
@@ -804,6 +817,12 @@ namespace DungeonCrawlers.Game
             sim.Config.BossChangesBelow = 2f;
             sim.Config.BossLastMoves = new[] { move };
             _meetsBoss = true;
+            if (!sim.BossHasChanged)
+            {
+                yield return PlayUntil(() => sim.BossHasChanged);
+                yield return Capture("BossChanges");
+            }
+
             bool Shows() => move == BossMove.Rings ? sim.Hazards.Length > 20
                 : ToEnemy(sim, e => e.Type == (move == BossMove.Eggs ? EnemyType.Egg : EnemyType.SoulLantern)) != Vector2.zero;
             float latest = sim.Time + 20f;
