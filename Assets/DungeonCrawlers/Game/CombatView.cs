@@ -55,8 +55,9 @@ namespace DungeonCrawlers.Game
         };
 
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f);
-        /// <summary>Dark enough to dim glowing eyes, or a sleeper looks awake.</summary>
-        private static readonly Color Asleep = new Color(0.42f, 0.45f, 0.68f);
+
+        /// <summary>Dark enough to stand out from monsters that are awake.</summary>
+        private static readonly Color Asleep = new Color(0.55f, 0.58f, 0.82f);
         private static readonly Color Stopped = new Color(0.65f, 0.55f, 0.85f);
         private static readonly Color Arcane = new Color(0.75f, 0.6f, 1f);
 
@@ -566,7 +567,7 @@ namespace DungeonCrawlers.Game
                 bool isBoss = enemy.Type == EnemyType.Boss;
                 Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
-                view.sprite = enemy.FreezeTime > 0f || enemy.StopTime > 0f || enemy.IsAsleep ? frames[0] : Animate(frames, enemy.Id);
+                view.sprite = enemy.IsAsleep ? _art.SleepingEnemies[type] ?? frames[0] : enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
                 view.flipX = !isBoss && position.x > sim.PartyPosition.X;
                 view.transform.position = position;
