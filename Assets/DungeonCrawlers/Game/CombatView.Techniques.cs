@@ -258,8 +258,8 @@ namespace DungeonCrawlers.Game
                 case TechniqueKind.KissOfDeath:
                     // The cross marks the one who was struck, and the flames everyone who is cursed.
                     Area(position, color, 0.7f, radius);
-                    Play(Fx.LightCut, position, 0.4f, tint: color, order: ParticleOrder + 1);
-                    Play(Fx.LightCut, position, 0.4f, 0.1f, tint: color, angle: 90f, order: ParticleOrder + 1);
+                    Play(Fx.LightCut, position, 0.4f, tint: color);
+                    Play(Fx.LightCut, position, 0.4f, 0.1f, tint: color, angle: 90f);
                     Play(Fx.Skull, position + new Vector2(0f, 1f), 1f, 0.1f, new Vector2(0f, 0.6f), order: ParticleOrder + 1);
                     Fill(Fx.ShadowFlame, position, radius, 10, 0.7f, 0.25f, isStanding: true);
                     break;

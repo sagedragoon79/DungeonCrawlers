@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DungeonCrawlers.Sim;
 using UnityEngine;
 
 namespace DungeonCrawlers.Game
@@ -15,6 +16,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>For abilities that hit many places at once.</summary>
         private const int MostPieces = 20;
+
+        /// <summary>Pictures at least this wide or high can hide a hero.</summary>
+        private const float HidingPixels = 20f;
 
         private const int ParticleOrder = EffectOrder + 1;
 
@@ -35,9 +39,23 @@ namespace DungeonCrawlers.Game
 
             /// <summary>Above zero, the frames repeat with this many a second. Otherwise they play once.</summary>
             public float FramesPerSecond;
+
+            /// <summary>For rays and bolts. Zero for everything else.</summary>
+            public Vector2 Along;
+
+            /// <summary>Big enough to hide a hero, so it moves behind any that it touches.</summary>
+            public bool Yields;
+            public int Order;
+
+            /// <summary>From the particle's position to the middle of the picture, and from there to its edges.</summary>
+            public Vector2 Middle;
+            public Vector2 Reach;
         }
 
         private readonly List<Particle> _particles = new List<Particle>();
+
+        private readonly int[] _heroOrders = new int[CombatSim.PartySize];
+        private readonly Bounds[] _heroBounds = new Bounds[CombatSim.PartySize];
 
         private EffectArt Fx => _art.Effects;
 
@@ -67,16 +85,22 @@ namespace DungeonCrawlers.Game
             view.enabled = delay <= 0f;
             view.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, angle));
             view.transform.localScale = Vector3.one * scale;
+            Rect rect = frames[0].rect;
+            float units = scale / SpriteSheet.PixelsPerUnit;
             _particles.Add(new Particle
             {
                 Renderer = view, Frames = frames, Position = at, Velocity = velocity, Gravity = gravity, Age = -delay, Duration = seconds,
-                FramesPerSecond = framesPerSecond
+                FramesPerSecond = framesPerSecond,
+                Along = length > 0f ? OnCircle(angle) * length : Vector2.zero,
+                Order = order, Middle = (rect.size * 0.5f - frames[0].pivot) * units, Reach = rect.size * (0.5f * units),
+                Yields = order <= ParticleOrder && (length > 0f || Mathf.Max(rect.width, rect.height) >= HidingPixels)
             });
         }
 
         private void DrawParticles()
         {
             float seconds = Time.deltaTime;
+            FindHeroes();
             for (int i = _particles.Count - 1; i >= 0; i--)
             {
                 Particle particle = _particles[i];
@@ -104,7 +128,40 @@ namespace DungeonCrawlers.Game
                     }
                 }
 
+                if (particle.Yields && particle.Age >= 0f) KeepBehindHeroes(ref particle);
                 _particles[i] = particle;
+            }
+        }
+
+        /// <summary>Asked once a frame, because there are hundreds of particles.</summary>
+        private void FindHeroes()
+        {
+            for (int i = 0; i < _heroes.Length; i++)
+            {
+                SpriteRenderer body = _heroes[i].Body;
+                _heroOrders[i] = body.enabled ? body.sortingOrder : int.MaxValue;
+                _heroBounds[i] = body.bounds;
+            }
+        }
+
+        /// <summary>Players must always see their own heroes, however much is going on around them.</summary>
+        private void KeepBehindHeroes(ref Particle particle)
+        {
+            for (int i = 0; i < _heroOrders.Length; i++)
+            {
+                if (particle.Order < _heroOrders[i]) continue;
+                Vector2 to = (Vector2)_heroBounds[i].center - particle.Position - particle.Middle;
+                Vector2 reach = particle.Reach + (Vector2)_heroBounds[i].extents;
+                if (particle.Along != Vector2.zero)
+                {
+                    // What counts is the spot on the ray that is closest to the hero.
+                    to -= particle.Along * Mathf.Clamp(Vector2.Dot(to, particle.Along) / particle.Along.sqrMagnitude, -0.5f, 0.5f);
+                    reach.x = reach.y;
+                }
+
+                if (Mathf.Abs(to.x) >= reach.x || Mathf.Abs(to.y) >= reach.y) continue;
+                particle.Order = _heroOrders[i] - 1;
+                particle.Renderer.sortingOrder = particle.Order;
             }
         }
 
@@ -183,7 +240,7 @@ namespace DungeonCrawlers.Game
         {
             float length = direction.magnitude;
             if (length < 0.05f) return;
-            Play(Fx.Streak(element), from + direction * 0.5f, seconds, tint: tint, angle: Degrees(direction), length: length);
+            RoundRay(Fx.Streak(element), Fx.StreakTip(element), from, direction, seconds, 0f, tint, ParticleOrder);
         }
 
         /// <summary>Crackling lightning, with a flash where it strikes.</summary>
@@ -207,7 +264,7 @@ namespace DungeonCrawlers.Game
         private void Swing(Vector2 from, float degrees, float radius, Color color, float seconds)
         {
             Sprite[] frames = Fx.Slash(radius, out float scale);
-            Play(frames, from, seconds, tint: color, angle: degrees, scale: scale);
+            Play(frames, from, seconds, tint: color, angle: degrees, scale: scale, order: ParticleOrder + 1);
         }
 
         /// <summary>A ring that grows or closes in, on the floor.</summary>

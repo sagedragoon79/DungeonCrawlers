@@ -289,6 +289,7 @@ def all_effects():
     for r in WAVES: yield f'Wave/{r*100:g}',wave(r),None
     for r in SLASHES: yield f'Slash/{r*100:g}',slash(r),(0,round(r*32))
     for n in ('Holy','Fire','Light'): yield f'Tip/{n}',tip(n),None
+    for n in ('Holy','Shadow','Blood','Light','Nature'): yield f'StreakTip/{n}',tip(n,10,(3,4,3,2,1)),None
     for n in ('Holy','Shadow','Fire'): yield f'BeamTip/{n}',tip(n,72,(18,30,26,19,11,4),(27,28,20,28) if n=='Shadow' else None),None
     yield 'Axe',axe(),None
     yield 'Hand/Long',hand(124),(6,6)

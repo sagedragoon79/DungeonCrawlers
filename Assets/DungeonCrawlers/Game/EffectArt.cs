@@ -147,6 +147,8 @@ namespace DungeonCrawlers.Game
 
         public Sprite[] BeamTip(Element element) => _sheet.Frames("BeamTip/" + element);
 
+        public Sprite[] StreakTip(Element element) => _sheet.Frames("StreakTip/" + element);
+
         /// <summary>The front of a shock wave. Grey, to be coloured in.</summary>
         /// <param name="scale">One, unless the ring has to be bigger than any that was drawn.</param>
         /// <param name="drawnRadius">How big the ring then is, which can differ a little from what was asked for.</param>
