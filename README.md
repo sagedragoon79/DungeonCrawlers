@@ -288,7 +288,7 @@ Every two classes have one together, so any four different classes can learn six
 
 ## Music
 
-The Sound button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. The volume goes down to off. The game remembers the genre and the volume on each device.
+The Sound button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. With all genres mixed, a boss song of the genre that is playing goes first, and otherwise one of any genre. The volume goes down to off. The game remembers the genre and the volume on each device.
 
 ## Sound effects
 
@@ -442,13 +442,13 @@ cd Art && python3 build.py
 
 All sprites share one scale, 32 pixels to a unit, and the camera only zooms in whole steps. Draw something bigger on a bigger canvas instead of scaling it up.
 
-To add a song, give the script a sound file, a genre and a title. It needs Python and ffmpeg:
+To add a song, give the script a sound file, a genre and a title. It needs Python with NumPy, and ffmpeg:
 
 ```
 cd Music && python3 add_song.py song.wav Tavern "Last Round"
 ```
 
-It makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. Two minutes of music add about 1.5 MB to the game.
+Add `Boss` or `Escape` at the end for a song that this genre plays in those moments. The script keeps the part of the song that repeats best, usually 40 to 60 seconds, makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. The game repeats a loop for two minutes and then fades to the next song. One song adds about 0.7 MB to the game.
 
 Every sound effect is made by a function in `Sounds/make_sounds.py`. After changing one, make it again by its name. To use a recording instead, name the sound and one or more files, which then take turns. Both need Python with NumPy and SciPy, and ffmpeg:
 
