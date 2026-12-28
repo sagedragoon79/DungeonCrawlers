@@ -251,7 +251,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadItemEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent)) continue;
+                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {

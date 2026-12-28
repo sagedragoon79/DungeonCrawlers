@@ -74,6 +74,7 @@ namespace DungeonCrawlers.Sim
         private void OnSurprisingDeath(in Enemy dead)
         {
             if (dead.Type == EnemyType.Goblin) CatchGoblin(dead.Position);
+            if (dead.Type == EnemyType.Mimic) SplitMimic(dead);
             if (dead.CarriesTreasure) Scatter(Config.WokenCoins, Config.WokenBoosts, dead.Position);
             LeaveSoul(dead);
             Stir();

@@ -651,6 +651,8 @@ namespace DungeonCrawlers.Sim
 
         public EnemyStats Goblin = new EnemyStats { Health = 260f, Speed = 3.6f, Radius = 0.35f, Experience = 3, KnockbackTaken = 0.3f };
 
+        public EnemyStats Mimic = new EnemyStats { Health = 230f, Speed = 2.4f, Damage = 24f, Radius = 0.45f, Experience = 6, KnockbackTaken = 0.3f, AttackCooldown = 1.6f, DashRange = 4.5f };
+
         public EnemyStats Gravewarden = new EnemyStats { Health = 5500f, Speed = 3.4f, Damage = 32f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true, PassesWalls = true };
 
         public EnemyStats Egg = new EnemyStats { Health = 90f, Radius = 0.4f, Experience = 1, KnockbackTaken = 0f, IsRooted = true };
@@ -772,6 +774,30 @@ namespace DungeonCrawlers.Sim
         /// <summary>The party works on a chest or cage while it is this close, which leaves some room to dodge.</summary>
         public float ChestRadius = 3f;
         public float MinChestDistance = 7f;
+
+        /// <summary>Chance that a chest is a mimic. Never the golden one, which the party has worked for.</summary>
+        public float MimicChance = 0.2f;
+
+        /// <summary>Chance that a chest that is no mimic has a trap.</summary>
+        public float ChestTrapChance = 0.35f;
+
+        /// <summary>How far open the lock of a mimic is when it attacks.</summary>
+        public float MimicWakesAt = 0.5f;
+
+        /// <summary>Coins a dead mimic leaves on top of what the chest would have held.</summary>
+        public int MimicCoins = 3;
+
+        /// <summary>Seconds a trapped chest has to be in sight before the party notices the trap, and the same with a scout.</summary>
+        public float ChestTrapSeconds = 5f;
+        public float ChestTrapScoutSeconds = 2.5f;
+
+        /// <summary>Seconds to disarm it without a scout. Scouts are faster, as with traps in the floor.</summary>
+        public float ChestDisarmSeconds = 4f;
+
+        /// <summary>What happens when the lock opens before that. The warning leaves time to run from the edge of the ring.</summary>
+        public float ChestBlastRadius = 3f;
+        public float ChestBlastDamage = 40f;
+        public float ChestBlastWarning = 0.8f;
 
         /// <summary>
         /// In the order they appear, between the chests and the cage. They charge at the same distance as chests open.
@@ -1156,6 +1182,7 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Necromancer: return Necromancer;
                 case EnemyType.Gravewarden: return Gravewarden;
                 case EnemyType.Goblin: return Goblin;
+                case EnemyType.Mimic: return Mimic;
                 case EnemyType.Egg: return Egg;
                 case EnemyType.SoulLantern: return SoulLantern;
                 default: return Boss;
