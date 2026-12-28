@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace DungeonCrawlers.Game
 {
-    // Walls, doors, the key and traps of a dungeon with more than one room, and the dark over what nobody has seen yet.
+    // Walls, doors, gates, the key, the spring and traps of a dungeon with more than one room, and the dark over what nobody has seen yet.
     public sealed partial class CombatView
     {
         /// <summary>Below the darkness of a torch run and every bar, but over everything that stands in the dungeon.</summary>
@@ -45,6 +45,8 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _doors = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _padlocks = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _wallCracks = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _gates = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _sleepSigns = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _traps = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _trapRings = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _trapWarnings = new List<SpriteRenderer>();
@@ -54,6 +56,8 @@ namespace DungeonCrawlers.Game
         private readonly List<CellRect> _runs = new List<CellRect>();
         private SpriteRenderer _key;
         private SpriteRenderer _keyGlow;
+        private SpriteRenderer _spring;
+        private SpriteRenderer _springGlow;
         private SpriteRenderer _fog;
         private Texture2D _fogTexture;
         private Color32[] _fogPixels;
@@ -76,6 +80,8 @@ namespace DungeonCrawlers.Game
         {
             _key = NewRenderer(_art.Key, "Key", GroundOrder + 6);
             _keyGlow = NewRenderer(_art.Circle, "Key glow", GroundOrder + 4);
+            _spring = NewRenderer(_art.Spring[0], "Spring", FloorOrder + 5);
+            _springGlow = NewRenderer(_art.Circle, "Spring glow", FloorOrder + 4);
             _fog = NewRenderer(null, "Fog", FogOrder);
         }
 
@@ -97,21 +103,24 @@ namespace DungeonCrawlers.Game
             foreach (SpriteRenderer wall in _walls) wall.enabled = isOneRoom;
             _key.enabled = _keyGlow.enabled = !isOneRoom && sim.KeyIsHere && sim.KeyIsFound;
             DrawTraps(sim);
+            DrawSpring(sim);
+            DrawSleepers(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _doors, _padlocks, _wallCracks })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _doors, _padlocks, _wallCracks, _gates })
                     Match(pool, 0, null, "", 0);
                 return;
             }
 
-            if (_shownVersion != map.Version)
+            if (_shownVersion != map.WallVersion)
             {
-                _shownVersion = map.Version;
+                _shownVersion = map.WallVersion;
                 _shownSight = -1;
                 RaiseWalls(sim);
             }
 
             DrawDoors(map);
+            DrawGates(map);
             DrawFog(map);
             if (!_key.enabled) return;
             Vector2 key = sim.KeyPosition.ToUnity();
@@ -166,13 +175,13 @@ namespace DungeonCrawlers.Game
 
             void Visit(int x, int y)
             {
-                if (!map.IsOpen(x, y) || _reached[y * map.Width + x]) return;
+                if (!map.IsFloor(x, y) || _reached[y * map.Width + x]) return;
                 _reached[y * map.Width + x] = true;
                 _toVisit.Enqueue((x, y));
             }
         }
 
-        private bool IsFloor(DungeonMap map, int x, int y) => map.IsOpen(x, y) && _reached[y * map.Width + x];
+        private bool IsFloor(DungeonMap map, int x, int y) => map.IsFloor(x, y) && _reached[y * map.Width + x];
 
         private WallPart PartOf(DungeonMap map, int x, int y)
         {
@@ -268,7 +277,7 @@ namespace DungeonCrawlers.Game
             else view.transform.localScale = new Vector3(size.x, size.y, 1f);
         }
 
-        // Doors and traps
+        // Doors, gates, the spring, sleepers and traps
 
         private void DrawDoors(DungeonMap map)
         {
@@ -298,6 +307,53 @@ namespace DungeonCrawlers.Game
             Match(_doors, locked, _art.DoorLeaf, "Door", FloorOrder + 3);
             Match(_padlocks, locked, _art.Padlock, "Padlock", FloorOrder + 4);
             Match(_wallCracks, hidden, _art.WallCrack, "Wall crack", FloorOrder + 3);
+        }
+
+        private void DrawGates(DungeonMap map)
+        {
+            // The bars hang on the floor's side of everyone, because nobody can stand in them.
+            Match(_gates, map.Gates.Count, null, "Gate", FloorOrder + 3);
+            for (int i = 0; i < map.Gates.Count; i++)
+            {
+                MapGate gate = map.Gates[i];
+                bool isTurned = gate.IsSideways && !gate.IsShut;
+                Sprite sprite = gate.IsBroken ? _art.GateBroken : !gate.IsShut ? _art.GateSlot : gate.IsSideways ? _art.GateSide : _art.GateBars;
+                Cover(_gates[i], sprite, map, gate.Cells, true);
+                // The sill is drawn for a hallway that leads up.
+                if (isTurned) _gates[i].size = new Vector2(gate.Cells.Height, gate.Cells.Width);
+                _gates[i].transform.rotation = Quaternion.Euler(0f, 0f, isTurned ? 90f : 0f);
+            }
+        }
+
+        private void DrawSpring(CombatSim sim)
+        {
+            bool isHere = sim.Map != null && sim.SpringPosition.HasValue;
+            _spring.enabled = isHere;
+            _springGlow.enabled = isHere && !sim.SpringIsDry;
+            if (!isHere) return;
+            Vector2 position = sim.SpringPosition.Value.ToUnity();
+            _spring.sprite = _art.Spring[sim.SpringIsDry ? 1 : 0];
+            _spring.transform.position = position;
+            Color glow = MapInfo.Spring;
+            glow.a = 0.1f + 0.05f * Mathf.Sin(sim.Time * 2.5f);
+            PlaceShape(_springGlow, _art.Circle, position, sim.Config.SpringReach, glow);
+        }
+
+        private void DrawSleepers(CombatSim sim)
+        {
+            int count = 0;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                if (!enemy.IsAsleep) continue;
+                if (count == _sleepSigns.Count) _sleepSigns.Add(NewRenderer(_art.Sleep, "Sleep", EffectOrder - 3));
+                // Each one breathes in its own time.
+                float breath = Mathf.Repeat(sim.Time * 0.5f + enemy.Id * 0.37f, 1f);
+                SpriteRenderer sign = _sleepSigns[count++];
+                sign.transform.position = enemy.Position.ToUnity() + new Vector2(0.2f + 0.2f * breath, enemy.Radius + 0.35f + 0.4f * breath);
+                sign.color = new Color(1f, 1f, 1f, 1f - breath * breath);
+            }
+
+            Match(_sleepSigns, count, _art.Sleep, "Sleep", EffectOrder - 3);
         }
 
         private void DrawTraps(CombatSim sim)
@@ -428,7 +484,7 @@ namespace DungeonCrawlers.Game
             if (_shownMap == null) return false;
             Vector2 cell = position + _shownMap.HalfSize.ToUnity();
             int x = Mathf.FloorToInt(cell.x), y = Mathf.FloorToInt(cell.y);
-            return _shownMap.IsOpen(x, y) && !_shownMap.IsExplored(x, y);
+            return _shownMap.IsFloor(x, y) && !_shownMap.IsExplored(x, y);
         }
 
         // What happens
@@ -459,6 +515,31 @@ namespace DungeonCrawlers.Game
                     if (isSecret) Spray(Fx.StoneShard, position, 12, 5f, 0.7f);
                     AddEffect(_art.Ring, position, 0f, isSecret ? MapInfo.Secret : UiKit.Gold, 0.8f, 0.5f, simEvent.Radius * 1.5f);
                     return true;
+                case SimEventType.GateFell:
+                    _shakeUntil = Time.time + 0.2f;
+                    AlongGate(sim.Map.Gates[simEvent.Subject], Fx.Burst(Element.Dust), 0.45f);
+                    return true;
+                case SimEventType.GateRose:
+                    AlongGate(sim.Map.Gates[simEvent.Subject], Fx.Spark(Element.Dust), 0.4f);
+                    return true;
+                case SimEventType.GateBroken:
+                    _shakeUntil = Time.time + 0.5f;
+                    AlongGate(sim.Map.Gates[simEvent.Subject], Fx.Burst(Element.Dust), 0.5f);
+                    Spray(Fx.StoneShard, position, 14, 6f, 0.7f);
+                    return true;
+                case SimEventType.SpringFound:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Spring, 0.9f, 0.3f, 3f);
+                    return true;
+                case SimEventType.SpringUsed:
+                    Wave(position, MapInfo.Spring, 0.6f, 0.3f, simEvent.Radius);
+                    foreach (Hero hero in sim.Heroes)
+                        if (!hero.IsDown) Rise(Fx.Spark(Element.Light), hero.Position.ToUnity(), 6, 1f, MapInfo.Spring);
+                    return true;
+                case SimEventType.SleepersFound:
+                    return true;
+                case SimEventType.SleepersWoke:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Armed, 0.5f, 0.3f, 3f);
+                    return true;
                 case SimEventType.TrapFound:
                     AddEffect(_art.Ring, position, 0f, MapInfo.Armed, 0.7f, 3f, simEvent.Radius);
                     return true;
@@ -478,6 +559,14 @@ namespace DungeonCrawlers.Game
                 default:
                     return false;
             }
+        }
+
+        /// <summary>One piece for every two cells that a gate is wide.</summary>
+        private void AlongGate(MapGate gate, Sprite[] frames, float seconds)
+        {
+            int cells = Mathf.Max(gate.Cells.Width, gate.Cells.Height);
+            Vector2 axis = gate.IsSideways ? Vector2.up : Vector2.right;
+            for (float at = 1f - cells * 0.5f; at < cells * 0.5f; at += 2f) Play(frames, gate.Position.ToUnity() + axis * at, seconds);
         }
 
         private void AddTrap(TrapKind kind, Vector2 position, float radius)

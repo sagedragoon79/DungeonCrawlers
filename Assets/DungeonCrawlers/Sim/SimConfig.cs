@@ -322,6 +322,21 @@ namespace DungeonCrawlers.Sim
         public float NoticePerScouting = 2f;
         public int MaxScouting = 3;
 
+        /// <summary>Seconds a gate stays down behind the party, and seconds until it can fall again.</summary>
+        public float GateSeconds = 6f;
+        public float GateRestSeconds = 12f;
+
+        /// <summary>How many enemies have to follow the party for a gate to fall.</summary>
+        public int GateCrowd = 3;
+
+        /// <summary>Share of its health each hero gets from a spring, and how hurt the party has to be before it drinks.</summary>
+        public float SpringHeal = 0.45f;
+        public float SpringThirst = 0.75f;
+        public float SpringReach = 2.2f;
+
+        /// <summary>How close the party gets to sleeping monsters before they wake up.</summary>
+        public float WakeDistance = 4.5f;
+
         public float TrapRadius = 1.6f;
         public float TrapWarningSeconds = 0.55f;
         public float TrapRestSeconds = 3f;

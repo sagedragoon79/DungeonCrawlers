@@ -263,8 +263,7 @@ namespace DungeonCrawlers.Tests
             if (nearest < float.MaxValue) return goal;
 
             // Nothing left to find, so from room to room.
-            CellRect room = sim.Map.Rooms[(int)(sim.Time / 12f) % sim.Map.Rooms.Count].Cells;
-            return sim.Map.CentreOf(room.X + room.Width / 2, room.Y + room.Height / 2);
+            return sim.Map.Rooms[(int)(sim.Time / 12f) % sim.Map.Rooms.Count].Middle;
 
             void Consider(Vector2 place, bool isUseful)
             {
@@ -365,7 +364,10 @@ namespace DungeonCrawlers.Tests
         {
             if (sim.Map == null) return;
             foreach (MapRoom room in sim.Map.Rooms)
-                sim.Map.Look(sim.Map.CentreOf(room.Cells.X + room.Cells.Width / 2, room.Cells.Y + room.Cells.Height / 2), 40f);
+                // From many places, because of what stands in the rooms.
+                for (int y = room.Cells.Y; y < room.Cells.Top; y += 3)
+                for (int x = room.Cells.X; x < room.Cells.Right; x += 3)
+                    if (sim.Map.IsOpen(x, y)) sim.Map.Look(sim.Map.CentreOf(x, y), 20f);
         }
 
         /// <summary>Takes the nearest pile for as long as there is time to reach the gate afterwards.</summary>
