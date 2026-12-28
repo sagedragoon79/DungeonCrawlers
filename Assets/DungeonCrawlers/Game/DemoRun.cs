@@ -708,6 +708,10 @@ namespace DungeonCrawlers.Game
             sim.AutoCast = false;
             foreach (Hero hero in sim.Heroes) hero.Stats.Range = -10f;
             _heading = Vector2.zero;
+            // Still far away, and the bar warns of its touch only while that kills.
+            float seen = sim.Time + 0.5f;
+            yield return PlayUntil(() => sim.Time >= seen && !sim.IsChoosing);
+            yield return Capture("GravewardenComes");
             // Its touch would leave nobody to look at.
             sim.Config.WardenTouchKills = false;
             float limit = sim.Time + 15f;
