@@ -167,6 +167,9 @@ namespace DungeonCrawlers.Sim
             if (Traits.Has(PartyTrait.Wild)) speed *= Config.WildSpeed;
             if (WebTime > 0f) speed *= Config.WebbedSpeed;
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
+            // Walking straight at a pillar would otherwise stop the party until the player steers around it.
+            Vector2 around = AroundPillars(PartyPosition, move, 1f);
+            if (around != move) move = around * move.Length();
             PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
             _trail.Record(PartyPosition);
 

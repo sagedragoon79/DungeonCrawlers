@@ -538,7 +538,8 @@ namespace DungeonCrawlers.Game
         {
             string kind = sim.Config.Dungeon.Kind.ToString();
             Trap trap = sim.Traps[0];
-            yield return WalkTo(trap.Position, () => trap.Progress >= 0.4f || trap.Warning > 0f && trap.Warning < 0.2f);
+            // Before anyone stands on it, so its plate can be seen.
+            yield return WalkTo(trap.Position, () => trap.IsFound && DistanceTo(sim, trap.Position) < 3.2f || trap.Warning > 0f);
             yield return Capture("Trap" + kind);
             foreach (MapRoom room in sim.Map.Rooms)
             {

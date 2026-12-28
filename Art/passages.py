@@ -3,8 +3,8 @@ from canvas import *
 from scenery import KINDS
 
 def walltop(kind):
-    """The top of a wall, seen from above. Repeats in both directions, and is dark so that the floor stands out."""
-    c=M[KINDS[kind]]; s=S(32,32); s.g[:]=c[0]; r=np.random.default_rng(len(kind)+7)
+    """The top of a wall, seen from above. Repeats in both directions, and is as dark as the rock behind it, so no edge shows."""
+    c=M['stone' if kind=='Sanctum' else KINDS[kind]]; s=S(32,32); s.g[:]=c[0]; r=np.random.default_rng(len(kind)+7)
     for _ in range(7):
         x,y=(int(v) for v in r.integers(0,32,2)); w=int(r.integers(3,8))
         s.g[y,[(x+i)%32 for i in range(w)]]=c[1]; s.g[(y+1)%32,[(x+i+1)%32 for i in range(max(1,w-2))]]=c[1]

@@ -103,6 +103,21 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void ThePartySlidesAroundAPillarInItsWay([Values(0f, -0.5f)] float aside)
+        {
+            CombatSim sim = Quiet(NoScouts, 1, DungeonKind.Caverns);
+            Assert.That(sim.Pillars, Is.Not.Empty);
+            foreach (Pillar pillar in sim.Pillars)
+            {
+                WalkTo(sim, pillar.Position + new Vector2(-pillar.Radius - 1.5f, aside), 0.04f);
+                Vector2 far = pillar.Position + new Vector2(pillar.Radius + 1.5f, 0f);
+                float start = sim.Time;
+                while (Vector2.Distance(sim.PartyPosition, far) > 0.3f && sim.Time < start + 5f) sim.Step(Bots.Toward(sim, far));
+                Assert.That(sim.Time - start, Is.LessThan(3.5f), $"pillar at {pillar.Position}");
+            }
+        }
+
+        [Test]
         public void HeroesDoNotShootThroughWalls()
         {
             CombatSim sim = Quiet(ThreeScouts);
