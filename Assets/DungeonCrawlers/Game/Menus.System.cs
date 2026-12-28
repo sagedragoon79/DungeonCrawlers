@@ -66,6 +66,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _techniqueScreen) _leaveTechniques();
             else if (_open == _traitScreen) _leaveTraits();
             else if (_open == _questScreen) _leaveQuests();
+            else if (_open == _musicScreen) _leaveMusic();
             else if (_open == _oathScreen) Show(_gateScreen, _start);
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
             // An upgrade has to be chosen, so there is no way back from the cards. The same goes for the gate.
@@ -93,16 +94,18 @@ namespace DungeonCrawlers.Game
             }
 
             _play = TextButton(_mainScreen.transform, "Play", new Vector2(0f, 220f), 400f, () => TownClicked?.Invoke());
-            if (CanQuit) TextButton(_mainScreen.transform, "Quit game", new Vector2(0f, 116f), 400f, () => QuitClicked?.Invoke());
+            TextButton(_mainScreen.transform, "Music", new Vector2(0f, 116f), 400f, ShowMusic);
+            if (CanQuit) TextButton(_mainScreen.transform, "Quit game", new Vector2(0f, 12f), 400f, () => QuitClicked?.Invoke());
 
             _pauseScreen = Screen("Pause screen", 0.8f);
             Heading(_pauseScreen, 56, -70f).text = "Paused";
             _pauseDetails = Heading(_pauseScreen, 28, -140f);
             _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke());
-            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-280f, 292f), 270f,
+            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-420f, 292f), 270f,
                 () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));
-            TextButton(_pauseScreen.transform, "Party traits", new Vector2(0f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause));
-            TextButton(_pauseScreen.transform, "Quests", new Vector2(280f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause));
+            TextButton(_pauseScreen.transform, "Party traits", new Vector2(-140f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause));
+            TextButton(_pauseScreen.transform, "Quests", new Vector2(140f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause));
+            TextButton(_pauseScreen.transform, "Music", new Vector2(420f, 292f), 270f, () => ShowMusic(OpenPause));
             TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,
                 () => Ask("Leave this run?", $"The party returns to town. {_keptText}", "Leave", () => LeaveClicked?.Invoke(), OpenPause));
             if (CanQuit)
