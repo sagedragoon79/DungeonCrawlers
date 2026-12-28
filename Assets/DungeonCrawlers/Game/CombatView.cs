@@ -572,7 +572,8 @@ namespace DungeonCrawlers.Game
                 view.transform.position = position;
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
-                view.sortingOrder = OrderFor(position);
+                int order = OrderFor(position);
+                view.sortingOrder = sim.Config.StatsFor(enemy.Type).IsRooted ? BehindHeroes(position, order) : order;
                 view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
             }

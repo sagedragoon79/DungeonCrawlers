@@ -817,6 +817,12 @@ namespace DungeonCrawlers.Game
             sim.Config.BossChangesBelow = 2f;
             sim.Config.BossLastMoves = new[] { move };
             _meetsBoss = true;
+            if (!sim.BossHasChanged)
+            {
+                yield return PlayUntil(() => sim.BossHasChanged);
+                yield return Capture("BossChanges");
+            }
+
             bool Shows() => move == BossMove.Rings ? sim.Hazards.Length > 20
                 : ToEnemy(sim, e => e.Type == (move == BossMove.Eggs ? EnemyType.Egg : EnemyType.SoulLantern)) != Vector2.zero;
             float latest = sim.Time + 20f;

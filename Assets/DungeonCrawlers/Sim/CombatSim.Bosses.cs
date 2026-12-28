@@ -332,13 +332,28 @@ namespace DungeonCrawlers.Sim
             {
                 float angle = start + i * MathF.PI * 2f / count;
                 float radius = Config.StatsFor(type).Radius;
-                // Sliding there keeps it on this side of a wall.
-                Vector2 point = centre + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
-                point = Map == null ? ClampToRoom(point, radius) : Slide(centre, point - centre, radius);
+                Vector2 way = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                Vector2 point = centre;
+                // Further out where a hero is in the way, so nobody disappears behind it.
+                for (int step = 0; step < 7; step++)
+                {
+                    // Sliding there keeps it on this side of a wall.
+                    Vector2 offset = way * (distance + step * 0.6f);
+                    point = Map == null ? ClampToRoom(centre + offset, radius) : Slide(centre, offset, radius);
+                    if (IsClearOfHeroes(point, radius)) break;
+                }
+
                 AddEnemy(type, point);
                 _enemies[EnemyCount - 1].ActionTime = seconds;
                 Emit(news, point, centre - point, radius, _enemies[EnemyCount - 1].Id);
             }
+        }
+
+        private bool IsClearOfHeroes(Vector2 point, float radius)
+        {
+            foreach (Hero hero in Heroes)
+                if (Vector2.Distance(hero.Position, point) < Config.HeroRadius + radius + 0.4f) return false;
+            return true;
         }
 
         /// <summary>Eggs hatch and lanterns burn out when their time is up.</summary>
