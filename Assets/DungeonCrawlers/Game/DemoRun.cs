@@ -353,8 +353,10 @@ namespace DungeonCrawlers.Game
                 sim.FillRoom = true;
                 // Signature abilities would cover the technique.
                 sim.AutoCast = false;
-                if (technique == Technique.All[0] || isShared) yield return LearnFromCards(technique, isShared ? "Shared" : "");
-                else
+                bool fromCards = technique == Technique.All[0] || isShared;
+                if (fromCards) yield return LearnFromCards(technique, isShared ? "Shared" : "");
+                NoMoreLevels(sim);
+                if (!fromCards)
                 {
                     yield return PlayUntil(() => sim.Time >= 3f);
                     sim.Learn(technique);
@@ -491,9 +493,15 @@ namespace DungeonCrawlers.Game
             Profile.Party[index].Prestige = before;
             _game.Sim.FillRoom = true;
             _game.Sim.AutoCast = false;
-            // Nobody levels up, or the cards could cover the ability just when its picture is taken.
-            _game.Sim.Config.FirstLevelExperience = int.MaxValue;
+            NoMoreLevels(_game.Sim);
             return index;
+        }
+
+        /// <summary>Without this, the cards could cover an ability just when its picture is taken.</summary>
+        private static void NoMoreLevels(CombatSim sim)
+        {
+            // Half of what fits, because later levels add to it.
+            sim.Config.FirstLevelExperience = int.MaxValue / 2;
         }
 
         /// <summary>Makes room for a class that is not in the party yet, without sending its partners home.</summary>
@@ -929,7 +937,8 @@ namespace DungeonCrawlers.Game
             CombatSim sim = _game.Sim;
             yield return PlayUntil(() => sim.Cage != null);
             _goal = sim.Cage;
-            yield return PlayUntil(() => sim.Cage.Progress >= 0.5f);
+            // A Knock can work on it from afar, before it is well in the picture.
+            yield return PlayUntil(() => sim.Cage.IsOpen || sim.Cage.Progress >= 0.5f && DistanceTo(sim, sim.Cage.Position) < 4f);
             yield return Capture("Cage");
             yield return PlayUntil(() => sim.Cage.IsOpen);
             float shown = sim.Time + 0.5f;
@@ -1034,7 +1043,6 @@ namespace DungeonCrawlers.Game
             _game.StopCelebrating();
         }
 
-        /// <summary>The screenshot is taken at the end of the frame, so nothing may change until the next one.</summary>
         /// <summary>The demo is silent, so the log has to say whether the build holds every song.</summary>
         private static void CheckSongs()
         {
@@ -1050,6 +1058,7 @@ namespace DungeonCrawlers.Game
             Debug.Log(missing.Length == 0 ? "Every sound was found." : $"Sounds without a file: {string.Join(", ", missing)}.");
         }
 
+        /// <summary>The screenshot is taken at the end of the frame, so nothing may change until the next one.</summary>
         private IEnumerator Capture(string label)
         {
             ScreenCapture.CaptureScreenshot(Path.Combine(_folder, label + ".png"));
