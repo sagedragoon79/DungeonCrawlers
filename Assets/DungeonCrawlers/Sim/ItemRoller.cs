@@ -84,7 +84,7 @@ namespace DungeonCrawlers.Sim
             switch (item.Quality)
             {
                 case Rarity.Common:
-                    return (item.Level < 6 ? "Worn " : item.Level < 14 ? "Plain " : item.Level < 22 ? "Fine " : "Superb ") + kind;
+                    return (item.Level < 6 ? "Old " : item.Level < 14 ? "Plain " : item.Level < 22 ? "Fine " : "Superb ") + kind;
                 case Rarity.Magic:
                     if (affixes.Length > 1) return $"{affixes[0].Prefix} {kind} of {affixes[1].Suffix}";
                     return random.Next() < 0.5f ? $"{affixes[0].Prefix} {kind}" : $"{kind} of {affixes[0].Suffix}";

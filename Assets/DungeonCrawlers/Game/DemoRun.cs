@@ -243,8 +243,11 @@ namespace DungeonCrawlers.Game
             Profile.WearBest();
             Profile.Data.Gold = 1080000;
             _game.Menus.OpenPlace(1);
+            // The charm is a legendary one, so its power can be read.
+            _game.Menus.ChooseSlot(ItemSlot.Charm);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Legendary");
+            _game.Menus.ChooseSlot(ItemSlot.Weapon);
             _game.Menus.OpenPlace(2);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Mastery");
