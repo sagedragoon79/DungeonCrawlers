@@ -13,7 +13,7 @@ internal static class Tanks
 {
     private const int TrainedLevel = 30;
     private const int TrainedSkill = 5;
-    private const int TrainedGear = 10;
+    private const int TrainedItems = 12;
 
     private static readonly (HeroClass Class, string Prestige)[] Fronts =
     {
@@ -26,9 +26,9 @@ internal static class Tanks
     };
 
     /// <summary>From where trained heroes begin to lose to where hardly anyone wins.</summary>
-    private static readonly int[] TrainedDepths = { 11, 12, 13, 14 };
+    private static readonly int[] TrainedDepths = { 10, 11, 12, 13 };
 
-    /// <param name="runs">For each tank and setting. Half are played well and half clumsily.</param>
+    /// <param name="runs">For each tank with trained heroes, and half as many with new ones. Half are played well and half clumsily.</param>
     public static object Play(int runs)
     {
         var results = new List<object>();
@@ -38,14 +38,13 @@ internal static class Tanks
             results.Add(new
             {
                 hero = heroClass.ToString(), prestige = id ?? "",
-                hard = Measure(heroClass, prestige, runs, 1.6f, null),
-                brutal = Measure(heroClass, prestige, runs, 2f, null),
+                hard = Measure(heroClass, prestige, runs / 2, 1.6f, null),
                 trained = Measure(heroClass, prestige, runs, 1f, TrainedDepths)
             });
             Console.WriteLine(prestige?.Name ?? heroClass.ToString());
         }
 
-        return new { runs, level = TrainedLevel, skill = TrainedSkill, gear = TrainedGear, depths = TrainedDepths, results };
+        return new { runs, level = TrainedLevel, skill = TrainedSkill, items = TrainedItems, depths = TrainedDepths, results };
     }
 
     /// <param name="depths">Null for untrained heroes at the given difficulty.</param>
@@ -89,8 +88,9 @@ internal static class Tanks
     {
         var config = new SimConfig { EnemyHealthScale = difficulty, EnemyDamageScale = difficulty };
         if (depth > 0) Depths.ApplyTo(config, depth);
+        else Dungeon.Crypt.ApplyTo(config);
         HeroSetup[] heroes = new[] { front, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric }
-            .Select((c, i) => Prepare(c, i == 0 ? prestige : null, config, depth > 0)).ToArray();
+            .Select((c, i) => Prepare(c, i == 0 ? prestige : null, config, depth > 0, seed * 4 + i)).ToArray();
         var sim = new CombatSim(config, seed, heroes) { AutoCast = true };
         var random = new Random(seed);
         var run = new Run();
@@ -101,10 +101,10 @@ internal static class Tanks
         {
             if (sim.IsChoosing) sim.Choose(casual ? random.Next(sim.Offer != null ? sim.Offer.Blessings.Count : sim.Choices.Count) : 0);
             Bots.DecideAtGate(sim);
-            if (!casual || sim.Time >= nextDecision)
+            if (sim.Time >= nextDecision)
             {
                 move = Bots.Kite(sim);
-                nextDecision = sim.Time + 0.2f;
+                nextDecision = sim.Time + (casual ? 0.3f : 0.15f);
             }
 
             for (int i = 0; i < health.Length; i++) health[i] = sim.Heroes[i].Health;
@@ -119,7 +119,7 @@ internal static class Tanks
         return run;
     }
 
-    private static HeroSetup Prepare(HeroClass heroClass, PrestigeClass prestige, SimConfig config, bool isTrained)
+    private static HeroSetup Prepare(HeroClass heroClass, PrestigeClass prestige, SimConfig config, bool isTrained, int luck)
     {
         HeroStats stats = config.StatsFor(heroClass).Clone();
         PrestigeClass.ApplyTo(stats, prestige, null);
@@ -127,7 +127,11 @@ internal static class Tanks
         {
             HeroLevels.Grow(stats, 1, TrainedLevel);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, TrainedSkill);
-            foreach (Gear gear in Gear.All) gear.ApplyTo(stats, TrainedGear);
+            // A rare weapon, armour and charm. The same ones for everyone behind the tank, whoever that is.
+            var random = new SimRandom(luck);
+            foreach (var bonus in ((ItemSlot[])Enum.GetValues(typeof(ItemSlot)))
+                .SelectMany(s => ItemRoller.Make(random, TrainedItems, heroClass, s, Rarity.Rare).Bonuses).GroupBy(b => b.Affix))
+                bonus.Key.ApplyTo(stats, bonus.Sum(b => b.Value));
         }
 
         return new HeroSetup(heroClass, stats, prestige) { Level = isTrained ? TrainedLevel : 1 };

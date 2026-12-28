@@ -15,18 +15,18 @@ dotnet run -c Release --project Docs/Guide/Export -- . Docs/Guide
 python3 Docs/Guide/sprites.py
 ```
 
-To play the bots again, which takes about a minute:
+To play the bots again, which takes about fifteen minutes on four cores:
 
 ```
 dotnet run -c Release --project Docs/Guide/Export -- . Docs/Guide --bots
 ```
 
-To compare the tanks again, which takes about four minutes (`--quick` for a rough look):
+To compare the tanks again, which takes about eight minutes (`--quick` for a rough look):
 
 ```
 dotnet run -c Release --project Docs/Guide/Export -- . Docs/Guide --tanks
 ```
 
-Then update the version line and what is new in `notes.json`, and publish the page and its six data files to the same artifact. A new attack, ability or bonus also needs a line in `attack`, `button`, `automatic` or `always` in `index.html`.
+Then update the version line, what is new and the findings about the tanks in `notes.json`, and publish the page and its six data files to the same artifact. A new attack, ability or bonus also needs a line in `attack`, `button`, `automatic` or `always` in `index.html`.
 
 To see the page locally: `python3 -m http.server --directory Docs/Guide`.

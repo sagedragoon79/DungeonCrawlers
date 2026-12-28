@@ -216,7 +216,7 @@
     {
       "name": "Ranger",
       "color": "#66e673",
-      "summary": "Shoots piercing arrows from afar. Caltrops slow enemies that come close. Volley rains arrows and marks enemies to take more damage.",
+      "summary": "Shoots piercing arrows from afar. Caltrops slow enemies that come close. Spots traps and secrets. Volley rains arrows and marks enemies to take more damage.",
       "trait": "Wild",
       "race": "elf",
       "stats": {
@@ -226,6 +226,7 @@
         "OnHit": "None",
         "MaxHealth": 95,
         "Damage": 12.5,
+        "Scouting": 1,
         "Power": 1,
         "Cooldown": 0.55,
         "Range": 8,
@@ -298,6 +299,7 @@
             "OnHit": "Mark",
             "MaxHealth": 95,
             "Damage": 13.75,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.55,
             "Range": 8,
@@ -341,6 +343,7 @@
             "OnHit": "None",
             "MaxHealth": 95,
             "Damage": 12.5,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.55,
             "Range": 8,
@@ -389,6 +392,7 @@
             "OnHit": "None",
             "MaxHealth": 95,
             "Damage": 17.5,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.55,
             "Range": 8,
@@ -804,7 +808,7 @@
         {
           "Id": "oracle",
           "Name": "Oracle",
-          "Description": "The pulse slows. Hallowed Sanctuary halves damage, Foresight softens blows for everyone.",
+          "Description": "The pulse slows. Hallowed Ground halves damage, Foresight softens blows for everyone.",
           "stats": {
             "Attack": "Pulse",
             "Signature": "Sanctuary",
@@ -838,7 +842,7 @@
             "SignatureRadius": 3.4,
             "SignatureDuration": 5,
             "SignatureAilments": "None",
-            "SignatureName": "Hallowed Sanctuary",
+            "SignatureName": "Hallowed Ground",
             "SignatureHeal": 7,
             "TotemAilments": "Slow",
             "SanctuaryDamageTaken": 0.5,
@@ -851,7 +855,7 @@
     {
       "name": "Rogue",
       "color": "#bfc7e0",
-      "summary": "Throws fast daggers that often hit critically. A Smoke Bomb blinds enemies that come close. Shadow Strike chains six heavy hits through a tight group or a single boss.",
+      "summary": "Throws fast daggers that often hit critically. A Smoke Bomb blinds enemies that come close. Spots traps and secrets. Shadow Strike chains six heavy hits through a tight group or a single boss.",
       "trait": "Shadow",
       "race": "halfling",
       "stats": {
@@ -861,6 +865,7 @@
         "OnHit": "None",
         "MaxHealth": 90,
         "Damage": 15,
+        "Scouting": 1,
         "Power": 1,
         "Cooldown": 0.4,
         "Range": 6,
@@ -935,6 +940,7 @@
             "OnHit": "None",
             "MaxHealth": 90,
             "Damage": 15,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.4,
             "Range": 6,
@@ -981,6 +987,7 @@
             "OnHit": "None",
             "MaxHealth": 90,
             "Damage": 15,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.4,
             "Range": 6,
@@ -1029,6 +1036,7 @@
             "OnHit": "Slow",
             "MaxHealth": 90,
             "Damage": 9,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.4,
             "Range": 6,
@@ -1972,7 +1980,7 @@
     {
       "name": "Bard",
       "color": "#cc80ff",
-      "summary": "Music that jumps between enemies. A Soothing Song heals the whole party when it is hurt. Encore brings everyone else's abilities back 5 seconds sooner. The party attacks 10% faster.",
+      "summary": "Music that jumps between enemies. A Soothing Song heals the whole party when it is hurt. Spots traps and secrets. Encore brings everyone else's abilities back 5 seconds sooner. The party attacks 10% faster.",
       "trait": "Arcane",
       "race": "human",
       "stats": {
@@ -1982,6 +1990,7 @@
         "OnHit": "None",
         "MaxHealth": 100,
         "Damage": 18,
+        "Scouting": 1,
         "Power": 1,
         "Cooldown": 0.75,
         "Range": 7,
@@ -2053,6 +2062,7 @@
             "OnHit": "None",
             "MaxHealth": 100,
             "Damage": 19.8,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.75,
             "Range": 7,
@@ -2102,6 +2112,7 @@
             "OnHit": "None",
             "MaxHealth": 100,
             "Damage": 19.8,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.675,
             "Range": 7,
@@ -2147,6 +2158,7 @@
             "OnHit": "Slow",
             "MaxHealth": 100,
             "Damage": 21.6,
+            "Scouting": 1,
             "Power": 1,
             "Cooldown": 0.75,
             "Range": 7,
@@ -2265,7 +2277,7 @@
         {
           "Id": "spiritwalker",
           "Name": "Spiritwalker",
-          "Description": "Lightning mends too. A Greater Spirit Totem, and a Spirit Link for the most hurt hero.",
+          "Description": "Lightning mends too. A Greater Totem, and a Spirit Link for the most hurt hero.",
           "stats": {
             "Attack": "Lightning",
             "Signature": "SpiritTotem",
@@ -2301,7 +2313,7 @@
             "SignatureDuration": 7,
             "SignatureDamage": 8,
             "SignatureAilments": "None",
-            "SignatureName": "Greater Spirit Totem",
+            "SignatureName": "Greater Totem",
             "SignatureHeal": 5.5,
             "TotemAilments": "Slow",
             "SanctuaryDamageTaken": 1,
@@ -2467,7 +2479,7 @@
     {
       "Id": "halfling",
       "Name": "Halfling",
-      "Description": "Lucky: 12% more chance of a critical hit.",
+      "Description": "Lucky: 12% more chance of a critical hit. Notices traps and secret passages.",
       "trait": "Shadow",
       "names": [
         "Perrin",
@@ -3750,7 +3762,7 @@
     {
       "kind": "Crypt",
       "Name": "The Crypt",
-      "Hint": "An open hall full of undead",
+      "Hint": "Halls full of undead, and a locked treasury",
       "boss": "The Bone King",
       "bossStats": {
         "Health": 3400,
@@ -3768,6 +3780,15 @@
       ],
       "summon": "Skeleton",
       "summons": 8,
+      "lastMoves": [
+        "Rings",
+        "Charge",
+        "Burst",
+        "Rings",
+        "Charge",
+        "Summon"
+      ],
+      "deepMove": "Spiral",
       "enemies": [
         {
           "name": "Skeleton",
@@ -3790,9 +3811,28 @@
           "wave": 5
         }
       ],
-      "width": 40,
-      "height": 26,
-      "pillars": 0,
+      "layouts": [
+        "Crossroads",
+        "Galleries",
+        "Cloister",
+        "Winding",
+        "LongHalls"
+      ],
+      "map": {
+        "HallWidth": 24,
+        "HallHeight": 14,
+        "ChamberWidth": 14,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 8,
+        "HallwayWidth": 4,
+        "BendChance": 0.5,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 4,
+        "Trap": "Spikes"
+      },
       "danger": "FallingStones",
       "rune": "Rune of Bone"
     },
@@ -3817,6 +3857,14 @@
       ],
       "summon": "Spiderling",
       "summons": 12,
+      "lastMoves": [
+        "Eggs",
+        "Fan",
+        "Charge",
+        "Fan",
+        "Charge"
+      ],
+      "deepMove": "Pools",
       "enemies": [
         {
           "name": "Spiderling",
@@ -3839,9 +3887,27 @@
           "wave": 5
         }
       ],
-      "width": 36,
-      "height": 30,
-      "pillars": 9,
+      "layouts": [
+        "Winding",
+        "Crossroads",
+        "Cloister"
+      ],
+      "map": {
+        "HallWidth": 20,
+        "HallHeight": 16,
+        "ChamberWidth": 13,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 8,
+        "HallwayWidth": 4,
+        "BendChance": 0.9,
+        "Roughness": 3,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 4,
+        "Trap": "Webs"
+      },
       "danger": "Hatching",
       "rune": "Rune of Webs"
     },
@@ -3866,6 +3932,14 @@
       ],
       "summon": "Ember",
       "summons": 6,
+      "lastMoves": [
+        "FireLines",
+        "Eruptions",
+        "Burst",
+        "FireLines",
+        "Summon"
+      ],
+      "deepMove": "Fan",
       "enemies": [
         {
           "name": "Skeleton",
@@ -3888,9 +3962,26 @@
           "wave": 5
         }
       ],
-      "width": 32,
-      "height": 32,
-      "pillars": 4,
+      "layouts": [
+        "LongHalls",
+        "Cloister",
+        "Crossroads"
+      ],
+      "map": {
+        "HallWidth": 24,
+        "HallHeight": 18,
+        "ChamberWidth": 14,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 10,
+        "HallwayWidth": 7,
+        "BendChance": 0.3,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 3,
+        "Trap": "Flames"
+      },
       "danger": "Cracks",
       "rune": "Rune of Embers"
     },
@@ -3914,6 +4005,14 @@
       ],
       "summon": "Sporecap",
       "summons": 8,
+      "lastMoves": [
+        "Dive",
+        "Pools",
+        "Charge",
+        "Dive",
+        "Summon"
+      ],
+      "deepMove": "Eruptions",
       "enemies": [
         {
           "name": "Sporecap",
@@ -3936,9 +4035,27 @@
           "wave": 4
         }
       ],
-      "width": 48,
-      "height": 28,
-      "pillars": 6,
+      "layouts": [
+        "Galleries",
+        "Winding",
+        "Crossroads"
+      ],
+      "map": {
+        "HallWidth": 28,
+        "HallHeight": 14,
+        "ChamberWidth": 16,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 7,
+        "HallwayWidth": 7,
+        "BendChance": 0.7,
+        "Roughness": 2,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 4,
+        "Trap": "Spores"
+      },
       "danger": "Flood",
       "rune": "Rune of Leeches"
     },
@@ -3963,6 +4080,14 @@
       ],
       "summon": "Wraith",
       "summons": 5,
+      "lastMoves": [
+        "Lanterns",
+        "Blink",
+        "Spiral",
+        "Summon",
+        "Blink"
+      ],
+      "deepMove": "Burst",
       "enemies": [
         {
           "name": "Skeleton",
@@ -3985,9 +4110,26 @@
           "wave": 4
         }
       ],
-      "width": 50,
-      "height": 20,
-      "pillars": 8,
+      "layouts": [
+        "LongHalls",
+        "Galleries",
+        "Cloister"
+      ],
+      "map": {
+        "HallWidth": 32,
+        "HallHeight": 12,
+        "ChamberWidth": 12,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 8,
+        "HallwayWidth": 4,
+        "BendChance": 0.2,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 5,
+        "Trap": "Frost"
+      },
       "danger": "Volleys",
       "rune": "Rune of Echoes"
     }
@@ -4200,6 +4342,7 @@
         "KnockbackTaken": 0.4,
         "ShotDamageTaken": 1,
         "Flies": true,
+        "PassesWalls": true,
         "Experience": 2,
         "IsUndead": true
       }
@@ -4229,6 +4372,7 @@
         "AttackCooldown": 1,
         "ShotDamageTaken": 1,
         "Flies": true,
+        "PassesWalls": true,
         "IsUndead": true
       }
     },
@@ -4242,6 +4386,28 @@
         "KnockbackTaken": 0.3,
         "ShotDamageTaken": 1,
         "Experience": 3
+      }
+    },
+    {
+      "name": "Egg",
+      "stats": {
+        "Health": 90,
+        "Radius": 0.4,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "IsRooted": true,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "SoulLantern",
+      "stats": {
+        "Health": 70,
+        "Radius": 0.4,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "IsRooted": true,
+        "Experience": 1
       }
     }
   ],
@@ -4835,47 +5001,455 @@
       "last": "Ability recharge +60%"
     }
   ],
-  "gear": [
-    {
-      "Name": "Weapon",
-      "first": "Damage and healing +8%",
-      "last": "Damage and healing +160%",
-      "ranks": 20
+  "loot": {
+    "levels": [
+      1,
+      10,
+      20,
+      30
+    ],
+    "slots": [
+      {
+        "name": "Weapon",
+        "effect": "Damage and healing",
+        "main": [
+          12,
+          58,
+          94,
+          124
+        ]
+      },
+      {
+        "name": "Armour",
+        "effect": "Health",
+        "main": [
+          12,
+          58,
+          94,
+          124
+        ]
+      },
+      {
+        "name": "Charm",
+        "effect": "Ability recharge",
+        "main": [
+          7,
+          36,
+          59,
+          78
+        ]
+      }
+    ],
+    "kinds": [
+      {
+        "Id": "sword",
+        "Name": "Sword",
+        "slot": "Weapon",
+        "always": "Damage and healing",
+        "classes": [
+          "Paladin",
+          "Barbarian",
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "axe",
+        "Name": "Axe",
+        "slot": "Weapon",
+        "always": "Critical damage",
+        "classes": [
+          "Barbarian",
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "spear",
+        "Name": "Spear",
+        "slot": "Weapon",
+        "always": "Damage to brutes and bosses",
+        "classes": [
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "mace",
+        "Name": "Mace",
+        "slot": "Weapon",
+        "always": "Damage to brutes and bosses",
+        "classes": [
+          "Paladin",
+          "Cleric",
+          "Shaman"
+        ]
+      },
+      {
+        "Id": "dagger",
+        "Name": "Dagger",
+        "slot": "Weapon",
+        "always": "Critical hit chance",
+        "classes": [
+          "Rogue",
+          "Bard"
+        ]
+      },
+      {
+        "Id": "bow",
+        "Name": "Bow",
+        "slot": "Weapon",
+        "always": "Attack speed",
+        "classes": [
+          "Ranger"
+        ]
+      },
+      {
+        "Id": "crossbow",
+        "Name": "Crossbow",
+        "slot": "Weapon",
+        "always": "Damage and healing",
+        "classes": [
+          "Ranger",
+          "Rogue"
+        ]
+      },
+      {
+        "Id": "staff",
+        "Name": "Staff",
+        "slot": "Weapon",
+        "always": "Power of abilities",
+        "classes": [
+          "Wizard",
+          "Druid",
+          "Warlock",
+          "Shaman"
+        ]
+      },
+      {
+        "Id": "wand",
+        "Name": "Wand",
+        "slot": "Weapon",
+        "always": "Attack speed",
+        "classes": [
+          "Wizard",
+          "Cleric",
+          "Warlock"
+        ]
+      },
+      {
+        "Id": "sickle",
+        "Name": "Sickle",
+        "slot": "Weapon",
+        "always": "Damage returned as health",
+        "classes": [
+          "Druid",
+          "Warlock"
+        ]
+      },
+      {
+        "Id": "lute",
+        "Name": "Lute",
+        "slot": "Weapon",
+        "always": "Ability recharge",
+        "classes": [
+          "Bard"
+        ]
+      },
+      {
+        "Id": "plate",
+        "Name": "Plate",
+        "slot": "Armour",
+        "always": "Damage blocked",
+        "classes": [
+          "Paladin",
+          "Cleric",
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "leather",
+        "Name": "Leathers",
+        "slot": "Armour",
+        "always": "Attack speed",
+        "classes": [
+          "Ranger",
+          "Rogue",
+          "Druid",
+          "Barbarian",
+          "Bard",
+          "Shaman"
+        ]
+      },
+      {
+        "Id": "robe",
+        "Name": "Robe",
+        "slot": "Armour",
+        "always": "Power of abilities",
+        "classes": [
+          "Wizard",
+          "Cleric",
+          "Druid",
+          "Warlock"
+        ]
+      },
+      {
+        "Id": "ring",
+        "Name": "Ring",
+        "slot": "Charm",
+        "always": "Critical hit chance",
+        "classes": []
+      },
+      {
+        "Id": "amulet",
+        "Name": "Amulet",
+        "slot": "Charm",
+        "always": "Health",
+        "classes": []
+      },
+      {
+        "Id": "talisman",
+        "Name": "Talisman",
+        "slot": "Charm",
+        "always": "Health regained each second",
+        "classes": []
+      }
+    ],
+    "bonuses": [
+      {
+        "Effect": "Damage and healing",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Damage and healing +4%",
+        "last": "Damage and healing +16%"
+      },
+      {
+        "Effect": "Health",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Health +4%",
+        "last": "Health +16%"
+      },
+      {
+        "Effect": "Ability recharge",
+        "slots": [
+          "Weapon",
+          "Armour",
+          "Charm"
+        ],
+        "first": "Ability recharge +4%",
+        "last": "Ability recharge +14%"
+      },
+      {
+        "Effect": "Attack speed",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Attack speed +2%",
+        "last": "Attack speed +10%"
+      },
+      {
+        "Effect": "Critical hit chance",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Critical hit chance +2%",
+        "last": "Critical hit chance +7%"
+      },
+      {
+        "Effect": "Critical damage",
+        "slots": [
+          "Weapon"
+        ],
+        "first": "Critical damage +9%",
+        "last": "Critical damage +35%"
+      },
+      {
+        "Effect": "Damage to brutes and bosses",
+        "slots": [
+          "Weapon"
+        ],
+        "first": "Damage to brutes and bosses +5%",
+        "last": "Damage to brutes and bosses +20%"
+      },
+      {
+        "Effect": "Power of abilities",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Power of abilities +5%",
+        "last": "Power of abilities +20%"
+      },
+      {
+        "Effect": "Damage returned as health",
+        "slots": [
+          "Weapon"
+        ],
+        "first": "Damage returned as health +0.2%",
+        "last": "Damage returned as health +0.6%"
+      },
+      {
+        "Effect": "Healing",
+        "slots": [
+          "Weapon",
+          "Armour",
+          "Charm"
+        ],
+        "first": "Healing +4%",
+        "last": "Healing +16%"
+      },
+      {
+        "Effect": "Damage blocked",
+        "slots": [
+          "Armour"
+        ],
+        "first": "Damage blocked +2%",
+        "last": "Damage blocked +7%"
+      },
+      {
+        "Effect": "Health regained each second",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Health regained each second +0.1%",
+        "last": "Health regained each second +0.3%"
+      },
+      {
+        "Effect": "Damage back to biters",
+        "slots": [
+          "Armour"
+        ],
+        "first": "Damage back to biters +15%",
+        "last": "Damage back to biters +60%"
+      },
+      {
+        "Effect": "Experience",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Experience +2%",
+        "last": "Experience +8%"
+      },
+      {
+        "Effect": "Chance of rare loot",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Chance of rare loot +6%",
+        "last": "Chance of rare loot +25%"
+      }
+    ],
+    "powers": [
+      {
+        "Name": "Widowmaker",
+        "slot": "Weapon",
+        "Description": "Enemies below a third of their health take 60% more damage from this hero."
+      },
+      {
+        "Name": "Skybreaker",
+        "slot": "Weapon",
+        "Description": "Every eighth attack calls down lightning on everyone around its target."
+      },
+      {
+        "Name": "Twinfang",
+        "slot": "Weapon",
+        "Description": "One attack in five is followed by another at once."
+      },
+      {
+        "Name": "Kingsbane",
+        "slot": "Weapon",
+        "Description": "50% more damage to champions and bosses."
+      },
+      {
+        "Name": "Gravecheater",
+        "slot": "Armour",
+        "Description": "Once on every floor, a deadly blow leaves this hero with 40% health instead."
+      },
+      {
+        "Name": "Stubborn Heart",
+        "slot": "Armour",
+        "Description": "Below 40% health, this hero takes 30% less damage."
+      },
+      {
+        "Name": "Martyr's Vow",
+        "slot": "Armour",
+        "Description": "While this hero stands, the other three take 8% less damage."
+      },
+      {
+        "Name": "Winterhide",
+        "slot": "Armour",
+        "Description": "Enemies that bite this hero are slowed, and four in ten freeze."
+      },
+      {
+        "Name": "Borrowed Time",
+        "slot": "Charm",
+        "Description": "This hero's button ability brings everyone else's back 1.5 seconds sooner."
+      },
+      {
+        "Name": "Red Thirst",
+        "slot": "Charm",
+        "Description": "Every tenth kill of the party heals everyone by 1.5%."
+      },
+      {
+        "Name": "Second Wish",
+        "slot": "Charm",
+        "Description": "The button ability has a 35% chance to be ready again at once."
+      },
+      {
+        "Name": "Fallen Star",
+        "slot": "Charm",
+        "Description": "Every 12 seconds a star falls on the biggest crowd nearby."
+      }
+    ],
+    "chances": {
+      "rare": 0.22,
+      "legendary": 0.03,
+      "magic": 0.5
     },
-    {
-      "Name": "Armour",
-      "first": "Health +8%",
-      "last": "Health +160%",
-      "ranks": 20
-    },
-    {
-      "Name": "Charm",
-      "first": "Ability recharge +5%",
-      "last": "Ability recharge +100%",
-      "ranks": 20
-    }
-  ],
-  "gearCosts": [
-    60,
-    85,
-    125,
-    180,
-    265,
-    380,
-    555,
-    805,
-    1170,
-    1700,
-    2465,
-    3570,
-    5180,
-    7515,
-    10895,
-    15800,
-    22910,
-    33220,
-    48165,
-    69845
+    "bag": 60,
+    "prices": [
+      {
+        "depth": 1,
+        "mystery": 150,
+        "change": 60,
+        "reforge": 250,
+        "sell": 40
+      },
+      {
+        "depth": 10,
+        "mystery": 3725,
+        "change": 1490,
+        "reforge": 6215,
+        "sell": 295
+      },
+      {
+        "depth": 20,
+        "mystery": 34890,
+        "change": 13955,
+        "reforge": 58155,
+        "sell": 1205
+      },
+      {
+        "depth": 30,
+        "mystery": 326530,
+        "change": 130610,
+        "reforge": 544220,
+        "sell": 4875
+      }
+    ]
+  },
+  "prestigeChanges": [
+    10000,
+    20000,
+    40000,
+    80000
   ],
   "guild": [
     {
@@ -5316,6 +5890,31 @@
     ]
   },
   "config": {
+    "NoticeRadius": 2.6,
+    "NoticePerScouting": 2,
+    "MaxScouting": 3,
+    "GateSeconds": 6,
+    "GateRestSeconds": 12,
+    "GateCrowd": 3,
+    "SpringHeal": 0.45,
+    "SpringThirst": 0.75,
+    "SpringReach": 2.2,
+    "WakeDistance": 4.5,
+    "TrapRadius": 1.6,
+    "TrapWarningSeconds": 0.55,
+    "TrapRestSeconds": 3,
+    "TrapDamage": 18,
+    "TrapHoldSeconds": 2.5,
+    "TrapEnemyShare": 0.4,
+    "TrapBossShare": 0.03,
+    "DisarmSeconds": 6,
+    "DisarmPerScouting": 2,
+    "DisarmReach": 4.4,
+    "TrapCharges": 6,
+    "TrapCrowd": 3,
+    "LostDistance": 30,
+    "SpawnDepth": 7,
+    "EscapeDistance": 45,
     "MinPillarRadius": 0.7,
     "MaxPillarRadius": 1.3,
     "EruptionSpread": 5,
@@ -5324,6 +5923,7 @@
     "EruptionWarningSeconds": 1.3,
     "PoolRadius": 1.3,
     "PoolSeconds": 4,
+    "PoolGap": 2.6,
     "PoolWarningSeconds": 0.6,
     "WebbedSpeed": 0.65,
     "FastingHeal": 0.5,
@@ -5371,6 +5971,32 @@
     "BossEruptionDamage": 16,
     "BossPools": 7,
     "BossPoolDamage": 4,
+    "BossChangesBelow": 0.6,
+    "BossDeepMove": "Spiral",
+    "BossDazedSeconds": 2.2,
+    "BossDazedDamage": 1.5,
+    "BossDiveDamage": 0.25,
+    "BossLanternDamage": 0.4,
+    "BossRings": 3,
+    "BossRingSpacing": 2.7,
+    "BossRingWait": 0.55,
+    "BossRingRadius": 0.95,
+    "BossRingDamage": 18,
+    "BossEggs": 4,
+    "EggSeconds": 6,
+    "EggPack": 5,
+    "FireLineLength": 5,
+    "FireLineRadius": 1,
+    "FireLineWait": 0.13,
+    "FireLineDamage": 18,
+    "FireLineTurnSeconds": 1.3,
+    "BossDiveSeconds": 2.4,
+    "BossDiveSpeed": 5,
+    "BossSurfaceRadius": 2.3,
+    "BossSurfaceDamage": 22,
+    "BossLanterns": 3,
+    "BossLanternDistance": 3.5,
+    "LanternSeconds": 10,
     "BossRageWait": 0.6,
     "ChampionHealth": 2.5,
     "ChampionExperience": 3,
@@ -5457,6 +6083,33 @@
     "WokenCoins": 4,
     "WokenBoosts": 1,
     "CoinGold": 10,
+    "Luck": 1,
+    "ItemChancePerExperience": 0.002,
+    "ChampionItemChance": 0.2,
+    "BossItems": 2,
+    "ItemRestSeconds": 0.8,
+    "ItemReach": 2.5,
+    "WidowmakerBelow": 0.33,
+    "WidowmakerDamage": 1.6,
+    "SkybreakerAttacks": 8,
+    "SkybreakerRadius": 1.8,
+    "SkybreakerDamage": 1.5,
+    "TwinfangChance": 0.2,
+    "KingsbaneDamage": 1.5,
+    "GravecheaterHealth": 0.4,
+    "StubbornBelow": 0.4,
+    "StubbornDamageTaken": 0.7,
+    "MartyrDamageTaken": 0.92,
+    "WinterhideFreeze": 0.4,
+    "WinterhideSeconds": 1.5,
+    "BorrowedSeconds": 1.5,
+    "RedThirstKills": 10,
+    "RedThirstHeal": 0.015,
+    "SecondWishChance": 0.35,
+    "FallenStarSeconds": 12,
+    "FallenStarReach": 6,
+    "FallenStarRadius": 2,
+    "FallenStarDamage": 45,
     "DropChancePerExperience": 0.01,
     "SecondsBetweenDrops": 20,
     "CoinShareOfDrops": 0.3,
@@ -5476,6 +6129,7 @@
     "AngelBelow": 0.25,
     "ForesightDamageTaken": 0.6,
     "HoldTheLineDamageTaken": 0.4,
+    "SightHeight": 4.5,
     "UnstoppableDamageTaken": 0.5,
     "SpinSeconds": 0.3,
     "FrenzyHaste": 1,

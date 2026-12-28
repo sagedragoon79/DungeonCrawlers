@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dungeon Crawlers guide</title>
-<meta name="claude:search" content="A game guide and class reference for Dungeon Crawlers, a fantasy survivor game with a party of four. Pick one of eleven classes standing in a pixel art crypt and compare its prestige classes side by side with their real numbers, then read about team techniques, races, dungeons, bosses, treasure, omens, gear and quests. Also known as a wiki, class compendium or bestiary.">
+<title>Scoot. Loot. Boogie. guide</title>
+<meta name="claude:search" content="A game guide and class reference for Scoot. Loot. Boogie. (Dungeon Crawlers), a fantasy survivor game with a party of four. Pick one of eleven classes standing in a pixel art crypt and compare its prestige classes side by side with their real numbers, then read about team techniques, races, dungeons, bosses, loot, treasure, omens and quests. Also known as a wiki, class compendium or bestiary.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+15&display=swap">
 <style>
 :root{color-scheme:dark;--stone:#262b44;--deep:#181425;--line:#3a4466;--ink:#f4ecdc;--soft:#c0cbdc;--red:#ff6b70;--up:#8fe07a;--bone:#ead4aa;--dark:#2f1c26;--plum:#54305c}
@@ -59,6 +59,7 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
 .place .s{justify-self:center}.place>div{display:grid;gap:8px}
 .foes{display:flex;flex-wrap:wrap;gap:8px 18px}.foes span:not(.s){display:inline-flex;align-items:center;gap:6px}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}.steps b{display:block;font:400 30px "Jersey 15",sans-serif}
+.rarity b{color:var(--c)}
 @media(max-width:600px){
  .place{grid-template-columns:1fr}.place .s{justify-self:start}
  #crypt button{flex-basis:25%;max-width:25%;font-size:14px}
@@ -71,12 +72,12 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}in
 </head>
 <body>
 <header>
-  <h1>Dungeon Crawlers guide</h1>
+  <h1>Scoot. Loot. Boogie. guide</h1>
   <p class="soft" id="version">Choose a class below to see its abilities and compare its prestige classes.</p>
   <div id="crypt" role="group" aria-label="Classes"></div>
 </header>
 <nav class="scroll" aria-label="Sections">
-  <a href="#classes">Classes</a><a href="#new">What is new</a><a href="#tanks">Tanks</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
+  <a href="#classes">Classes</a><a href="#new">What is new</a><a href="#tanks">Tanks</a><a href="#techniques">Techniques</a><a href="#heroes">Races</a><a href="#runs">A run</a><a href="#dungeons">Dungeons</a><a href="#loot">Loot</a><a href="#treasure">Treasure</a><a href="#fate">Omens and gods</a><a href="#town">Town</a><a href="#quests">Quests</a>
 </nav>
 <main id="main"><section><p id="wait">Loading the guide.</p></section></main>
 <script>
@@ -192,6 +193,7 @@ const automatic = s => {
 
 const always = s => {
   const lines = [];
+  if (s.Scouting) lines.push('Notices traps and secret passages from further away');
   if (s.LightningHeal) lines.push(`Each lightning strike heals the most hurt hero for ${r1(s.LightningHeal)}`);
   if (s.Companions) lines.push(`${s.Companions} ${s.Companion === 'Wolf' ? 'wolves' : 'skeletons'}, each biting for ${r1(s.Damage * s.CompanionDamage)}`);
   if (s.PartyHaste) lines.push(`Party attacks ${pct(s.PartyHaste)} faster`);
@@ -253,7 +255,7 @@ const compare = () => {
   ${map(numberRows.filter(r => r[1](base) && varies(r[1])), r => `<tr><th class="name">${r[0]}</th>${map(forms, p => number(p, r[1], r[2]))}</tr>`)}
   ${map(tests, t => `<tr><th class="name">Runs won by bots ${t === c.name ? '' : 'in the ' + esc(t) + "'s place"}</th>${map(forms, p => { const b = bot(c.name, p.Id); return `<td><span class="n">${b.won}%</span><small class="soft">${b.damage}% of party damage</small><div class="bar"><i style="width:${b.won}%"></i></div></td>`; })}</tr>`)}
   </tbody></table></div>
-  <p class="soft">Numbers are for a level 1 hero without race, skills, gear or upgrades. Every level adds 2% health and power. Damage a second counts burning, companions and average critical hits, and assumes every shot lands. ${esc(N.botNote.replace('{runs}', B.runs).replace('{difficulty}', B.difficulty))}</p>
+  <p class="soft">Numbers are for a level 1 hero without race, skills, items or upgrades. Every level adds 2% health and power. Damage a second counts burning, companions and average critical hits, and assumes every shot lands. ${esc(N.botNote.replace('{runs}', B.runs).replace('{difficulty}', B.difficulty))}</p>
   <div class="cols"><div class="list"><h3>Upgrade cards in a run</h3><ul class="list">${map(c.upgrades, u => `<li><div><b>${esc(u.Name)}${u.quest ? ' (quest card)' : ''}</b>${esc(u.Description)}</div></li>`)}</ul></div>
   <div class="list"><h3>Team techniques</h3><ul class="list">${map(G.techniques.filter(t => [t.first.hero, t.second.hero].includes(c.name)), t => { const [me, other] = t.first.hero === c.name ? [t.first, t.second] : [t.second, t.first]; return `<li><div><b>${esc(t.Name)}, with a ${esc(other.hero)}</b><span class="soft">${esc(me.card)} and ${esc(other.card)}</span></div></li>`; })}</ul></div></div>`;
   $('diff').onchange = e => { onlyDifferent = e.target.checked; compare(); $('diff').focus(); };
@@ -274,8 +276,30 @@ const tanks = () => {
   <ul class="list two">${map(t.findings, f => `<li><div>${line(f[0], f[1])}</div></li>`)}</ul><p class="soft">${fill(t.note)}</p></section>`;
 };
 
-const fresh = () => `<section id="new"><div><span class="tag">Not in your build yet</span></div><h2>${esc(N.fresh.title)}</h2><p>${esc(N.fresh.intro)}</p>
-  <ul class="list two">${map(N.fresh.changes, x => `<li><div>${line(x[0], x[1])}</div></li>`)}</ul></section>`;
+const fresh = () => `<section id="new"><h2>What is new</h2>${map(N.fresh, f => `<div><span class="tag">${esc(f.tag)}</span></div><p>${esc(f.intro)}</p>
+  <ul class="list two">${map(f.changes, x => `<li><div>${line(x[0], x[1])}</div></li>`)}</ul>`)}</section>`;
+
+const listed = names => names.join(', ').replace(/, ([^,]+)$/, ' and $1');
+const upper = text => text.replace(/^./, x => x.toUpperCase());
+
+const loot = () => {
+  const L = G.loot, last = L.levels.length - 1, slots = L.slots.map(x => x.name);
+  const rarities = [['Common', '#fff', 1 - L.chances.magic - L.chances.rare - L.chances.legendary], ['Magic', '#80b8ff', L.chances.magic], ['Rare', '#ffeb59', L.chances.rare], ['Legendary', '#ff9433', L.chances.legendary]];
+  const prices = [['Mystery item', 'mystery'], ['Change one bonus of a rare item', 'change'], ['Reforge a rare item', 'reforge'], ['Sell a rare item', 'sell']];
+  return `<section id="loot"><h2>Loot</h2><p>${esc(N.loot.intro)}</p>
+  <div class="steps rarity">${map(rarities, x => `<div style="--c:${x[1]}"><b>${x[0]}</b>${pct(x[2])} of ordinary drops. ${esc(N.loot.rarities[x[0]])}</div>`)}</div>
+  <div class="cols"><div class="list"><h3>Where it drops</h3><ul class="list">${map(N.loot.sources, x => `<li><div>${line(x[0], x[1])}</div></li>`)}</ul></div>
+  <div class="list"><h3>How strong it is</h3><p>An item's level is the depth it comes from, plus one for each floor further down, up to ${L.levels[last]}. Its main bonus depends only on that level.</p><ul class="list">${map(L.slots, x => `<li><div>${line(x.name, `${x.effect} ${x.main.map((m, i) => `+${m}% at level ${L.levels[i]}`).join(', ')}.`)}</div></li>`)}</ul></div></div>
+  <h3>${L.kinds.length} kinds of items</h3><p>Each kind always has the bonus shown here, whatever its rarity.</p>
+  <ul class="list two">${map(L.kinds, k => `<li>${sprite('Item/' + k.Id, 1.5)}<div>${line(k.Name, k.classes.length ? listed(k.classes) + '.' : 'Everyone.')} <span class="soft">${esc(k.always)}.</span></div></li>`)}</ul>
+  <h3>${L.powers.length} legendary powers</h3><p>Every legendary item has one of these, and is named after it.</p>
+  <div class="cols">${map(slots, x => `<div class="list"><h3>${esc(x)}</h3><ul class="list">${map(L.powers.filter(p => p.slot === x), p => `<li><div>${line(p.Name, p.Description)}</div></li>`)}</ul></div>`)}</div>
+  <h3>${L.bonuses.length} random bonuses</h3><p>The best roll at item level 1 and at level ${L.levels[last]}. The worst roll is 60% of it.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Bonus</th><th>Level 1</th><th>Level ${L.levels[last]}</th><th>Found on</th></tr></thead><tbody>${map(L.bonuses, b => `<tr><td><b>${esc(b.Effect)}</b></td><td data-l="Level 1">${esc(b.first.replace(/^.*\+/, '+'))}</td><td data-l="Level ${L.levels[last]}">${esc(b.last.replace(/^.*\+/, '+'))}</td><td data-l="Found on">${esc(upper(listed(b.slots).toLowerCase()))}</td></tr>`)}</tbody></table></div>
+  <h3>The bag and the blacksmith</h3><ul class="list two">${map(N.loot.smith, x => `<li><div>${line(x[0], x[1].replace('{bag}', L.bag))}</div></li>`)}</ul>
+  <div class="scroll"><table class="stack"><thead><tr><th>Gold</th>${map(L.prices, x => `<th>Depth ${x.depth}</th>`)}</tr></thead><tbody>${map(prices, p => `<tr><td><b>${p[0]}</b></td>${map(L.prices, x => `<td data-l="Depth ${x.depth}">${num(x[p[1]])}</td>`)}</tr>`)}</tbody></table></div>
+  <p class="soft">Mystery items and reforging follow the deepest depth you have open. Changing and selling follow the item's own level.</p></section>`;
+};
 
 const wanted = new Set();
 const techniques = () => {
@@ -302,29 +326,33 @@ const page = () => {
   <div class="cols"><div class="list"><h3>Formations</h3><ul class="list">${map(N.formations, f => `<li><div>${line(f[0], f[1])}</div></li>`)}</ul></div>
   <div class="list"><h3>Falling and reviving</h3><p>Hold the party beside a fallen hero for ${c.ReviveSeconds} seconds. They get up with half their health. Only the best standing healer speeds this up. A fallen hero earns no experience until revived.</p><h3>After the boss</h3><p>${esc(N.escape)}</p></div></div>
   <h3>Surprises</h3><p>The first depth has one of these, deeper ones have one or two.</p>${icons(N.surprises, s => s[2], s => line(s[0], s[1]))}</section>
-  <section id="dungeons"><h2>Five dungeons, thirty depths</h2><p>The dungeons take turns: depth 6 is the Crypt again, but harder. From depth 6 some enemies are champions: giants, swift ones, and ones that explode after death. Bosses there attack faster below half health.</p>
+  <section id="dungeons"><h2>Five dungeons, thirty depths</h2><p>The dungeons take turns: depth 6 is the Crypt again, but harder. From depth 6 some enemies are champions: giants, swift ones, and ones that explode after death. Bosses there attack faster below half health, and from depth 11 each knows one more move.</p>
   <div class="steps">${map([1, 10, 20, 30], d => `<div><b>Depth ${d}</b>Enemy health ×${num(r1(at(d).health))}, damage ×${num(r1(at(d).damage))}, gold ×${num(r1(at(d).gold))}</div>`)}</div>
+  <h3>What is inside</h3><p>${esc(N.map.intro)}</p>${icons(N.map.parts, x => x[2], x => line(x[0], x[1]))}
+  <h3>Five layouts</h3><ul class="list two">${map(Object.entries(N.map.layouts), x => `<li><div>${line(x[1][0], x[1][1])} <span class="soft">${esc(listed(G.dungeons.filter(d => d.layouts.includes(x[0])).map(d => d.Name)))}.</span></div></li>`)}</ul>
+  <h3>The dungeons and their bosses</h3><p>${esc(N.bosses)}</p>
   <div>${map(G.dungeons, (d, i) => `<div class="place">${sprite('Boss/' + d.kind, 1.5)}<div><h3>${esc(d.Name)}: ${esc(d.boss)}</h3><p>${esc(d.Hint)}. Depths ${i + 1}, ${i + 6}, ${i + 11} and so on. Leaves the ${esc(d.rune)}.</p>
-  <p><b>Boss:</b> ${num(d.bossStats.Health)} health. ${esc([...new Set(d.moves)].map(m => m === 'Summon' ? `calls ${d.summons} ${words(d.summon)}s` : N.moves[m]).join(', ').replace(/^./, x => x.toUpperCase()))}. <b>Way out:</b> ${esc(N.dangers[d.danger])}</p>
+  <p><b>Boss:</b> ${num(d.bossStats.Health)} health. ${esc([...new Set(d.moves)].map(m => m === 'Summon' ? `calls ${d.summons} ${words(d.summon)}s` : N.moves[m]).join(', ').replace(/^./, x => x.toUpperCase()))}. <b>Below ${pct(c.BossChangesBelow)} health:</b> ${esc(N.changes[d.lastMoves[0]])} <b>From depth 11:</b> also ${esc(N.moves[d.deepMove])}.</p>
+  <p><b>Traps:</b> ${esc(N.traps[d.map.Trap])} <b>Way out:</b> ${esc(N.dangers[d.danger])}</p>
   <div class="foes">${map(d.enemies, e => `<span>${sprite('Enemy/' + e.name, 1)} ${esc(words(e.name))}</span>`)}</div></div></div>`)}</div>
-  <h3>Enemies</h3><div class="scroll"><table class="stack"><thead><tr><th>Enemy</th><th>Health</th><th>Damage</th><th>Speed</th><th>What it does</th></tr></thead><tbody>${map(G.enemies, e => `<tr><td>${sprite('Enemy/' + e.name, 1)} <b>${esc(words(e.name))}</b></td><td data-l="Health">${num(e.stats.Health)}</td><td data-l="Damage">${num(e.stats.Damage || 0)}</td><td data-l="Speed">${e.stats.Speed}</td><td data-l="What it does">${esc(N.enemies[e.name])}${e.stats.IsUndead ? ' Undead.' : ''}</td></tr>`)}</tbody></table></div>
+  <h3>Enemies</h3><div class="scroll"><table class="stack"><thead><tr><th>Enemy</th><th>Health</th><th>Damage</th><th>Speed</th><th>What it does</th></tr></thead><tbody>${map(G.enemies, e => `<tr><td>${sprite('Enemy/' + e.name, 1)} <b>${esc(words(e.name))}</b></td><td data-l="Health">${num(e.stats.Health)}</td><td data-l="Damage">${num(e.stats.Damage || 0)}</td><td data-l="Speed">${e.stats.Speed || 0}</td><td data-l="What it does">${esc(N.enemies[e.name])}${e.stats.IsUndead ? ' Undead.' : ''}</td></tr>`)}</tbody></table></div>
   <p class="soft">Numbers are for depth 1 at the start of a run. The party walks at ${c.PartySpeed}.</p></section>
-  <section id="treasure"><h2>Treasure and shrines</h2><div class="cols"><div class="list"><h3>Chests</h3><p>Four chests appear, at ${G.chests.map(x => x.AppearsAt).join(', ').replace(/, (\d+)$/, ' and $1')} seconds. The last is golden. Standing beside one opens it in ${G.chests[0].LockSeconds} seconds, or ${G.chests[3].LockSeconds} for the golden one.</p><ul class="list">${map(N.locks, l => `<li><div>${line(l[0], l[1])}</div></li>`)}</ul></div>
+  ${loot()}
+  <section id="treasure"><h2>Treasure and shrines</h2><div class="cols"><div class="list"><h3>Chests</h3><p>The first floor has four: one behind the locked door, one in the secret room and two in other side rooms. Floors further down have only the golden one. Standing beside a chest opens it in ${G.chests[0].LockSeconds} seconds, or ${G.chests[3].LockSeconds} for the golden one. The locked door takes 10 without the key.</p><ul class="list">${map(N.locks, l => `<li><div>${line(l[0], l[1])}</div></li>`)}</ul></div>
   <div class="list"><h3>Boosts</h3><ul class="list">${map(N.boosts, b => `<li>${sprite('Pickup/' + b[0], 1.5)}<div>${line(b[0], b[1])}</div></li>`)}</ul></div></div>
-  <h3>Altar blessings</h3><p>An altar offers three of these, and the one you take lasts until the run ends.</p>${icons(G.blessings, b => 'Blessing/' + b.Name, b => line(b.Name, b.Description + '.'))}
+  <h3>Altar blessings</h3><p>An altar stands in one of the side rooms. It offers three of these, and the one you take lasts until the run ends.</p>${icons(G.blessings, b => 'Blessing/' + b.Name, b => line(b.Name, b.Description + '.'))}
   <h3>Cursed idol</h3><p>${G.bargains.map(b => `${esc(b.Name)}: ${b.Gold} gold at depth 1 for ${b.Curses} curse${b.Curses > 1 ? 's' : ''}`).join('. ')}. Each curse gives every enemy ${pct(c.CurseEnemyHealth)} more health and ${pct(c.CurseEnemyDamage)} more damage until the run ends. A standing Warlock carries one for free.</p></section>
   <section id="fate"><h2>Omens, gods and oaths</h2><p>All three open once the first boss is beaten.</p>
   <h3>Omens</h3><p>The fortune teller draws three. Take one for the next run, or none.</p>${icons(G.omens, r => 'Rule/' + r.Id, r => line(r.Name, r.Description))}
   <h3>Gods</h3><p>Follow one at the temple. On every second level, one card on offer is a gift for the whole party. Each has three levels.</p><div class="cols">${map(G.gods, g => `<div class="list"><h3>${sprite('Rule/' + g.Id, 1.5)} ${esc(g.Name)}</h3><p class="soft">${esc(g.Description)}</p><ul class="list">${map(g.cards, x => `<li><div>${line(x.Name, x.last + '.')} <span class="soft">At level 3.</span></div></li>`)}</ul></div>`)}</div>
   <h3>Oaths</h3><p>Sworn at the dungeon gate for more gold, in any combination. Every 100% also brings one more rune stone from each boss.</p>${icons(G.oaths, r => 'Rule/' + r.Id, r => `<b>${esc(r.Name)}, +${r.Reward}% gold</b>${esc(r.Description)}`)}</section>
-  <section id="town"><h2>Town and growing stronger</h2><p>Levels, skills, prestige classes and gear all belong to one hero, never to a class. Gold and experience are kept even when a run is lost.</p>
-  <div class="steps">${map([[2, 'One skill point with each level'], [L.firstTalent, 'Start runs with one of your upgrade cards, for 2 points each'], [L.prestige, 'Choose a prestige class, for good'], [L.mastery, 'Skills go to rank 10 instead of 5'], [L.second, 'Choose a second prestige class. The first one decides the button and the shot'], [L.talents, 'Start runs with level 2 of an upgrade card'], [L.max, 'Highest level']], l => `<div><b>Level ${l[0]}</b>${l[1]}</div>`)}</div>
+  <section id="town"><h2>Town and growing stronger</h2><p>Levels, skills, prestige classes and items all belong to one hero, never to a class. Gold and experience are kept even when a run is lost.</p>
+  <div class="steps">${map([[2, 'One skill point with each level'], [L.firstTalent, 'Start runs with one of your upgrade cards, for 2 points each'], [L.prestige, `Choose a prestige class. Another one later costs ${num(G.prestigeChanges[0])} gold, and twice as much each time after`], [L.mastery, 'Skills go to rank 10 instead of 5'], [L.second, 'Choose a second prestige class. The first one decides the button and the shot'], [L.talents, 'Start runs with level 2 of an upgrade card'], [L.max, 'Highest level']], l => `<div><b>Level ${l[0]}</b>${l[1]}</div>`)}</div>
   <p class="soft">Level ${L.mastery} takes ${num(sum(L.mastery))} experience in all, and level ${L.max} takes ${num(sum(L.max))}.</p>
   <div class="cols"><div class="list"><h3>Training hall: skills</h3><ul class="list">${map(G.skills, s => `<li><div>${line(s.Name, s.first + ' a rank, ' + s.last.replace(/^.*\+/, '+') + ' at rank 10')}</div></li>`)}</ul></div>
-  <div class="list"><h3>Blacksmith: gear</h3><ul class="list">${map(G.gear, s => `<li><div>${line(s.Name, s.first + ' a rank, ' + s.last.replace(/^.*\+/, '+') + ' at rank ' + s.ranks)}</div></li>`)}</ul><p class="soft">The first rank costs ${num(G.gearCosts[0])} gold, rank 10 costs ${num(G.gearCosts[9])} and rank 20 costs ${num(G.gearCosts[19])}.</p></div>
   <div class="list"><h3>Guild hall</h3><ul class="list">${map(G.guild, s => `<li><div>${line(s.Name, s.first + ' a rank, ' + s.last.replace(/^.*\+/, '+') + ' at rank ' + G.guildCosts.length)}</div></li>`)}</ul><p class="soft">Ranks cost ${G.guildCosts.map(num).join(', ')} gold.</p></div>
   <div class="list"><h3>Great works</h3><ul class="list">${map(G.works, w => `<li><div>${line(w.Name, w.text)} <span class="soft">${w.ranks > 1 ? `At rank ${w.ranks}. The first costs ${num(w.cost)} gold` : num(w.cost) + ' gold'}.</span></div></li>`)}</ul></div></div>
-  <h3>Runes</h3><p>Bosses leave stones, and the blacksmith carves them into a weapon for ${G.runeCosts.map(num).join(', ')} gold. A weapon holds one, a second at +4 and a third at +8.</p>${icons(G.runes, r => 'Rune/' + r.kind, r => line(r.Name, `${r.effect.replace(/^Every .*?s an attack/, 'An attack')} every ${r.seconds.join(', ')} seconds at rank 1, 2, 3.`))}
+  <h3>Runes</h3><p>Bosses leave stones, and the blacksmith carves them into a weapon for ${G.runeCosts.map(num).join(', ')} gold. Common weapons hold one, magic ones 1 or 2, rare ones 2 or 3 and legendary ones 3. The runic anvil adds one.</p>${icons(G.runes, r => 'Rune/' + r.kind, r => line(r.Name, `${r.effect.replace(/^Every .*?s an attack/, 'An attack')} every ${r.seconds.join(', ')} seconds at rank 1, 2, 3.`))}
   <h3>Trinkets</h3><p>A hero wears one, and it only works while they stand in the right place. Five ranks, for ${G.trinketCosts.map(num).join(', ')} gold.</p>${icons(G.trinkets, t => 'Trinket/' + t.kind, t => line(t.Name, `${now(t.first)}. At rank 5: ${t.last.replace(/^.*?: /, '')}.`))}</section>
   <section id="quests"><h2>${G.quests.length} quests</h2><p>All of them count by themselves from the start. Rewards wait at the quest board, and titles go to the four heroes who finished the quest.</p>
   <ul class="list two">${map(G.quests, q => `<li><div>${line(q.Name, q.Goal + '.')} <span class="soft">${[q.Gold ? num(q.Gold) + ' gold' : '', q.card ? 'New card: ' + esc(q.card) : '', q.Title ? 'Title: ' + esc(q.Title) : ''].filter(Boolean).join('. ')}.</span></div></li>`)}</ul></section>`;

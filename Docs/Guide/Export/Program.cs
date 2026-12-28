@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -83,8 +84,8 @@ internal static class Program
             trinkets = Trinket.All.Select(t => new { kind = t.Kind.ToString(), t.Name, first = t.Describe(1), last = t.Describe(Trinket.MaxRank) }),
             trinketCosts = Enumerable.Range(0, Trinket.MaxRank).Select(Trinket.CostAfter),
             skills = Skill.All.Select(s => new { s.Name, first = s.Describe(0), last = s.Describe(s.MaxRank) }),
-            gear = Gear.All.Select(g => new { g.Name, first = g.Describe(0), last = g.Describe(g.MaxRank), ranks = g.MaxRank }),
-            gearCosts = Enumerable.Range(0, Gear.All[0].MaxRank).Select(Gear.CostAfter),
+            loot = DescribeLoot(),
+            prestigeChanges = Enumerable.Range(0, 4).Select(n => Profile.PrestigeChangeCost(new HeroProgress { PrestigeChanges = n })),
             guild = GuildUpgrade.All.Select(g => new { g.Name, first = g.Describe(0), last = g.Describe(g.MaxRank) }),
             guildCosts = Enumerable.Range(0, GuildUpgrade.All[0].MaxRank).Select(GuildUpgrade.CostAfter),
             works = GreatWork.All.Select(w => new { w.Name, text = w.Describe(w.MaxRank), ranks = w.MaxRank, cost = w.CostAfter(0), last = w.CostAfter(w.MaxRank - 1) }),
@@ -97,6 +98,43 @@ internal static class Program
             },
             config = Fields(config)
         };
+    }
+
+    private static object DescribeLoot()
+    {
+        var slots = (ItemSlot[])Enum.GetValues(typeof(ItemSlot));
+        int[] levels = { 1, 10, 20, Item.MaxLevel };
+        return new
+        {
+            levels,
+            slots = slots.Select(s => new { name = s.ToString(), effect = MainEffect(s), main = levels.Select(l => Item.MainAt(s, l)) }),
+            kinds = ItemBase.All.Select(b => new
+            {
+                b.Id, b.Name, slot = b.Slot.ToString(), always = b.Implicit.Effect,
+                classes = Classes.All(b.IsFor) ? Array.Empty<string>() : Classes.Where(b.IsFor).Select(c => c.ToString()).ToArray()
+            }),
+            bonuses = Affix.All.Select(a => new
+            {
+                a.Effect, slots = slots.Where(a.FitsIn).Select(s => s.ToString()), first = a.Describe(a.Roll(1, 1f)), last = a.Describe(a.Roll(Item.MaxLevel, 1f))
+            }),
+            powers = LegendaryPower.All.Select(p => new { p.Name, slot = p.Slot.ToString(), p.Description }),
+            chances = new { rare = Secret("RareChance"), legendary = Secret("LegendaryChance"), magic = Secret("MagicChance") },
+            bag = Profile.BagSize,
+            prices = levels.Select(PricesAt)
+        };
+    }
+
+    private static string MainEffect(ItemSlot slot) => new Item { Base = ItemBase.All.First(b => b.Slot == slot).Id }.MainText.Split(" +")[0];
+
+    /// <summary>A chance that the rules keep to themselves.</summary>
+    private static object Secret(string name) => typeof(ItemRoller).GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
+
+    /// <summary>What the blacksmith asks when this is the deepest open depth.</summary>
+    private static object PricesAt(int depth)
+    {
+        var profile = new Profile(new SaveData { DeepestDepth = depth });
+        var rare = new Item { Base = ItemBase.All[0].Id, Rarity = Rarity.Rare.ToString(), Level = depth };
+        return new { depth, mystery = profile.MysteryPrice, change = Profile.RerollPrice(rare), reforge = profile.ReforgePrice(rare), sell = Profile.SellPrice(rare) };
     }
 
     private static HeroStats Trained(SimConfig config, PrestigeClass prestige)
@@ -118,8 +156,9 @@ internal static class Program
         {
             kind = dungeon.Kind.ToString(), dungeon.Name, dungeon.Hint, boss = dungeon.BossName, bossStats = Fields(config.Boss),
             moves = config.BossMoves.Select(m => m.ToString()), summon = config.BossSummon.ToString(), summons = config.BossSummons,
+            lastMoves = config.BossLastMoves.Select(m => m.ToString()), deepMove = config.BossDeepMove.ToString(),
             enemies = config.Spawns.OrderBy(s => s.FromWave).Select(s => new { name = s.Type.ToString(), wave = s.FromWave }),
-            width = config.RoomHalfSize.X * 2, height = config.RoomHalfSize.Y * 2, pillars = config.PillarCount,
+            layouts = config.Map.Layouts.Distinct().Select(l => l.ToString()), map = Fields(config.Map),
             danger = config.EscapeDanger.ToString(), rune = Rune.OfBoss(dungeon).Name
         };
     }
@@ -188,6 +227,7 @@ internal static class Program
         CombatSim[] runs = Enumerable.Range(1, BotRuns).AsParallel().Select(seed =>
         {
             var config = new SimConfig { EnemyHealthScale = BotDifficulty, EnemyDamageScale = BotDifficulty };
+            Dungeon.Crypt.ApplyTo(config);
             HeroSetup[] heroes = party.Select((c, i) =>
             {
                 HeroStats stats = config.StatsFor(c).Clone();
@@ -195,11 +235,20 @@ internal static class Program
                 return new HeroSetup(c, stats, i == place ? prestige : null);
             }).ToArray();
             var sim = new CombatSim(config, seed, heroes) { AutoCast = true };
+            Vector2 move = Vector2.Zero;
+            float nextDecision = 0f;
             while (!sim.IsOver && sim.Time < 600f)
             {
                 if (sim.IsChoosing) sim.Choose(0);
                 Bots.DecideAtGate(sim);
-                sim.Step(Bots.Kite(sim));
+                // Between walls a new plan every step only makes the party tremble.
+                if (sim.Time >= nextDecision)
+                {
+                    move = Bots.Kite(sim);
+                    nextDecision = sim.Time + 0.15f;
+                }
+
+                sim.Step(move);
             }
 
             return sim;

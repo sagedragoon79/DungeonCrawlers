@@ -8,9 +8,9 @@ GUIDE = Path(__file__).parent
 ART = GUIDE.parent.parent / "Assets/DungeonCrawlers/Resources/Art"
 WIDTH = 512
 
-wanted = ("Hero/", "Enemy/", "Boss/", "Blessing/", "Pickup/", "Rule/", "Rune/", "Trinket/", "Companion/", "Town")
-extra = {"Altar", "Bear", "Brazier", "Cage", "Chest", "CrackedWall", "Floor/Crypt", "Gate", "GoldenChest", "Hoard", "Idol",
-         "Soul", "Torch", "Totem", "WakingEye", "Wall/Crypt"}
+wanted = ("Hero/", "Enemy/", "Boss/", "Blessing/", "Pickup/", "Rule/", "Rune/", "Trinket/", "Companion/", "Town", "Item/", "Trap/")
+extra = {"Altar", "Bear", "Brazier", "Cage", "Chest", "CrackedWall", "Floor/Crypt", "Gate", "GateBars", "GoldenChest", "Hoard", "Idol", "Key", "Sleep",
+         "Soul", "Spring", "Torch", "Totem", "WakingEye", "Wall/Crypt"}
 
 guide = json.loads((GUIDE / "guide.json").read_text())
 classic = {f"Hero/{c['name']}/{c['race']}" for c in guide["classes"]} | {f"Hero/Fighter/{r['Id']}" for r in guide["races"]}
