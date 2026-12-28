@@ -430,13 +430,13 @@ namespace DungeonCrawlers.Sim
             return crowd;
         }
 
-        /// <summary>Finds the enemy in range with the most others around it.</summary>
         /// <summary>
         /// The screen is much wider than it is high, so nothing is aimed too far above or below the party. A leaping
         /// hero would leave the screen.
         /// </summary>
         private bool IsInSight(Vector2 position) => MathF.Abs(position.Y - PartyPosition.Y) <= Config.SightHeight;
 
+        /// <summary>Finds the enemy in range with the most others around it.</summary>
         private int FindCrowd(Hero hero, out Vector2 target) =>
             FindCrowd(hero.Position, hero.Stats.SignatureReach, hero.Stats.SignatureRadius, out target);
 

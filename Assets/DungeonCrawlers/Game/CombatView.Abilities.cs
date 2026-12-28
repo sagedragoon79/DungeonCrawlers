@@ -192,7 +192,9 @@ namespace DungeonCrawlers.Game
             for (int side = -1; side <= 1; side += 2)
             {
                 AddBeam(position + new Vector2(side * 0.5f, 0.7f), new Vector2(side * 0.5f, 0.5f), Blood, 0.9f, 0.4f);
-                AddBeam(position + new Vector2(side * 0.95f, 1.1f), new Vector2(side * -0.1f, 0.8f), Bone, 0.9f, 0.25f);
+                // Dark behind pale, so that the horns stand out from the flames.
+                AddBeam(position + new Vector2(side * 0.95f, 1.05f), new Vector2(side * -0.15f, 1.25f), new Color(0.15f, 0.02f, 0.05f), 0.9f, 0.55f);
+                AddBeam(position + new Vector2(side * 0.95f, 1.1f), new Vector2(side * -0.15f, 1.1f), Bone, 0.9f, 0.32f);
                 AddEffect(_art.Circle, position + new Vector2(side * 0.4f, 0.3f), 0f, new Color(1f, 0.9f, 0.3f), 0.9f, 0.25f, 0.15f, isOnTop: true);
             }
 
@@ -219,8 +221,8 @@ namespace DungeonCrawlers.Game
                         AddEffect(_art.Circle, at, 0f, Faded(color, 0.5f), 0.35f, 0.2f, 0.8f);
                         break;
                     case Signature.Tempest:
-                        if (i < 3) AddBeam(at + new Vector2(0.3f, 2.5f), new Vector2(-0.3f, -2.5f), Color.white, 0.2f, 0.12f);
-                        AddBeam(at + new Vector2(0.1f, 0.7f), new Vector2(-0.1f, -0.7f), color, 0.35f, 0.06f);
+                        if (i < 3) AddBeam(at + new Vector2(0.3f, 2.5f), new Vector2(-0.3f, -2.5f), Color.white, 0.3f, 0.24f);
+                        AddBeam(at + new Vector2(0.1f, 0.7f), new Vector2(-0.1f, -0.7f), color, 0.35f, 0.12f);
                         break;
                     case Signature.CallOfThePack:
                         AddEffect(_art.Companions[(int)CompanionType.Wolf][i % 2], at, 0f, Color.white, 0.45f, 1f, 1f);
