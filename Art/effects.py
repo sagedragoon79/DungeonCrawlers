@@ -6,7 +6,7 @@ import numpy as np
 from canvas import PAL,S
 GREY=[(255,)*3,(214,)*3,(165,)*3,(112,)*3]
 # From the hot middle to the last wisp.
-RAMPS=dict(Fire=(19,11,10,9,7),Frost=(19,18,17,16),Storm=(19,19,18,17),Arcane=(19,18,28,27),Shadow=(29,28,27,24),Holy=(19,11,10,3),
+RAMPS=dict(Fire=(19,11,10,9,7),Frost=(19,18,17,16),Storm=(19,19,18,17),Arcane=(19,18,28,27),Shadow=(20,28,27,24),Holy=(19,11,10,3),
  Nature=(11,12,13,14),Blood=(29,8,7,6),Smoke=(20,21,22,23),Dust=(3,31,4,5),Bone=(2,30,31,4))
 def ramp(n): return np.array(GREY if n=='Light' else [PAL[i] for i in RAMPS[n]],np.uint8)
 def blank(w,h): return np.zeros((h,w,4),np.uint8)
@@ -100,17 +100,17 @@ def bolt():
         out.append(a)
     return out
 
-def ray(name):
+def ray(name,h=24,halves=(7,11,9.5,7,4.2,1.8),colors=None,w=32):
     """A stretch of a beam that is at full width at once and then thins out."""
-    c=ramp(name); w,h=32,24; out=[]; rng=np.random.default_rng(9)
+    c=ramp(name) if colors is None else [PAL[i] for i in colors]; out=[]; rng=np.random.default_rng(9)
     phase=rng.random(3)*6.28
-    for f,half in enumerate((7,11,9.5,7,4.2,1.8)):
+    for f,half in enumerate(halves):
         a=blank(w,h)
         for x in range(w):
-            wob=sum(np.sin(x/w*6.283*k+phase[k-1]+f*1.3)/k for k in (1,2,3))*.7
+            wob=sum(np.sin(x/w*6.283*k+phase[k-1]+f*1.3)/k for k in (1,2,3))*h/34
             for y in range(h):
                 d=abs(y+.5-h/2)/max(1,half+wob*(half>3))
-                if d<=1: k=0 if d<.42 else 1 if d<.68 else 2 if d<.88 else 3; a[y,x]=(*c[k],255)
+                if d<=1: k=sum(d>=e for e in ((.42,.68,.88) if h<48 else (.2,.5,.8))); a[y,x]=(*c[k],255)
         out.append(a)
     return out
 
@@ -144,8 +144,8 @@ def bitmap(rows,colors,line=None):
             if c in colors: v=colors[c]; a[y,x]=(*(PAL[v] if isinstance(v,(int,np.integer)) else v),255)
     return a
 def plus():
-    big=bitmap(['..ddd..','..dad..','dddaddd','daabaad','dddbddd','..dbd..','..ddd..'],dict(a=11,b=12,d=14))
-    small=bitmap(['.......','...d...','..dbd..','.dbabd.','..dbd..','...d...','.......'],dict(a=11,b=12,d=14))
+    big=bitmap(['...ddd...','...dad...','...dad...','ddddadddd','daaaaaaad','ddddbdddd','...dbd...','...dbd...','...ddd...'],dict(a=11,b=12,d=14))
+    small=bitmap(['.........','.........','...ddd...','..ddadd..','..daaad..','..ddbdd..','...ddd...','.........','.........'],dict(a=11,b=12,d=14))
     return [small,big,big,big,small]
 def chevron():
     a=bitmap(['....a....','...aaa...','..aabaa..','.aab.baa.','aab...baa','ab.....ba','.........'],dict(a=(255,)*3,b=(165,)*3)); return [a]
@@ -153,6 +153,20 @@ def shard(name):
     """A splinter that tumbles as it flies."""
     c=[PAL[i] for i in dict(Ice=(19,18,16),Stone=(31,4,6),Bone=(19,2,31),Leaf=(12,13,15),Blood=(8,7,6))[name]]; k=dict(a=c[0],b=c[1],d=c[2])
     return [bitmap(r,k) for r in (['..a..','.aab.','.abb.','.abd.','..d..'],['.....','.aab.','aabbd','.bdd.','.....'],['...a.','..aab','.abbd','abbd.','.d...'],['.aa..','aabb.','.abbd','..bd.','.....'])]
+def bee():
+    """Two beats of its wings."""
+    k=dict(w=19,y=11,b=24,o=9); return [bitmap(r,k) for r in (['.w.w...','..ww...','bybyyb.','ybybyo.','.......'],['.......','.......','bybyyb.','ybybyo.','..ww...'])]
+def snake():
+    """It winds to the right."""
+    k=dict(a=11,b=12,d=15,r=8); rows=[]
+    for shift in range(4):
+        a=[['.']*24 for _ in range(12)]
+        for x in range(20):
+            y=round(5+2.2*np.sin((x+shift*2.5)/10*6.283)); fat=2 if 2<x<15 or x>16 else 1
+            a[y-1][x]='d'; a[y+fat][x]='d'
+            for up in range(fat): a[y+up][x]='a' if x//2%3==0 and x<16 else 'b'
+        a[y-1][19]=a[y+1][20]='d'; a[y][20]='b'; a[y][18]='r'; a[y+1][21]=a[y+1][22]='r'; rows.append([''.join(r) for r in a])
+    return [bitmap(r,k) for r in rows]
 def hit():
     rows=(['.........','.........','....a....','...aaa...','..aaaaa..','...aaa...','....a....','.........','.........'],
       ['a.......a','.b.....b.','..a.a.a..','...aaa...','..aaaaa..','...aaa...','..a.a.a..','.b.....b.','a.......a'],
@@ -245,12 +259,16 @@ def all_effects():
     for n in SPIKES: yield f'Spike/{n}',spike(n),(8,2)
     yield 'Bolt',bolt(),None
     for n in ('Holy','Arcane','Shadow','Fire','Blood','Light','Nature'): yield f'Ray/{n}',ray(n),None
+    for n in ('Holy','Shadow','Blood','Light','Nature'): yield f'Streak/{n}',ray(n,10,(3,4,3,2,1)),None
+    for n in ('Holy','Shadow','Fire'): yield f'Beam/{n}',ray(n,72,(18,30,26,19,11,4),(27,28,20,28) if n=='Shadow' else None,64),None
     for r in WAVES: yield f'Wave/{r*100:g}',wave(r),None
     for r in SLASHES: yield f'Slash/{r*100:g}',slash(r),(0,round(r*32))
     yield 'Plus',plus(),None
     yield 'Chevron',chevron(),None
     for n in ('Ice','Stone','Bone','Leaf','Blood'): yield f'Shard/{n}',shard(n),None
     yield 'Hit',hit(),None
+    yield 'Bee',bee(),None
+    yield 'Snake',snake(),None
     for n in ('Shadow','Blood','Light'): yield f'Cut/{n}',cut(n),None
     yield 'Claw',claw(),None
     yield 'Vine',vine(),(13,2)

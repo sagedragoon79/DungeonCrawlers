@@ -61,4 +61,4 @@ def pack(file,strips,rows):
     open(os.path.join(OUT,file+'.txt'),'w',newline='\n').write('\n'.join(sorted(lines))+'\n')
     print(file,len(lines),'rows of frames,',sum(len(s[1]) for s in strips),'sprites, sheet filled down to',y+row)
 pack('sprites',strips,SIZE)
-pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith('Ray/')) for n,f,p in effects.all_effects()],EFFECT_ROWS)
+pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith(('Ray/','Streak/'))) for n,f,p in effects.all_effects()],EFFECT_ROWS)

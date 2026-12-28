@@ -44,6 +44,9 @@ namespace DungeonCrawlers.Game
         private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
         private static readonly Color Poison = new Color(0.55f, 0.85f, 0.25f);
 
+        /// <summary>Darker, because pools pile up, and many on one spot would outshine the characters in them.</summary>
+        private static readonly Color PoolGreen = new Color(0.4f, 0.66f, 0.2f);
+
         /// <summary>Indexed by <see cref="ChampionTrait"/>.</summary>
         private static readonly Color[] ChampionColors =
         {
@@ -100,6 +103,9 @@ namespace DungeonCrawlers.Game
         // Animations of a single picture.
         private Sprite[] _arrow;
         private Sprite[] _note;
+        private Sprite[] _hammer;
+        private Sprite[] _falcon;
+        private Sprite[] _soul;
 
         private GameArt _art;
         private Material _material;
@@ -115,6 +121,9 @@ namespace DungeonCrawlers.Game
             _art = art;
             _arrow = new[] { art.Arrow };
             _note = new[] { art.Note };
+            _hammer = new[] { art.Hammer };
+            _falcon = new[] { art.Falcon };
+            _soul = new[] { art.Soul };
             _material = material;
             _camera = viewCamera;
             _floor = NewRenderer(null, "Floor", FloorOrder);
@@ -182,6 +191,10 @@ namespace DungeonCrawlers.Game
                     case SimEventType.Explosion:
                         AddBlast(ElementOf(sim.Heroes[simEvent.Subject].Stats.Shot), position, simEvent.Radius);
                         break;
+                    case SimEventType.Sanctuary:
+                        Wave(position, HolyLight, 0.5f, 0.4f, simEvent.Radius);
+                        Circle(Fx.HolyFlame, position, 12, simEvent.Radius * 0.9f, 0.7f, 0.1f);
+                        break;
                     case SimEventType.Pulse:
                         Wave(position, new Color(1f, 0.92f, 0.55f, 0.8f), 0.35f, 0.4f, simEvent.Radius);
                         for (int i = 0; i < 5; i++)
@@ -207,7 +220,7 @@ namespace DungeonCrawlers.Game
                         break;
                     case SimEventType.LayOnHands:
                         Vector2 patient = position + simEvent.Direction.ToUnity();
-                        Ray(position, simEvent.Direction.ToUnity(), Element.Holy, 0.3f);
+                        Streak(position, simEvent.Direction.ToUnity(), Element.Holy, 0.3f);
                         Wave(patient, HolyLight, 0.5f, 0.9f, 0.4f);
                         AddPillar(patient);
                         Rise(Fx.Plus, patient, 4, 0.7f);
@@ -228,7 +241,7 @@ namespace DungeonCrawlers.Game
                         break;
                     case SimEventType.ShadowStrike:
                         Vector2 victim = position + simEvent.Direction.ToUnity();
-                        Ray(position, simEvent.Direction.ToUnity(), Element.Shadow, 0.35f);
+                        Streak(position, simEvent.Direction.ToUnity(), Element.Shadow, 0.35f);
                         Play(Fx.ShadowCut, victim, 0.25f, angle: UnityEngine.Random.Range(0f, 360f));
                         Play(Fx.Puff(Element.Shadow), position, 0.4f);
                         break;
@@ -250,6 +263,7 @@ namespace DungeonCrawlers.Game
                         break;
                     case SimEventType.LeapLanded:
                         AddSlam(position, simEvent.Radius, HeroColor(sim, simEvent, 1f));
+                        if (sim.Heroes[simEvent.Subject].Stats.Auto == AutoAbility.BloodNova) Spray(Fx.BloodDrop, position, 10, simEvent.Radius * 2f, 0.6f);
                         if (sim.Heroes[simEvent.Subject].Class == HeroClass.Fighter) Fill(Fx.Flame, position, simEvent.Radius, 6, 0.45f, 0.1f, isStanding: true);
                         break;
                     case SimEventType.VolleyHit:
@@ -302,7 +316,7 @@ namespace DungeonCrawlers.Game
                         AddWhirl(position, simEvent.Radius, blade);
                         break;
                     case SimEventType.LightningHeal:
-                        Ray(position, simEvent.Direction.ToUnity(), Element.Nature, 0.25f);
+                        Streak(position, simEvent.Direction.ToUnity(), Element.Nature, 0.25f);
                         Rise(Fx.Plus, position + simEvent.Direction.ToUnity(), 3, 0.6f);
                         break;
                     case SimEventType.FrostNova:
@@ -654,12 +668,14 @@ namespace DungeonCrawlers.Game
             {
                 Hazard hazard = hazards[i];
                 bool warns = hazard.Warning > 0f;
-                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? Poison : Danger;
-                color.a = warns ? 0.2f : 0.45f * Mathf.Clamp01(hazard.Life * 2f);
+                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? PoolGreen : Danger;
+                color.a = warns ? 0.2f : 0.38f * Mathf.Clamp01(hazard.Life * 2f);
                 _hazards[i].color = color;
                 _hazards[i].transform.position = _hazardWarnings[i].transform.position = hazard.Position.ToUnity();
                 _hazards[i].sprite = _hazardWarnings[i].sprite = _art.Fit(_art.Circle, hazard.Radius);
                 _hazards[i].transform.localScale = Vector3.one * hazard.Radius;
+
+                if (!warns && hazard.Type == HazardType.Pool) StirPool(hazard);
 
                 color.a = 0.3f;
                 _hazardWarnings[i].enabled = warns;
@@ -852,6 +868,7 @@ namespace DungeonCrawlers.Game
             view.enabled = true;
             view.drawMode = SpriteDrawMode.Simple;
             view.sortingOrder = isOnTop ? EffectOrder + 3 : !isFlat ? EffectOrder : sprite == _art.Ring ? FlatOrder + 1 : FlatOrder;
+            view.flipX = false;
             view.color = color;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
             Shape(view, sprite, startScale, length);

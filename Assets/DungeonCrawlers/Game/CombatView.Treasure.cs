@@ -41,23 +41,35 @@ namespace DungeonCrawlers.Game
                     AddEffect(_art.Ring, position, 0f, HeroInfo.For(sim.Cage.Captive.Class).Color, 1f, 0.3f, 3f);
                     break;
                 case SimEventType.CageOpened:
-                    AddEffect(_art.Hero(sim.Cage.Captive.Class, sim.Cage.Captive.Race), position, 0f, Color.white, 1.5f, 1f, 1.6f);
+                    AddEffect(_art.Hero(sim.Cage.Captive.Class, sim.Cage.Captive.Race), position, 0f, Color.white, 1.5f, 1f, 1f);
+                    AddPillar(position);
+                    Spray(Fx.StoneShard, position, 8, 4f, 0.6f);
                     AddEffect(_art.Ring, position, 0f, HeroInfo.For(sim.Cage.Captive.Class).Color, 0.8f, 0.5f, simEvent.Radius * 1.5f);
                     break;
                 case SimEventType.ChestHelped:
                     AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 1.6f, 0.5f);
                     break;
                 case SimEventType.ChestSmashed:
-                    AddEffect(_art.Circle, position, 0f, HeroColor(sim, simEvent, 0.7f), 0.2f, 0.4f, 1.1f);
+                    Play(Fx.Hit, position, 0.2f);
+                    Spray(Fx.StoneShard, position, 5, 3.5f);
                     break;
                 case SimEventType.ChestOpened:
-                    AddEffect(_art.Circle, position, 0f, new Color(1f, 0.9f, 0.5f, 0.7f), 0.5f, 0.4f, simEvent.Radius);
-                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.7f, 0.5f, simEvent.Radius * 1.5f);
+                    AddRiches(position, simEvent.Radius);
                     break;
                 case SimEventType.PickupTaken:
-                    AddEffect(_art.Ring, position, 0f, TreasureInfo.ColorOf((PickupType)simEvent.Subject), 0.45f, 0.4f, simEvent.Radius);
+                    Color taken = TreasureInfo.ColorOf((PickupType)simEvent.Subject);
+                    AddEffect(_art.Ring, position, 0f, taken, 0.45f, 0.4f, simEvent.Radius);
+                    Rise(Fx.Spark(Element.Light), position, 4, 0.6f, taken);
                     break;
             }
+        }
+
+        /// <summary>Gold light bursts out of a chest or a sack.</summary>
+        private void AddRiches(Vector2 position, float radius)
+        {
+            AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.7f, 0.5f, radius * 1.5f);
+            Play(Fx.Burst(Element.Holy), position, 0.45f);
+            Spray(Fx.Spark(Element.Holy), position + new Vector2(0f, 0.3f), 14, 4.5f, 0.8f);
         }
 
         private void DrawTreasure(CombatSim sim, float blend)

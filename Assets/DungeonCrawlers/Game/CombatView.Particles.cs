@@ -47,16 +47,18 @@ namespace DungeonCrawlers.Game
         /// <param name="tint">For grey pictures.</param>
         /// <param name="framesPerSecond">Repeats the frames instead of playing them once.</param>
         /// <param name="length">For rays and bolts, which repeat to this length.</param>
+        /// <param name="isMirrored">For pictures of something that looks to the right, but goes left.</param>
         /// <param name="isMinor">Left out while a lot is going on.</param>
         private void Play(Sprite[] frames, Vector2 at, float seconds, float delay = 0f, Vector2 velocity = default, float gravity = 0f,
             Color? tint = null, float angle = 0f, int order = ParticleOrder, float framesPerSecond = 0f, float length = 0f,
-            float scale = 1f, bool isMinor = false)
+            float scale = 1f, bool isMinor = false, bool isMirrored = false)
         {
             if (_particles.Count >= (isMinor ? MaxMinorParticles : MaxParticles)) return;
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(frames[0], "Effect", order);
             view.sprite = frames[0];
             view.drawMode = length > 0f ? SpriteDrawMode.Tiled : SpriteDrawMode.Simple;
             if (length > 0f) view.size = new Vector2(length, frames[0].rect.height / SpriteSheet.PixelsPerUnit);
+            view.flipX = isMirrored;
             view.color = tint ?? Color.white;
             view.sortingOrder = order;
             view.enabled = delay <= 0f;
@@ -157,8 +159,16 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>A beam of light from a point to where the direction leads.</summary>
-        private void Ray(Vector2 from, Vector2 direction, Element element, float seconds, Color? tint = null, float delay = 0f) =>
+        private void Ray(Vector2 from, Vector2 direction, Element element, float seconds, float delay = 0f, Color? tint = null) =>
             Play(Fx.Ray(element), from + direction * 0.5f, seconds, delay, tint: tint, angle: Degrees(direction), length: direction.magnitude);
+
+        /// <summary>The path of a blow or of healing that goes to a single target.</summary>
+        private void Streak(Vector2 from, Vector2 direction, Element element, float seconds, Color? tint = null)
+        {
+            float length = direction.magnitude;
+            if (length < 0.05f) return;
+            Play(Fx.Streak(element), from + direction * 0.5f, seconds, tint: tint, angle: Degrees(direction), length: length);
+        }
 
         /// <summary>Crackling lightning, with a flash where it strikes.</summary>
         private void Bolt(Vector2 from, Vector2 direction, float seconds = 0.2f, float delay = 0f)

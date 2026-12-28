@@ -67,9 +67,16 @@ namespace DungeonCrawlers.Game
         public readonly Sprite[] Hit;
         public readonly Sprite[] ShadowCut;
         public readonly Sprite[] BloodCut;
+
+        /// <summary>Grey, to be coloured in.</summary>
+        public readonly Sprite[] LightCut;
         public readonly Sprite[] Claw;
         public readonly Sprite[] Skull;
         public readonly Sprite[] Shield;
+
+        // Both look to the right.
+        public readonly Sprite[] Bee;
+        public readonly Sprite[] Snake;
 
         /// <summary>Climbs out of the floor.</summary>
         public readonly Sprite[] Demon;
@@ -102,6 +109,9 @@ namespace DungeonCrawlers.Game
             Hit = _sheet.Frames("Hit");
             ShadowCut = _sheet.Frames("Cut/Shadow");
             BloodCut = _sheet.Frames("Cut/Blood");
+            LightCut = _sheet.Frames("Cut/Light");
+            Bee = _sheet.Frames("Bee");
+            Snake = _sheet.Frames("Snake");
             Claw = _sheet.Frames("Claw");
             Skull = _sheet.Frames("Skull");
             Shield = _sheet.Frames("Shield");
@@ -119,6 +129,12 @@ namespace DungeonCrawlers.Game
 
         /// <summary>A stretch of light that starts wide and thins out. Only some elements have one.</summary>
         public Sprite[] Ray(Element element) => _sheet.Frames("Ray/" + element);
+
+        /// <summary>A thin ray, for blows that go from one to the next.</summary>
+        public Sprite[] Streak(Element element) => _sheet.Frames("Streak/" + element);
+
+        /// <summary>A ray about two units wide.</summary>
+        public Sprite[] Beam(Element element) => _sheet.Frames("Beam/" + element);
 
         /// <summary>The front of a shock wave. Grey, to be coloured in.</summary>
         /// <param name="scale">One, unless the ring has to be bigger than any that was drawn.</param>

@@ -140,7 +140,8 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case AutoAbility.SmokeBomb:
-                    Fill(Fx.Burst(Element.Smoke), position, radius, PiecesFor(radius, 0.55f), 0.8f, 0.2f);
+                    // Behind whoever stands in it, so the party is never lost in its own smoke.
+                    Fill(Fx.Burst(Element.Smoke), position, radius, PiecesFor(radius, 0.55f), 0.8f, 0.2f, isStanding: true);
                     break;
 
                 case AutoAbility.FlashPowder:
@@ -169,7 +170,7 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case AutoAbility.Bloodlust:
-                    Play(Fx.Burst(Element.Blood), position, 0.45f);
+                    Stand(Fx.Burst(Element.Blood), position + Behind, 0.45f);
                     Rise(Fx.Chevron, position, 3, 0.7f, Blood);
                     break;
 
@@ -246,14 +247,14 @@ namespace DungeonCrawlers.Game
             switch (signature)
             {
                 case Signature.KillingShot:
-                    Ray(position, way, Element.Light, 0.35f);
+                    Streak(position, way, Element.Light, 0.35f);
                     Play(_arrow, position + way, 0.5f, angle: Degrees(way), order: ParticleOrder + 1);
                     Play(Fx.Burst(Element.Holy), position + way, 0.4f);
                     Spray(Fx.BloodDrop, position + way, 8, 4f);
                     return;
 
                 case Signature.Assassinate:
-                    Ray(position, way, Element.Blood, 0.3f);
+                    Streak(position, way, Element.Blood, 0.3f);
                     Play(Fx.BloodCut, position + way, 0.3f);
                     Play(Fx.BloodCut, position + way, 0.3f, 0.08f, angle: 90f);
                     Play(Fx.Skull, position + way + new Vector2(0f, 0.9f), 0.8f, 0.1f, new Vector2(0f, 0.6f), order: ParticleOrder + 1);
@@ -295,7 +296,7 @@ namespace DungeonCrawlers.Game
 
                 case Signature.RaiseTheDead:
                     Circle(Fx.BoneSpike, position, 7, radius * 0.8f, 0.7f);
-                    Fill(Fx.Burst(Element.Dust), position, radius, 4, 0.5f, 0.1f);
+                    Fill(Fx.Burst(Element.Dust), position, radius, 4, 0.5f, 0.1f, isStanding: true);
                     break;
 
                 case Signature.Decoy:

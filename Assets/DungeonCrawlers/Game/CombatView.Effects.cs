@@ -10,6 +10,9 @@ namespace DungeonCrawlers.Game
         private static readonly Vector2 ArrowFall = new Vector2(3.5f, -13f);
         private static readonly Vector2 HailFall = new Vector2(-3.5f, -11f);
 
+        /// <summary>Added to a hero's place, it puts a cloud at the hero's back instead of over the face.</summary>
+        private static readonly Vector2 Behind = new Vector2(0f, 0.15f);
+
         private Element _deathElement;
         private Sprite[] _deathShard;
 
@@ -125,7 +128,7 @@ namespace DungeonCrawlers.Game
             if (sim.Heroes[simEvent.Subject].Stats.Signature == Signature.Frenzy)
             {
                 Rise(Fx.Chevron, position, 4, 0.7f, Blood);
-                Play(Fx.Burst(Element.Blood), position, 0.45f);
+                Stand(Fx.Burst(Element.Blood), position + Behind, 0.45f);
                 return;
             }
 
@@ -255,6 +258,15 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>Bubbles rise from poison and burst.</summary>
+        private void StirPool(in Hazard pool)
+        {
+            const float perSquareUnit = 0.35f;
+            if (Random.value > perSquareUnit * Mathf.PI * pool.Radius * pool.Radius * _frameSeconds) return;
+            Vector2 at = pool.Position.ToUnity() + Random.insideUnitCircle * (pool.Radius * 0.85f);
+            Play(Fx.Puff(Element.Nature), at, 0.5f, velocity: new Vector2(0f, 0.5f), order: GroundOrder + 3, isMinor: true);
+        }
+
         /// <summary>Areas that last keep moving, so they are easy to tell from the floor.</summary>
         private void StirZone(in Zone zone, HeroStats owner)
         {
@@ -266,6 +278,9 @@ namespace DungeonCrawlers.Game
             {
                 case ZoneType.Sanctuary:
                     Play(Fx.Spark(Element.Holy), at, 0.7f, velocity: up, isMinor: true);
+                    break;
+                case ZoneType.IceStorm:
+                    if (_particles.Count < MaxMinorParticles) Drop(Fx.IceShard, at, HailFall, 0f, Element.Frost);
                     break;
                 case ZoneType.Thorns:
                     if (_particles.Count < MaxMinorParticles) Stand(Fx.ThornSpike, at, 0.7f);

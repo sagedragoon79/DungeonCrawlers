@@ -444,16 +444,19 @@ namespace DungeonCrawlers.Game
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.8f, 0.3f, 2.5f);
                     return true;
                 case SimEventType.KeyTaken:
-                    AddEffect(_art.Key, position, 0f, Color.white, 0.9f, 1f, 2f);
+                    AddEffect(_art.Key, position, 0f, Color.white, 0.9f, 1f, 1f, isOnTop: true);
+                    Spray(Fx.Spark(Element.Holy), position, 8, 3.5f, 0.6f);
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.6f, 0.4f, 2.5f);
                     return true;
                 case SimEventType.SecretFound:
                     AddEffect(_art.Ring, position, 0f, MapInfo.Secret, 0.9f, 0.3f, 3f);
+                    Rise(Fx.Spark(Element.Light), position, 6, 0.9f, MapInfo.Secret, 0.9f);
                     return true;
                 case SimEventType.DoorOpened:
                     bool isSecret = sim.Map.Doors[simEvent.Subject].IsSecret;
                     if (isSecret) _shakeUntil = Time.time + 0.4f;
-                    AddEffect(_art.Circle, position, 0f, Dust * new Color(1f, 1f, 1f, 0.8f), 0.7f, 0.8f, simEvent.Radius);
+                    Fill(Fx.Burst(Element.Dust), position, simEvent.Radius, 6, 0.55f, 0.15f);
+                    if (isSecret) Spray(Fx.StoneShard, position, 12, 5f, 0.7f);
                     AddEffect(_art.Ring, position, 0f, isSecret ? MapInfo.Secret : UiKit.Gold, 0.8f, 0.5f, simEvent.Radius * 1.5f);
                     return true;
                 case SimEventType.TrapFound:
@@ -462,18 +465,41 @@ namespace DungeonCrawlers.Game
                 case SimEventType.TrapTriggered:
                     return true;
                 case SimEventType.TrapSprung:
-                    Color color = MapInfo.ColorOf(sim.Traps[simEvent.Subject].Kind);
+                    TrapKind kind = sim.Traps[simEvent.Subject].Kind;
                     while (_sprungUntil.Count <= simEvent.Subject) _sprungUntil.Add(0f);
                     _sprungUntil[simEvent.Subject] = sim.Time + SprungSeconds;
-                    color.a = 0.6f;
-                    AddEffect(_art.Circle, position, 0f, color, 0.3f, simEvent.Radius * 0.5f, simEvent.Radius);
-                    AddEffect(_art.Ring, position, 0f, color, 0.45f, simEvent.Radius * 0.6f, simEvent.Radius * 1.2f);
+                    Wave(position, MapInfo.ColorOf(kind), 0.45f, simEvent.Radius * 0.6f, simEvent.Radius);
+                    AddTrap(kind, position, simEvent.Radius);
                     return true;
                 case SimEventType.TrapDisarmed:
                     AddEffect(_art.Ring, position, 0f, MapInfo.Rebuilt, 0.7f, simEvent.Radius, 0.4f);
+                    Spray(Fx.StoneShard, position, 5, 3f);
                     return true;
                 default:
                     return false;
+            }
+        }
+
+        private void AddTrap(TrapKind kind, Vector2 position, float radius)
+        {
+            switch (kind)
+            {
+                case TrapKind.Webs:
+                    Fill(Fx.Burst(Element.Smoke), position, radius, 5, 0.6f, 0.15f);
+                    break;
+                case TrapKind.Flames:
+                    Fill(Fx.Flame, position, radius, PiecesFor(radius, 0.8f), 0.6f, 0.15f, isStanding: true);
+                    Play(Fx.Burst(Element.Fire), position, 0.4f);
+                    break;
+                case TrapKind.Spores:
+                    Fill(Fx.Burst(Element.Nature), position, radius, 5, 0.7f, 0.2f);
+                    break;
+                case TrapKind.Frost:
+                    Fill(Fx.IceSpike, position, radius, PiecesFor(radius, 0.8f), 0.8f, 0.15f, isStanding: true);
+                    break;
+                default:
+                    Fill(Fx.StoneSpike, position, radius, PiecesFor(radius, 1f), 0.7f, 0.05f, isStanding: true);
+                    break;
             }
         }
     }
