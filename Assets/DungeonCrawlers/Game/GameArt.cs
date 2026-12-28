@@ -58,6 +58,18 @@ namespace DungeonCrawlers.Game
         public readonly Sprite WallCrack;
         public readonly Sprite Key;
 
+        /// <summary>The sill of an open gate, its bars across a hallway that leads up, the bars seen from the end, and what a boss leaves.</summary>
+        public readonly Sprite GateSlot;
+        public readonly Sprite GateBars;
+        public readonly Sprite GateSide;
+        public readonly Sprite GateBroken;
+
+        /// <summary>Full, and empty.</summary>
+        public readonly Sprite[] Spring;
+
+        /// <summary>Over the heads of sleeping monsters.</summary>
+        public readonly Sprite Sleep;
+
         /// <summary>Waiting and going off, indexed by <see cref="Sim.TrapKind"/>.</summary>
         public readonly Sprite[][] Traps;
 
@@ -176,6 +188,12 @@ namespace DungeonCrawlers.Game
             Padlock = _sheet.One("Padlock");
             WallCrack = _sheet.One("WallCrack");
             Key = _sheet.One("Key");
+            GateSlot = _sheet.One("GateSlot");
+            GateBars = _sheet.One("GateBars");
+            GateSide = _sheet.One("GateSide");
+            GateBroken = _sheet.One("GateBroken");
+            Spring = _sheet.Frames("Spring");
+            Sleep = _sheet.One("Sleep");
             Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();
             _shots = Names<ShotStyle>().Select(_sheet.One).ToArray();

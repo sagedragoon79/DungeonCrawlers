@@ -321,7 +321,7 @@ namespace DungeonCrawlers.Sim
         {
             ref Enemy enemy = ref _enemies[index];
             if (enemy.Health <= 0f) return;
-            enemy.Health -= damage;
+            enemy.Health -= damage * BossOpenness(enemy);
             if (enemy.Health > 0f) Emit(SimEventType.EnemyHit, enemy.Position, Vector2.Zero, 0f, enemy.Id);
         }
 

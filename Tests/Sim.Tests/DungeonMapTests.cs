@@ -9,8 +9,11 @@ namespace DungeonCrawlers.Tests
 {
     public class DungeonMapTests
     {
-        private static DungeonMap MapFor(int seed, int roughness = 0) =>
-            new DungeonMap(new MapPlan { Roughness = roughness }, new SimRandom(seed * 7919 + 1));
+        /// <summary>Every fifth seed has the same layout, and every seventh the same kind of rooms.</summary>
+        private static DungeonMap MapFor(int seed, int roughness = 0) => new DungeonMap(new MapPlan
+        {
+            Roughness = roughness, Layouts = new[] { (MapLayout)(seed % 5) }, Shapes = new[] { (RoomShape)(seed % 7) }
+        }, new SimRandom(seed * 7919 + 1));
 
         private static string Draw(DungeonMap map)
         {
@@ -22,6 +25,8 @@ namespace DungeonCrawlers.Tests
                     char c = map.IsOpen(x, y) ? '.' : '#';
                     foreach (MapDoor door in map.Doors)
                         if (x >= door.Cells.X && x < door.Cells.Right && y >= door.Cells.Y && y < door.Cells.Top) c = door.IsSecret ? '?' : 'D';
+                    foreach (MapGate gate in map.Gates)
+                        if (x >= gate.Cells.X && x < gate.Cells.Right && y >= gate.Cells.Y && y < gate.Cells.Top) c = '=';
                     if (map.TrapSpots.Any(s => Vector2.Distance(s, map.CentreOf(x, y)) < 1f)) c = '^';
                     text.Append(c);
                 }
@@ -35,7 +40,11 @@ namespace DungeonCrawlers.Tests
         [Test, Explicit("Prints a few maps.")]
         public void DrawMaps()
         {
-            for (int seed = 0; seed < 3; seed++) TestContext.Out.WriteLine(Draw(MapFor(seed, seed)));
+            for (int seed = 0; seed < 10; seed++)
+            {
+                DungeonMap map = MapFor(seed, seed % 4);
+                TestContext.Out.WriteLine($"{map.Layout}, {string.Join(" ", map.Rooms.Select(r => r.Shape))}\n{Draw(map)}");
+            }
         }
 
         [Test]
@@ -46,7 +55,7 @@ namespace DungeonCrawlers.Tests
             field.Lead(Vector2.Zero);
             foreach (MapRoom room in map.Rooms)
             {
-                Vector2 middle = map.MinOf(room.Cells) + new Vector2(room.Cells.Width, room.Cells.Height) * 0.5f;
+                Vector2 middle = room.Middle;
                 bool closed = room.Kind == RoomKind.Treasury || room.Kind == RoomKind.Secret;
                 Assert.That(float.IsInfinity(field.DistanceFrom(middle)), Is.EqualTo(closed), $"{room.Kind} at {room.Cells.X} {room.Cells.Y} {room.Cells.Width} {room.Cells.Height}\n{Draw(map)}");
             }
@@ -61,12 +70,14 @@ namespace DungeonCrawlers.Tests
         public void HasALockedTreasuryASecretRoomAndHallwaysWithTraps([Range(0, 20)] int seed)
         {
             DungeonMap map = MapFor(seed);
-            Assert.That(map.Rooms.Count, Is.EqualTo(9));
+            Assert.That(map.Rooms.Count, Is.InRange(7, 9));
+            Assert.That(map.Rooms.Count(r => r.Kind == RoomKind.Chamber), Is.InRange(4, 6), "room for all that a run has to offer");
             Assert.That(map.Rooms.Count(r => r.Kind == RoomKind.Treasury), Is.EqualTo(1));
             Assert.That(map.Rooms.Count(r => r.Kind == RoomKind.Secret), Is.EqualTo(1));
             Assert.That(map.Doors.Count(d => !d.IsSecret), Is.EqualTo(1));
-            Assert.That(map.Doors.Count(d => d.IsSecret), Is.EqualTo(6));
-            Assert.That(map.TrapSpots.Count, Is.EqualTo(7));
+            Assert.That(map.Doors.Count(d => d.IsSecret), Is.InRange(4, 8));
+            Assert.That(map.Gates.Count, Is.EqualTo(2));
+            Assert.That(map.TrapSpots.Count, Is.GreaterThanOrEqualTo(5));
             Assert.That(map.TrapSpots.All(map.IsOpenAt));
         }
 
@@ -99,7 +110,7 @@ namespace DungeonCrawlers.Tests
             foreach (MapRoom room in map.Rooms.Where(r => r.Kind == RoomKind.Chamber))
             foreach (float radius in new[] { 0.35f, 1.1f })
             {
-                Vector2 at = map.MinOf(room.Cells) + new Vector2(room.Cells.Width, room.Cells.Height) * 0.5f;
+                Vector2 at = room.Middle;
                 float steps = 0f;
                 while (at.Length() > 1.5f && steps < 100f)
                 {

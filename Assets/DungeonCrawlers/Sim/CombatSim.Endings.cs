@@ -139,9 +139,8 @@ namespace DungeonCrawlers.Sim
             // A captive nobody freed is dragged along and shows up again below.
             if (Cage != null && !Cage.IsOpen) Cage = null;
             foreach (TeamTechnique team in _techniques) team.BeatsLeft = 0;
-            _bossArrived = BossIsEnraged = false;
-            BossAction = BossAction.Chase;
-            _bossTurn = 0;
+            _bossArrived = false;
+            ResetBoss();
             _spawnDebt = 0f;
             _nextSpawn = default;
             WebTime = 0f;
@@ -160,6 +159,7 @@ namespace DungeonCrawlers.Sim
             // Its last attack dies with it.
             BossAction = BossAction.Chase;
             _enemyShotCount = _hazardCount = 0;
+            DestroyBossWork();
 
             if (Floor > 1) Sack *= 2f;
             IsEscaping = true;

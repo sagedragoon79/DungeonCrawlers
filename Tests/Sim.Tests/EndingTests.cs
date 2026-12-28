@@ -16,6 +16,7 @@ namespace DungeonCrawlers.Tests
         {
             var config = new SimConfig { FirstLevelExperience = int.MaxValue };
             Dungeon.All[(int)kind].ApplyTo(config);
+            if (config.Map != null) config.Map.Sleepers = 0;
             config.BossSeconds = 1f;
             config.Boss.Health = 1f;
             config.FirstWaveSpawnsPerSecond = config.SpawnsPerSecondPerWave = 0f;

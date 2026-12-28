@@ -14,7 +14,10 @@ namespace DungeonCrawlers.Sim
         private const int WallCost = 6;
 
         /// <summary>More than the dearest step, so a ring of lists is enough to walk outwards in order.</summary>
-        private const int Buckets = 32;
+        private const int Buckets = 128;
+
+        /// <summary>Walking around is worth it if that is shorter than waiting for a gate to rise.</summary>
+        private const int GateCost = 90;
 
         /// <summary>How many cells ahead a walker looks for a straight line.</summary>
         private const int LookAhead = 5;
@@ -73,12 +76,12 @@ namespace DungeonCrawlers.Sim
             for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (dx == 0 && dy == 0 || !_map.IsOpen(x + dx, y + dy)) continue;
+                if (dx == 0 && dy == 0 || !_map.IsFloor(x + dx, y + dy)) continue;
                 bool slanted = dx != 0 && dy != 0;
                 // Nobody squeezes past a corner.
-                if (slanted && (!_map.IsOpen(x + dx, y) || !_map.IsOpen(x, y + dy))) continue;
+                if (slanted && (!_map.IsFloor(x + dx, y) || !_map.IsFloor(x, y + dy))) continue;
                 int to = from + dy * _map.Width + dx;
-                int total = cost + (slanted ? Slanted : Straight) + (_map.Clearance(to) == 1 ? WallCost : 0);
+                int total = cost + (slanted ? Slanted : Straight) + (_map.Clearance(to) == 1 ? WallCost : 0) + (_map.IsBarred(to) ? GateCost : 0);
                 if (total >= _cost[to]) continue;
                 _cost[to] = total;
                 _next[to] = from;

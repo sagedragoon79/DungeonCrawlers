@@ -9,6 +9,8 @@ namespace DungeonCrawlers.Game
         public static readonly Color Secret = new Color(0.8f, 0.6f, 1f);
         public static readonly Color Armed = new Color(1f, 0.35f, 0.25f);
 
+        public static readonly Color Spring = new Color(0.35f, 0.85f, 1f);
+
         /// <summary>A trap that now works for the party.</summary>
         public static readonly Color Rebuilt = new Color(0.4f, 1f, 0.5f);
 

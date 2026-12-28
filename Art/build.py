@@ -15,7 +15,7 @@ from canvas import CLASSES,DIRS,PAL,RACES
 from equipment import RUNES,TRINKETS
 from items import ITEMS
 from monsters import BOSSES,COMPANIONS,ENEMIES,bear
-from passages import PASSAGES,TRAPS,walltop
+from passages import PASSAGES,TRAPS,spring,walltop
 from rules import PLACES,RULES,STAR,STAR_PIVOT
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,totem,wall
 from surprises import SURPRISES,crackedwall,goblin
@@ -43,7 +43,8 @@ for n,fn in ITEMS.items(): add(f'Item/{n}',[fn().g])
 for n,s in RULES.items(): add(f'Rule/{n}',[s.g])
 add('FallingStar',[STAR().g],STAR_PIVOT)
 for n,fn in TRAPS.items(): add(f'Trap/{n}',[fn().g,fn(True).g])
-for n,fn in {**THINGS,**PLACES,**SURPRISES,**PASSAGES}.items(): add(n,[fn().g],tiled=n=='DoorLeaf')
+for n,fn in {**THINGS,**PLACES,**SURPRISES,**PASSAGES}.items(): add(n,[fn().g],tiled=n=='DoorLeaf' or n.startswith('Gate'))
+add('Spring',[spring().g,spring(True).g])
 add('Totem',[totem().g],(16,4)); add('Enemy/Goblin',[goblin(f).g for f in range(4)]); add('GoblinLoot',[goblin(f,True).g for f in range(4)],(16,16)); add('CrackedWall',[crackedwall().g],(16,80))
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'

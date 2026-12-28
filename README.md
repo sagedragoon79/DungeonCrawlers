@@ -90,10 +90,13 @@ When a hero falls, hold the party beside them for three seconds to revive them. 
 
 The depths take turns through five dungeons, each with its own floor plan, enemies and boss. Pillars stand in different places every run. They block walkers and enemy shots, but not your own shots.
 
-Every run builds a new map: a great hall in the middle, hallways that lead off it, and side rooms at their ends. Rooms stay dark until the party has looked into them, and the small map at the top right fills in along the way. Walls stop everyone's shots and sight, so a hallway is a good place to make a horde line up, but enemies come from both ends. Only Wraiths and the Gravewarden pass through walls. Arrows beside the party point along the way to walk.
+Every run builds a new map around a great hall. There are five layouts: a crossroads, long galleries, a ring of rooms like a cloister, one winding way, and very long halls. Each dungeon uses the ones that suit it. Side rooms can be open or have blocks, islands, columns, dividing walls or niches in them. Rooms stay dark until the party has looked into them, and the small map at the top right fills in along the way. Walls stop everyone's shots and sight, so a hallway is a good place to make a horde line up, but enemies come from both ends. Only Wraiths and the Gravewarden pass through walls. Arrows beside the party point along the way to walk.
 
 - **The treasury** lies behind a locked door and holds the golden chest. Find the key in one of the side rooms, or pick, smash or knock the lock like that of a chest.
 - **Secret passages** hide behind a thin crack in a wall. One leads to a hidden room with a chest, and another is a shortcut. They open when the party comes close enough to notice them.
+- **Iron gates** hang in two hallways. When the party has walked through with a crowd at its heels, the gate falls behind it for six seconds. Shots and spells pass through the bars, and the horde has to wait or walk around. Then it stays up for at least twelve seconds. A boss smashes it for good.
+- **A healing spring** stands in one of the rooms. It gives every hero 45% of their health back, once per dungeon, and waits until the party is really hurt.
+- **Sleeping monsters** lie around the key, with a giant guardian that drops a power boost. They wake when someone comes close or hurts one of them.
 - **Traps** lie in the hallways: spikes, webs, flames, spores or frost, depending on the dungeon. A trap goes off just after a hero steps on it and hits everyone on it, enemies too. Stay near a known trap without stepping on it to disarm it.
 
 Rogues, Rangers, Bards and Halflings are scouts. Each point of scouting, up to three, lets the party notice traps and secrets from further away and disarm traps faster. With a scout, a disarmed trap is rebuilt: it then goes off six times under crowds of enemies and leaves heroes alone.
@@ -106,7 +109,19 @@ Rogues, Rangers, Bards and Halflings are scouts. Each point of scouting, up to t
 | 4, 9, 14 and so on | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
 | 5, 10, 15 and so on | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
 
-From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
+From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health. From depth 11, every boss knows one more move.
+
+At 60% health a boss changes and brings out a move of its own:
+
+| Boss | Its own move | What to do |
+| --- | --- | --- |
+| The Bone King | Three rings of bone break through the floor, one further out after the other | Step into a ring that has just gone |
+| The Broodmother | Lays four eggs that hatch into spiderlings after six seconds | Smash them |
+| The Cinder Golem | Fire runs outward in a cross, then along the lines in between | Stand between the lines and strike, because it is worn out until the fire ends |
+| The Mire Queen | Dives, follows the party under the floor and bursts out of it | Leave the red circle |
+| The Pale Lich | Raises three soul lanterns. While one burns, he takes 40% of all damage | Break them, or wait ten seconds |
+
+A boss that charges into a wall or a pillar is dazed for two seconds and takes half again as much damage.
 
 ### After the boss
 

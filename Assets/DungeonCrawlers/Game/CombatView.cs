@@ -131,6 +131,7 @@ namespace DungeonCrawlers.Game
             _floor = NewRenderer(null, "Floor", FloorOrder);
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(null, "Wall", FloorOrder + 1);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 4);
+            _bossShield = NewRenderer(art.Ring, "Boss shield", BacklightOrder);
             BuildPointers();
             BuildTreasure();
             BuildEndings();
@@ -404,7 +405,7 @@ namespace DungeonCrawlers.Game
                         Fill(Fx.HolyFlame, position, simEvent.Radius * 0.7f, 8, 0.9f, 0.3f, isStanding: true);
                         break;
                     default:
-                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent) && !ReadMapEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
+                        if (!ReadBossEvent(sim, simEvent) && !ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent) && !ReadMapEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }
@@ -435,6 +436,7 @@ namespace DungeonCrawlers.Game
             FindHeroes();
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
+            DrawBossState(sim, blend);
             DrawSurprises(sim, blend);
             DrawBossPointer(sim);
             DrawLockPointer(sim);
@@ -565,14 +567,14 @@ namespace DungeonCrawlers.Game
                 bool isBoss = enemy.Type == EnemyType.Boss;
                 Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
-                view.sprite = enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
+                view.sprite = enemy.FreezeTime > 0f || enemy.StopTime > 0f || enemy.IsAsleep ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
                 view.flipX = !isBoss && position.x > sim.PartyPosition.X;
                 view.transform.position = position;
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
                 view.sortingOrder = OrderFor(position);
-                view.color = EnemyColor(enemy);
+                view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
             }
 
@@ -599,6 +601,8 @@ namespace DungeonCrawlers.Game
             if (enemy.FreezeTime > 0f) return Frozen;
             if (enemy.StopTime > 0f) return Stopped;
             if (enemy.Action == EnemyAction.WindUp) return Color.Lerp(Color.white, Danger, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
+            if (enemy.Type == EnemyType.Egg && enemy.ActionTime < HatchingSeconds)
+                return Color.Lerp(Color.white, Danger, 0.35f + 0.35f * Mathf.Sin(Time.time * 20f));
             if (enemy.HoldTime > 0f) return Rooted;
             if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
             if (enemy.MarkTime > 0f) return Marked;

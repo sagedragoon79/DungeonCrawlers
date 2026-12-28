@@ -16,6 +16,12 @@ namespace DungeonCrawlers.Game
         private bool ReadEndingEvent(CombatSim sim, in SimEvent simEvent)
         {
             string text;
+            if (simEvent.Type == SimEventType.BossChanged)
+            {
+                ShowBanner(_kit.Art.Bosses[(int)sim.Config.Dungeon.Kind][0], BossRed, BossInfo.DescribeChange(sim.Config.Dungeon));
+                return true;
+            }
+
             if (simEvent.Type == SimEventType.RuneFound)
             {
                 Rune rune = Rune.All[simEvent.Subject];
@@ -53,7 +59,7 @@ namespace DungeonCrawlers.Game
             _bossBar.SetActive(true);
             if (!sim.IsEscaping)
             {
-                ShowBossBar(sim.Config.Dungeon.BossName, sim.BossHealth, BossRed);
+                ShowBossBar(BossInfo.Title(sim), sim.BossHealth, sim.LanternCount > 0 ? BossInfo.Shielded : BossRed);
                 return;
             }
 
