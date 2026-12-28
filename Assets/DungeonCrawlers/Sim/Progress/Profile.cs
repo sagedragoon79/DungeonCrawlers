@@ -20,6 +20,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>However deep they are found, new heroes still have most of the levels ahead of them.</summary>
         private const int MaxRecruitLevel = 15;
 
+        private const int FirstPrestigeChange = 10000;
+
+        /// <summary>The price stops growing here, before it no longer fits in a number.</summary>
+        private const int MostDoublings = 16;
+
         /// <summary>There is one hero of every race and class to find.</summary>
         public static int HeroesInTheWorld => AllClasses.Length * Race.All.Count;
 
@@ -183,12 +188,39 @@ namespace DungeonCrawlers.Sim
                 : hero.Level >= HeroLevels.SecondPrestigeLevel && SecondPrestigeOf(hero) == null && prestige.GoesWith(first);
         }
 
-        /// <summary>Takes a first or a second prestige class. There is no way back from this choice.</summary>
+        /// <summary>Takes a first or a second prestige class, for free. Another one later costs gold.</summary>
         public bool ChoosePrestige(HeroProgress hero, PrestigeClass prestige)
         {
             if (!CanChoose(hero, prestige)) return false;
             if (PrestigeOf(hero) == null) hero.Prestige = prestige.Id;
             else hero.SecondPrestige = prestige.Id;
+            return true;
+        }
+
+        /// <summary>What this hero pays for the next change of prestige class, twice as much as for the one before.</summary>
+        public static int PrestigeChangeCost(HeroProgress hero) =>
+            FirstPrestigeChange << Math.Clamp(hero.PrestigeChanges, 0, MostDoublings);
+
+        /// <summary>True when starting over with this prestige class would change anything, whatever it costs.</summary>
+        public bool IsPrestigeChange(HeroProgress hero, PrestigeClass prestige)
+        {
+            PrestigeClass first = PrestigeOf(hero);
+            return first != null && prestige.Class == hero.Type && (prestige != first || SecondPrestigeOf(hero) != null);
+        }
+
+        public bool CanChangePrestige(HeroProgress hero, PrestigeClass prestige) =>
+            IsPrestigeChange(hero, prestige) && Gold >= PrestigeChangeCost(hero);
+
+        /// <summary>
+        /// Makes this the hero's first prestige class. A second one is given up, and can be chosen again for free.
+        /// </summary>
+        public bool ChangePrestige(HeroProgress hero, PrestigeClass prestige)
+        {
+            if (!CanChangePrestige(hero, prestige)) return false;
+            Data.Gold -= PrestigeChangeCost(hero);
+            hero.PrestigeChanges++;
+            hero.Prestige = prestige.Id;
+            hero.SecondPrestige = "";
             return true;
         }
 
