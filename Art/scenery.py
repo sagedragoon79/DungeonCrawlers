@@ -9,8 +9,8 @@ def chest(gold=False,open=False,trapped=False):
     for x in(5,24): s.rows(9+(open*5),[(x,x+2)]*(19-open*5),t)
     s.rows(15,[(3,28)]*2,t); s.px(5 if not gold else 1,*[(x,y) for x in range(9,23) for y in(20,24)])
     if not open: s.rows(13,[(13,18)]*7,'silver' if gold else 'gold'); s.px(INK,(15,16),(16,16),(15,17),(16,17),(16,18))
-    if trapped: # needles stick out of the lid, and the keyhole glows
-        for x in(8,12,19,23): s.rows(4,[(x,x)]*6,(20,)*4); s.px(19,(x,4)); s.px(8,(x,3))
+    if trapped: # steel spikes stick out of the lid, and the keyhole glows
+        for x in(6,11,18,23): s.rows(1,[(x+1,x+1),(x+1,x+1),(x,x+1),(x,x+1),(x,x+2),(x,x+2),(x,x+2),(x,x+2)],(24,22,20,19)); s.px(19,(x+1,1),(x+1,2),(x,4),(x,5))
         s.px(8,*[(x,y) for x in(15,16) for y in(16,17,18)]); s.px(11,(15,16)); s.px(7,(14,17),(17,17))
     return s.done()
 def mimic(f=0):
