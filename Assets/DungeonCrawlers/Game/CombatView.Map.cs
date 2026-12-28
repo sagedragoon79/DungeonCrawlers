@@ -349,8 +349,9 @@ namespace DungeonCrawlers.Game
                 // Each one breathes in its own time.
                 float breath = Mathf.Repeat(sim.Time * 0.5f + enemy.Id * 0.37f, 1f);
                 SpriteRenderer sign = _sleepSigns[count++];
-                sign.transform.position = enemy.Position.ToUnity() + new Vector2(0.2f + 0.2f * breath, enemy.Radius + 0.35f + 0.4f * breath);
-                sign.color = new Color(1f, 1f, 1f, 1f - breath * breath);
+                sign.transform.position = enemy.Position.ToUnity() + new Vector2(0.2f + 0.2f * breath, enemy.Radius + 0.45f + 0.4f * breath);
+                // Clear for most of a breath, and gone just before the next one.
+                sign.color = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - breath) * 5f));
             }
 
             Match(_sleepSigns, count, _art.Sleep, "Sleep", EffectOrder - 3);

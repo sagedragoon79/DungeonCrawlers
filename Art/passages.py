@@ -107,9 +107,8 @@ def spring(dry=False):
     return s.done()
 def sleep():
     """Over the heads of sleeping monsters."""
-    s=S(22,20)
-    for x,y,n in((2,9,8),(12,1,6)):
-        s.line([(x,y),(x+n,y),(x,y+n),(x+n,y+n)],('white' if n>6 else 'silver'),2,edge=False)
+    s=S(30,28)
+    for x,y,n in((3,15,10),(16,4,8)): s.line([(x,y),(x+n,y),(x,y+n),(x+n,y+n)],(19,)*4,3,edge=False)
     return s.done()
 
 # In the order of TrapKind. The second frame shows the trap going off.

@@ -567,6 +567,16 @@ namespace DungeonCrawlers.Game
             }
 
             if (!seesDoors) yield break;
+            // Back and forth, until a crowd follows and the gate falls behind the party.
+            MapGate gate = sim.Map.Gates.Count > 0 ? sim.Map.Gates[0] : null;
+            for (int i = 0; gate != null && i < 4 && !gate.IsShut && !gate.IsBroken; i++)
+            {
+                System.Numerics.Vector2 axis = gate.IsSideways ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.UnitY;
+                System.Numerics.Vector2 side = gate.Position + axis * (i % 2 == 0 ? -4f : 4f);
+                yield return WalkTo(side, () => gate.IsShut || DistanceTo(sim, side) < 1f);
+            }
+
+            if (gate != null && gate.IsShut) yield return Capture("Gate");
             yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
             yield return Capture("Key");
             foreach (MapDoor door in sim.Map.Doors)
