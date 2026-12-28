@@ -13,7 +13,7 @@ namespace DungeonCrawlers.Game
     public sealed class GameArt
     {
         private const int AtlasWidth = 2048;
-        private const int AtlasHeight = 1280;
+        private const int AtlasHeight = 2048;
 
         /// <summary>
         /// Shapes are painted for each of these radii, in units. <see cref="Fit"/> picks the closest one, so that a big
@@ -166,6 +166,10 @@ namespace DungeonCrawlers.Game
         /// <summary>Half a circle, for the scythe of the Gravewarden.</summary>
         public readonly Sprite Half;
 
+        /// <summary>The outlines of <see cref="Cone"/> and <see cref="Half"/>.</summary>
+        public readonly Sprite ConeEdge;
+        public readonly Sprite HalfEdge;
+
         /// <summary>Indexed by <see cref="Sim.ShotStyle"/>.</summary>
         private readonly Sprite[] _shots;
 
@@ -267,6 +271,15 @@ namespace DungeonCrawlers.Game
             float halfCone = coneDegrees * 0.5f * Mathf.Deg2Rad;
             Cone = Shape((x, y) => x * x + y * y <= 1f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfCone);
             Half = Shape((x, y) => x * x + y * y <= 1f && x >= 0f);
+            // Thinner than the ring, because these shapes are drawn large.
+            const float inner = 0.92f;
+            float thick = 1f - Mathf.Sqrt(inner);
+            HalfEdge = Shape((x, y) => x * x + y * y <= 1f && x >= 0f && (x * x + y * y >= inner || x <= thick));
+            ConeEdge = Shape((x, y) =>
+            {
+                float distance = x * x + y * y, toSide = halfCone - Mathf.Abs(Mathf.Atan2(y, x));
+                return distance <= 1f && toSide >= 0f && (distance >= inner || Mathf.Sqrt(distance) * Mathf.Sin(toSide) <= thick);
+            });
             Square = Paint(4, 4f, (x, y) => true);
             _atlas.SetPixels32(_pixels);
             _pixels = null;
