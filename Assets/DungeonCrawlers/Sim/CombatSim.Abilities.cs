@@ -156,7 +156,7 @@ namespace DungeonCrawlers.Sim
                     Vector2 at = _enemies[victim].Position;
                     Emit(SimEventType.ShadowStrike, hero.Position, at - hero.Position, 0f, index);
                     Emit(SimEventType.CriticalHit, at, Vector2.Zero, _enemies[victim].Radius, index);
-                    DamageEnemy(victim, stats.AutoDamage * stats.CritDamage, index);
+                    Execute(index, victim, stats.AutoDamage * stats.CritDamage);
                     return true;
 
                 case AutoAbility.FrostNova:
@@ -234,6 +234,28 @@ namespace DungeonCrawlers.Sim
             return strongest;
         }
 
+        /// <summary>An Assassin's blow. What a kill leaves of its force goes on to the strongest enemy close by.</summary>
+        /// <returns>The damage dealt to all of them.</returns>
+        private float Execute(int heroIndex, int target, float damage)
+        {
+            float dealt = 0f;
+            for (int blow = 0; blow < Config.ExecutionBlows; blow++)
+            {
+                float before = _enemies[target].Health;
+                dealt += DamageEnemy(target, damage, heroIndex);
+                float after = _enemies[target].Health;
+                if (after >= 0f) break;
+                // As a share, because bonuses and critical hits are worked out again for the next enemy.
+                damage *= -after / (before - after);
+                Vector2 from = _enemies[target].Position;
+                target = Strongest(from, Config.ExecutionReach);
+                if (target < 0) break;
+                Emit(SimEventType.ShadowStrike, from, _enemies[target].Position - from, 0f, heroIndex);
+            }
+
+            return dealt;
+        }
+
         /// <summary>Buttons that work around the hero, on the party or on a single enemy.</summary>
         /// <param name="used">False if there was nothing to use the ability on.</param>
         /// <returns>False for abilities that land on the biggest crowd.</returns>
@@ -270,7 +292,9 @@ namespace DungeonCrawlers.Sim
 
                     Emit(SimEventType.PrestigeAbility, hero.Position, _enemies[target].Position - hero.Position, 0f, heroIndex);
                     Afflict(ref _enemies[target], stats.SignatureAilments, heroIndex);
-                    hero.SignatureTotal = DamageEnemy(target, stats.SignatureDamage, heroIndex);
+                    hero.SignatureTotal = stats.Signature == Signature.Assassinate
+                        ? Execute(heroIndex, target, stats.SignatureDamage)
+                        : DamageEnemy(target, stats.SignatureDamage, heroIndex);
                     return true;
 
                 case Signature.Miracle:

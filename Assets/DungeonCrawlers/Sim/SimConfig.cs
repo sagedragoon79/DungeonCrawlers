@@ -915,6 +915,10 @@ namespace DungeonCrawlers.Sim
         public float ForesightDamageTaken = 0.6f;
         public float HoldTheLineDamageTaken = 0.4f;
 
+        /// <summary>How many enemies one blow of an Assassin can kill at most, and how far apart they can be.</summary>
+        public int ExecutionBlows = 10;
+        public float ExecutionReach = 3f;
+
         /// <summary>How far above or below the party an ability can be aimed, so that it stays on the screen.</summary>
         public float SightHeight = 4.5f;
         public float UnstoppableDamageTaken = 0.5f;

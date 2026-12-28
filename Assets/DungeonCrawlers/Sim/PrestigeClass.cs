@@ -176,8 +176,8 @@ namespace DungeonCrawlers.Sim
                     _form = s =>
                     {
                         s.Shot = ShotStyle.Frostbolt;
-                        Button(s, Signature.Blizzard, 12f, 3.75f, reach: 7.5f, damage: 60f, seconds: 2.5f);
-                        Auto(s, AutoAbility.FrostNova, 6f, 2.6f, damage: 30f, seconds: 2f);
+                        Button(s, Signature.Blizzard, 10f, 4f, reach: 7.5f, damage: 100f, seconds: 2.5f);
+                        Auto(s, AutoAbility.FrostNova, 5f, 3f, damage: 50f, seconds: 2f);
                     }
                 },
             new PrestigeClass("archmage", HeroClass.Wizard, "Archmage",
@@ -237,7 +237,7 @@ namespace DungeonCrawlers.Sim
                     }
                 },
             new PrestigeClass("assassin", HeroClass.Rogue, "Assassin",
-                "Deadlier critical hits, Assassinate for the strongest enemy, and a sure Backstab.", s =>
+                "Deadlier critical hits. Assassinate and Backstab go on to the next enemy after a kill.", s =>
                 {
                     s.CritChance += 0.12f;
                     s.CritDamage += 1f;
@@ -245,8 +245,8 @@ namespace DungeonCrawlers.Sim
                 {
                     _form = s =>
                     {
-                        Button(s, Signature.Assassinate, 9f, reach: 7f, damage: 260f);
-                        Auto(s, AutoAbility.Backstab, 4f, 2.4f, damage: 60f);
+                        Button(s, Signature.Assassinate, 8f, reach: 7f, damage: 300f);
+                        Auto(s, AutoAbility.Backstab, 3.5f, 2.4f, damage: 70f);
                     }
                 },
             new PrestigeClass("shadowdancer", HeroClass.Rogue, "Shadowdancer",
