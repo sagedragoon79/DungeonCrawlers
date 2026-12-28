@@ -61,6 +61,7 @@ namespace DungeonCrawlers.Sim
             _surpriseRandom = new SimRandom(seed ^ 0x60B1);
             _mapRandom = new SimRandom(seed ^ 0x4D9B);
             _secretRandom = new SimRandom(seed ^ 0x1E8D);
+            _puzzleRandom = new SimRandom(seed ^ 0x52F7);
             BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
@@ -104,7 +105,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// Advances the run by <see cref="StepSeconds"/>. Does nothing once the run is over or while a
-        /// level-up choice, a shrine or a decision at the gate is waiting.
+        /// level-up choice, a shrine, a riddle or a decision at the gate is waiting.
         /// </summary>
         /// <param name="move">Stick direction. Length is clamped to 1.</param>
         public void Step(Vector2 move)
@@ -190,6 +191,7 @@ namespace DungeonCrawlers.Sim
             }
 
             Vector2 wanted = threat.LengthSquared() > 0.04f ? threat : _nearby.Count == 0 ? move : Vector2.Zero;
+            if (FacingOnPlates() is float facing) wanted = new Vector2(MathF.Cos(facing), MathF.Sin(facing));
             if (wanted.LengthSquared() < 0.01f) return;
 
             float turn = MathF.IEEERemainder(MathF.Atan2(wanted.Y, wanted.X) - Facing, MathF.PI * 2f);

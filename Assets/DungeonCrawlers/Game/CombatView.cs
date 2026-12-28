@@ -411,7 +411,7 @@ namespace DungeonCrawlers.Game
                         Fill(Fx.HolyFlame, position, simEvent.Radius * 0.7f, 8, 0.9f, 0.3f, isStanding: true);
                         break;
                     default:
-                        if (!ReadBossEvent(sim, simEvent) && !ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent) && !ReadMapEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
+                        if (!ReadBossEvent(sim, simEvent) && !ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent) && !ReadMapEvent(sim, simEvent) && !ReadPuzzleEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }

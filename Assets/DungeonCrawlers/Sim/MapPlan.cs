@@ -99,6 +99,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>How many monsters sleep around the key.</summary>
         public int Sleepers = 9;
 
+        /// <summary>One of these stands in a room of its own on each floor. None if this is empty.</summary>
+        public PuzzleKind[] Puzzles = { PuzzleKind.Plates, PuzzleKind.Stones, PuzzleKind.Mirrors, PuzzleKind.Riddle };
+
         public int Traps = 4;
         public TrapKind Trap = TrapKind.Spikes;
     }

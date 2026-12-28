@@ -24,6 +24,9 @@ namespace DungeonCrawlers.Sim
         public int TrapsDisarmed;
         public int DoorsOpened;
 
+        /// <summary>One for each floor, such as "Mirrors: solved", "found", "lost" or "not found".</summary>
+        public List<string> Puzzles = new List<string>();
+
         /// <summary>How far down the run went, and what came of it. The hoard only counts in a run that was won.</summary>
         public int Floors;
         public int BossesBeaten;
@@ -101,6 +104,7 @@ namespace DungeonCrawlers.Sim
                 SecretsFound = run.SecretsFound,
                 TrapsDisarmed = run.TrapsDisarmed,
                 DoorsOpened = run.DoorsOpened,
+                Puzzles = run.Puzzles.Select(p => $"{p.Kind}: {(p.IsSolved ? "solved" : p.IsBroken ? "lost" : p.IsFound ? "found" : "not found")}").ToList(),
                 BoostsTaken = run.BoostsTaken,
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,

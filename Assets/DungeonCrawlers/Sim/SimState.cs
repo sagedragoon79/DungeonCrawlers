@@ -613,7 +613,29 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The party sees monsters asleep around the key.</summary>
         SleepersFound,
-        SleepersWoke
+        SleepersWoke,
+
+        /// <summary>For these two, Subject is the kind of the puzzle.</summary>
+        PuzzleFound,
+        PuzzleSolved,
+
+        /// <summary>Subject is the hero who makes the puzzle easier.</summary>
+        PuzzleHelped,
+
+        /// <summary>A mistake. Subject is how many more the puzzle forgives, and at 0 it is lost.</summary>
+        PuzzleFailed,
+        PlatePressed,
+
+        /// <summary>Subject is how many figures are left.</summary>
+        FigureDone,
+
+        /// <summary>For these two, Subject is the stone. The first is part of the tune, the second is the party's step.</summary>
+        StoneSang,
+        StoneStruck,
+
+        /// <summary>Subject is the mirror.</summary>
+        MirrorTurned,
+        RiddleAsked
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

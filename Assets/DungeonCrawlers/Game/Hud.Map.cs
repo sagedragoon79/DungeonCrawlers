@@ -21,6 +21,7 @@ namespace DungeonCrawlers.Game
         private static readonly Color32 CaptiveDot = new Color32(0xf6, 0x75, 0x7a, 0xff);
         private static readonly Color32 DoorDot = new Color32(0xf7, 0x76, 0x22, 0xff);
         private static readonly Color32 SpringDot = new Color32(0x00, 0x99, 0xdb, 0xff);
+        private static readonly Color32 PuzzleDot = new Color32(0xb5, 0x50, 0x88, 0xff);
         private static readonly Color32 BarsDot = new Color32(0x3a, 0x44, 0x66, 0xff);
         private static readonly Color32 GateDot = new Color32(0xff, 0xff, 0xff, 0xff);
 
@@ -61,6 +62,7 @@ namespace DungeonCrawlers.Game
             foreach (MapGate gate in map.Gates)
                 if (gate.IsShut) Fill(map, gate.Cells, BarsDot);
             if (sim.SpringIsFound && !sim.SpringIsDry) Mark(map, sim.SpringPosition.Value, SpringDot, 1);
+            if (sim.Puzzle != null && sim.Puzzle.IsFound && !sim.Puzzle.IsOver) Mark(map, sim.Puzzle.Position, PuzzleDot, 1);
             foreach (Trap trap in sim.Traps)
                 if (trap.IsFound && !trap.IsDisarmed) Mark(map, trap.Position, BossDot, 0);
             foreach (Shrine shrine in sim.Shrines)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using DungeonCrawlers.Sim;
 
@@ -397,6 +398,60 @@ namespace DungeonCrawlers.Tests
 
         /// <summary>The next steps toward a place, around walls if there are any.</summary>
         public static Vector2 Toward(CombatSim sim, Vector2 goal) => Vector2.Normalize(sim.WayTo(goal) - sim.PartyPosition + new Vector2(0.0001f));
+
+        /// <summary>
+        /// Walks to the puzzle of the floor and does what it asks for. It knows the answers, like a player who has worked
+        /// them out. The riddle has to be answered by the caller.
+        /// </summary>
+        public static Func<CombatSim, Vector2> PuzzleSolver()
+        {
+            int figure = -1, leg = 0;
+            return sim =>
+            {
+                Vector2? goal = null;
+                switch (sim.Puzzle)
+                {
+                    case PlatePuzzle plates:
+                        if (sim.Formation != plates.Figure) sim.Formation = plates.Figure;
+                        if (figure != plates.Done) (figure, leg) = (plates.Done, 0);
+                        // The line has to walk along the path to its end. The others only stand in the middle.
+                        goal = plates.Figure == Formation.Snake ? plates.Plates[3 - leg] : plates.Position;
+                        if (plates.Figure == Formation.Snake && leg < 3 && Vector2.Distance(sim.PartyPosition, goal.Value) < 0.1f) goal = plates.Plates[3 - ++leg];
+                        break;
+                    case StonePuzzle stones:
+                        goal = stones.IsListening ? stones.Stones[stones.Tune[stones.Notes]] : stones.Position;
+                        break;
+                    case MirrorPuzzle mirrors:
+                        goal = NextMirror(mirrors);
+                        break;
+                    case RiddlePuzzle riddle:
+                        goal = riddle.Position;
+                        break;
+                }
+
+                return goal == null || Vector2.Distance(sim.PartyPosition, goal.Value) < 0.06f ? Vector2.Zero : Toward(sim, goal.Value);
+            };
+        }
+
+        private static Vector2 NextMirror(MirrorPuzzle puzzle)
+        {
+            bool[] before = puzzle.Mirrors.Select(m => m.IsRising).ToArray();
+            Vector2[] light = puzzle.Light.ToArray();
+            int best = 0, fewest = int.MaxValue;
+            for (int turned = 0; turned < 1 << MirrorPuzzle.MirrorCount; turned++)
+            {
+                int turns = BitOperations.PopCount((uint)turned);
+                for (int i = 0; i < before.Length; i++) puzzle.Mirrors[i].IsRising = before[i] ^ (turned >> i & 1) != 0;
+                if (!puzzle.Shine() || turns >= fewest) continue;
+                fewest = turns;
+                best = turned;
+            }
+
+            for (int i = 0; i < before.Length; i++) puzzle.Mirrors[i].IsRising = before[i];
+            puzzle.Shine();
+            if (puzzle.Light.Count < light.Length) puzzle.EndLight(light[^1]);
+            return puzzle.Mirrors[BitOperations.TrailingZeroCount(best)].Position;
+        }
 
         /// <summary>Shows a party every room before its first step, except that it still has to find secrets and traps.</summary>
         public static void RevealMap(CombatSim sim)

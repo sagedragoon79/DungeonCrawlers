@@ -71,6 +71,14 @@ namespace DungeonCrawlers.Game
                 case SoundKind.Soul: return Normal(0.5f, 0.1f);
                 case SoundKind.Click: return Normal(0.4f, 0.03f);
 
+                // Notes of a tune, so they come at one pitch and never skip.
+                case SoundKind.Chime1:
+                case SoundKind.Chime2:
+                case SoundKind.Chime3:
+                case SoundKind.Chime4:
+                case SoundKind.Chime5: return Big(0.6f, 0.1f, 2);
+                case SoundKind.Solved: return Big(0.75f);
+
                 case SoundKind.Fallen:
                 case SoundKind.Revived:
                 case SoundKind.LevelUp:

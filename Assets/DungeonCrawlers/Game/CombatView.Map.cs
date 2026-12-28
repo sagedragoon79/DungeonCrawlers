@@ -105,6 +105,7 @@ namespace DungeonCrawlers.Game
             _key.enabled = _keyGlow.enabled = !isOneRoom && sim.KeyIsHere && sim.KeyIsFound;
             DrawTraps(sim);
             DrawSpring(sim);
+            DrawPuzzle(sim);
             DrawSleepers(sim);
             if (isOneRoom)
             {

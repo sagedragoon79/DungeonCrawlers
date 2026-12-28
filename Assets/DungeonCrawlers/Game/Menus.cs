@@ -64,6 +64,7 @@ namespace DungeonCrawlers.Game
             BuildSystemScreens();
             BuildTown();
             BuildUpgradeScreen();
+            BuildRiddleScreen();
             BuildExitScreen();
             BuildEndScreen();
             BuildTechniqueScreens();

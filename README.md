@@ -158,6 +158,21 @@ Not every chest is what it seems:
 
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
+## Puzzles
+
+One side room on every floor holds a puzzle. Nobody has to solve it, but a solved one brings up a golden chest that
+opens quickly and is never trapped or a mimic. Every party can solve every puzzle, and some heroes make it easier.
+
+| Puzzle | What to do | A mistake | Who helps |
+| --- | --- | --- | --- |
+| Dancing plates | Stand on all four plates at once. Three patterns come up in turn: one for Diamond, one for Square, one for Snake | None possible | Cleric, Druid, Shaman: hold still for half as long |
+| Singing stones | Step on the slab, listen to the tune, then walk over the stones in the same order. Four notes, five from depth 6 | Monsters come, and the third mistake ends it | Anyone who scouts: the next stone glimmers |
+| Light and mirrors | Stand beside a mirror to turn it, until the light of the lamp falls on the crystal | None possible | Paladin, Fighter, Barbarian: turn mirrors twice as fast |
+| Stone face | Answer a riddle. The run waits, and the party can walk away and come back | Monsters come, and the face falls silent | Wizard, Warlock, Bard: each rules out a wrong answer, two at most |
+
+Monsters keep coming in the meantime. Each floor of a run has another kind of puzzle. Riddles are in `Sim/Riddle.cs`, one
+line each, and the numbers are in `SimConfig.cs` beside `PuzzleChest`.
+
 ## Shrines
 
 Two shrines stand in the side rooms of a dungeon. Stay inside the ring to charge one. The fight then waits while you choose.

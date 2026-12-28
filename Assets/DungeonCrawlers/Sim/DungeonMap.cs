@@ -157,6 +157,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The great hall comes first.</summary>
         public IReadOnlyList<MapRoom> Rooms => _rooms;
+
+        /// <summary>A chamber with nothing but open floor, or null if the plan has no puzzles.</summary>
+        public MapRoom PuzzleRoom { get; private set; }
         public IReadOnlyList<MapDoor> Doors => _doors;
         public IReadOnlyList<MapGate> Gates => _gates;
         public MapLayout Layout { get; private set; }
@@ -315,8 +318,23 @@ namespace DungeonCrawlers.Sim
                 Join(places[i], Ring[i], places[(i + 1) % 8], Ring[(i + 1) % 8], board.Around[i], random);
             }
 
+            if (Plan.Puzzles.Length > 0)
+                for (int i = 0; i < 8; i++)
+                {
+                    bool isLong = board.Around[i] == Way.Merged || board.Around[(i + 7) % 8] == Way.Merged;
+                    if (places[i].Kind != RoomKind.Chamber || isLong) continue;
+                    if (PuzzleRoom == null || SizeOf(places[i]) > SizeOf(PuzzleRoom)) PuzzleRoom = places[i];
+                }
+
             foreach (MapRoom room in _rooms)
-                if (room.Kind == RoomKind.Chamber) Furnish(room, Plan.Shapes[Pick(random, Plan.Shapes.Length)]);
+            {
+                if (room.Kind != RoomKind.Chamber) continue;
+                // A shape is drawn for the puzzle room too, so the other rooms look the same with and without puzzles.
+                RoomShape shape = Plan.Shapes[Pick(random, Plan.Shapes.Length)];
+                Furnish(room, room == PuzzleRoom ? RoomShape.Open : shape);
+                if (room == PuzzleRoom) Clear(room.Cells);
+            }
+
             HangGates(random);
             foreach (MapDoor door in _doors) Set(door.Cells, false);
         }
@@ -579,6 +597,16 @@ namespace DungeonCrawlers.Sim
             var door = new MapDoor(cells, middle, isSecret, isSideways, DoorLockSeconds);
             _doors.Add(door);
             return door;
+        }
+
+        private static int SizeOf(MapRoom room) => room.Cells.Width * room.Cells.Height;
+
+        /// <summary>Takes the rough edges away where a puzzle needs the floor.</summary>
+        private void Clear(CellRect cells)
+        {
+            const int width = 9, height = 7;
+            int left = (cells.Width - width) / 2, bottom = (cells.Height - height) / 2;
+            Set(new CellRect(cells.X + left, cells.Y + bottom, cells.Width - left * 2, cells.Height - bottom * 2), true);
         }
 
         private void Set(CellRect cells, bool open)

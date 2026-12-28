@@ -217,7 +217,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Points from the party to the nearest chest, cage or shrine that still waits, if that is not on screen.</summary>
+        /// <summary>Points from the party to the nearest chest, cage, shrine or puzzle that still waits, if that is not on screen.</summary>
         private void DrawLockPointer(CombatSim sim)
         {
             if (PointToSurprise(sim)) return;
@@ -235,6 +235,13 @@ namespace DungeonCrawlers.Game
             if (sim.KeyIsHere && sim.KeyIsFound && sim.WalkTo(sim.KeyPosition) < best && !sim.IsOver && !IsOnScreen(sim.KeyPosition.ToUnity()))
             {
                 PointToLock(sim.KeyPosition.ToUnity(), _art.Key);
+                return;
+            }
+
+            Puzzle puzzle = sim.Puzzle;
+            if (puzzle != null && puzzle.IsFound && !puzzle.IsOver && sim.WalkTo(puzzle.Position) < best && !sim.IsOver && !IsOnScreen(puzzle.Position.ToUnity()))
+            {
+                PointToLock(puzzle.Position.ToUnity(), _art.PuzzleMark);
                 return;
             }
 

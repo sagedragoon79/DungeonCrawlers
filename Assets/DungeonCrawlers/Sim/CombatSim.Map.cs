@@ -85,6 +85,7 @@ namespace DungeonCrawlers.Sim
             SpringPosition = null;
             _den = null;
             _lookedFrom = -1;
+            Puzzle = null;
             Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
             if (Map == null) return;
 
@@ -94,6 +95,7 @@ namespace DungeonCrawlers.Sim
             _toParty.Lead(Vector2.Zero);
             FurnishRooms();
             SetTraps();
+            PlacePuzzle();
         }
 
         private void FurnishRooms()
@@ -102,7 +104,7 @@ namespace DungeonCrawlers.Sim
             MapRoom treasury = null, secret = null;
             foreach (MapRoom room in Map.Rooms)
             {
-                if (room.Kind == RoomKind.Chamber) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
+                if (room.Kind == RoomKind.Chamber && room != Map.PuzzleRoom) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
                 if (room.Kind == RoomKind.Treasury) treasury = room;
                 if (room.Kind == RoomKind.Secret) secret = room;
             }
@@ -176,6 +178,7 @@ namespace DungeonCrawlers.Sim
             UpdateSpring();
             UpdateSleepers();
             UpdateTraps();
+            UpdatePuzzle();
         }
 
         private void LookAround()
@@ -606,7 +609,7 @@ namespace DungeonCrawlers.Sim
             for (int attempt = 0; attempt < 30; attempt++)
             {
                 MapRoom room = Map.Rooms[(int)(random.Next() * Map.Rooms.Count)];
-                if (room.Kind == RoomKind.Treasury || room.Kind == RoomKind.Secret) continue;
+                if (room.Kind == RoomKind.Treasury || room.Kind == RoomKind.Secret || room == Map.PuzzleRoom) continue;
                 point = ClampToRoom(SpotIn(room, random), 1.5f);
                 if (Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
                 if (CageIsHere && Vector2.Distance(Cage.Position, point) < apart) continue;
