@@ -123,6 +123,7 @@ const attack = s => {
 };
 
 const sentence = text => text ? ` ${text.replace(/^./, c => c.toUpperCase())}.` : '';
+const carries = () => ` After a kill, what is left of the blow goes on to the next enemy within ${G.config.ExecutionReach}.`;
 const push = distance => distance ? ' Throws them back.' : '';
 
 const button = s => {
@@ -140,7 +141,7 @@ const button = s => {
     case 'Volley': return `Arrows rain on a crowd for ${t} seconds, ${d} damage four times a second, radius ${r}. Marks enemies to take ${pct(c.MarkedDamage - 1)} more damage.`;
     case 'Starfall': return `Exploding arrows rain on a crowd: ${field}${leaves}`;
     case 'CallOfThePack': return `A pack runs through a crowd: ${field}${leaves}`;
-    case 'KillingShot': case 'Assassinate': return `One hit of ${d} on the healthiest enemy within ${reach}.${leaves}`;
+    case 'KillingShot': case 'Assassinate': return `One hit of ${d} on the healthiest enemy within ${reach}.${leaves}${s.Signature === 'Assassinate' ? carries() : ''}`;
     case 'IceStorm': return `Storm over a crowd: ${field} Slows a little.`;
     case 'Blizzard': return `Freezes a crowd for ${t} seconds and deals ${d}, radius ${r}. Bosses freeze for a third of that.`;
     case 'Blastnova': return `Hits everyone within ${r} for ${d}, throws them back, slows them and sets them on fire.`;
@@ -180,7 +181,7 @@ const automatic = s => {
     case 'Regrowth': return `Below ${pct(c.SelfHurtBelow)} health, heals the bear for ${h}.${every}`;
     case 'Unstoppable': return `Below ${pct(c.SelfHurtBelow)} health, takes ${pct(1 - c.UnstoppableDamageTaken)} less damage for ${t} seconds.${every}`;
     case 'Bloodlust': return `Below ${pct(c.SelfHurtBelow)} health, spins for ${d} damage within ${r}.${every}`;
-    case 'Backstab': return `${crowd}a sure critical hit of ${r1(s.AutoDamage * s.CritDamage)} on the healthiest one.${every}`;
+    case 'Backstab': return `${crowd}a sure critical hit of ${r1(s.AutoDamage * s.CritDamage)} on the healthiest one.${carries()}${every}`;
     case 'FlameWave': return `${crowd}a cone of fire for ${d} damage that leaves them burning.${every}`;
     case 'FrostNova': return `${crowd}freezes them for ${t} seconds and deals ${d}.${every}`;
     case 'Lullaby': case 'FlashPowder': return `${crowd}stops them for ${t} seconds${d ? ` and deals ${d}` : ''}. Bosses are only slowed.${every}`;

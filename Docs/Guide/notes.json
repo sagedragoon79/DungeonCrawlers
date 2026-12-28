@@ -1,5 +1,5 @@
 {
-  "version": "Shows the game as of the evening of December 27, 2026, and all of it is in the build on your PC. Choose a class to see its abilities and compare its prestige classes.",
+  "version": "Shows the game as of the evening of December 27, 2026, and everything but the stronger Assassin and Cryomancer is in the build on your PC. Choose a class to see its abilities and compare its prestige classes.",
   "shots": {
     "Arrow": "arrow",
     "Firebolt": "firebolt",
@@ -124,7 +124,15 @@
   },
   "fresh": [
     {
-      "tag": "In the newest build",
+      "tag": "Not in your build yet",
+      "intro": "These come with the next build. This page already shows their new numbers.",
+      "changes": [
+        ["Stronger Assassin", "Assassinate deals 300 instead of 260 every 8 seconds, and Backstab hits harder and more often. After a kill, what is left of either blow goes on to the next enemy. Bots now win 72% with it, up from 30%."],
+        ["Stronger Cryomancer", "Blizzard deals 100 instead of 60 every 10 seconds, and Frost Nova 50 instead of 30 every 5 seconds. Both reach a little further, and freeze as long as before. Bots now win 63%, up from 39%."]
+      ]
+    },
+    {
+      "tag": "In the build on your PC",
       "intro": "You asked for these three things. The details, names and numbers are my choices, so change what you like.",
       "changes": [
         ["Random loot instead of +1 gear", "Enemies, chests and bosses drop weapons, armour and charms with random bonuses and legendary powers. Your old gear becomes items that are at least as good."],

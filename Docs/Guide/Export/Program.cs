@@ -21,11 +21,11 @@ internal static class Program
 
     private static readonly HeroClass[] Classes = (HeroClass[])Enum.GetValues(typeof(HeroClass));
 
-    /// <param name="args">The folder of the game's repository, the folder to write to, and optionally --bots, or --tanks with or without --quick.</param>
+    /// <param name="args">The folder of the game's repository, the folder to write to, and optionally --bots, which can be followed by the only classes to play again, or --tanks with or without --quick.</param>
     private static void Main(string[] args)
     {
         string game = args[0], output = args[1];
-        if (args.Contains("--bots")) Write(output, "bots.json", PlayBots());
+        if (args.Contains("--bots")) Write(output, "bots.json", PlayBots(Path.Combine(output, "bots.json"), Classes.Where(c => args.Contains(c.ToString())).ToArray()));
         else if (args.Contains("--tanks")) Write(output, "tanks.json", Tanks.Play(args.Contains("--quick") ? 20 : 400));
         else Write(output, "guide.json", Describe(File.ReadAllText(Path.Combine(game, "Assets/DungeonCrawlers/Game/HeroInfo.cs"))));
     }
@@ -186,11 +186,20 @@ internal static class Program
         .Select(n => ((int)MathF.Round(float.Parse(n.Trim().TrimEnd('f'), System.Globalization.CultureInfo.InvariantCulture) * 255f)).ToString("x2")));
 
     /// <summary>One hero with a prestige class among three plain ones, against enemies that are tougher than usual.</summary>
-    private static object PlayBots()
+    /// <param name="only">The other classes keep the results that are in the file. Empty to play them all.</param>
+    private static object PlayBots(string file, HeroClass[] only)
     {
         var results = new List<object>();
+        JsonElement[] before = only.Length == 0 ? null
+            : JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("results").EnumerateArray().ToArray();
         foreach (HeroClass heroClass in Classes)
         {
+            if (before != null && !only.Contains(heroClass))
+            {
+                results.AddRange(before.Where(r => r.GetProperty("hero").GetString() == heroClass.ToString()).Cast<object>());
+                continue;
+            }
+
             foreach (PrestigeClass prestige in PrestigeClass.For(heroClass).Prepend(null))
             {
                 results.Add(Compare(heroClass, prestige, PlaceOf(heroClass)));

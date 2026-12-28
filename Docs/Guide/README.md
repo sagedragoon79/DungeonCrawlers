@@ -21,6 +21,8 @@ To play the bots again, which takes about fifteen minutes on four cores:
 dotnet run -c Release --project Docs/Guide/Export -- . Docs/Guide --bots
 ```
 
+When only some classes changed, name them after `--bots`, such as `--bots Rogue Wizard`. The others keep their results.
+
 To compare the tanks again, which takes about eight minutes (`--quick` for a rough look):
 
 ```

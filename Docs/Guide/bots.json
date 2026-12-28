@@ -96,10 +96,10 @@
       "hero": "Wizard",
       "prestige": "cryomancer",
       "replaced": "Wizard",
-      "won": 39,
-      "damage": 29,
-      "blocked": 3,
-      "fallen": 11.9
+      "won": 63,
+      "damage": 35,
+      "blocked": 2,
+      "fallen": 9
     },
     {
       "hero": "Wizard",
@@ -159,10 +159,10 @@
       "hero": "Rogue",
       "prestige": "assassin",
       "replaced": "Ranger",
-      "won": 30,
-      "damage": 32,
-      "blocked": 5,
-      "fallen": 9.6
+      "won": 72,
+      "damage": 47,
+      "blocked": 3,
+      "fallen": 5.1
     },
     {
       "hero": "Rogue",
