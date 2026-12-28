@@ -300,7 +300,7 @@ namespace DungeonCrawlers.Sim
                         float x = start + (i - VolleyShots / 2) * VolleyGap;
                         var from = new Vector2(x, side * (Config.RoomHalfSize.Y - 0.3f));
                         if (Map != null) from.Y = PartyPosition.Y + side * Map.Reach(new Vector2(x, PartyPosition.Y), side, VolleyReach);
-                        if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage);
+                        if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage * Config.MarkedDamageScale);
                     }
 
                     break;

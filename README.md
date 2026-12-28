@@ -121,13 +121,15 @@ At 60% health a boss changes and brings out a move of its own:
 | The Mire Queen | Dives, follows the party under the floor and bursts out of it | Leave the red circle |
 | The Pale Lich | Raises three soul lanterns. While one burns, he takes 40% of all damage | Break them, or wait ten seconds |
 
+Step out of everything marked red. One charge takes about two thirds of the health of a hero who is no tank and more than a third of a tank's, other areas about half and a quarter. Shots of a boss fly through heroes and hit everyone in their way.
+
 A boss that charges into a wall or a pillar is dazed for two seconds and takes half again as much damage.
 
 ### After the boss
 
 A fallen boss heals the party a little and spills its hoard: eight piles of gold around it. A gate opens a long walk away, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
 
-The piles go into a sack, which only counts once the party is out. After 25 seconds the **Gravewarden** comes for anyone still inside. It is nearly as fast as the party, and it carries gold for those who can beat it.
+The piles go into a sack, which only counts once the party is out. After 25 seconds the **Gravewarden** comes for anyone still inside. It is nearly as fast as the party, and any hero it touches falls at once. When someone is close, it raises its scythe, and a red half circle shows where the blow will land: it hits everyone inside and takes about three quarters of a Wizard's health. Afterwards it stands still for a moment. It carries gold for those who can beat it.
 
 At the gate there are two ways to go:
 

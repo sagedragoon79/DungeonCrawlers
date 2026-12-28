@@ -158,7 +158,10 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Standing still before a dash or an explosion.</summary>
         WindUp,
-        Dash
+        Dash,
+
+        /// <summary>The Gravewarden's scythe is stuck in the floor for a moment.</summary>
+        Spent
     }
 
     public struct Enemy
@@ -261,6 +264,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Above zero, this is a web that slows the party for so many seconds.</summary>
         public float Slow;
+
+        /// <summary>A boss's shots go through heroes and hit everyone in their way once.</summary>
+        public bool Pierces;
+
+        /// <summary>One bit for each hero it has hit.</summary>
+        internal int HeroesHit;
     }
 
     /// <summary>A round obstacle.</summary>
@@ -464,6 +473,12 @@ namespace DungeonCrawlers.Sim
         EscapeStarted,
         HoardTaken,
         WardenArrived,
+
+        /// <summary>The scythe came down. Direction is the middle of its half circle.</summary>
+        WardenCleaved,
+
+        /// <summary>The Gravewarden touched a hero. Subject is the hero.</summary>
+        WardenTouched,
         WardenBeaten,
 
         /// <summary>A boss left rune stones behind. Subject is the <see cref="RuneKind"/> of its own.</summary>

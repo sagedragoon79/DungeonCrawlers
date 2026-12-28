@@ -20,12 +20,16 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _hoardGlows = new List<SpriteRenderer>();
         private SpriteRenderer _gate;
         private SpriteRenderer _gateRing;
+        private SpriteRenderer _scytheArea;
+        private SpriteRenderer _scytheFill;
         private float _shakeUntil;
 
         private void BuildEndings()
         {
             _gate = NewRenderer(_art.Gate, "Gate");
             _gateRing = NewRenderer(_art.Ring, "Gate ring", GroundOrder + 1);
+            _scytheArea = NewRenderer(_art.Half, "Scythe area", GroundOrder + 3);
+            _scytheFill = NewRenderer(_art.Half, "Scythe warning", GroundOrder + 4);
         }
 
         /// <returns>False if the event is about something else.</returns>
@@ -52,6 +56,15 @@ namespace DungeonCrawlers.Game
                     AddSlam(position, 2.5f, WardenGreen);
                     Circle(Fx.BoneSpike, position, 10, 1.8f, 0.9f, 0.1f);
                     return true;
+                case SimEventType.WardenCleaved:
+                    _shakeUntil = Mathf.Max(_shakeUntil, Time.time + ShakeSeconds * 0.4f);
+                    Swing(position, Degrees(simEvent.Direction.ToUnity()), simEvent.Radius, WardenGreen, 0.35f);
+                    Swing(position, Degrees(simEvent.Direction.ToUnity()), simEvent.Radius * 0.65f, Color.white, 0.3f);
+                    return true;
+                case SimEventType.WardenTouched:
+                    Fill(Fx.Burst(Element.Shadow), position, 1f, 5, 0.6f, 0.1f);
+                    AddEffect(_art.Ring, position, 0f, WardenGreen, 0.7f, 2.5f, 0.3f);
+                    return true;
                 case SimEventType.WardenBeaten:
                     Fill(Fx.Burst(Element.Nature), position, 2.5f, 10, 0.6f, 0.3f);
                     Spray(Fx.BoneShard, position, 16, 6f, 0.8f);
@@ -67,8 +80,34 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>The whole half circle shows at once. It fills up until the scythe comes down.</summary>
+        private void DrawScythe(CombatSim sim)
+        {
+            _scytheArea.enabled = _scytheFill.enabled = false;
+            if (!sim.WardenCame || sim.WardenBeaten || sim.IsOver) return;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                if (enemy.Type != EnemyType.Gravewarden || enemy.Action != EnemyAction.WindUp) continue;
+                float reach = sim.Config.WardenCleaveReach;
+                float done = 1f - Mathf.Clamp01(enemy.ActionTime / sim.Config.WardenCleaveWarning);
+                Quaternion turn = Quaternion.Euler(0f, 0f, Degrees(enemy.DashDirection.ToUnity()));
+                Show(_scytheArea, reach, 0.35f);
+                Show(_scytheFill, reach * done, 0.35f);
+
+                void Show(SpriteRenderer area, float radius, float alpha)
+                {
+                    area.enabled = true;
+                    area.sprite = _art.Fit(_art.Half, radius);
+                    area.color = new Color(Danger.r, Danger.g, Danger.b, alpha);
+                    area.transform.SetPositionAndRotation(enemy.Position.ToUnity(), turn);
+                    area.transform.localScale = Vector3.one * radius;
+                }
+            }
+        }
+
         private void DrawEnding(CombatSim sim)
         {
+            DrawScythe(sim);
             Match(_hoardGlows, sim.Hoard.Count, _art.Circle, "Hoard glow", GroundOrder + 4);
             Match(_hoard, sim.Hoard.Count, _art.Hoard, "Hoard", GroundOrder + 5);
             for (int i = 0; i < sim.Hoard.Count; i++)

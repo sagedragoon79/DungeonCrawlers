@@ -373,8 +373,14 @@ namespace DungeonCrawlers.Sim
 
             hero.Health -= damage;
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
-            if (hero.Health > 0f || CheatsGrave(index) || CheatsDeath(index)) return;
+            if (hero.Health <= 0f) Fall(index);
+        }
 
+        /// <summary>A hero without health goes down, unless something keeps them on their feet.</summary>
+        private void Fall(int index)
+        {
+            if (CheatsGrave(index) || CheatsDeath(index)) return;
+            Hero hero = Heroes[index];
             hero.Health = 0f;
             hero.IsDown = true;
             hero.ReviveProgress = 0f;
