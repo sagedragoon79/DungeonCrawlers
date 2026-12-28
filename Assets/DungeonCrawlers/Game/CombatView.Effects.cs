@@ -112,8 +112,9 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>Above the head, because it moves behind any hero it touches.</summary>
         private void AddShield(Vector2 foot) =>
-            Play(Fx.Shield, foot + new Vector2(0f, 0.9f), 0.8f, velocity: new Vector2(0f, 0.25f), order: ParticleOrder + 1);
+            Play(Fx.Shield, foot + new Vector2(0f, 1.25f), 0.8f, velocity: new Vector2(0f, 0.25f), order: ParticleOrder + 1);
 
         /// <summary>Standing pictures in a ring.</summary>
         private void Circle(Sprite[] frames, Vector2 centre, int count, float radius, float seconds, float delay = 0f, float turn = 0f)

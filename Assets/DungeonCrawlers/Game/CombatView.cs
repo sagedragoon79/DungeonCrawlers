@@ -432,6 +432,7 @@ namespace DungeonCrawlers.Game
             DrawTreasure(sim, blend);
             DrawEnding(sim);
             DrawHeroes(sim, blend);
+            FindHeroes();
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
             DrawSurprises(sim, blend);
@@ -740,8 +741,9 @@ namespace DungeonCrawlers.Game
                 SpriteRenderer view = _projectiles[i];
                 view.sprite = _art.Shot(projectile.Style);
                 if (leavesTrail) AddTrail(projectile.Style, projectile.Position.ToUnity());
-                view.transform.SetPositionAndRotation(
-                    Vector2.Lerp(projectile.PreviousPosition.ToUnity(), projectile.Position.ToUnity(), blend),
+                Vector2 position = Vector2.Lerp(projectile.PreviousPosition.ToUnity(), projectile.Position.ToUnity(), blend);
+                view.sortingOrder = BehindHeroes(position, EffectOrder);
+                view.transform.SetPositionAndRotation(position,
                     Quaternion.Euler(0f, 0f, Mathf.Atan2(projectile.Velocity.Y, projectile.Velocity.X) * Mathf.Rad2Deg));
             }
         }

@@ -18,7 +18,7 @@ namespace DungeonCrawlers.Game
         private const int MostPieces = 20;
 
         /// <summary>Pictures at least this wide or high can hide a hero.</summary>
-        private const float HidingPixels = 20f;
+        private const float HidingPixels = 14f;
 
         private const int ParticleOrder = EffectOrder + 1;
 
@@ -40,7 +40,10 @@ namespace DungeonCrawlers.Game
             /// <summary>Above zero, the frames repeat with this many a second. Otherwise they play once.</summary>
             public float FramesPerSecond;
 
-            /// <summary>For rays and bolts. Zero for everything else.</summary>
+            /// <summary>The picture that shows now, or -1 while it waits.</summary>
+            public int Frame;
+
+            /// <summary>For rays and bolts, and the way a blade faces. Zero for everything else.</summary>
             public Vector2 Along;
 
             /// <summary>Big enough to hide a hero, so it moves behind any that it touches.</summary>
@@ -50,12 +53,19 @@ namespace DungeonCrawlers.Game
             /// <summary>From the particle's position to the middle of the picture, and from there to its edges.</summary>
             public Vector2 Middle;
             public Vector2 Reach;
+
+            /// <summary>No part of the picture is further away than this.</summary>
+            public float Size;
+            public bool IsBlade;
         }
 
         private readonly List<Particle> _particles = new List<Particle>();
 
         private readonly int[] _heroOrders = new int[CombatSim.PartySize];
-        private readonly Bounds[] _heroBounds = new Bounds[CombatSim.PartySize];
+        private readonly Vector2[] _heroCentres = new Vector2[CombatSim.PartySize];
+        private readonly Vector2[] _heroReaches = new Vector2[CombatSim.PartySize];
+        private Vector2 _partyLow;
+        private Vector2 _partyHigh;
 
         private EffectArt Fx => _art.Effects;
 
@@ -69,10 +79,11 @@ namespace DungeonCrawlers.Game
         /// <param name="framesPerSecond">Repeats the frames instead of playing them once.</param>
         /// <param name="length">For rays and bolts, which repeat to this length.</param>
         /// <param name="isMirrored">For pictures of something that looks to the right, but goes left.</param>
+        /// <param name="isBlade">For the path of a blade, which has nothing in its middle.</param>
         /// <param name="isMinor">Left out while a lot is going on.</param>
         private void Play(Sprite[] frames, Vector2 at, float seconds, float delay = 0f, Vector2 velocity = default, float gravity = 0f,
             Color? tint = null, float angle = 0f, int order = ParticleOrder, float framesPerSecond = 0f, float length = 0f,
-            float scale = 1f, bool isMinor = false, bool isMirrored = false)
+            float scale = 1f, bool isMinor = false, bool isMirrored = false, bool isBlade = false)
         {
             if (_particles.Count >= (isMinor ? MaxMinorParticles : MaxParticles)) return;
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(frames[0], "Effect", order);
@@ -87,20 +98,22 @@ namespace DungeonCrawlers.Game
             view.transform.localScale = Vector3.one * scale;
             Rect rect = frames[0].rect;
             float units = scale / SpriteSheet.PixelsPerUnit;
+            Vector2 middle = (rect.size * 0.5f - frames[0].pivot) * units, reach = rect.size * (0.5f * units);
             _particles.Add(new Particle
             {
                 Renderer = view, Frames = frames, Position = at, Velocity = velocity, Gravity = gravity, Age = -delay, Duration = seconds,
                 FramesPerSecond = framesPerSecond,
-                Along = length > 0f ? OnCircle(angle) * length : Vector2.zero,
-                Order = order, Middle = (rect.size * 0.5f - frames[0].pivot) * units, Reach = rect.size * (0.5f * units),
-                Yields = order <= ParticleOrder && (length > 0f || Mathf.Max(rect.width, rect.height) >= HidingPixels)
+                Frame = delay <= 0f ? 0 : -1,
+                Along = length > 0f ? OnCircle(angle) * length : isBlade ? OnCircle(angle) : Vector2.zero,
+                Order = order, Middle = middle, Reach = reach, IsBlade = isBlade,
+                Size = isBlade ? rect.width * units : length * 0.5f + middle.magnitude + reach.magnitude,
+                Yields = (length > 0f || Mathf.Max(rect.width, rect.height) >= HidingPixels)
             });
         }
 
         private void DrawParticles()
         {
             float seconds = Time.deltaTime;
-            FindHeroes();
             for (int i = _particles.Count - 1; i >= 0; i--)
             {
                 Particle particle = _particles[i];
@@ -115,11 +128,12 @@ namespace DungeonCrawlers.Game
 
                 if (particle.Age >= 0f)
                 {
-                    particle.Renderer.enabled = true;
+                    if (particle.Frame < 0) particle.Renderer.enabled = true;
                     int count = particle.Frames.Length;
                     int frame = particle.FramesPerSecond > 0f ? (int)(particle.Age * particle.FramesPerSecond) % count
                         : (int)(particle.Age / particle.Duration * count);
-                    particle.Renderer.sprite = particle.Frames[frame];
+                    if (frame != particle.Frame) particle.Renderer.sprite = particle.Frames[frame];
+                    particle.Frame = frame;
                     if (particle.Velocity != Vector2.zero || particle.Gravity != 0f)
                     {
                         particle.Velocity.y -= particle.Gravity * seconds;
@@ -136,33 +150,71 @@ namespace DungeonCrawlers.Game
         /// <summary>Asked once a frame, because there are hundreds of particles.</summary>
         private void FindHeroes()
         {
+            var low = new Vector2(float.MaxValue, float.MaxValue);
+            var high = new Vector2(float.MinValue, float.MinValue);
             for (int i = 0; i < _heroes.Length; i++)
             {
                 SpriteRenderer body = _heroes[i].Body;
+                Bounds bounds = body.bounds;
                 _heroOrders[i] = body.enabled ? body.sortingOrder : int.MaxValue;
-                _heroBounds[i] = body.bounds;
+                _heroCentres[i] = bounds.center;
+                _heroReaches[i] = bounds.extents;
+                if (!body.enabled) continue;
+                low = Vector2.Min(low, _heroCentres[i] - _heroReaches[i]);
+                high = Vector2.Max(high, _heroCentres[i] + _heroReaches[i]);
             }
+
+            _partyLow = low;
+            _partyHigh = high;
         }
 
         /// <summary>Players must always see their own heroes, however much is going on around them.</summary>
         private void KeepBehindHeroes(ref Particle particle)
         {
+            // Most effects are nowhere near the party.
+            if (particle.Position.x + particle.Size < _partyLow.x || particle.Position.x - particle.Size > _partyHigh.x
+                || particle.Position.y + particle.Size < _partyLow.y || particle.Position.y - particle.Size > _partyHigh.y) return;
             for (int i = 0; i < _heroOrders.Length; i++)
             {
-                if (particle.Order < _heroOrders[i]) continue;
-                Vector2 to = (Vector2)_heroBounds[i].center - particle.Position - particle.Middle;
-                Vector2 reach = particle.Reach + (Vector2)_heroBounds[i].extents;
-                if (particle.Along != Vector2.zero)
-                {
-                    // What counts is the spot on the ray that is closest to the hero.
-                    to -= particle.Along * Mathf.Clamp(Vector2.Dot(to, particle.Along) / particle.Along.sqrMagnitude, -0.5f, 0.5f);
-                    reach.x = reach.y;
-                }
-
-                if (Mathf.Abs(to.x) >= reach.x || Mathf.Abs(to.y) >= reach.y) continue;
+                if (particle.Order < _heroOrders[i] || !Touches(particle, _heroCentres[i], _heroReaches[i])) continue;
                 particle.Order = _heroOrders[i] - 1;
                 particle.Renderer.sortingOrder = particle.Order;
             }
+        }
+
+        private static bool Touches(in Particle particle, Vector2 hero, Vector2 heroReach)
+        {
+            Vector2 to = hero - particle.Position;
+            if (particle.IsBlade)
+            {
+                // The path of a blade is empty in the middle.
+                float distance = to.magnitude;
+                return distance > particle.Size * 0.76f - heroReach.x && distance < particle.Size + heroReach.x && Vector2.Dot(to, particle.Along) > 0f;
+            }
+
+            to -= particle.Middle;
+            Vector2 reach = particle.Reach + heroReach;
+            if (particle.Along != Vector2.zero)
+            {
+                // What counts is the spot on the ray that is closest to the hero.
+                to -= particle.Along * Mathf.Clamp(Vector2.Dot(to, particle.Along) / particle.Along.sqrMagnitude, -0.5f, 0.5f);
+                reach.x = reach.y;
+            }
+
+            return Mathf.Abs(to.x) < reach.x && Mathf.Abs(to.y) < reach.y;
+        }
+
+        /// <summary>For what flies past the heroes or leaves their hands.</summary>
+        private int BehindHeroes(Vector2 position, int order)
+        {
+            const float margin = 0.2f;
+            for (int i = 0; i < _heroOrders.Length; i++)
+            {
+                Vector2 to = _heroCentres[i] - position;
+                if (Mathf.Abs(to.x) < _heroReaches[i].x + margin && Mathf.Abs(to.y) < _heroReaches[i].y + margin) order = Mathf.Min(order, _heroOrders[i] - 1);
+            }
+
+            return order;
         }
 
         private void ClearParticles()
@@ -264,7 +316,7 @@ namespace DungeonCrawlers.Game
         private void Swing(Vector2 from, float degrees, float radius, Color color, float seconds)
         {
             Sprite[] frames = Fx.Slash(radius, out float scale);
-            Play(frames, from, seconds, tint: color, angle: degrees, scale: scale, order: ParticleOrder + 1);
+            Play(frames, from, seconds, tint: color, angle: degrees, scale: scale, isBlade: true);
         }
 
         /// <summary>A ring that grows or closes in, on the floor.</summary>
