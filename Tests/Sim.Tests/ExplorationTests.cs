@@ -92,9 +92,13 @@ namespace DungeonCrawlers.Tests
             foreach (MapRoom room in sim.Map.Rooms.Where(r => r.Kind == RoomKind.Chamber))
             {
                 WalkTo(sim, sim.Map.CentreOf(room.Cells.X + room.Cells.Width / 2, room.Cells.Y + room.Cells.Height / 2), 1f);
-                Within(sim, 14f, () => false);
-                int close = sim.Enemies.ToArray().Count(e => Vector2.Distance(e.Position, sim.PartyPosition) < 8f);
-                Assert.That(close, Is.GreaterThan(sim.EnemyCount / 2));
+                Within(sim, 4f, () => false);
+                // New ones keep appearing further away, so only those that have had time to walk here count. Some have come and died.
+                var early = sim.Enemies.ToArray().Select(e => e.Id).ToHashSet();
+                Assert.That(early, Is.Not.Empty);
+                Within(sim, 10f, () => false);
+                int astray = sim.Enemies.ToArray().Count(e => early.Contains(e.Id) && Vector2.Distance(e.Position, sim.PartyPosition) >= 8f);
+                Assert.That(astray, Is.LessThanOrEqualTo(early.Count / 10));
             }
         }
 

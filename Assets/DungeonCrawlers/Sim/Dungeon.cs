@@ -66,17 +66,17 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving", config =>
             {
-                config.Map = new MapPlan { HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 6, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames };
+                config.Map = new MapPlan { HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 7, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames };
                 config.PillarCount = 4;
                 config.EruptionSeconds = 5f;
                 config.Spawns = new[]
                 {
                     new SpawnRule(EnemyType.Skeleton, 1, 7f),
                     new SpawnRule(EnemyType.Ember, 1, 2f),
-                    // Few, because there is little room in a hallway to step out of their fire.
+                    // Few Imps and Brutes, because there is little room in a hallway to step out of fire or around someone big.
                     new SpawnRule(EnemyType.Imp, 2, 0.8f),
                     new SpawnRule(EnemyType.Shieldbearer, 4, 1.6f),
-                    new SpawnRule(EnemyType.Brute, 5, 1.2f)
+                    new SpawnRule(EnemyType.Brute, 5, 0.5f)
                 };
                 config.BossMoves = new[] { BossMove.Eruptions, BossMove.Burst, BossMove.Eruptions, BossMove.Summon };
                 config.BossSummon = EnemyType.Ember;
