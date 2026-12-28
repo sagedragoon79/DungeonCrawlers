@@ -121,6 +121,7 @@ namespace DungeonCrawlers.Game
         private void Show(GameObject screen, Button first)
         {
             _confirming = null;
+            ForgetItem();
             _page = 0;
             Open(screen, first, 0f);
             RefreshTown();
@@ -187,8 +188,8 @@ namespace DungeonCrawlers.Game
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
             int forgeable = _profile.Roster.Count(HasSmithNews);
-            SetPlace(1, "Gear, runes and trinkets for each hero.",
-                forgeable == 0 ? "Earn more gold first" : "Something to buy", forgeable > 0);
+            SetPlace(1, "Wear your loot, and buy items, runes and trinkets.",
+                forgeable == 0 ? "Earn more gold first" : "Something new", forgeable > 0);
 
             int waiting = _profile.Roster.Count(_profile.CanTrain);
             SetPlace(2, "Learn skills and, from level 10, take a prestige class.",
@@ -612,6 +613,7 @@ namespace DungeonCrawlers.Game
             if (row == perPage) _page = (_page + 1) * perPage < roster.Length ? _page + 1 : 0;
             else _chosen = roster[_page * perPage + row];
             _confirming = null;
+            ForgetItem();
             RefreshTown();
         }
 

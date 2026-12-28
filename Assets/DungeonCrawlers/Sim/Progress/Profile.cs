@@ -57,6 +57,7 @@ namespace DungeonCrawlers.Sim
                 if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
             foreach (HeroProgress hero in Known)
                 if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
+            foreach (HeroProgress hero in Known) TradeOldGear(hero);
             Data.Version = SaveData.CurrentVersion;
 
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);
@@ -228,24 +229,6 @@ namespace DungeonCrawlers.Sim
         public bool CanTrain(HeroProgress hero) =>
             CanPrestige(hero) || Skill.All.Any(s => CanLearn(hero, s)) || Talents(hero.Type).Any(t => CanLearnTalent(hero, t));
 
-        // Blacksmith
-
-        public int GearRank(HeroProgress hero, Gear gear) => RankOf(hero.Gear, gear.Id);
-
-        public bool CanForge(HeroProgress hero, Gear gear)
-        {
-            int rank = GearRank(hero, gear);
-            return rank < gear.MaxRank && Gold >= Gear.CostAfter(rank);
-        }
-
-        public bool Forge(HeroProgress hero, Gear gear)
-        {
-            if (!CanForge(hero, gear)) return false;
-            Data.Gold -= Gear.CostAfter(GearRank(hero, gear));
-            Raise(hero.Gear, gear.Id);
-            return true;
-        }
-
         // Runes
 
         public int RuneStones(Rune rune) => RankOf(Data.RuneStones, rune.Id);
@@ -272,7 +255,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How many runes the hero's weapon can hold.</summary>
         public int Sockets(HeroProgress hero) =>
-            Rune.SocketsFor(RankOf(hero.Gear, Gear.WeaponId)) + WorkRank(GreatWork.RunicAnvil);
+            Math.Max(1, WornBy(hero, ItemSlot.Weapon)?.Sockets ?? 1) + WorkRank(GreatWork.RunicAnvil);
 
         /// <summary>The runes in the hero's weapon.</summary>
         public IEnumerable<Rune> SetRunes(HeroProgress hero) =>
@@ -452,7 +435,8 @@ namespace DungeonCrawlers.Sim
             config.Surprises ??= Surprise.Draw(Data.ChosenDepth, new SimRandom(seed ^ 0x51B7), !config.Rules.Contains(RunRule.Poverty));
             _captiveKept = _offersRenewed = false;
             _runHeroes = Party.ToArray();
-            _keptGold = _keptStones = 0;
+            _keptGold = _keptStones = _keptItems = 0;
+            config.Luck *= LuckOfParty;
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
         }
 
@@ -464,7 +448,7 @@ namespace DungeonCrawlers.Sim
             hero.People.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
-            foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(hero, gear));
+            WearItems(stats, hero);
             float strength = GreatWork.HallStrength(WorkRank(GreatWork.HallOfHeroes));
             stats.ScaleHealth(strength);
             stats.ScalePower(strength);
@@ -474,6 +458,7 @@ namespace DungeonCrawlers.Sim
                 Race = hero.People, AutoCast = !hero.ManualCast, Level = hero.Level, Experience = hero.Experience
             };
             foreach (Rune rune in SetRunes(hero)) setup.Runes.Add((rune, RuneRank(hero, rune)));
+            setup.Powers.AddRange(WornItems(hero).Select(i => i.LegendaryPower).Where(p => p != null));
             setup.Trinket = WornTrinket(hero);
             if (setup.Trinket != null) setup.TrinketRank = TrinketRank(hero, setup.Trinket);
             foreach (Upgrade talent in KnownTalents(hero))
@@ -508,6 +493,7 @@ namespace DungeonCrawlers.Sim
             Data.Gold += gold - _keptGold;
             _keptGold = gold;
             for (; _keptStones < run.RuneStones.Count; _keptStones++) Raise(Data.RuneStones, run.RuneStones[_keptStones].Id);
+            KeepItems(run);
 
             for (int i = 0; i < _runHeroes.Length; i++)
             {
@@ -539,6 +525,7 @@ namespace DungeonCrawlers.Sim
         {
             // Counts heroes of every version of the game, so a number is never used twice.
             hero.Number = Data.Heroes.Where(h => h.Class == hero.Class).Select(h => h.Number).DefaultIfEmpty(0).Max() + 1;
+            hero.HasTradedGear = true;
             Data.Heroes.Add(hero);
         }
 

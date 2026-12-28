@@ -18,7 +18,8 @@ namespace DungeonCrawlers.Game
             string text;
             if (simEvent.Type == SimEventType.BossChanged)
             {
-                ShowBanner(_kit.Art.Bosses[(int)sim.Config.Dungeon.Kind][0], BossRed, BossInfo.DescribeChange(sim.Config.Dungeon));
+                ShowBanner(_kit.Art.Bosses[(int)sim.Config.Dungeon.Kind][0], BossRed, BossInfo.DescribeChange(sim.Config.Dungeon),
+                    BossInfo.FaceHeight(sim.Config.Dungeon));
                 return true;
             }
 
@@ -64,7 +65,7 @@ namespace DungeonCrawlers.Game
             }
 
             if (sim.WardenBeaten) ShowBossBar("The Gravewarden is beaten!", 0f, WardenGreen);
-            else if (sim.WardenCame) ShowBossBar("The Gravewarden hunts you!", WardenHealth(sim), WardenGreen);
+            else if (sim.WardenCame) ShowBossBar(sim.Config.WardenTouchKills ? "The Gravewarden comes. Its touch kills!" : "The Gravewarden hunts you!", WardenHealth(sim), WardenGreen);
             else
             {
                 bool isNew = sim.EscapeTime > sim.Config.EscapeSeconds - DangerSeconds;

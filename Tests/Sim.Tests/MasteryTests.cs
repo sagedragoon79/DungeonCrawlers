@@ -10,19 +10,20 @@ namespace DungeonCrawlers.Tests
     public class MasteryTests
     {
         /// <summary>A player from before there was anything above level 30.</summary>
-        private static Profile Rich(int level = 30, int gold = 1080000)
+        private static Profile Rich(int level = 30, int gold = 1080000, int gear = 10)
         {
             var profile = new Profile(new SaveData { Version = 1, Gold = gold, DeepestDepth = 19, ChosenDepth = 18 });
             foreach (HeroProgress hero in profile.Roster)
             {
                 hero.Level = level;
-                foreach (Gear gear in Gear.All) hero.Gear.Add(new Rank { Id = gear.Id, Value = Gear.PlainRanks });
+                foreach (string id in new[] { "weapon", "armour", "charm" }) hero.Gear.Add(new Rank { Id = id, Value = gear });
+                hero.HasTradedGear = false;
                 foreach (Skill skill in Skill.All) hero.Skills.Add(new Rank { Id = skill.Id, Value = Skill.BasicRanks });
                 foreach (Upgrade talent in Profile.Talents(hero.Type)) hero.Talents.Add(talent.Name);
                 hero.Prestige = PrestigeClass.For(hero.Type)[0].Id;
             }
 
-            return profile;
+            return new Profile(profile.Data);
         }
 
         [Test]
@@ -41,7 +42,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.Gold, Is.EqualTo(1080000));
             HeroProgress hero = profile.Party[0];
             Assert.That(profile.SkillPoints(hero), Is.EqualTo(1));
-            Assert.That(profile.CanForge(hero, Gear.All[0]));
+            Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
             Assert.That(profile.Learn(hero, Skill.All[0]), "mastery begins at level 30");
             Assert.That(profile.CanPrestige(hero), Is.False);
 
@@ -89,7 +90,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(Profile.PrestigeChangeCost(hero), Is.EqualTo(40000));
             Assert.That(Profile.PrestigeChangeCost(other), Is.EqualTo(10000), "every hero has their own price");
             Assert.That(hero.Level, Is.EqualTo(30));
-            Assert.That(hero.Gear.All(g => g.Value == Gear.PlainRanks));
+            Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
             hero.PrestigeChanges = int.MaxValue;
             Assert.That(Profile.PrestigeChangeCost(hero), Is.GreaterThan(1000000), "it never overflows");
         }
@@ -323,10 +324,8 @@ namespace DungeonCrawlers.Tests
                 if (isPair && (!first.GoesWith(second) || string.CompareOrdinal(first.Id, second.Id) > 0)) continue;
                 int won = Enumerable.Range(1, runs).AsParallel().Count(seed =>
                 {
-                    Profile profile = Rich(level: 45);
+                    Profile profile = Rich(level: 45, gear: 16);
                     profile.Data.ChosenDepth = 16;
-                    foreach (HeroProgress hero in profile.Roster)
-                    foreach (Gear gear in Gear.All) hero.Gear.Find(g => g.Id == gear.Id).Value = 16;
                     int slot = Array.FindIndex(profile.Party, h => h.Type == heroClass);
                     if (slot < 0) profile.SetPartyMember(slot = heroClass == HeroClass.Druid || heroClass == HeroClass.Bard || heroClass == HeroClass.Shaman ? 3
                         : heroClass == HeroClass.Fighter || heroClass == HeroClass.Barbarian ? 0 : 1, heroClass);

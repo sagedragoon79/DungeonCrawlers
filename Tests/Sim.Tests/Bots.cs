@@ -18,12 +18,15 @@ namespace DungeonCrawlers.Tests
             return Steer(sim, canShoot ? 4.5f : 1.6f);
         }
 
+        /// <summary>The same, but walks through every marked area and stays in front of a charging boss.</summary>
+        public static Vector2 Careless(CombatSim sim) => Steer(sim, 4.5f, isCareless: true);
+
         /// <summary>Stays as far away as possible, the way a careful player does.</summary>
         public static Vector2 KeepAway(CombatSim sim) => Steer(sim, 9f);
 
-        private static Vector2 Steer(CombatSim sim, float comfort)
+        private static Vector2 Steer(CombatSim sim, float comfort, bool isCareless = false)
         {
-            if (sim.Map != null) return Explore(sim, comfort);
+            if (sim.Map != null) return Explore(sim, comfort, isCareless);
             Vector2 party = sim.PartyPosition;
             Vector2 move = Vector2.Zero;
             foreach (Enemy enemy in sim.Enemies)
@@ -40,8 +43,10 @@ namespace DungeonCrawlers.Tests
                 if (distance < comfort) move += Vector2.Normalize(offset + new Vector2(0.001f)) * weight / distance;
             }
 
+            if (!isCareless) move += OutOfTheWay(sim);
             foreach (Hazard hazard in sim.Hazards)
             {
+                if (isCareless) break;
                 Vector2 offset = party - hazard.Position;
                 if (offset.Length() < hazard.Radius + 1f) move += Vector2.Normalize(offset + new Vector2(0.001f)) * 1.5f;
             }
@@ -116,7 +121,7 @@ namespace DungeonCrawlers.Tests
         /// Walks through a dungeon of many rooms: visits everything it has seen, then everything it has not, and tries
         /// a few steps in every direction to stay out of trouble.
         /// </summary>
-        private static Vector2 Explore(CombatSim sim, float comfort)
+        private static Vector2 Explore(CombatSim sim, float comfort, bool isCareless)
         {
             Vector2 party = sim.PartyPosition;
             Vector2 goal = ChooseGoal(sim, out float pull);
@@ -124,14 +129,14 @@ namespace DungeonCrawlers.Tests
             way = way.Length() < 0.3f ? Vector2.Zero : Vector2.Normalize(way);
 
             Vector2 best = Vector2.Zero;
-            float bestScore = -Danger(sim, party, comfort);
+            float bestScore = -Danger(sim, party, comfort, isCareless);
             for (int i = 0; i < 16; i++)
             {
                 float angle = i * MathF.PI / 8f;
                 var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
                 Vector2 there = party + direction * 1.6f;
                 if (!sim.Map.Fits(party, there, 0.9f)) continue;
-                float score = pull * Vector2.Dot(direction, way) - Danger(sim, there, comfort);
+                float score = pull * Vector2.Dot(direction, way) - Danger(sim, there, comfort, isCareless);
                 if (score <= bestScore) continue;
                 bestScore = score;
                 best = direction;
@@ -185,7 +190,7 @@ namespace DungeonCrawlers.Tests
             return Vector2.Zero;
         }
 
-        private static float Danger(CombatSim sim, Vector2 at, float comfort)
+        private static float Danger(CombatSim sim, Vector2 at, float comfort, bool isCareless)
         {
             float danger = 0f;
             foreach (Enemy enemy in sim.Enemies)
@@ -193,14 +198,48 @@ namespace DungeonCrawlers.Tests
                 float distance = MathF.Max(0.4f, Vector2.Distance(at, enemy.Position) - enemy.Radius);
                 if (sim.Config.StatsFor(enemy.Type).IsRooted) continue;
                 if (distance >= comfort || !sim.Map.Sees(at, enemy.Position)) continue;
-                danger += (enemy.Type == EnemyType.Boss ? 5f : 1f) * (1f / distance - 1f / comfort);
+                danger += (enemy.IsBoss ? 5f : 1f) * (1f / distance - 1f / comfort);
             }
 
+            if (isCareless) return danger;
+            if (IsAimedAt(sim, at)) danger += 8f;
             foreach (Hazard hazard in sim.Hazards)
-                if (Vector2.Distance(at, hazard.Position) < hazard.Radius + 1f) danger += 2f;
+                if (Vector2.Distance(at, hazard.Position) < hazard.Radius + 1f) danger += hazard.Type == HazardType.Pool ? 2f : 6f;
             foreach (Trap trap in sim.Traps)
                 if (trap.IsFound && !trap.IsDisarmed && Vector2.Distance(at, trap.Position) < sim.Config.TrapRadius + 1f) danger += 1f;
             return danger;
+        }
+
+        /// <summary>In the way of a charge, or in front of a boss that is about to throw a fan of shots.</summary>
+        private static bool IsAimedAt(CombatSim sim, Vector2 at)
+        {
+            bool charges = sim.BossAction == BossAction.WarnCharge || sim.BossAction == BossAction.Charge;
+            if (!charges && sim.BossAction != BossAction.WarnFan) return false;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                if (enemy.Type != EnemyType.Boss) continue;
+                Vector2 offset = at - enemy.Position;
+                float ahead = Vector2.Dot(offset, sim.BossAim);
+                if (!charges) return ahead > offset.Length() * MathF.Cos(sim.Config.BossFanDegrees * MathF.PI / 360f);
+                float reach = enemy.Radius + 1.5f;
+                return ahead > -reach && ahead < sim.Config.BossChargeSpeed * sim.Config.BossChargeSeconds + reach &&
+                    (offset - sim.BossAim * ahead).Length() < reach;
+            }
+
+            return false;
+        }
+
+        private static Vector2 OutOfTheWay(CombatSim sim)
+        {
+            if (!IsAimedAt(sim, sim.PartyPosition)) return Vector2.Zero;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                if (enemy.Type != EnemyType.Boss) continue;
+                var side = new Vector2(-sim.BossAim.Y, sim.BossAim.X);
+                return Vector2.Dot(sim.PartyPosition - enemy.Position, side) < 0f ? side * -4f : side * 4f;
+            }
+
+            return Vector2.Zero;
         }
 
         private static Vector2 ChooseGoal(CombatSim sim, out float pull)
@@ -424,7 +463,7 @@ namespace DungeonCrawlers.Tests
         public static CombatSim PlayCasually(int seed, IReadOnlyList<HeroClass> party = null) =>
             PlayCasually(new CombatSim(new SimConfig(), seed, party), seed);
 
-        public static CombatSim PlayCasually(CombatSim sim, int seed, int floors = 1)
+        public static CombatSim PlayCasually(CombatSim sim, int seed, int floors = 1, bool isCareless = false)
         {
             var random = new Random(seed);
             Vector2 move = Vector2.Zero;
@@ -435,7 +474,7 @@ namespace DungeonCrawlers.Tests
                 DecideAtGate(sim, floors);
                 if (sim.Time >= nextDecision)
                 {
-                    move = Kite(sim);
+                    move = isCareless ? Careless(sim) : Kite(sim);
                     nextDecision = sim.Time + 0.2f;
                 }
 

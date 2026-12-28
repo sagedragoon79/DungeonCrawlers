@@ -39,8 +39,12 @@ namespace DungeonCrawlers.Game
         private static readonly Vector2[] AutoOffsets =
             { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
 
-        /// <summary>Still easy to recognise. The light behind a working trinket shows the difference.</summary>
+        /// <summary>Hides pointers and fights behind the banner, which would make its text hard to read.</summary>
+        private static readonly Color BannerBack = new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.95f);
+
         private static readonly Color PhoenixOrange = new Color(1f, 0.6f, 0.25f);
+
+        /// <summary>Still easy to recognise. The light behind a working trinket shows the difference.</summary>
         private static readonly Color TrinketAsleep = new Color(1f, 1f, 1f, 0.8f);
 
         private sealed class AbilityButton
@@ -85,7 +89,7 @@ namespace DungeonCrawlers.Game
 
         // A banner for a captive who calls for help, and later joins, and for shrines. The portrait shows who or what it is.
         private Image _captiveBanner;
-        private Image _captivePortrait;
+        private PixelImage _captivePortrait;
         private Text _captiveNews;
         private float _captiveUntil;
         private readonly FrameStats _frames = new FrameStats();
@@ -247,7 +251,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent)) continue;
+                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {
@@ -269,9 +273,11 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        private void ShowBanner(Sprite portrait, Color color, string text)
+        /// <param name="focus">The part of a picture too big for the banner that shows: 0 is its bottom, 1 its top.</param>
+        private void ShowBanner(Sprite portrait, Color color, string text, float focus = 0.5f)
         {
             _captivePortrait.sprite = portrait;
+            _captivePortrait.CropFocus = focus;
             _captiveNews.color = color;
             _captiveNews.text = text;
             _captiveUntil = Time.time + CaptiveSeconds;
@@ -524,7 +530,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
 
             // High enough for a shrine, and wide enough for the longest dungeon and boss.
-            _captiveBanner = _kit.Box(_fight.transform, "Captive banner", UiKit.Panel);
+            _captiveBanner = _kit.Box(_fight.transform, "Captive banner", BannerBack);
             UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(580f, 52f));
             _covers.Add(_captiveBanner);
             _captivePortrait = _kit.Portrait(_captiveBanner.transform, "Portrait");

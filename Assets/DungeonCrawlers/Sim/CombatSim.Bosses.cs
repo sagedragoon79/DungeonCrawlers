@@ -22,10 +22,13 @@ namespace DungeonCrawlers.Sim
         private float _spiralDebt;
         private float _bossTimer;
         private int _bossTurn;
-        private Vector2 _bossAim;
+        private Vector2 _bossAim = Vector2.UnitX;
         private readonly bool[] _hitByCharge = new bool[PartySize];
 
         public BossAction BossAction { get; private set; }
+
+        /// <summary>Where a charge or a fan of shots goes, from the moment the boss warns of it.</summary>
+        public Vector2 BossAim => _bossAim;
         public bool BossIsEnraged { get; private set; }
 
         /// <summary>The boss has lost enough health to use its last moves.</summary>
@@ -166,7 +169,7 @@ namespace DungeonCrawlers.Sim
             {
                 if (_hitByCharge[i] || !Touches(boss, Heroes[i].Position, Config.HeroRadius)) continue;
                 _hitByCharge[i] = true;
-                HurtHero(i, Config.BossChargeDamage);
+                HurtHero(i, Config.BossChargeDamage * Config.MarkedDamageScale);
             }
 
             if (Vector2.Dot(boss.Position - from, _bossAim) < stride * CrashShare) Daze(boss, Config.BossDazedSeconds);
@@ -234,7 +237,7 @@ namespace DungeonCrawlers.Sim
 
                 case BossMove.Eruptions:
                     foreach (Hero hero in Heroes)
-                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossWarningSeconds);
+                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossEruptionWarningSeconds);
                     ReturnToChase();
                     break;
 
@@ -265,7 +268,8 @@ namespace DungeonCrawlers.Sim
                     break;
 
                 case BossMove.Lanterns:
-                    PutAround(EnemyType.SoulLantern, boss.Position, Config.BossLanterns, Config.BossLanternDistance, Config.LanternSeconds, SimEventType.LanternRaised);
+                    // Only the missing ones, or a party that is slow to break them faces more and more.
+                    PutAround(EnemyType.SoulLantern, boss.Position, Config.BossLanterns - LanternCount, Config.BossLanternDistance, Config.LanternSeconds, SimEventType.LanternRaised);
                     ReturnToChase();
                     break;
 
@@ -332,13 +336,28 @@ namespace DungeonCrawlers.Sim
             {
                 float angle = start + i * MathF.PI * 2f / count;
                 float radius = Config.StatsFor(type).Radius;
-                // Sliding there keeps it on this side of a wall.
-                Vector2 point = centre + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
-                point = Map == null ? ClampToRoom(point, radius) : Slide(centre, point - centre, radius);
+                Vector2 way = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                Vector2 point = centre;
+                // Further out where a hero is in the way, so nobody disappears behind it.
+                for (int step = 0; step < 7; step++)
+                {
+                    // Sliding there keeps it on this side of a wall.
+                    Vector2 offset = way * (distance + step * 0.6f);
+                    point = Map == null ? ClampToRoom(centre + offset, radius) : Slide(centre, offset, radius);
+                    if (IsClearOfHeroes(point, radius)) break;
+                }
+
                 AddEnemy(type, point);
                 _enemies[EnemyCount - 1].ActionTime = seconds;
                 Emit(news, point, centre - point, radius, _enemies[EnemyCount - 1].Id);
             }
+        }
+
+        private bool IsClearOfHeroes(Vector2 point, float radius)
+        {
+            foreach (Hero hero in Heroes)
+                if (Vector2.Distance(hero.Position, point) < Config.HeroRadius + radius + 0.4f) return false;
+            return true;
         }
 
         /// <summary>Eggs hatch and lanterns burn out when their time is up.</summary>
@@ -381,7 +400,7 @@ namespace DungeonCrawlers.Sim
         }
 
         private void BossShoots(in Enemy boss, float angle) =>
-            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage, Config.BossShotSlow);
+            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage * Config.MarkedDamageScale, Config.BossShotSlow, pierces: true);
 
         private void ReturnToChase()
         {

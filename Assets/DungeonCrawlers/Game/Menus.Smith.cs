@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The blacksmith: gear, runes for the weapon, and trinkets that work in one place of the formation.
+    // The blacksmith: items, runes for the weapon, and trinkets that work in one place of the formation. Items have their own file.
     public sealed partial class Menus
     {
         private const float SmithLeft = 320f;
@@ -22,7 +22,6 @@ namespace DungeonCrawlers.Game
             public Text UseLabel;
         }
 
-        private readonly Row[] _gear = new Row[Gear.All.Count];
         private readonly EquipmentRow[] _runes = new EquipmentRow[Rune.All.Count];
         private readonly EquipmentRow[] _trinkets = new EquipmentRow[Trinket.All.Count];
         private readonly Text[] _smithTabs = new Text[SmithPages.Length];
@@ -31,10 +30,11 @@ namespace DungeonCrawlers.Game
         private HeroPanel _smith;
         private int _smithPage;
 
-        /// <summary>Shows gear, runes or trinkets at the blacksmith.</summary>
+        /// <summary>Shows items, runes or trinkets at the blacksmith.</summary>
         public void ShowSmithPage(int page)
         {
             _smithPage = page;
+            ForgetItem();
             RefreshTown();
         }
 
@@ -55,13 +55,7 @@ namespace DungeonCrawlers.Game
                 _smithBodies[i] = body.gameObject;
             }
 
-            for (int i = 0; i < _gear.Length; i++)
-            {
-                Gear gear = Gear.All[i];
-                _gear[i] = AddRow(_smithBodies[0].transform, new Vector2(SmithLeft, -250f - i * 132f), new Vector2(SmithWidth, 118f), 30, 22,
-                    () => Try(_profile.Forge(_chosen, gear)));
-            }
-
+            BuildGearPage(_smithBodies[0].transform);
             for (int i = 0; i < _runes.Length; i++)
             {
                 Rune rune = Rune.All[i];
@@ -107,7 +101,7 @@ namespace DungeonCrawlers.Game
                 _smithTabs[i].color = i == _smithPage ? UiKit.Gold : Color.white;
             }
 
-            _smithDots[0].enabled = CanForge(_chosen);
+            _smithDots[0].enabled = _profile.HasUpgrade(_chosen);
             _smithDots[1].enabled = CanCarve(_chosen);
             _smithDots[2].enabled = NeedsTrinket(_chosen);
             if (_smithPage == 0) RefreshGear();
@@ -115,26 +109,10 @@ namespace DungeonCrawlers.Game
             else RefreshTrinkets();
         }
 
-        private void RefreshGear()
-        {
-            _smith.Details.text = $"Level {_chosen.Level}. Gear belongs to this hero alone.";
-            for (int i = 0; i < _gear.Length; i++)
-            {
-                Gear gear = Gear.All[i];
-                int rank = _profile.GearRank(_chosen, gear);
-                _gear[i].Title.text = rank == 0 ? $"Plain {gear.Name.ToLowerInvariant()}"
-                    : rank <= Gear.PlainRanks ? $"{gear.Name} +{rank}" : $"Masterwork {gear.Name.ToLowerInvariant()} +{rank}";
-                _gear[i].Body.text = gear.Describe(rank);
-                ShowGoldCost(_gear[i].Cost, rank >= gear.MaxRank, Gear.CostAfter(rank));
-            }
-        }
-
         private void RefreshRunes()
         {
-            int next = Rune.NextSocketAt(_profile.GearRank(_chosen, Gear.All[0]));
             _smith.Details.text = _chosen.Runes.Count == 0 ? "Bosses leave rune stones behind. Carve them into the weapon."
-                : $"{_profile.SetRunes(_chosen).Count()} of {_profile.Sockets(_chosen)} runes in the weapon." +
-                  (next > 0 ? $" Weapon +{next} holds one more." : "");
+                : $"{_profile.SetRunes(_chosen).Count()} of {_profile.Sockets(_chosen)} runes in the weapon. Better weapons hold up to 3.";
             for (int i = 0; i < _runes.Length; i++)
             {
                 Rune rune = Rune.All[i];
@@ -175,9 +153,7 @@ namespace DungeonCrawlers.Game
             row.UseLabel.color = isUsed ? Done : Color.white;
         }
 
-        private bool HasSmithNews(HeroProgress hero) => CanForge(hero) || CanCarve(hero) || NeedsTrinket(hero);
-
-        private bool CanForge(HeroProgress hero) => Gear.All.Any(g => _profile.CanForge(hero, g));
+        private bool HasSmithNews(HeroProgress hero) => _profile.HasUpgrade(hero) || CanCarve(hero) || NeedsTrinket(hero);
 
         private bool CanCarve(HeroProgress hero) => Rune.All.Any(r => _profile.CanCarve(hero, r));
 

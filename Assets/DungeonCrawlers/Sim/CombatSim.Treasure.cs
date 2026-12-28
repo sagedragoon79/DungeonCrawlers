@@ -46,12 +46,17 @@ namespace DungeonCrawlers.Sim
                 AddChest(Config.Chests[_nextChest++]);
 
             foreach (Chest chest in _chests)
-                if (WorkOn(chest)) Open(chest);
+            {
+                LookForTrap(chest);
+                if (chest.HasKnownTrap) DisarmChest(chest);
+                else if (WorkOn(chest) && chest.Secret != ChestSecret.Mimic) Open(chest);
+                else if (chest.Secret == ChestSecret.Mimic && chest.Progress >= Config.MimicWakesAt) WakeMimic(chest);
+            }
         }
 
         private void AddChest(ChestStats stats)
         {
-            var chest = new Chest(stats, FindChestPoint(_treasureRandom));
+            Chest chest = NewChest(stats, FindChestPoint(_treasureRandom));
             _chests.Add(chest);
             Emit(SimEventType.ChestAppeared, chest.Position, Vector2.Zero, 1f, _chests.Count - 1);
         }
@@ -125,7 +130,9 @@ namespace DungeonCrawlers.Sim
             ChestsOpened++;
             Emit(SimEventType.ChestOpened, chest.Position, Vector2.Zero, 2f, _chests.IndexOf(chest));
 
+            if (chest.Secret == ChestSecret.Trap && !chest.TrapIsDisarmed) SpringChest(chest);
             Scatter(chest.Stats.Coins, chest.Stats.Boosts, chest.Position);
+            DropItem(chest.Position, chest.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
         }
 
         /// <summary>Drops treasure in a circle.</summary>

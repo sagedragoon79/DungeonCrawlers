@@ -22,6 +22,13 @@ namespace DungeonCrawlers.Sim
         private const float AbyssHealthGrowth = 1.2f;
         private const float AbyssDamageGrowth = 1.12f;
 
+        /// <summary>
+        /// From here on marked attacks grow more slowly than bites, because health does not keep up with damage. Otherwise
+        /// one mistake would kill at once instead of taking about half a hero's health. Bosses and bites, which are hard
+        /// enough down there by themselves, slow down a little too.
+        /// </summary>
+        private const int MercyDepth = 7;
+
         /// <summary>From the second round on, some enemies are champions and bosses get angry.</summary>
         private const float ChampionsPerRound = 0.03f;
 
@@ -31,9 +38,15 @@ namespace DungeonCrawlers.Sim
         private static int RoundOf(int depth) => (depth - 1) / Dungeon.All.Count;
 
         public static float HealthAt(int depth) => Grow(depth, HealthGrowth, AbyssDepth, AbyssHealthGrowth);
-        public static float DamageAt(int depth) => Grow(depth, DamageGrowth, AbyssDepth, AbyssDamageGrowth);
+        public static float DamageAt(int depth) => Grow(depth, DamageGrowth, AbyssDepth, AbyssDamageGrowth) * BiteEaseAt(depth);
+        public static float MarkedDamageAt(int depth) => Ease(depth, 0.94f, 0.5f);
+        public static float BossHealthAt(int depth) => Ease(depth, 0.96f, 0.7f);
+        private static float BiteEaseAt(int depth) => Ease(depth, 0.98f, 0.85f);
         public static float GoldAt(int depth) => Grow(depth, GoldGrowth, RichDepth, RichGoldGrowth);
         public static float ExperienceAt(int depth) => MathF.Pow(ExperienceGrowth, depth - 1);
+
+        /// <summary>1 down to <see cref="MercyDepth"/>, then smaller by a factor for every depth, but never less than the end.</summary>
+        private static float Ease(int depth, float factor, float end) => MathF.Max(end, MathF.Pow(factor, Math.Max(0, depth - MercyDepth)));
 
         /// <summary>1 at the first depth. Grows by one factor down to a certain depth, and by another below it.</summary>
         private static float Grow(int depth, float factor, int until, float factorBelow) =>
@@ -50,6 +63,8 @@ namespace DungeonCrawlers.Sim
             config.RuneStones = 1 + round;
             config.EnemyHealthScale *= HealthAt(depth);
             config.EnemyDamageScale *= DamageAt(depth);
+            config.BossHealthScale *= BossHealthAt(depth);
+            config.MarkedDamageScale *= MarkedDamageAt(depth);
             config.GoldScale *= GoldAt(depth);
             config.HeroExperienceScale *= ExperienceAt(depth);
         }

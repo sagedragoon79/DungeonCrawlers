@@ -55,10 +55,12 @@ namespace DungeonCrawlers.Sim
             FirstDungeon = config.Dungeon;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _runeRandom = new SimRandom(seed ^ 0x7A55);
+            _lootRandom = new SimRandom(seed ^ 0x2C6F);
             _ruleRandom = new SimRandom(seed ^ 0x6D21);
             Patron = config.Rules.Find(r => r.Kind == RunRuleKind.Patron);
             _surpriseRandom = new SimRandom(seed ^ 0x60B1);
             _mapRandom = new SimRandom(seed ^ 0x4D9B);
+            _secretRandom = new SimRandom(seed ^ 0x1E8D);
             BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
@@ -127,6 +129,7 @@ namespace DungeonCrawlers.Sim
             CastSignatures();
             HeroAttacks();
             AutoAbilities();
+            DropStars();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -143,6 +146,7 @@ namespace DungeonCrawlers.Sim
 
             SpawnEnemies();
             CollectPickups();
+            CollectItems();
             CollectGems();
             UpdateEnding();
             WatchBossFight();
@@ -345,6 +349,7 @@ namespace DungeonCrawlers.Sim
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
+            if (biter >= 0) ChillBiter(hero, biter);
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             if (biter >= 0 && hero.TauntTime > 0f && hero.Stats.Signature == Signature.DayOfWrath) DamageEnemy(biter, hero.Stats.SignatureDamage, index);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
@@ -352,6 +357,7 @@ namespace DungeonCrawlers.Sim
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
             damage *= 1f - LastStand(hero);
+            damage = ShieldFromItems(index, damage);
             float banner = TrinketBonus(index, TrinketKind.VanguardBanner);
             if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
@@ -368,8 +374,14 @@ namespace DungeonCrawlers.Sim
 
             hero.Health -= damage;
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
-            if (hero.Health > 0f || CheatsDeath(index)) return;
+            if (hero.Health <= 0f) Fall(index);
+        }
 
+        /// <summary>A hero without health goes down, unless something keeps them on their feet.</summary>
+        private void Fall(int index)
+        {
+            if (CheatsGrave(index) || CheatsDeath(index)) return;
+            Hero hero = Heroes[index];
             hero.Health = 0f;
             hero.IsDown = true;
             hero.ReviveProgress = 0f;

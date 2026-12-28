@@ -13,10 +13,11 @@ import effects
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
 from equipment import RUNES,TRINKETS
-from monsters import BOSSES,COMPANIONS,ENEMIES,bear
+from items import ITEMS
+from monsters import BOSSES,COMPANIONS,ENEMIES,EYES,asleep,bear
 from passages import PASSAGES,TRAPS,spring,walltop
 from rules import PLACES,RULES,STAR,STAR_PIVOT
-from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,totem,wall
+from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,mimic,pillar,totem,wall
 from surprises import SURPRISES,crackedwall,goblin
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
 SIZE=2048; EFFECT_ROWS=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
@@ -30,6 +31,7 @@ for c in CLASSES:
     for r in RACES: add(f'Hero/{c}/{r.lower()}',[heroes.hero(c,r,f,d) for d in DIRS for f in WALK])
 for group,things in(('Enemy',ENEMIES),('Boss',BOSSES),('Companion',COMPANIONS)):
     for n,fn in things.items(): add(f'{group}/{n}',[fn(f).g for f in range(4)])
+for n in EYES: add(f'Asleep/{n}',[asleep(n).g])
 add('Bear',[bear(f).g for f in range(4)])
 for k in KINDS:
     add(f'Floor/{k}',[floor(k).g],tiled=True); add(f'Wall/{k}',[wall(k).g],tiled=True); add(f'WallTop/{k}',[walltop(k).g],tiled=True)
@@ -38,12 +40,13 @@ for n,fn in PICKUPS.items(): add(f'Pickup/{n}',[fn().g])
 for n,fn in BLESSINGS.items(): add(f'Blessing/{n}',[fn().g])
 for n,fn in RUNES.items(): add(f'Rune/{n}',[fn().g])
 for n,fn in TRINKETS.items(): add(f'Trinket/{n}',[fn().g])
+for n,fn in ITEMS.items(): add(f'Item/{n}',[fn().g])
 for n,s in RULES.items(): add(f'Rule/{n}',[s.g])
 add('FallingStar',[STAR().g],STAR_PIVOT)
 for n,fn in TRAPS.items(): add(f'Trap/{n}',[fn().g,fn(True).g])
 for n,fn in {**THINGS,**PLACES,**SURPRISES,**PASSAGES}.items(): add(n,[fn().g],tiled=n=='DoorLeaf' or n.startswith('Gate'))
 add('Spring',[spring().g,spring(True).g])
-add('Totem',[totem().g],(16,4)); add('Enemy/Goblin',[goblin(f).g for f in range(4)]); add('GoblinLoot',[goblin(f,True).g for f in range(4)],(16,16)); add('CrackedWall',[crackedwall().g],(16,80))
+add('Totem',[totem().g],(16,4)); add('Enemy/Goblin',[goblin(f).g for f in range(4)]); add('Enemy/Mimic',[mimic(f).g for f in range(4)]); add('GoblinLoot',[goblin(f,True).g for f in range(4)],(16,16)); add('CrackedWall',[crackedwall().g],(16,80))
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'
 def pack(file,strips,rows):

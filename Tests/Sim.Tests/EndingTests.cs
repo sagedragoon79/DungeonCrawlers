@@ -160,6 +160,64 @@ namespace DungeonCrawlers.Tests
             WalkToGate(sim);
         }
 
+        /// <summary>The Gravewarden is there and nobody can hurt it.</summary>
+        private static CombatSim Hunted(Action<SimConfig> change = null)
+        {
+            CombatSim sim = AfterTheBoss(change: c =>
+            {
+                c.EscapeSeconds = 0.5f;
+                c.EscapeDangerSeconds = 1000f;
+                c.EnemyDamageScale = 1f;
+                c.Gravewarden.Health = 1e6f;
+                change?.Invoke(c);
+            });
+            Run(sim, 5f, s => s.WardenCame);
+            return sim;
+        }
+
+        private static Enemy Warden(CombatSim sim) => sim.Enemies.ToArray().First(e => e.Type == EnemyType.Gravewarden);
+
+        [Test]
+        public void TheScytheHitsEveryoneWhoStaysInFrontOfIt([Values(Formation.Diamond, Formation.Square)] Formation formation)
+        {
+            CombatSim sim = Hunted(c => c.WardenTouchKills = false);
+            sim.Formation = formation;
+            Run(sim, 20f, s => Warden(s).Action == EnemyAction.WindUp);
+            foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth;
+            float raised = sim.Time;
+            Run(sim, 5f, s => s.Events.Any(e => e.Type == SimEventType.WardenCleaved));
+            Assert.That(sim.Time - raised, Is.EqualTo(sim.Config.WardenCleaveWarning).Within(0.05f));
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.LessThan(hero.Stats.MaxHealth * 0.7f), hero.Class.ToString());
+        }
+
+        [Test]
+        public void WalkingAwayInTimeDodgesTheScythe()
+        {
+            CombatSim sim = Hunted();
+            Run(sim, 20f, s => Warden(s).Action == EnemyAction.WindUp);
+            // As late as a player who has to notice it first.
+            Run(sim, 0.3f, s => false);
+            int hurt = 0;
+            Run(sim, 5f, s =>
+            {
+                hurt += s.Events.Count(e => e.Type == SimEventType.HeroHurt || e.Type == SimEventType.HeroDowned);
+                return s.Events.Any(e => e.Type == SimEventType.WardenCleaved);
+            }, s => Vector2.Normalize(s.PartyPosition - Warden(s).Position));
+            Assert.That(hurt, Is.Zero);
+        }
+
+        [Test]
+        public void TheTouchOfTheGravewardenKillsUnlessThatIsTurnedOff([Values] bool kills)
+        {
+            CombatSim sim = Hunted(c =>
+            {
+                c.WardenTouchKills = kills;
+                c.EnemyDamageScale = 0.0001f;
+            });
+            Run(sim, 12f, s => s.Heroes.Any(h => h.IsDown));
+            Assert.That(sim.Heroes.Any(h => h.IsDown), Is.EqualTo(kills));
+        }
+
         [Test]
         public void EachFloorIsTheNextDungeonAndItsBossDoublesTheSack()
         {

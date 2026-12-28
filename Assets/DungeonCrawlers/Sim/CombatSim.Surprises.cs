@@ -74,6 +74,7 @@ namespace DungeonCrawlers.Sim
         private void OnSurprisingDeath(in Enemy dead)
         {
             if (dead.Type == EnemyType.Goblin) CatchGoblin(dead.Position);
+            if (dead.Type == EnemyType.Mimic) SplitMimic(dead);
             if (dead.CarriesTreasure) Scatter(Config.WokenCoins, Config.WokenBoosts, dead.Position);
             LeaveSoul(dead);
             Stir();
@@ -195,6 +196,7 @@ namespace DungeonCrawlers.Sim
             }
 
             Scatter(coins, boosts, position);
+            DropItem(position, Loot != null && Loot.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
             Emit(SimEventType.GoblinCaught, position, Vector2.Zero, 2f, Loot == null ? 0 : 1);
             GoblinsCaught++;
             ForgetGoblin();

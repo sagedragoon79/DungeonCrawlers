@@ -138,6 +138,37 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void EggsStayClearOfHeroes()
+        {
+            int laid = 0, covered = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var sim = new CombatSim(Duel(DungeonKind.Caverns, c =>
+                {
+                    c.BossChangesBelow = 2f;
+                    c.BossLastMoves = new[] { BossMove.Eggs };
+                    c.PillarCount = 0;
+                }), seed);
+                for (int i = 0; i < 60 * 20; i++)
+                {
+                    // The party stands where eggs would land.
+                    bool isFar = sim.BossHealth > 0f && Vector2.Distance(Boss(sim).Position, sim.PartyPosition) > 2.4f;
+                    sim.Step(isFar ? ToBoss(sim) : Vector2.Zero);
+                    foreach (SimEvent e in sim.Events.Where(e => e.Type == SimEventType.EggLaid))
+                    {
+                        laid++;
+                        if (sim.Heroes.Any(h => Vector2.Distance(h.Position, e.Position) < 1.1f)) covered++;
+                    }
+                }
+            }
+
+            TestContext.WriteLine($"{covered} of {laid} eggs were laid on a hero");
+            Assert.That(laid, Is.GreaterThan(100));
+            // Walls can leave no better spot.
+            Assert.That(covered, Is.LessThan(laid * 0.03f));
+        }
+
+        [Test]
         public void LanternsProtectTheLichUntilTheyAreGone()
         {
             CombatSim sim = LastMove(DungeonKind.Sanctum, BossMove.Lanterns, c => c.BossActionSeconds = 30f);
@@ -148,6 +179,25 @@ namespace DungeonCrawlers.Tests
             List<SimEvent> events = Watch(sim, sim.Config.LanternSeconds + 0.1f);
             Assert.That(events.Count(e => e.Type == SimEventType.LanternsBroken), Is.EqualTo(1));
             Assert.That(sim.BossOpenness(Boss(sim)), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void TheLichOnlyReplacesMissingLanterns()
+        {
+            CombatSim sim = LastMove(DungeonKind.Sanctum, BossMove.Lanterns, c =>
+            {
+                c.BossActionSeconds = 2f;
+                c.LanternSeconds = 15f;
+            });
+            int most = 0, lit = 0;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                lit += Watch(sim, CombatSim.StepSeconds).Count(e => e.Type == SimEventType.LanternRaised);
+                most = Math.Max(most, sim.LanternCount);
+            }
+
+            Assert.That(most, Is.EqualTo(sim.Config.BossLanterns));
+            Assert.That(lit, Is.GreaterThan(sim.Config.BossLanterns));
         }
 
         [Test]

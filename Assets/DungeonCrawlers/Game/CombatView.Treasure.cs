@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Game
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
         {
-            if (ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
+            if (ReadItemEvent(sim, simEvent) || ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
             Vector2 position = simEvent.Position.ToUnity();
             switch (simEvent.Type)
             {
@@ -56,6 +56,20 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ChestOpened:
                     AddRiches(position, simEvent.Radius);
                     break;
+                case SimEventType.ChestTrapFound:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Armed, 0.7f, simEvent.Radius, 0.4f);
+                    break;
+                case SimEventType.ChestTrapDisarmed:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Rebuilt, 0.7f, 0.4f, 1.6f);
+                    Spray(Fx.StoneShard, position, 5, 3f);
+                    break;
+                case SimEventType.ChestTrapSprung:
+                    Spray(Fx.Spark(Element.Fire), position + new Vector2(0f, 0.3f), 10, 4f, 0.6f);
+                    break;
+                case SimEventType.MimicWoke:
+                    AddEffect(_art.Ring, position, 0f, MapInfo.Armed, 0.5f, 0.3f, 2f);
+                    Spray(Fx.StoneShard, position, 8, 4f, 0.6f);
+                    break;
                 case SimEventType.PickupTaken:
                     Color taken = TreasureInfo.ColorOf((PickupType)simEvent.Subject);
                     AddEffect(_art.Ring, position, 0f, taken, 0.45f, 0.4f, simEvent.Radius);
@@ -80,6 +94,7 @@ namespace DungeonCrawlers.Game
             DrawShrines(sim);
             DrawLocks(sim);
             DrawPickups(sim, blend);
+            DrawItems(sim, blend);
             DrawBoosts(sim, party);
         }
 
@@ -91,7 +106,7 @@ namespace DungeonCrawlers.Game
             {
                 Chest chest = chests[i];
                 Vector2 position = chest.Position.ToUnity();
-                _chests[i].enabled = !chest.IsStolen;
+                _chests[i].enabled = !chest.IsStolen && !chest.IsAwake;
                 _chests[i].sprite = SpriteOf(chest);
                 _chests[i].color = chest.IsOpen ? new Color(0.7f, 0.7f, 0.7f) : Color.white;
                 _chests[i].transform.position = position;
@@ -143,15 +158,18 @@ namespace DungeonCrawlers.Game
                 _lockRings[i].transform.localScale = Vector3.one * sim.Config.ChestRadius;
 
                 float height = target is Chest ? 0.95f : 1.15f;
-                bool showLock = !target.IsOpen && target.Progress > 0f;
+                // A known trap comes before the lock.
+                bool isTrapped = target is Chest trapped && trapped.HasKnownTrap;
+                float progress = isTrapped ? ((Chest)target).DisarmProgress : target.Progress;
+                bool showLock = !target.IsOpen && (isTrapped || progress > 0f);
                 _lockBacks[i].enabled = _lockFills[i].enabled = showLock;
                 if (!showLock) continue;
                 _lockBacks[i].color = new Color(0f, 0f, 0f, 0.75f);
                 _lockBacks[i].transform.position = position + new Vector2(0f, height);
                 _lockBacks[i].transform.localScale = new Vector3(1.6f, 0.26f, 1f);
-                _lockFills[i].color = target is Shrine ? ColorOf(target) : UiKit.Gold;
-                _lockFills[i].transform.position = position + new Vector2(-0.75f * (1f - target.Progress), height);
-                _lockFills[i].transform.localScale = new Vector3(1.5f * target.Progress, 0.16f, 1f);
+                _lockFills[i].color = target is Shrine || isTrapped ? ColorOf(target) : UiKit.Gold;
+                _lockFills[i].transform.position = position + new Vector2(-0.75f * (1f - progress), height);
+                _lockFills[i].transform.localScale = new Vector3(1.5f * progress, 0.16f, 1f);
             }
         }
 
@@ -233,10 +251,13 @@ namespace DungeonCrawlers.Game
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
             : target is Shrine shrine ? ShrineInfo.ColorOf(shrine.Kind)
+            : target is Chest chest && chest.HasKnownTrap ? MapInfo.Armed
             : target is CrackedWall ? SurpriseInfo.ColorOf(SurpriseKind.CrackedWall) : UiKit.Gold;
 
         private Sprite SpriteOf(Chest chest) =>
-            chest.IsOpen ? _art.OpenChest : chest.Stats.IsGolden ? _art.GoldenChest : _art.Chest;
+            chest.IsOpen ? _art.OpenChest
+            : chest.HasKnownTrap ? chest.Stats.IsGolden ? _art.TrappedGoldenChest : _art.TrappedChest
+            : chest.Stats.IsGolden ? _art.GoldenChest : _art.Chest;
 
         private bool IsOnScreen(Vector2 position)
         {

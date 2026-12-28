@@ -1,7 +1,7 @@
 """Floors, walls, pillars, chests, pickups, shots and the pictures of the town."""
 from canvas import *
 
-def chest(gold=False,open=False):
+def chest(gold=False,open=False,trapped=False):
     s=S(); a,t=('gold','silver') if gold else ('wood','gold')
     if open: s.sym(6,[11,12,12,12,12],a); s.sym(8,[10,10,10],(25,)*4); s.sym(13,[11,11],(25,)*4); s.rows(12,[(7,24),(6,25)],'gold'); s.px(18,(10,12)); s.px(26,(20,12)); s.px(19,(14,11),(15,12))
     else: s.sym(9,[10,12,13,13,13,13],a)
@@ -9,6 +9,24 @@ def chest(gold=False,open=False):
     for x in(5,24): s.rows(9+(open*5),[(x,x+2)]*(19-open*5),t)
     s.rows(15,[(3,28)]*2,t); s.px(5 if not gold else 1,*[(x,y) for x in range(9,23) for y in(20,24)])
     if not open: s.rows(13,[(13,18)]*7,'silver' if gold else 'gold'); s.px(INK,(15,16),(16,16),(15,17),(16,17),(16,18))
+    if trapped: # steel spikes stick out of the lid, and the keyhole glows
+        for x in(6,11,18,23): s.rows(1,[(x+1,x+1),(x+1,x+1),(x,x+1),(x,x+1),(x,x+2),(x,x+2),(x,x+2),(x,x+2)],(24,22,20,19)); s.px(19,(x+1,1),(x+1,2),(x,4),(x,5))
+        s.px(8,*[(x,y) for x in(15,16) for y in(16,17,18)]); s.px(11,(15,16)); s.px(7,(14,17),(17,17))
+    return s.done()
+def mimic(f=0):
+    """A chest with its lid torn open: teeth above and below, a long tongue and one eye that looks at the party."""
+    s=S(32,36); up=(0,2,3,1)[f]; o=4
+    s.rows(13+o,[(5,26)]*8,(25,6,6,7),edge=False)
+    s.sym(7+o-up,[10,12,13,13,13,13],'wood')
+    for x in(5,24): s.rows(8+o-up,[(x,x+2)]*5,'gold')
+    s.ell(15.5,9.5+o-up,4,3,(1,10,11,11)); s.rows(8+o-up,[(15,16)]*4,(INK,)*4,edge=False)
+    for x in range(5,26,4): s.rows(13+o-up,[(x,x+2),(x,x+2),(x+1,x+1)],'bone')
+    s.sym(20+o,[13]*9,'wood')
+    for x in(5,24): s.rows(20+o,[(x,x+2)]*9,'gold')
+    s.rows(20+o,[(3,28)],'gold')
+    for x in range(7,24,4): s.rows(17+o,[(x+1,x+1),(x,x+2),(x,x+2)],'bone')
+    sway=(0,1,0,-1)[f]
+    s.rows(17+o,[(13,18),(13,18),(13,18),(13,18),(13+sway,18+sway),(13+sway,18+sway),(14+sway,18+sway),(14+2*sway,17+2*sway),(15+2*sway,16+2*sway)],'pink')
     return s.done()
 def potion():
     s=S(); s.ell(15.5,20,8,8,'red'); s.rows(8,[(13,18)]*5,'ghost'); s.rows(5,[(13,18)]*3,'wood'); s.rows(12,[(12,19)],'silver'); s.px(19,(11,17),(11,18),(12,16),(13,15)); s.px(29,(18,22),(15,24),(19,19)); return s.done()
@@ -251,7 +269,7 @@ def board():
 PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Magnet=magnet,Hourglass=hourglass)
 # In the order of BlessingKind. Four look like the boost that does something similar.
 BLESSINGS=dict(War=might,Swiftness=haste,Stone=shield,Life=heart,Renewal=leaf,Insight=hourglass,Wind=boot)
-THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,GateIcon=gateicon,Hoard=hoard,Gem=gem,BigGem=biggem,
+THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),TrappedChest=lambda:chest(trapped=True),TrappedGoldenChest=lambda:chest(True,trapped=True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,GateIcon=gateicon,Hoard=hoard,Gem=gem,BigGem=biggem,
     Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),Missile=missile,Fireball=fireball,Hammer=hammer,Falcon=falcon,
     EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
     TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug,TownBoard=board)

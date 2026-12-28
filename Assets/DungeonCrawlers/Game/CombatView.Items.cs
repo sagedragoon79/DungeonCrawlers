@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using DungeonCrawlers.Sim;
+using UnityEngine;
+
+namespace DungeonCrawlers.Game
+{
+    // Weapons, armour and charms on the floor, and the powers of legendary ones.
+    public sealed partial class CombatView
+    {
+        /// <summary>Items hop out of whoever dropped them.</summary>
+        private const float HopSeconds = 0.4f;
+        private const float BeamHeight = 2.6f;
+
+        private readonly List<SpriteRenderer> _items = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _itemGlows = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _itemBeams = new List<SpriteRenderer>();
+
+        /// <returns>False if the event is about something else.</returns>
+        private bool ReadItemEvent(CombatSim sim, in SimEvent simEvent)
+        {
+            Vector2 position = simEvent.Position.ToUnity();
+            switch (simEvent.Type)
+            {
+                case SimEventType.ItemDropped:
+                    var quality = (Rarity)simEvent.Subject;
+                    if (quality < Rarity.Rare) return true;
+                    AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(quality), 0.7f, 0.3f, quality == Rarity.Legendary ? 3f : 1.8f);
+                    if (quality == Rarity.Legendary) AddPillar(position);
+                    return true;
+                case SimEventType.ItemTaken:
+                    Color color = ItemInfo.ColorOf(sim.FoundItems[simEvent.Subject].Quality);
+                    AddEffect(_art.Ring, position, 0f, color, 0.4f, 0.4f, simEvent.Radius);
+                    Rise(Fx.Spark(Element.Light), position, 4, 0.6f, color);
+                    return true;
+                case SimEventType.PowerReleased:
+                    ShowPower((PowerKind)simEvent.Subject, position, simEvent.Radius);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void ShowPower(PowerKind power, Vector2 position, float radius)
+        {
+            switch (power)
+            {
+                case PowerKind.Skybreaker:
+                    Strike(position);
+                    AddEffect(_art.Ring, position, 0f, new Color(0.6f, 0.9f, 1f), 0.3f, 0.4f, radius);
+                    break;
+                case PowerKind.FallenStar:
+                    AddEffect(_art.FallingStar, position, 0f, Color.white, 0.2f, 1f, 1f, isOnTop: true);
+                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.4f, radius * 0.3f, radius);
+                    Fill(Fx.Burst(Element.Holy), position, radius, 4, 0.4f, 0.08f);
+                    Spray(Fx.Spark(Element.Holy), position, 6, 4f);
+                    break;
+                default:
+                    AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(Rarity.Legendary), 0.5f, 0.3f, radius);
+                    Rise(Fx.Spark(Element.Light), position, 4, 0.6f, ItemInfo.ColorOf(Rarity.Legendary));
+                    break;
+            }
+        }
+
+        private void DrawItems(CombatSim sim, float blend)
+        {
+            IReadOnlyList<ItemDrop> drops = sim.ItemDrops;
+            Match(_itemGlows, drops.Count, _art.Circle, "Item glow", GroundOrder + 4);
+            Match(_itemBeams, drops.Count, _art.Square, "Item beam", BacklightOrder);
+            Match(_items, drops.Count, null, "Item", 0);
+            for (int i = 0; i < drops.Count; i++)
+            {
+                ItemDrop drop = drops[i];
+                Vector2 position = Vector2.Lerp(drop.PreviousPosition.ToUnity(), drop.Position.ToUnity(), blend);
+                float hop = drop.Age < HopSeconds ? Mathf.Sin(drop.Age / HopSeconds * Mathf.PI) : 0f;
+                float height = 0.25f + 0.7f * hop + 0.06f * Mathf.Sin(Time.time * 3f + i);
+                _items[i].sprite = _art.Items[drop.Item.Base];
+                _items[i].transform.position = position + new Vector2(0f, height);
+                _items[i].sortingOrder = OrderFor(position);
+
+                Color color = ItemInfo.ColorOf(drop.Item.Quality);
+                _itemGlows[i].transform.position = position;
+                _itemGlows[i].transform.localScale = Vector3.one * 0.55f;
+                _itemGlows[i].color = Faded(color, 0.3f + 0.1f * Mathf.Sin(Time.time * 4f));
+
+                // Rare ones can be seen from across the room.
+                bool shines = drop.Item.Quality >= Rarity.Rare && hop == 0f;
+                _itemBeams[i].enabled = shines;
+                if (!shines) continue;
+                float width = drop.Item.Quality == Rarity.Legendary ? 0.4f : 0.2f;
+                _itemBeams[i].transform.position = position + new Vector2(0f, BeamHeight * 0.5f);
+                _itemBeams[i].transform.localScale = new Vector3(width, BeamHeight, 1f);
+                _itemBeams[i].color = Faded(color, 0.35f + 0.1f * Mathf.Sin(Time.time * 4f));
+            }
+        }
+    }
+}

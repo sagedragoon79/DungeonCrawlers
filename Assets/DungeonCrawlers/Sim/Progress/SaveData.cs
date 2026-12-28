@@ -31,6 +31,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>How many stones of each <see cref="Rune"/> wait to be carved. New in version 2, so older saves have none.</summary>
         public List<Rank> RuneStones = new List<Rank>();
 
+        /// <summary>Items nobody wears, in the order they were found.</summary>
+        public List<Item> Bag = new List<Item>();
+
         /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
         public List<HeroProgress> Offers = new List<HeroProgress>();
 
@@ -87,7 +90,13 @@ namespace DungeonCrawlers.Sim
         public int Level = 1;
         public int Experience;
         public List<Rank> Skills = new List<Rank>();
+
+        /// <summary>From before there were random items. <see cref="Profile"/> trades these ranks for items once.</summary>
         public List<Rank> Gear = new List<Rank>();
+        public bool HasTradedGear;
+
+        /// <summary>What the hero wears, at most one for each <see cref="ItemSlot"/>.</summary>
+        public List<Item> Items = new List<Item>();
 
         /// <summary>Each <see cref="Rune"/> carved for this hero, and those that are set in the weapon now.</summary>
         public List<Rank> Runes = new List<Rank>();

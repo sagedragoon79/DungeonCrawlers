@@ -13,7 +13,7 @@ namespace DungeonCrawlers.Game
     public sealed class GameArt
     {
         private const int AtlasWidth = 2048;
-        private const int AtlasHeight = 1024;
+        private const int AtlasHeight = 1280;
 
         /// <summary>
         /// Shapes are painted for each of these radii, in units. <see cref="Fit"/> picks the closest one, so that a big
@@ -28,6 +28,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Four walking frames each, indexed by <see cref="Sim.EnemyType"/>. The boss has its own list.</summary>
         public readonly Sprite[][] Enemies;
+
+        /// <summary>With closed eyes. Null for those who never lie around a key.</summary>
+        public readonly Sprite[] SleepingEnemies;
 
         /// <summary>Four frames each, indexed by <see cref="Sim.DungeonKind"/>.</summary>
         public readonly Sprite[][] Bosses;
@@ -79,6 +82,8 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Chest;
         public readonly Sprite GoldenChest;
         public readonly Sprite OpenChest;
+        public readonly Sprite TrappedChest;
+        public readonly Sprite TrappedGoldenChest;
 
         /// <summary>Drawn over the captive, who shows between the bars.</summary>
         public readonly Sprite Cage;
@@ -100,6 +105,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Indexed by <see cref="Sim.TrinketKind"/>.</summary>
         public readonly Sprite[] Trinkets;
+
+        /// <summary>By the id of the <see cref="Sim.ItemBase"/>.</summary>
+        public readonly IReadOnlyDictionary<string, Sprite> Items;
 
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
@@ -157,6 +165,9 @@ namespace DungeonCrawlers.Game
         /// <summary>A cone one unit long, as wide as the fan of shots it warns about.</summary>
         public readonly Sprite Cone;
 
+        /// <summary>Half a circle, for the scythe of the Gravewarden.</summary>
+        public readonly Sprite Half;
+
         /// <summary>Indexed by <see cref="Sim.ShotStyle"/>.</summary>
         private readonly Sprite[] _shots;
 
@@ -175,6 +186,7 @@ namespace DungeonCrawlers.Game
         public GameArt(float sweepDegrees, float coneDegrees)
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
+            SleepingEnemies = Names<EnemyType>().Select(n => _sheet.Has("Asleep/" + n) ? _sheet.One("Asleep/" + n) : null).ToArray();
             Bosses = Names<DungeonKind>().Select(n => _sheet.Frames("Boss/" + n)).ToArray();
             Companions = Names<CompanionType>().Select(n => _sheet.Frames("Companion/" + n)).ToArray();
             Bear = _sheet.Frames("Bear");
@@ -197,6 +209,8 @@ namespace DungeonCrawlers.Game
             Chest = _sheet.One("Chest");
             GoldenChest = _sheet.One("GoldenChest");
             OpenChest = _sheet.One("OpenChest");
+            TrappedChest = _sheet.One("TrappedChest");
+            TrappedGoldenChest = _sheet.One("TrappedGoldenChest");
             Cage = _sheet.One("Cage");
             OpenCage = _sheet.One("OpenCage");
             Altar = _sheet.One("Altar");
@@ -206,6 +220,7 @@ namespace DungeonCrawlers.Game
             Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Runes = Names<RuneKind>().Select(n => _sheet.One("Rune/" + n)).ToArray();
             Trinkets = Names<TrinketKind>().Select(n => _sheet.One("Trinket/" + n)).ToArray();
+            Items = ItemBase.All.ToDictionary(b => b.Id, b => _sheet.One("Item/" + b.Id));
             _rules = RunRule.All.Select(r => _sheet.One("Rule/" + r.Id)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");
@@ -255,6 +270,7 @@ namespace DungeonCrawlers.Game
             });
             float halfCone = coneDegrees * 0.5f * Mathf.Deg2Rad;
             Cone = Shape((x, y) => x * x + y * y <= 1f && Mathf.Abs(Mathf.Atan2(y, x)) <= halfCone);
+            Half = Shape((x, y) => x * x + y * y <= 1f && x >= 0f);
             Square = Paint(4, 4f, (x, y) => true);
             _atlas.SetPixels32(_pixels);
             _pixels = null;

@@ -59,6 +59,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Raised by the Pale Lich, who hardly feels anything while one of them burns.</summary>
         SoulLantern,
 
+        /// <summary>Looks like a chest until someone has half opened it. Then it lunges at heroes.</summary>
+        Mimic,
+
         /// <summary>The boss of the dungeon, whichever that is.</summary>
         Boss
     }
