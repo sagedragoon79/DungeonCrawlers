@@ -19,6 +19,7 @@ namespace DungeonCrawlers.Game
         private PlayerInput _input;
         private CombatView _view;
         private Hud _hud;
+        private MusicPlayer _music;
         private DemoRun _demo;
         private bool _inTown;
         private bool _runFinished;
@@ -64,6 +65,9 @@ namespace DungeonCrawlers.Game
             _hud.FillRoomClicked += ToggleFillRoom;
             _hud.PauseClicked += Pause;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
+            _music = NewChild("Music").AddComponent<MusicPlayer>();
+            _music.Build(_demo != null);
+            _hud.Menus.Music = _music;
             _hud.Menus.PartyChanged += NewSim;
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
@@ -82,6 +86,11 @@ namespace DungeonCrawlers.Game
         public Menus Menus => _hud.Menus;
 
         private bool InRun => !_inTown && !_runFinished;
+
+        private Moment CurrentMoment => !InRun ? Moment.Normal
+            : Sim.IsEscaping ? Moment.Escape
+            : Sim.BossHealth > 0f ? Moment.Boss
+            : Moment.Normal;
 
         private void Start()
         {
@@ -115,6 +124,7 @@ namespace DungeonCrawlers.Game
 
             _view.Draw(Sim, _unspentTime / CombatSim.StepSeconds, _hud.FindCovered());
             _hud.Refresh(Sim, _input, !_inTown);
+            _music.Enter(CurrentMoment);
         }
 
         public void StartRun()
