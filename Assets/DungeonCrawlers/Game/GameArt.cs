@@ -82,6 +82,8 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Chest;
         public readonly Sprite GoldenChest;
         public readonly Sprite OpenChest;
+        public readonly Sprite TrappedChest;
+        public readonly Sprite TrappedGoldenChest;
 
         /// <summary>Drawn over the captive, who shows between the bars.</summary>
         public readonly Sprite Cage;
@@ -211,6 +213,8 @@ namespace DungeonCrawlers.Game
             Chest = _sheet.One("Chest");
             GoldenChest = _sheet.One("GoldenChest");
             OpenChest = _sheet.One("OpenChest");
+            TrappedChest = _sheet.One("TrappedChest");
+            TrappedGoldenChest = _sheet.One("TrappedGoldenChest");
             Cage = _sheet.One("Cage");
             OpenCage = _sheet.One("OpenCage");
             Altar = _sheet.One("Altar");

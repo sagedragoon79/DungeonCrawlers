@@ -521,6 +521,14 @@ namespace DungeonCrawlers.Sim
         /// <summary>Subject is the index of the chest.</summary>
         ChestOpened,
 
+        /// <summary>For these four, Subject is the index of the chest.</summary>
+        ChestTrapFound,
+        ChestTrapDisarmed,
+
+        /// <summary>The lock opened before anyone noticed the trap. An eruption follows.</summary>
+        ChestTrapSprung,
+        MimicWoke,
+
         /// <summary>Subject is the <see cref="PickupType"/>.</summary>
         PickupTaken,
 

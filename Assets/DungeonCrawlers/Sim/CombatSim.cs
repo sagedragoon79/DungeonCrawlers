@@ -60,6 +60,7 @@ namespace DungeonCrawlers.Sim
             Patron = config.Rules.Find(r => r.Kind == RunRuleKind.Patron);
             _surpriseRandom = new SimRandom(seed ^ 0x60B1);
             _mapRandom = new SimRandom(seed ^ 0x4D9B);
+            _secretRandom = new SimRandom(seed ^ 0x1E8D);
             BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];

@@ -50,6 +50,7 @@ namespace DungeonCrawlers.Game
         /// <summary>The surprise that the next run shows, or null for none.</summary>
         private SurpriseKind? _surprise;
         private bool _chasesGoblin;
+        private ChestSecret _chestSecret;
 
         /// <summary>Gathers the hoard and then walks to the gate.</summary>
         private bool _escapes;
@@ -110,6 +111,8 @@ namespace DungeonCrawlers.Game
         {
             var config = new SimConfig { BossSeconds = _touring ? TourSeconds : 3f * SecondsPerFormation + 2f, IsOneRoom = !_explores };
             config.Boss.Health = 1000000f;
+            config.ChestTrapChance = _chestSecret == ChestSecret.Trap ? 1f : 0f;
+            config.MimicChance = _chestSecret == ChestSecret.Mimic ? 1f : 0f;
             // One that is still locked when the boss has shown its attacks.
             config.Chests[1].AppearsAt = config.BossSeconds + 8f;
             config.CaptiveAppearsAt = config.BossSeconds + 16f;
@@ -123,7 +126,7 @@ namespace DungeonCrawlers.Game
             config.BossSeconds = 90f;
             config.CaptiveAppearsAt = 100f;
             // Only the goblin needs one, and in the other pictures it would stand in the way.
-            config.Chests = _surprise == SurpriseKind.TreasureGoblin ? new[] { config.Chests[0] } : Array.Empty<ChestStats>();
+            config.Chests = _surprise == SurpriseKind.TreasureGoblin || _chestSecret != ChestSecret.None ? new[] { config.Chests[0] } : Array.Empty<ChestStats>();
             foreach (ChestStats chest in config.Chests) chest.AppearsAt = 1f;
             config.KillsToWake = 8;
             return config;
@@ -173,6 +176,7 @@ namespace DungeonCrawlers.Game
             yield return TourDungeons();
             yield return TourEnding();
             yield return TourSurprises();
+            yield return TourChests();
             _seesShrines = true;
             game.StartRun();
             _seesShrines = false;
@@ -779,6 +783,29 @@ namespace DungeonCrawlers.Game
             limit = sim.Time + 15f;
             yield return PlayUntil(() => sim.Time >= limit || ToEnemy(sim, e => e.CarriesTreasure).magnitude is > 0f and < 4f);
             yield return Capture("WokenChampion");
+        }
+
+        /// <summary>A trapped chest while the party disarms it, and a mimic that has just woken up.</summary>
+        private IEnumerator TourChests()
+        {
+            foreach (ChestSecret secret in new[] { ChestSecret.Trap, ChestSecret.Mimic })
+            {
+                _chestSecret = secret;
+                // This one waits for enough kills, so it stays out of the picture.
+                CombatSim sim = StartSurprise(SurpriseKind.WakingDungeon);
+                _chestSecret = ChestSecret.None;
+                sim.Config.KillsToWake = 10000;
+                sim.Config.Mimic.Health = 100000f;
+                yield return PlayUntil(() => sim.Chests.Count > 0);
+                Chest chest = sim.Chests[0];
+                _goal = chest;
+                float limit = sim.Time + 30f;
+                yield return PlayUntil(() => sim.Time >= limit || (secret == ChestSecret.Trap ? chest.DisarmProgress >= 0.5f : chest.IsAwake));
+                float shown = sim.Time + (secret == ChestSecret.Mimic ? 0.4f : 0f);
+                yield return PlayUntil(() => sim.Time >= shown);
+                yield return Capture(secret == ChestSecret.Trap ? "TrappedChest" : "Mimic");
+                _goal = null;
+            }
         }
 
         private CombatSim StartSurprise(SurpriseKind kind)

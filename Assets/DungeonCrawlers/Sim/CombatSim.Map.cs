@@ -120,7 +120,7 @@ namespace DungeonCrawlers.Sim
             for (int i = Floor > 1 ? Math.Max(0, chests.Length - 1) : 0; i < chests.Length; i++)
             {
                 MapRoom room = i == chests.Length - 1 ? treasury : i == chests.Length - 2 ? secret : NextChamber();
-                _unseenChests.Add(new Chest(chests[i], SpotIn(room, _mapRandom)));
+                _unseenChests.Add(NewChest(chests[i], SpotIn(room, _mapRandom)));
             }
 
             if (Floor == 1)
@@ -577,11 +577,18 @@ namespace DungeonCrawlers.Sim
                 Vector2 point = Map.CentreOf(cell);
                 // Around a corner if possible.
                 if (attempt < 6 && Map.Sees(PartyPosition, point)) continue;
-                return ClampToRoom(point, 1.1f);
+                return AwayFromWalls(point);
             }
 
             int anywhere = _toParty.Pick(0f, float.MaxValue, _random);
-            return ClampToRoom(Map.CentreOf(anywhere), 1.1f);
+            return AwayFromWalls(Map.CentreOf(anywhere));
+        }
+
+        /// <summary>Where the walls are too close together for that, the middle of the cell has to do.</summary>
+        private Vector2 AwayFromWalls(Vector2 middle)
+        {
+            Vector2 point = ClampToRoom(middle, 1.1f);
+            return Map.IsOpenAt(point) ? point : middle;
         }
 
         /// <summary>Anywhere the party can walk to.</summary>

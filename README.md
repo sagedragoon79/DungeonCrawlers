@@ -151,6 +151,11 @@ Every dungeon holds four chests in its side rooms. The golden one is in the trea
 
 Different classes add up, but two of the same class do not. Fallen heroes cannot help.
 
+Not every chest is what it seems:
+
+- **Trapped chests** look like any other until the party has had them in sight for five seconds, or half that with a standing Ranger, Rogue, Bard or Halfling. Then needles stick out of the lid, and the lock has to wait until the trap is disarmed. Staying in the ring does that in four seconds, and scouts are up to seven times as fast. If the lock opens before anyone notices, the trap goes off in the whole ring just after.
+- **Mimics** attack when the lock is half open. One lunges like a boar, and leaves the chest's treasure, three more coins and a rare item or better when it dies. Golden chests are never mimics.
+
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
 ## Shrines

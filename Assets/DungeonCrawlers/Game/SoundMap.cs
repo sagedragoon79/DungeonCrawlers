@@ -121,6 +121,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.DoorFound:
                 case SimEventType.SecretFound:
                 case SimEventType.SpringFound:
+                case SimEventType.ChestTrapFound:
                 case SimEventType.TrapFound: return SoundKind.Discovery;
                 case SimEventType.ChestOpened: return SoundKind.Chest;
                 case SimEventType.HoardTaken:
@@ -135,9 +136,12 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ChestSmashed:
                 case SimEventType.WallSmashed:
                 case SimEventType.WallBroken: return SoundKind.Smash;
+                case SimEventType.ChestTrapSprung:
                 case SimEventType.TrapSprung: return SoundKind.Trap;
+                case SimEventType.ChestTrapDisarmed:
                 case SimEventType.TrapDisarmed: return SoundKind.Disarm;
                 case SimEventType.SpringUsed: return SoundKind.Water;
+                case SimEventType.MimicWoke: return SoundKind.Roar;
                 case SimEventType.GoblinGrabbed:
                 case SimEventType.GoblinEscaped: return SoundKind.Goblin;
                 case SimEventType.SoulFreed:
