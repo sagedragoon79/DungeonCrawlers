@@ -1,4 +1,4 @@
-"""What hallways are made of: wall tops, locked doors, cracks that give hidden doors away, the key and traps."""
+"""What hallways are made of: wall tops, locked doors, cracks that give hidden doors away, the key, gates, traps and springs."""
 from canvas import *
 from scenery import KINDS
 
@@ -68,6 +68,50 @@ def frost(up=False):
         for x,y,h in((18,32,18),(27,25,22),(38,26,24),(46,33,17),(24,43,20),(39,44,22)): s.poly([(x-4,y),(x-1,y-h),(x+4,y)],'blue')
     return s.done()
 
+def gateslot():
+    """An open gate: the sill with holes for its bars, across the floor of a hallway. Repeats along its length."""
+    s=S(32,32); s.g[11:21]=24; s.g[11]=23; s.g[20]=INK; s.g[12]=22
+    for x in(4,12,20,28): s.g[14:18,x-2:x+2]=INK; s.g[18,x-2:x+2]=22
+    return s
+def gatebars():
+    """A shut gate across a hallway that leads up and down."""
+    s=S(32,32)
+    s.g[26:31]=24; s.g[26]=22; s.g[30]=INK
+    for x in(4,12,20,28):
+        s.g[0:29,x-3]=INK; s.g[0:29,x+2]=INK; s.g[0:29,x-2]=20; s.g[0:29,x-1]=21; s.g[0:29,x]=22; s.g[0:29,x+1]=23
+    for y in(4,17): s.g[y-1]=INK; s.g[y+4]=INK; s.g[y]=20; s.g[y+1:y+3]=21; s.g[y+3]=23; s.g[y+1,(4,12,20,28)]=19
+    return s
+def gateside():
+    """The same gate in a hallway that leads left and right, so its beam and bars are seen from the end."""
+    s=S(32,32); s.g[:,11:22]=INK; s.g[:,12]=20; s.g[:,13:19]=22; s.g[:,19:21]=24
+    for y in(2,10,18,26): s.g[y:y+5,14:19]=INK; s.g[y:y+4,14:18]=20; s.g[y+1:y+4,15:18]=21; s.g[y+3,14:18]=23
+    return s
+def gatebroken():
+    """What a boss leaves of it."""
+    s=gateslot()
+    for pts in[(4,16),(4,8),(7,3)],[(12,16),(11,11)],[(20,16),(21,7),(17,2)],[(28,16),(28,10),(31,7)]:
+        s.line(pts,(INK,)*4,5,edge=False); s.line(pts,(21,)*4,2,edge=False)
+    s.line([(3,26),(14,23)],(INK,)*4,5,edge=False); s.line([(3,26),(14,23)],(22,)*4,2,edge=False)
+    s.line([(20,24),(27,28)],(INK,)*4,5,edge=False); s.line([(20,24),(27,28)],(22,)*4,2,edge=False)
+    return s
+def spring(dry=False):
+    """A basin with healing water. The party drinks it empty."""
+    s=S(60,56); s.ell(29.5,33,28,20,'stone'); s.ell(29.5,31,24,16,'marble'); s.ell(29.5,32,21,13,(INK,)*4 if not dry else (24,24,23,INK),edge=False)
+    if not dry:
+        s.ell(29.5,33,20,11.5,'blue',edge=False)
+        for y,x0,x1 in((29,16,25),(34,33,44),(38,20,28),(27,34,40)): s.g[y,x0:x1]=17
+    for x,y in((6,38),(20,48),(39,48),(53,38)): s.px(24,(x,y),(x,y+1),(x+1,y+2))
+    s.ell(29.5,30,7,4.5,'stone'); s.rows(14,[(26,33)]*15,'marble'); s.ell(29.5,14,8,4,'marble')
+    if not dry:
+        s.ell(29.5,12,5,2.6,'blue',edge=False); s.g[13:31,(23,36)]=17; s.g[15:31,(24,35)]=16
+    return s.done()
+def sleep():
+    """Over the heads of sleeping monsters."""
+    s=S(22,20)
+    for x,y,n in((2,9,8),(12,1,6)):
+        s.line([(x,y),(x+n,y),(x,y+n),(x+n,y+n)],('white' if n>6 else 'silver'),2,edge=False)
+    return s.done()
+
 # In the order of TrapKind. The second frame shows the trap going off.
 TRAPS=dict(Spikes=spikes,Webs=webs,Flames=flames,Spores=spores,Frost=frost)
-PASSAGES=dict(DoorLeaf=doorleaf,Padlock=padlock,WallCrack=crack,Key=key)
+PASSAGES=dict(DoorLeaf=doorleaf,Padlock=padlock,WallCrack=crack,Key=key,GateSlot=gateslot,GateBars=gatebars,GateSide=gateside,GateBroken=gatebroken,Sleep=sleep)

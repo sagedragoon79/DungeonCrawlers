@@ -54,41 +54,48 @@ namespace DungeonCrawlers.Game
                     Color color = SurpriseInfo.ColorOf((SurpriseKind)simEvent.Subject);
                     if ((SurpriseKind)simEvent.Subject == SurpriseKind.CrackedWall) position = sim.CrackedWall.Position.ToUnity();
                     AddEffect(_art.Ring, position, 0f, color, 1f, 0.5f, 5f);
+                    Rise(Fx.Spark(Element.Light), position, 6, 0.8f, color, 0.8f);
                     return true;
                 case SimEventType.GoblinGrabbed:
                     AddEffect(_art.Ring, position, 0f, SurpriseInfo.ColorOf(SurpriseKind.TreasureGoblin), 0.6f, 2f, 0.4f);
                     return true;
                 case SimEventType.GoblinCaught:
-                    AddEffect(_art.Circle, position, 0f, new Color(1f, 0.9f, 0.5f, 0.7f), 0.5f, 0.4f, simEvent.Radius);
-                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.7f, 0.5f, simEvent.Radius * 1.5f);
+                    AddRiches(position, simEvent.Radius);
                     return true;
                 case SimEventType.GoblinEscaped:
                     // It digs itself out through the floor.
-                    AddEffect(_art.Circle, position, 0f, Dust, 0.7f, 1.2f, 0.2f);
+                    Fill(Fx.Burst(Element.Dust), position, 0.9f, 4, 0.5f, 0.1f);
+                    Spray(Fx.StoneShard, position, 7, 4f, 0.6f);
                     return true;
                 case SimEventType.SoulFreed:
-                    AddEffect(_art.Soul, position + Vector2.up * 0.5f, 0f, Color.white, 0.6f, 1f, 1.4f);
+                    Play(_soul, position + Vector2.up * 0.5f, 0.9f, velocity: new Vector2(0f, 1.8f), order: ParticleOrder + 1);
+                    Rise(Fx.Spark(Element.Frost), position, 5, 0.7f);
                     AddEffect(_art.Ring, position, 0f, SurpriseInfo.ColorOf(SurpriseKind.RestlessSouls), 0.5f, 0.2f, simEvent.Radius);
                     return true;
                 case SimEventType.SoulRose:
-                    AddEffect(_art.Circle, position, 0f, Risen, 0.5f, 1.2f, 0.2f);
+                    Circle(Fx.ShadowFlame, position, 5, 0.6f, 0.6f);
+                    Play(Fx.Burst(Element.Shadow), position, 0.45f);
                     return true;
                 case SimEventType.WallHelped:
                     AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 1.6f, 0.5f);
                     return true;
                 case SimEventType.WallSmashed:
                     _shakeUntil = Time.time + 0.25f;
-                    AddEffect(_art.Circle, position, 0f, Dust * new Color(1f, 1f, 1f, 0.7f), 0.3f, 0.5f, 1.6f);
+                    Fill(Fx.Puff(Element.Dust), position, 1f, 5, 0.4f, 0.05f);
+                    Spray(Fx.StoneShard, position, 6, 4f);
                     return true;
                 case SimEventType.WallBroken:
                     _shakeUntil = Time.time + ShakeSeconds;
-                    AddEffect(_art.Circle, position, 0f, Dust * new Color(1f, 1f, 1f, 0.8f), 0.8f, 1f, simEvent.Radius * 1.4f);
+                    Fill(Fx.Burst(Element.Dust), position, simEvent.Radius * 1.4f, 9, 0.6f, 0.2f);
+                    Spray(Fx.StoneShard, position, 18, 7f, 0.8f);
                     return true;
                 case SimEventType.VaultFalling:
                     _shakeUntil = Time.time + ShakeSeconds;
                     return true;
                 case SimEventType.TorchLit:
                     AddEffect(_art.Ring, position, 0f, Fire, 0.7f, 0.5f, simEvent.Radius);
+                    Play(Fx.Burst(Element.Fire), position + new Vector2(0f, 0.6f), 0.45f);
+                    Spray(Fx.Spark(Element.Fire), position + new Vector2(0f, 0.6f), 6, 3f, 0.6f);
                     return true;
                 case SimEventType.TorchPassed:
                     AddEffect(_art.Ring, position, 0f, Fire, 0.5f, 1.5f, 0.4f);

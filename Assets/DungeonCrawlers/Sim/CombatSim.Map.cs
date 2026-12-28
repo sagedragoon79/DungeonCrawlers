@@ -42,6 +42,17 @@ namespace DungeonCrawlers.Sim
         public bool KeyIsHere { get; private set; }
         public bool HasKey { get; private set; }
 
+        /// <summary>Where the healing spring is, or null if there is none.</summary>
+        public Vector2? SpringPosition { get; private set; }
+        public bool SpringIsFound { get; private set; }
+
+        /// <summary>It heals the party once.</summary>
+        public bool SpringIsDry { get; private set; }
+
+        /// <summary>The room where monsters sleep, or null once they are there.</summary>
+        private MapRoom _den;
+        private bool _sleepersWait;
+
         // On all floors together.
         public int SecretsFound { get; private set; }
         public int TrapsDisarmed { get; private set; }
@@ -69,7 +80,9 @@ namespace DungeonCrawlers.Sim
             _traps.Clear();
             _unseenChests.Clear();
             _unseenShrines.Clear();
-            KeyIsFound = KeyIsHere = HasKey = false;
+            KeyIsFound = KeyIsHere = HasKey = SpringIsFound = SpringIsDry = _sleepersWait = false;
+            SpringPosition = null;
+            _den = null;
             _lookedFrom = -1;
             Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
             if (Map == null) return;
@@ -93,6 +106,13 @@ namespace DungeonCrawlers.Sim
                 if (room.Kind == RoomKind.Secret) secret = room;
             }
 
+            // The key lies in the most distant chamber, among monsters that sleep. It is the only thing there.
+            MapRoom den = chambers[0];
+            foreach (MapRoom room in chambers)
+                if (WalkTo(room.Middle) > WalkTo(den.Middle)) den = room;
+            chambers.Remove(den);
+            if (Config.Map.Sleepers > 0) _den = den;
+
             int next = 0;
             ChestStats[] chests = Config.Chests;
             // Below the first floor there is one chest, and it is the good one.
@@ -107,9 +127,10 @@ namespace DungeonCrawlers.Sim
                     _unseenShrines.Add(new Shrine(stats, SpotIn(NextChamber(), _mapRandom),
                         stats.Kind == ShrineKind.Altar ? DrawBlessings() : Array.Empty<Blessing>()));
 
+            if (Config.Map.HasSpring) SpringPosition = NextChamber().Middle;
             if (chests.Length == 0) return;
             KeyIsHere = true;
-            KeyPosition = SpotIn(NextChamber(), _mapRandom);
+            KeyPosition = den.Middle;
 
             MapRoom NextChamber() => chambers[next++ % chambers.Count];
         }
@@ -117,10 +138,17 @@ namespace DungeonCrawlers.Sim
         /// <summary>Somewhere in a room with space to walk around it.</summary>
         private Vector2 SpotIn(MapRoom room, SimRandom random)
         {
-            const float margin = 2.6f;
-            Vector2 min = Map.MinOf(room.Cells) + new Vector2(margin);
-            Vector2 size = new Vector2(room.Cells.Width, room.Cells.Height) - new Vector2(margin * 2f);
-            return min + new Vector2(size.X * random.Next(), size.Y * random.Next());
+            Vector2 spot = Map.FindSpot(room, random);
+            // Not on top of the spring, or of the other things in the room.
+            for (int attempt = 0; attempt < 10 && IsTaken(spot); attempt++) spot = Map.FindSpot(room, random);
+            return spot;
+        }
+
+        private bool IsTaken(Vector2 spot)
+        {
+            const float apart = 3f;
+            return SpringPosition is Vector2 spring && Vector2.Distance(spring, spot) < apart || KeyIsHere && Vector2.Distance(KeyPosition, spot) < apart ||
+                   _unseenChests.Exists(c => Vector2.Distance(c.Position, spot) < apart) || _unseenShrines.Exists(s => Vector2.Distance(s.Position, spot) < apart);
         }
 
         private void SetTraps()
@@ -143,6 +171,9 @@ namespace DungeonCrawlers.Sim
             LookAround();
             UpdateKey();
             UpdateDoors();
+            UpdateGates();
+            UpdateSpring();
+            UpdateSleepers();
             UpdateTraps();
         }
 
@@ -231,6 +262,162 @@ namespace DungeonCrawlers.Sim
             Vector2 axis = door.IsSideways ? Vector2.UnitX : Vector2.UnitY;
             float side = Vector2.Dot(PartyPosition - door.Position, axis) < 0f ? -1f : 1f;
             return Map.Sees(PartyPosition, door.Position + axis * side);
+        }
+
+        // Gates
+
+        private void UpdateGates()
+        {
+            for (int i = 0; i < Map.Gates.Count; i++)
+            {
+                MapGate gate = Map.Gates[i];
+                if (gate.IsBroken) continue;
+                gate.Wait = MathF.Max(0f, gate.Wait - StepSeconds);
+                if (gate.IsShut)
+                {
+                    bool isSmashed = BossIsAt(gate);
+                    if (!isSmashed && gate.Wait > 0f) continue;
+                    gate.IsBroken = isSmashed;
+                    gate.Wait = Config.GateRestSeconds;
+                    MoveGate(gate, false);
+                    Emit(isSmashed ? SimEventType.GateBroken : SimEventType.GateRose, gate.Position, Vector2.Zero, 2f, i);
+                    continue;
+                }
+
+                if (!IsChasedThrough(gate) || gate.Wait > 0f) continue;
+                gate.Wait = Config.GateSeconds;
+                PushBack(gate);
+                MoveGate(gate, true);
+                Emit(SimEventType.GateFell, gate.Position, Vector2.Zero, 2f, i);
+            }
+        }
+
+        private void MoveGate(MapGate gate, bool isShut)
+        {
+            Map.Move(gate, isShut);
+            _toParty.Lead(PartyPosition);
+        }
+
+        /// <summary>How far a place is in front of a gate (above 0) or behind it, along the hallway.</summary>
+        private static float Along(MapGate gate, Vector2 position) =>
+            gate.IsSideways ? position.X - gate.Position.X : position.Y - gate.Position.Y;
+
+        private static float Aside(MapGate gate, Vector2 position) =>
+            MathF.Abs(gate.IsSideways ? position.Y - gate.Position.Y : position.X - gate.Position.X) - (gate.Cells.Width + gate.Cells.Height - 1) * 0.5f;
+
+        /// <summary>The whole party has just walked through, and a crowd is right behind it.</summary>
+        private bool IsChasedThrough(MapGate gate)
+        {
+            const float near = 1.2f, far = 6f, clear = 0.8f;
+            float along = Along(gate, PartyPosition), side = along > 0f ? 1f : -1f;
+            if (MathF.Abs(along) > far || Aside(gate, PartyPosition) > far)
+            {
+                gate.Side = gate.CameFrom = 0f;
+                return false;
+            }
+
+            if (MathF.Abs(along) < near) return false;
+            if (gate.Side != side) (gate.CameFrom, gate.Side) = (gate.Side, side);
+            if (gate.CameFrom == 0f) return false;
+            // Nobody gets locked out. The last hero of a Snake is a long way behind.
+            if (!Array.TrueForAll(Heroes, h => h.IsDown || Along(gate, h.Position) * side > clear)) return false;
+
+            int followers = 0;
+            foreach (Enemy enemy in Enemies)
+                if (!enemy.IsAsleep && Along(gate, enemy.Position) * side < 0f && Vector2.Distance(enemy.Position, gate.Position) < far + 1f) followers++;
+            if (followers < Config.GateCrowd) return false;
+            gate.CameFrom = 0f;
+            return true;
+        }
+
+        /// <summary>Whoever stands under the gate ends up on the far side.</summary>
+        private void PushBack(MapGate gate)
+        {
+            for (int i = 0; i < EnemyCount; i++)
+            {
+                ref Enemy enemy = ref _enemies[i];
+                float reach = 0.55f + enemy.Radius, along = Along(gate, enemy.Position);
+                if (along * gate.Side <= -reach || along * gate.Side > reach || Aside(gate, enemy.Position) > 0f) continue;
+                if (Config.StatsFor(enemy.Type).PassesWalls) continue;
+                float shift = -gate.Side * reach - along;
+                enemy.Position += gate.IsSideways ? new Vector2(shift, 0f) : new Vector2(0f, shift);
+            }
+        }
+
+        /// <summary>Close enough to smash through. A moment before it would be stopped, so a charge runs on.</summary>
+        private bool BossIsAt(MapGate gate)
+        {
+            foreach (Enemy enemy in Enemies)
+                if (enemy.IsBoss && MathF.Abs(Along(gate, enemy.Position)) < enemy.Radius + 1f && Aside(gate, enemy.Position) < enemy.Radius) return true;
+            return false;
+        }
+
+        // The spring and the sleepers
+
+        private void UpdateSpring()
+        {
+            if (!(SpringPosition is Vector2 spring) || SpringIsDry) return;
+            if (!SpringIsFound && Map.IsExploredAt(spring))
+            {
+                SpringIsFound = true;
+                Emit(SimEventType.SpringFound, spring, Vector2.Zero, 1f, 0);
+            }
+
+            if (Vector2.Distance(PartyPosition, spring) > Config.SpringReach) return;
+            float health = 0f, full = 0f;
+            foreach (Hero hero in Heroes)
+            {
+                if (hero.IsDown) continue;
+                health += hero.Health;
+                full += hero.Stats.MaxHealth;
+            }
+
+            if (health >= full * Config.SpringThirst) return;
+            SpringIsDry = true;
+            foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.SpringHeal);
+            Emit(SimEventType.SpringUsed, spring, Vector2.Zero, Config.SpringReach, 0);
+        }
+
+        private void UpdateSleepers()
+        {
+            if (_den != null)
+            {
+                if (!Map.IsExploredAt(_den.Middle)) return;
+                PutToSleep(_den.Middle);
+                _den = null;
+            }
+
+            if (!_sleepersWait) return;
+            bool isAwake = false;
+            for (int i = 0; i < EnemyCount && !isAwake; i++)
+            {
+                Enemy enemy = _enemies[i];
+                isAwake = enemy.IsAsleep && (enemy.Health < enemy.MaxHealth ||
+                    Vector2.Distance(enemy.Position, PartyPosition) < Config.WakeDistance && Map.Sees(enemy.Position, PartyPosition));
+                if (isAwake) Emit(SimEventType.SleepersWoke, enemy.Position, Vector2.Zero, 1f, 0);
+            }
+
+            if (!isAwake) return;
+            _sleepersWait = false;
+            for (int i = 0; i < EnemyCount; i++) _enemies[i].IsAsleep = false;
+        }
+
+        private void PutToSleep(Vector2 middle)
+        {
+            int before = EnemyCount;
+            for (int i = 0; i < Config.Map.Sleepers; i++)
+            {
+                bool isGuardian = i == 0;
+                float angle = i * MathF.PI * 2f / Config.Map.Sleepers, distance = isGuardian ? 1.6f : 2.2f + _mapRandom.Next() * 1.3f;
+                Vector2 bed = ClampToRoom(middle + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance, 0.6f);
+                AddEnemy(ChooseSpawn().Type, bed, isGuardian ? ChampionTrait.Giant : ChampionTrait.None);
+            }
+
+            for (int i = before; i < EnemyCount; i++) _enemies[i].IsAsleep = true;
+            if (EnemyCount == before) return;
+            _enemies[before].IsGuardian = true;
+            _sleepersWait = true;
+            Emit(SimEventType.SleepersFound, middle, Vector2.Zero, 1f, 0);
         }
 
         // Traps

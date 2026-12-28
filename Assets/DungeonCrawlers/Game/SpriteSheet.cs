@@ -6,15 +6,13 @@ using UnityEngine;
 namespace DungeonCrawlers.Game
 {
     /// <summary>
-    /// The sheet that Art/build.py draws. Its text file names every row of animation frames, so sprites are looked up
-    /// by name, such as "Enemy/Bat".
+    /// A sheet that Art/build.py draws, for characters and things or for effects. Its text file names every row of
+    /// animation frames, so sprites are looked up by name, such as "Enemy/Bat".
     /// </summary>
     public sealed class SpriteSheet
     {
         /// <summary>One world unit. Every picture uses the same scale, so all pixels in the game have the same size.</summary>
         public const int PixelsPerUnit = 32;
-
-        private const string Path = "Art/sprites";
 
         private readonly struct Row
         {
@@ -37,11 +35,13 @@ namespace DungeonCrawlers.Game
         private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
         private readonly Dictionary<string, Sprite[]> _sprites = new Dictionary<string, Sprite[]>();
 
-        public SpriteSheet()
+        /// <param name="name">Of the picture and its text file, without the extension.</param>
+        public SpriteSheet(string name)
         {
-            _texture = Resources.Load<Texture2D>(Path);
-            var layout = Resources.Load<TextAsset>(Path);
-            if (_texture == null || layout == null) throw new InvalidOperationException("The sprite sheet is missing. Run Art/build.py.");
+            string path = "Art/" + name;
+            _texture = Resources.Load<Texture2D>(path);
+            var layout = Resources.Load<TextAsset>(path);
+            if (_texture == null || layout == null) throw new InvalidOperationException($"The sheet {name} is missing. Run Art/build.py.");
 
             foreach (string line in layout.text.Split('\n'))
             {

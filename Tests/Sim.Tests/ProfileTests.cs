@@ -465,6 +465,7 @@ namespace DungeonCrawlers.Tests
             profile.Buy(GuildUpgrade.All[0]);
             profile.SetPartyMember(0, HeroClass.Cleric);
             profile.Party[0].Level = 4;
+            profile.Party[0].PrestigeChanges = 3;
 
             string json = JsonSerializer.Serialize(profile.Data, LikeUnity);
             var loaded = new Profile(JsonSerializer.Deserialize<SaveData>(json, LikeUnity));

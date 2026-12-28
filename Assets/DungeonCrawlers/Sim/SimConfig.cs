@@ -271,6 +271,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Not even walls stop it.</summary>
         public bool PassesWalls;
 
+        /// <summary>Never moves and never attacks.</summary>
+        public bool IsRooted;
+
         public int Experience;
         public bool IsUndead;
     }
@@ -318,6 +321,21 @@ namespace DungeonCrawlers.Sim
         public float NoticeRadius = 2.6f;
         public float NoticePerScouting = 2f;
         public int MaxScouting = 3;
+
+        /// <summary>Seconds a gate stays down behind the party, and seconds until it can fall again.</summary>
+        public float GateSeconds = 6f;
+        public float GateRestSeconds = 12f;
+
+        /// <summary>How many enemies have to follow the party for a gate to fall.</summary>
+        public int GateCrowd = 3;
+
+        /// <summary>Share of its health each hero gets from a spring, and how hurt the party has to be before it drinks.</summary>
+        public float SpringHeal = 0.45f;
+        public float SpringThirst = 0.75f;
+        public float SpringReach = 2.2f;
+
+        /// <summary>How close the party gets to sleeping monsters before they wake up.</summary>
+        public float WakeDistance = 4.5f;
 
         public float TrapRadius = 1.6f;
         public float TrapWarningSeconds = 0.55f;
@@ -503,6 +521,52 @@ namespace DungeonCrawlers.Sim
         public int BossPools = 7;
         public float BossPoolDamage = 4f;
 
+        /// <summary>Below this share of its health a boss changes to <see cref="BossLastMoves"/>.</summary>
+        public float BossChangesBelow = 0.6f;
+
+        /// <summary>Starts with the move that only this boss has.</summary>
+        public BossMove[] BossLastMoves = { BossMove.Rings, BossMove.Charge, BossMove.Burst, BossMove.Rings, BossMove.Charge, BossMove.Summon };
+
+        /// <summary>One more move from the start, which only bosses in deep dungeons know.</summary>
+        public BossMove BossDeepMove = BossMove.Spiral;
+        public bool BossKnowsDeepMove;
+
+        /// <summary>After a charge that ends at a wall or a pillar.</summary>
+        public float BossDazedSeconds = 2.2f;
+        public float BossDazedDamage = 1.5f;
+
+        /// <summary>Share of damage that reaches a boss under the floor.</summary>
+        public float BossDiveDamage = 0.25f;
+
+        /// <summary>Share of damage that reaches a boss behind its lanterns.</summary>
+        public float BossLanternDamage = 0.4f;
+        public int BossRings = 3;
+        public float BossRingSpacing = 2.7f;
+        public float BossRingWait = 0.55f;
+        public float BossRingRadius = 0.95f;
+        public float BossRingDamage = 18f;
+        public int BossEggs = 4;
+        public float EggSeconds = 6f;
+        public int EggPack = 5;
+        public int FireLineLength = 5;
+        public float FireLineRadius = 1f;
+        public float FireLineWait = 0.13f;
+        public float FireLineDamage = 18f;
+
+        /// <summary>Between the cross and the lines in between.</summary>
+        public float FireLineTurnSeconds = 1.3f;
+
+        /// <summary>A boss under the floor surfaces after this long at the latest.</summary>
+        public float BossDiveSeconds = 2.4f;
+        public float BossDiveSpeed = 5f;
+        public float BossSurfaceRadius = 2.3f;
+        public float BossSurfaceDamage = 22f;
+        public int BossLanterns = 3;
+        public float BossLanternDistance = 3.5f;
+
+        /// <summary>Lanterns burn out by themselves, so a party that cannot reach them is not stuck.</summary>
+        public float LanternSeconds = 10f;
+
         /// <summary>Below this share of its health a boss attacks more often. 0 for a boss that stays calm.</summary>
         public float BossRageBelow;
 
@@ -555,6 +619,9 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Goblin = new EnemyStats { Health = 260f, Speed = 3.6f, Radius = 0.35f, Experience = 3, KnockbackTaken = 0.3f };
 
         public EnemyStats Gravewarden = new EnemyStats { Health = 3000f, Speed = 3.1f, Damage = 26f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true, PassesWalls = true };
+
+        public EnemyStats Egg = new EnemyStats { Health = 90f, Radius = 0.4f, Experience = 1, KnockbackTaken = 0f, IsRooted = true };
+        public EnemyStats SoulLantern = new EnemyStats { Health = 70f, Radius = 0.4f, Experience = 1, KnockbackTaken = 0f, IsRooted = true };
 
         /// <summary>The boss of this dungeon. These numbers are the Bone King's.</summary>
         public EnemyStats Boss = new EnemyStats { Health = 3400f, Speed = 1.7f, Damage = 18f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
@@ -997,6 +1064,8 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Necromancer: return Necromancer;
                 case EnemyType.Gravewarden: return Gravewarden;
                 case EnemyType.Goblin: return Goblin;
+                case EnemyType.Egg: return Egg;
+                case EnemyType.SoulLantern: return SoulLantern;
                 default: return Boss;
             }
         }

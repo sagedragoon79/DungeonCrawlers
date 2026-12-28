@@ -293,8 +293,25 @@ def gravewarden(f=0):
     for i,(x,y) in enumerate(((6,60),(20,66),(63,58),(50,20))): s.px(12,(x,y-((f+i)%4)*3),(x,y+1-((f+i)%4)*3))
     return s.done()
 
+def egg(f=0):
+    """A spider's egg on a bed of web, with legs moving inside."""
+    s=S(); k=(0,1,0,-1)[f]
+    s.rows(25,[(6,25),(4,27),(3,28),(5,26)],'white'); s.px(20,(3,24),(28,23),(2,27),(29,28))
+    s.sym(6,[3,5,6,7,8,8,9,9,10,10,10,10,10,10,10,9,9,8,7,5],'bone')
+    s.ell(15.5+k,17,5,5.5,(25,24,27,28),edge=False)
+    for d in(-1,1): s.line([(15.5+k+d*3,16),(15.5+k+d*7,13+k*d),(15.5+k+d*7,18)],(24,24,24,24),1,edge=False)
+    s.px(26,(14+k,18),(17+k,18)); s.px(19,(11,10),(12,9),(11,11)); s.px(31,(20,11),(21,12),(19,8)); return s.done()
+def soullantern(f=0):
+    """A soul in a cage of iron on a post of bone."""
+    s=S(); b=(0,1,0,-1)[f]
+    s.rows(28,[(10,21),(9,22),(9,22)],'stone'); s.rows(22,[(15,16)]*6,'bone')
+    s.sym(5,[2,4,6],'iron'); s.rows(3,[(15,16)]*2,'iron'); s.rows(8,[(9,22)]*12,(16,17,18,19)); s.rows(20,[(8,23),(10,21)],'iron')
+    s.ell(15.5,14.5+b/2,3.2,3.6,(18,19,19,19),edge=False); s.px(19,(15,9-b),(16,10-b))
+    for x in(9,22): s.rows(8,[(x,x)]*12,(25,24,24,23),edge=False)
+    s.px(INK,(14,14),(17,14),(15,17),(16,17)); return s.done()
+
 # In the order of EnemyType, DungeonKind and CompanionType.
 ENEMIES=dict(Skeleton=skeleton,Bat=bat,Archer=archer,Slime=slime,Slimelet=slimelet,Brute=brute,Spiderling=spiderling,Webspinner=webspinner,Imp=imp,
-    Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden)
+    Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden,Egg=egg,SoulLantern=soullantern)
 BOSSES=dict(Crypt=boneking,Caverns=broodmother,Forge=golem,Marsh=mirequeen,Sanctum=palelich)
 COMPANIONS=dict(Wolf=wolf,Skeleton=servant)

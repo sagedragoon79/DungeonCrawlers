@@ -25,8 +25,9 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ShrineCharged:
                     Color color = ShrineInfo.ColorOf(sim.Shrines[simEvent.Subject].Kind);
                     AddEffect(_art.Ring, position, 0f, color, 0.8f, 0.5f, simEvent.Radius * 2f);
-                    color.a = 0.6f;
-                    AddEffect(_art.Circle, position, 0f, color, 0.6f, 0.4f, simEvent.Radius);
+                    Ray(position + new Vector2(0f, 4.5f), new Vector2(0f, -4.5f), Element.Light, 0.6f, tint: color);
+                    Fill(Fx.Burst(Element.Light), position, simEvent.Radius, 5, 0.5f, 0.15f, tint: color);
+                    Rise(Fx.Spark(Element.Light), position, 8, 0.9f, color, 1f);
                     return true;
                 default:
                     return false;
