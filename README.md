@@ -318,7 +318,7 @@ Heroes stop at level 60, and the dungeon at depth 30. Later levels bring more th
 | 40 | A second prestige class on top of the first. A Shapeshifter cannot be a Stormcaller too |
 | 50 | Runs can start with the second level of an upgrade |
 
-Gold is worth 25% more with each depth down to 10, and 15% more after that. The blacksmith's gear becomes masterwork above rank 10 and goes up to 20, with every rank 45% dearer than the last. The great works help every hero in every run:
+Gold is worth 25% more with each depth down to 10, and 15% more after that. The blacksmith's prices rise faster than that, so there is always something to spend it on. The great works help every hero in every run:
 
 | Great work | Price | What it does |
 | --- | --- | --- |
@@ -328,7 +328,7 @@ Gold is worth 25% more with each depth down to 10, and 15% more after that. The 
 | Hall of heroes | 50,000, and 15% more each time | 2% more health, damage and healing per rank, up to rank 50 |
 
 - **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
-- **Blacksmith:** gold buys a better weapon, armour and charm for each hero, and also runes and trinkets.
+- **Blacksmith:** heroes put on the loot from the dungeons here. Gold improves items and buys mystery ones, runes and trinkets.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class. Skills can be forgotten for free, but changing to another prestige class costs that hero 10,000 gold the first time and twice as much each time after. A second prestige class is given up with the change, and can be chosen again for free.
 - **Guild hall:** gold buys improvements that help every party, and great works that cost a fortune.
 - **Tavern:** gold hires new heroes.
@@ -348,7 +348,7 @@ Gold and cards wait at the quest board until you collect them there. Titles arri
 
 ### Runes
 
-Every boss leaves behind the stone of its own rune. From depth 6 it leaves one more, and another every five depths. The party keeps stones even if it falls on the way out. The blacksmith carves them into one hero's weapon, up to rank 3, which makes them work more often. A weapon holds one rune, a second at +4 and a third at +8. Swapping them is free.
+Every boss leaves behind the stone of its own rune. From depth 6 it leaves one more, and another every five depths. The party keeps stones even if it falls on the way out. The blacksmith carves them into one hero's weapon, up to rank 3, which makes them work more often. A weapon holds one to three runes, more on better ones. Swapping them is free.
 
 | Rune | From | What an attack does every few seconds |
 | --- | --- | --- |
@@ -358,6 +358,27 @@ Every boss leaves behind the stone of its own rune. From depth 6 it leaves one m
 | Leeches | The Mire Queen | Heals the most hurt hero |
 | Echoes | The Pale Lich | Strikes a second time |
 | Reaping | The Gravewarden | Hits the target hard, and three times as hard when it is badly hurt |
+
+### Loot
+
+Enemies, champions, chests, goblins and bosses drop weapons, armour and charms with random bonuses. The party keeps what it picks up, win or lose, and gathers what is left when it walks out of the gate.
+
+| Rarity | Colour | Bonuses |
+|---|---|---|
+| Common | White | Only what every item of its kind has |
+| Magic | Blue | 1 or 2 random ones |
+| Rare | Yellow | 3 or 4 random ones |
+| Legendary | Orange | 3 random ones and a power of its own, such as a star that falls on the biggest crowd |
+
+Deeper dungeons and deeper floors drop better items. There are 17 kinds, and each class uses only some of them: a Ranger shoots a bow or crossbow. Most drops suit someone in the party.
+
+The blacksmith's page shows how much better or worse each item in the bag is for the chosen hero. "Party wears the best" dresses all four heroes at once. The blacksmith can also:
+
+- change one bonus of an item for another random one, for a higher price each time;
+- reforge an old favourite to the level of the deepest open dungeon;
+- sell a mystery item of the chosen kind, which is at least magic.
+
+The bag holds 60 items. When it is full, the least valuable one is sold. Gear from before there was loot becomes an item with the hero's name that is at least as good, and keeps its runes.
 
 ### Trinkets
 
@@ -380,7 +401,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 
 ## Code
 
-- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the floor plans are in `DungeonMap.cs` and what happens in them in `CombatSim.Map.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
+- `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the floor plans are in `DungeonMap.cs` and what happens in them in `CombatSim.Map.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, loot is in `Item.cs`, `ItemBase.cs`, `Affix.cs`, `LegendaryPower.cs` and `CombatSim.Loot.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
@@ -414,7 +435,7 @@ To compare the races, run the test `RaceReport` the same way.
 
 `RuleReport` compares omens, gods, their cards and oaths.
 
-`TraitReport` compares the party traits, and `EquipmentReport` the runes and trinkets.
+`TraitReport` compares the party traits, and `EquipmentReport` the runes and trinkets. `PowerReport` compares the legendary powers, `DropReport` counts the loot of a run, and `VeteranReport` plays with a save full of gold and old gear.
 
 `CardReport` compares the quest cards with the other cards of each class.
 

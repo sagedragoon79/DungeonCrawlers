@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Game
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
         {
-            if (ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
+            if (ReadItemEvent(sim, simEvent) || ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
             Vector2 position = simEvent.Position.ToUnity();
             switch (simEvent.Type)
             {
@@ -80,6 +80,7 @@ namespace DungeonCrawlers.Game
             DrawShrines(sim);
             DrawLocks(sim);
             DrawPickups(sim, blend);
+            DrawItems(sim, blend);
             DrawBoosts(sim, party);
         }
 

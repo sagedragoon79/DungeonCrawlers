@@ -126,6 +126,7 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.ChestOpened, chest.Position, Vector2.Zero, 2f, _chests.IndexOf(chest));
 
             Scatter(chest.Stats.Coins, chest.Stats.Boosts, chest.Position);
+            DropItem(chest.Position, chest.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
         }
 
         /// <summary>Drops treasure in a circle.</summary>

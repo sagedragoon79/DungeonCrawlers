@@ -223,6 +223,24 @@ namespace DungeonCrawlers.Sim
 
         public void ScaleHealth(float factor) => MaxHealth *= factor;
 
+        /// <summary>The ability on the button and the automatic one, without the attack.</summary>
+        public void ScaleAbilities(float factor)
+        {
+            SignatureDamage *= factor;
+            SignatureHeal *= factor;
+            AutoDamage *= factor;
+            AutoHeal *= factor;
+        }
+
+        public void ScaleHealing(float factor)
+        {
+            Heal *= factor;
+            AutoHeal *= factor;
+            LightningHeal *= factor;
+            SignatureHeal *= factor;
+            PartyRegeneration *= factor;
+        }
+
         /// <summary>Upgrades change one hero's own copy, never the shared starting numbers.</summary>
         public HeroStats Clone() => (HeroStats)MemberwiseClone();
     }
@@ -745,6 +763,45 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Gold in one pile of coins, before <see cref="GoldScale"/>.</summary>
         public int CoinGold = 10;
+
+        /// <summary>How much more often rare and legendary items come up. 1 is normal.</summary>
+        public float Luck = 1f;
+
+        /// <summary>Chance of an item for each point of experience an enemy is worth, and from a champion.</summary>
+        public float ItemChancePerExperience = 0.0015f;
+        public float ChampionItemChance = 0.2f;
+        public int BossItems = 2;
+
+        /// <summary>An item shows itself for this long before it can fly to the party.</summary>
+        public float ItemRestSeconds = 0.8f;
+        public float ItemReach = 2.5f;
+
+        // Legendary powers. What they do is described in LegendaryPower.
+        public float WidowmakerBelow = 0.33f;
+        public float WidowmakerDamage = 1.6f;
+        public int SkybreakerAttacks = 8;
+        public float SkybreakerRadius = 1.8f;
+
+        /// <summary>Compared with the damage of one attack.</summary>
+        public float SkybreakerDamage = 1.5f;
+        public float TwinfangChance = 0.2f;
+        public float KingsbaneDamage = 1.5f;
+        public float GravecheaterHealth = 0.4f;
+        public float StubbornBelow = 0.4f;
+        public float StubbornDamageTaken = 0.7f;
+        public float MartyrDamageTaken = 0.92f;
+        public float WinterhideFreeze = 0.4f;
+        public float WinterhideSeconds = 1.5f;
+        public float BorrowedSeconds = 1.5f;
+        public int RedThirstKills = 10;
+        public float RedThirstHeal = 0.015f;
+        public float SecondWishChance = 0.35f;
+        public float FallenStarSeconds = 12f;
+        public float FallenStarReach = 6f;
+        public float FallenStarRadius = 2f;
+
+        /// <summary>For a hero of level 1 without any gear.</summary>
+        public float FallenStarDamage = 45f;
 
         /// <summary>Chance that an enemy drops a pickup, for each point of experience it is worth.</summary>
         public float DropChancePerExperience = 0.01f;

@@ -89,6 +89,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Indexed by <see cref="Sim.TrinketKind"/>.</summary>
         public readonly Sprite[] Trinkets;
 
+        /// <summary>By the id of the <see cref="Sim.ItemBase"/>.</summary>
+        public readonly IReadOnlyDictionary<string, Sprite> Items;
+
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
         public readonly Sprite Arrow;
@@ -188,6 +191,7 @@ namespace DungeonCrawlers.Game
             Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Runes = Names<RuneKind>().Select(n => _sheet.One("Rune/" + n)).ToArray();
             Trinkets = Names<TrinketKind>().Select(n => _sheet.One("Trinket/" + n)).ToArray();
+            Items = ItemBase.All.ToDictionary(b => b.Id, b => _sheet.One("Item/" + b.Id));
             _rules = RunRule.All.Select(r => _sheet.One("Rule/" + r.Id)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");

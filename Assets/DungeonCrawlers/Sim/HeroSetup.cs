@@ -34,6 +34,9 @@ namespace DungeonCrawlers.Sim
         public Trinket Trinket;
         public int TrinketRank;
 
+        /// <summary>What the hero's legendary items do. Every other bonus of items is included in <see cref="Stats"/>.</summary>
+        public readonly List<LegendaryPower> Powers = new List<LegendaryPower>();
+
         public HeroSetup(HeroClass heroClass, HeroStats stats, PrestigeClass prestige = null)
         {
             Class = heroClass;

@@ -94,6 +94,7 @@ namespace DungeonCrawlers.Sim
                 hero.SignatureUseful = false;
                 hero.SignatureWait = hero.Stats.SignatureCooldown;
                 MaybeDouble(hero);
+                ReleaseCharmPower(hero);
                 // These do all their work at once; the others keep going.
                 bool instant = hero.Stats.SignatureDuration <= 0f || hero.Stats.Signature == Signature.Blizzard || hero.Stats.Signature == Signature.ShadowStrike ||
                                hero.Stats.Signature == Signature.Encore || hero.Stats.Signature == Signature.Blastnova;
@@ -500,6 +501,7 @@ namespace DungeonCrawlers.Sim
                 }
 
                 ReleaseRunes(h, target, at);
+                ReleaseWeaponPower(h, at);
             }
         }
 
@@ -818,7 +820,7 @@ namespace DungeonCrawlers.Sim
             if (enemy.Health <= 0f) return 0f;
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
-            damage *= PatronDamage(hero, enemy);
+            damage *= PatronDamage(hero, enemy) * LegendaryDamage(hero, enemy);
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;

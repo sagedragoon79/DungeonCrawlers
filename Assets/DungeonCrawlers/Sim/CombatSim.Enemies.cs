@@ -89,6 +89,7 @@ namespace DungeonCrawlers.Sim
         private void OnEnemyDied(in Enemy dead)
         {
             Kills++;
+            QuenchThirst();
             CountKill(dead);
             Remember(dead);
             Emit(SimEventType.EnemyDied, dead.Position, Vector2.Zero, dead.Radius, dead.Id);
@@ -109,6 +110,7 @@ namespace DungeonCrawlers.Sim
             Gold += value * Config.GoldScale * (IsInTheDark(dead.Position) ? Config.DarkTreasure : 1f);
             DropGem(dead.Position, value);
             MaybeDropBoost(dead.Position, value);
+            DropLootOf(dead, value);
             OnSurprisingDeath(dead);
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);

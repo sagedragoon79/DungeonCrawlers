@@ -71,10 +71,13 @@ namespace DungeonCrawlers.Game
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
             foreach (Rune rune in Rune.All) Profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 2 });
+            var random = new SimRandom(7);
             for (int i = 0; i < Profile.Party.Length; i++)
             {
                 HeroProgress hero = Profile.Party[i];
-                hero.Gear.Add(new Rank { Id = Gear.All[0].Id, Value = 4 });
+                hero.Items.Add(ItemRoller.Make(random, 6, hero.Type, ItemSlot.Weapon, Rarity.Rare));
+                foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))
+                for (int copy = 0; copy < 3; copy++) Profile.Data.Bag.Add(ItemRoller.Make(random, 4 + 3 * copy, hero.Type, slot, (Rarity)(copy + 1 - i % 2)));
                 hero.Runes.Add(new Rank { Id = Rune.All[i].Id, Value = 1 });
                 hero.Runes.Add(new Rank { Id = Rune.All[i + 2].Id, Value = 1 });
                 hero.SetRunes.AddRange(new[] { Rune.All[i].Id, Rune.All[i + 2].Id });
@@ -232,15 +235,13 @@ namespace DungeonCrawlers.Game
         {
             HeroProgress veteran = Profile.Party[0];
             (int level, int gold, string prestige) before = (veteran.Level, Profile.Data.Gold, veteran.Prestige);
-            Rank weapon = veteran.Gear.Find(g => g.Id == Gear.All[0].Id);
-            int plain = weapon.Value;
             veteran.Level = HeroLevels.SecondPrestigeLevel + 2;
             veteran.Prestige = PrestigeClass.For(veteran.Type)[0].Id;
-            weapon.Value = Gear.PlainRanks + 4;
+            Profile.WearBest();
             Profile.Data.Gold = 1080000;
             _game.Menus.OpenPlace(1);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Capture("Masterwork");
+            yield return Capture("Legendary");
             _game.Menus.OpenPlace(2);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Mastery");
@@ -253,7 +254,6 @@ namespace DungeonCrawlers.Game
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("GreatWorks");
             _game.Menus.ShowGuildPage(0);
-            weapon.Value = plain;
             (veteran.Level, Profile.Data.Gold, veteran.Prestige) = before;
         }
 

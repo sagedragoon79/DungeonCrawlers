@@ -71,33 +71,6 @@ namespace DungeonCrawlers.Sim
         };
     }
 
-    /// <summary>Forged at the blacksmith for gold. Every class has its own set.</summary>
-    public sealed class Gear : Improvement<HeroStats>
-    {
-        /// <summary>The weapon also decides how many runes a hero can use.</summary>
-        internal const string WeaponId = "weapon";
-
-        /// <summary>Ranks above this one are masterwork, for heroes who have been deep down.</summary>
-        public const int PlainRanks = 10;
-        private const int MasterworkRanks = 20;
-        private const float FirstCost = 60f;
-        private const float CostGrowth = 1.45f;
-
-        private Gear(string id, string name, string effect, int percentPerRank, Action<HeroStats, float> apply)
-            : base(id, name, effect, percentPerRank, MasterworkRanks, apply)
-        {
-        }
-
-        public static int CostAfter(int rank) => Prices.RoundDown(FirstCost * MathF.Pow(CostGrowth, rank));
-
-        public static readonly IReadOnlyList<Gear> All = new[]
-        {
-            new Gear(WeaponId, "Weapon", "Damage and healing", 8, (s, factor) => s.ScalePower(factor)),
-            new Gear("armour", "Armour", "Health", 8, (s, factor) => s.ScaleHealth(factor)),
-            new Gear("charm", "Charm", "Ability recharge", 5, (s, factor) => s.ScaleRecharge(1f / factor))
-        };
-    }
-
     /// <summary>Bought at the guild hall for gold. Helps every party, whatever its classes.</summary>
     public sealed class GuildUpgrade : Improvement<SimConfig>
     {

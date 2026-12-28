@@ -66,6 +66,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>The rune stones found, one name for each.</summary>
         public List<string> RuneStones = new List<string>();
 
+        /// <summary>Such as "Magic Swift Bow 12", which ends with the level of the item.</summary>
+        public List<string> ItemsFound = new List<string>();
+
         public List<HeroRecord> Heroes = new List<HeroRecord>();
 
         /// <summary>The omen and the patron of the run, or empty.</summary>
@@ -118,6 +121,7 @@ namespace DungeonCrawlers.Sim
                 TimesWoken = run.TimesWoken,
                 Traits = run.Traits.Active.Select(t => t.Name).ToList(),
                 RuneStones = run.RuneStones.Select(r => r.Name).ToList(),
+                ItemsFound = run.FoundItems.Select(Describe).ToList(),
                 Omen = run.Rules.FirstOrDefault(r => r.Kind == RunRuleKind.Omen)?.Name ?? "",
                 Patron = run.Patron?.Name ?? "",
                 Oaths = run.Rules.Where(r => r.Kind == RunRuleKind.Oath).Select(r => r.Name).ToList(),
@@ -136,7 +140,7 @@ namespace DungeonCrawlers.Sim
                     SecondPrestige = profile.SecondPrestigeOf(progress)?.Name ?? "",
                     StartingLevel = hero.StartingLevel,
                     Level = hero.Level,
-                    GearRanks = progress.Gear.Sum(g => g.Value),
+                    Items = Profile.WornItems(progress).Select(Describe).ToList(),
                     Runes = hero.Runes.Select(r => $"{r.Rune.Name} {r.Rank}").ToList(),
                     Trinket = hero.Trinket == null ? "" : $"{hero.Trinket.Name} {hero.TrinketRank}",
                     Damage = hero.DamageDealt,
@@ -156,6 +160,8 @@ namespace DungeonCrawlers.Sim
 
             return record;
         }
+
+        private static string Describe(Item item) => $"{item.Rarity} {item.Name} {item.Level}";
     }
 
     [Serializable]
@@ -183,8 +189,8 @@ namespace DungeonCrawlers.Sim
         public int StartingLevel;
         public int Level;
 
-        /// <summary>Weapon, armour and charm ranks added together.</summary>
-        public int GearRanks;
+        /// <summary>What the hero wore, such as "Rare Doom Bite 18", which ends with the level of the item.</summary>
+        public List<string> Items = new List<string>();
 
         /// <summary>Such as "Rune of Bone 2".</summary>
         public List<string> Runes = new List<string>();

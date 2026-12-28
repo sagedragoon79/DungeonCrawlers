@@ -33,6 +33,19 @@ namespace DungeonCrawlers.Sim
         public readonly Trinket Trinket;
         public readonly int TrinketRank;
 
+        /// <summary>Of the legendary items the hero wears. Often empty.</summary>
+        public readonly IReadOnlyList<LegendaryPower> Powers;
+        private readonly int _powers;
+
+        /// <summary>Automatic attacks in this run.</summary>
+        internal int Attacks;
+
+        /// <summary>The floor on which a Gravecheater was last used.</summary>
+        internal int CheatedOnFloor;
+
+        /// <summary>Seconds until a Fallen Star comes down again.</summary>
+        internal float StarWait;
+
         /// <summary>Kept between runs, unlike the level of the run itself.</summary>
         public int Level;
 
@@ -121,6 +134,8 @@ namespace DungeonCrawlers.Sim
             Runes = setup.Runes.Select(r => new WeaponRune(r.Rune, r.Rank)).ToArray();
             Trinket = setup.Trinket;
             TrinketRank = setup.TrinketRank;
+            Powers = setup.Powers.ToArray();
+            foreach (LegendaryPower power in Powers) _powers |= 1 << (int)power.Kind;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
@@ -131,6 +146,8 @@ namespace DungeonCrawlers.Sim
                 Upgrades[upgrade] = level + 1;
             }
         }
+
+        public bool Has(PowerKind power) => (_powers & 1 << (int)power) != 0;
 
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
     }
@@ -442,6 +459,15 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Subject is the <see cref="PickupType"/>.</summary>
         PickupTaken,
+
+        /// <summary>Subject is the <see cref="Rarity"/>.</summary>
+        ItemDropped,
+
+        /// <summary>Subject is the index in <see cref="CombatSim.FoundItems"/>.</summary>
+        ItemTaken,
+
+        /// <summary>A legendary item did something. Subject is the <see cref="PowerKind"/>.</summary>
+        PowerReleased,
 
         /// <summary>Subject is the index of the shrine.</summary>
         ShrineAppeared,

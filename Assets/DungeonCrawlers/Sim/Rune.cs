@@ -22,9 +22,6 @@ namespace DungeonCrawlers.Sim
     {
         public const int MaxRank = 3;
 
-        /// <summary>A weapon holds one rune, and one more from each of these ranks on.</summary>
-        private static readonly int[] SocketRanks = { 4, 8 };
-
         private static readonly int[] Costs = { 400, 1600, 6400 };
 
         public readonly RuneKind Kind;
@@ -51,11 +48,6 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Stones of this rune to carve the next rank.</summary>
         public static int StonesAfter(int rank) => rank + 1;
-
-        public static int SocketsFor(int weaponRank) => 1 + SocketRanks.Count(r => weaponRank >= r);
-
-        /// <returns>The weapon rank that brings another socket, or 0 when there are no more.</returns>
-        public static int NextSocketAt(int weaponRank) => SocketRanks.FirstOrDefault(r => weaponRank < r);
 
         /// <summary>Time from one use to the next.</summary>
         public float SecondsAt(int rank) => _seconds[Math.Clamp(rank, 1, MaxRank) - 1];

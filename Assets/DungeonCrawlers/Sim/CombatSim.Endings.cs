@@ -80,6 +80,7 @@ namespace DungeonCrawlers.Sim
             if (!AtGate) return;
             AtGate = false;
             Gold += Sack;
+            GatherItems();
             Outcome = RunOutcome.Won;
         }
 
@@ -90,6 +91,7 @@ namespace DungeonCrawlers.Sim
         public void GoDeeper()
         {
             if (!AtGate || !CanGoDeeper) return;
+            GatherItems();
             Floor++;
             AtGate = IsEscaping = false;
             WardenCame = WardenBeaten = false;
@@ -151,6 +153,8 @@ namespace DungeonCrawlers.Sim
             Gold += Config.BossGold * Config.GoldScale;
             TeachHeroes(Config.BossHeroExperience);
             FindRuneStones(Rune.OfBoss(Config.Dungeon), Config.RuneStones, boss.Position);
+            // The first is always worth a look.
+            for (int i = 0; i < Config.BossItems; i++) DropItem(boss.Position, i == 0 ? Rarity.Rare : Rarity.Magic);
             foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.BossDefeatHeal);
 
             // Its last attack dies with it.
@@ -249,6 +253,7 @@ namespace DungeonCrawlers.Sim
             WardensBeaten++;
             Sack += Config.WardenGold * Config.GoldScale;
             FindRuneStones(Rune.OfGravewarden, 1, warden.Position);
+            DropItem(warden.Position, Rarity.Rare);
             Emit(SimEventType.WardenBeaten, warden.Position, Vector2.Zero, warden.Radius, warden.Id);
         }
 
