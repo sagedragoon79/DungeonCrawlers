@@ -486,6 +486,8 @@ namespace DungeonCrawlers.Game
             Profile.Party[index].Prestige = before;
             _game.Sim.FillRoom = true;
             _game.Sim.AutoCast = false;
+            // Nobody levels up, or the cards could cover the ability just when its picture is taken.
+            _game.Sim.Config.FirstLevelExperience = int.MaxValue;
             return index;
         }
 
