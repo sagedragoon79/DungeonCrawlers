@@ -556,7 +556,9 @@ namespace DungeonCrawlers.Game
             {
                 System.Numerics.Vector2 front = MapInfo.InFrontOf(door, sim);
                 if (door.IsOpen || float.IsInfinity(sim.WalkTo(front))) continue;
-                yield return WalkTo(front, () => door.IsFound && DistanceTo(sim, door.Position) < 5f || door.IsOpen);
+                // The crack is thin, and further away the bar with the time would cover it.
+                float near = door.IsSecret ? 3.5f : 5f;
+                yield return WalkTo(front, () => door.IsFound && DistanceTo(sim, door.Position) < near || door.IsOpen);
                 yield return Capture(door.IsSecret ? "SecretDoor" : "LockedDoor");
                 yield return WalkTo(front, () => door.IsOpen);
                 float shown = sim.Time + 0.5f;
