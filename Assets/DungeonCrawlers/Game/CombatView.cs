@@ -67,9 +67,6 @@ namespace DungeonCrawlers.Game
             public float Duration;
             public float StartScale;
             public float EndScale;
-
-            /// <summary>Above zero, the effect is a beam this long and its scale is only its width.</summary>
-            public float Length;
         }
 
         private sealed class HeroView
@@ -234,7 +231,7 @@ namespace DungeonCrawlers.Game
                     case SimEventType.Lightning:
                         if (sim.Heroes[simEvent.Subject].Class == HeroClass.Bard)
                         {
-                            AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.5f), 0.25f, 0.07f);
+                            Streak(position, simEvent.Direction.ToUnity(), Element.Light, 0.25f, HeroColor(sim, simEvent, 0.7f));
                             AddEffect(_art.Note, position + simEvent.Direction.ToUnity() + new Vector2(0f, 0.4f), 0f,
                                 HeroColor(sim, simEvent, 1f), 0.4f, 1f, 1.5f);
                             break;
@@ -771,7 +768,7 @@ namespace DungeonCrawlers.Game
                 color.a *= 1f - progress;
                 effect.Renderer.color = color;
                 float scale = Mathf.Lerp(effect.StartScale, effect.EndScale, progress);
-                Shape(effect.Renderer, effect.Shape, scale, effect.Length);
+                Shape(effect.Renderer, effect.Shape, scale);
                 _effects[i] = effect;
             }
         }
@@ -865,15 +862,9 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>A line that thins out, from a point to where the direction leads.</summary>
-        private void AddBeam(Vector2 from, Vector2 direction, Color color, float duration, float width)
-        {
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            AddEffect(_art.Square, from + direction * 0.5f, angle, color, duration, width, 0f, direction.magnitude);
-        }
-
         /// <param name="isOnTop">For what must not disappear behind other effects.</param>
         private void AddEffect(Sprite sprite, Vector2 position, float angle, Color color, float duration, float startScale,
-            float endScale, float length = 0f, bool isOnTop = false)
+            float endScale, bool isOnTop = false)
         {
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(sprite, "Effect", EffectOrder);
             // Rings and discs lie on the floor, so that nobody disappears behind them.
@@ -884,15 +875,14 @@ namespace DungeonCrawlers.Game
             view.flipX = false;
             view.color = color;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
-            Shape(view, sprite, startScale, length);
+            Shape(view, sprite, startScale);
             _effects.Add(new Effect
             {
-                Renderer = view, Shape = sprite, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale,
-                Length = length
+                Renderer = view, Shape = sprite, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale
             });
         }
 
-        private void Shape(SpriteRenderer view, Sprite sprite, float scale, float length)
+        private void Shape(SpriteRenderer view, Sprite sprite, float scale)
         {
             if (sprite == _art.Ring)
             {
@@ -902,7 +892,7 @@ namespace DungeonCrawlers.Game
             }
 
             view.sprite = _art.Fit(sprite, scale);
-            view.transform.localScale = length > 0f ? new Vector3(length, scale, 1f) : Vector3.one * scale;
+            view.transform.localScale = Vector3.one * scale;
         }
 
         private void Recycle(SpriteRenderer view)
