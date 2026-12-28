@@ -104,6 +104,7 @@ namespace DungeonCrawlers.Tests
                 config.EnemyDamageScale = 0f;
                 config.BossSeconds = 9999f;
                 var sim = new CombatSim(config, seed) { AutoCast = true };
+                Bots.RevealMap(sim);
                 Within(sim, config.Chests.Max(c => c.AppearsAt) + 1f, s =>
                 {
                     foreach (Pickup pickup in s.Pickups)
@@ -140,6 +141,7 @@ namespace DungeonCrawlers.Tests
             config.EnemyDamageScale = 0f;
             config.BossSeconds = 110f;
             config.Boss.Health = 1e9f;
+            config.BossChangesBelow = 0f;
             var sim = new CombatSim(config, 2) { AutoCast = true };
             var seen = new HashSet<EnemyType>();
             var actions = new HashSet<BossAction>();

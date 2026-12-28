@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace DungeonCrawlers.Game
 {
-    // What team techniques look like. Each beat draws one hit, so the picture always matches the damage.
+    // What team techniques look like. Each beat draws one hit, so the picture always matches the damage. Some beat
+    // ten times a second, so a single hit has to stay small.
     public sealed partial class CombatView
     {
         private static readonly Color Light = new Color(1f, 0.97f, 0.8f);
@@ -16,326 +17,443 @@ namespace DungeonCrawlers.Game
             Color color = TechniqueInfo.ColorOf(team.Technique.Kind);
             if (simEvent.Type == SimEventType.TechniqueHit)
             {
-                DrawHit(team.Technique, color, simEvent.Position.ToUnity(), simEvent.Direction.ToUnity(), simEvent.Radius);
+                DrawHit(team, color, simEvent.Position.ToUnity(), simEvent.Direction.ToUnity(), simEvent.Radius);
                 return true;
             }
 
             // Light runs between the two heroes, so it is clear who is doing this.
             Vector2 first = sim.Heroes[team.First].Position.ToUnity(), second = sim.Heroes[team.Second].Position.ToUnity();
-            AddBeam(first, second - first, color, 0.5f, 0.25f);
-            AddEffect(_art.Ring, first, 0f, color, 0.5f, 1.2f, 0.4f);
-            AddEffect(_art.Ring, second, 0f, color, 0.5f, 1.2f, 0.4f);
+            Streak(first, second - first, Element.Light, 0.45f, color);
+            foreach (Vector2 foot in new[] { first, second })
+            {
+                Wave(foot, color, 0.4f, 0.8f, 0.5f);
+                Rise(Fx.Spark(Element.Light), foot, 3, 0.6f, color);
+            }
+
             return true;
         }
 
-        private void DrawHit(Technique technique, Color color, Vector2 position, Vector2 direction, float radius)
+        private void DrawHit(TeamTechnique team, Color color, Vector2 position, Vector2 direction, float radius)
         {
+            Technique technique = team.Technique;
+            // Long enough to last until the next beat.
+            float lasting = technique.BeatSeconds * 1.6f;
+            float turn = Random.Range(0f, 360f);
             switch (technique.Kind)
             {
+                // From the sky
+
                 case TechniqueKind.MeteorVolley:
-                    AddBeam(position + new Vector2(2f, 6f), new Vector2(-2f, -6f), color, 0.3f, 0.7f);
-                    Disc(position, color, 0.75f, 0.45f, radius * 0.4f, radius);
-                    Disc(position, Light, 0.8f, 0.2f, radius * 0.5f, radius * 0.2f);
+                    var fall = new Vector2(-1.5f, -5f);
+                    Ray(position - fall, fall, Element.Fire, 0.3f);
+                    AddBlast(Element.Fire, position, radius);
+                    Spray(Fx.StoneShard, position, 4, 4f);
                     break;
 
-                case TechniqueKind.SunfireBlade:
-                    Disc(position, color, 0.3f, 0.35f, radius * 0.6f, radius);
-                    AddEffect(_art.Ring, position, 0f, color, 0.45f, radius * 0.6f, radius);
+                case TechniqueKind.HammersOfDawn:
+                    Area(position, color, 0.4f, radius);
+                    Play(_hammer, position + new Vector2(0f, 0.6f), 0.45f, order: ParticleOrder + 1);
+                    Fill(Fx.Burst(Element.Holy), position, radius, 4, 0.4f, 0.1f);
+                    Spray(Fx.StoneShard, position, 5, 4f);
                     break;
 
-                case TechniqueKind.DawnAegis:
-                case TechniqueKind.AncestralShield:
-                    Disc(position, color, 0.35f, technique.BeatSeconds * 1.6f, radius, radius * 1.1f);
-                    AddEffect(_art.Ring, position, 0f, color, technique.BeatSeconds * 1.6f, radius * 1.1f, radius);
+                case TechniqueKind.FalconDive:
+                    Wave(position, color, 0.3f, radius * 0.4f, radius);
+                    var dive = new Vector2(10f, -10f);
+                    Play(_falcon, position - dive * 0.15f, 0.3f, velocity: dive, order: ParticleOrder + 1);
+                    Play(Fx.Claw, position, 0.25f, 0.1f);
                     break;
 
-                case TechniqueKind.Sunlance:
-                    AddBeam(position, direction, Transparent(color, 0.7f), 0.4f, radius * 2f);
-                    AddBeam(position, direction, Light, 0.3f, radius * 0.7f);
+                case TechniqueKind.Thunderstorm:
+                    Wave(position, color, 0.35f, radius * 0.4f, radius);
+                    Strike(position);
                     break;
 
-                case TechniqueKind.BlessedBarrage:
-                    Disc(position, color, 0.15f, 0.4f, radius, radius);
-                    for (int i = 0; i < 12; i++)
-                        AddEffect(_art.Arrow, position + Random.insideUnitCircle * radius, -75f, color, 0.35f, 1.5f, 1.1f);
+                case TechniqueKind.WrathOfHeaven:
+                    Area(position, color, 0.45f, radius);
+                    Strike(position);
+                    for (int i = 0; i < 4; i++) Bolt(position, OnCircle(turn + i * 90f) * radius, 0.25f, 0.06f);
                     break;
 
                 case TechniqueKind.Judgement:
-                    AddBeam(position + new Vector2(0f, 7f), new Vector2(0f, -7f), color, 0.45f, 0.9f);
-                    Disc(position, color, 0.7f, 0.4f, radius * 0.4f, radius);
+                    Area(position, color, 0.4f, radius);
+                    Ray(position + new Vector2(0f, 5f), new Vector2(0f, -5f), Element.Holy, 0.4f);
+                    Play(Fx.Burst(Element.Holy), position, 0.4f);
+                    break;
+
+                case TechniqueKind.SilentVerdict:
+                    Wave(position, color, 0.4f, radius, radius * 0.4f);
+                    // A blade that falls from straight above.
+                    Play(_arrow, position + new Vector2(0f, 2.4f), 0.15f, velocity: new Vector2(0f, -16f), tint: color, angle: -90f);
+                    Play(Fx.LightCut, position, 0.3f, 0.1f, tint: color);
+                    break;
+
+                case TechniqueKind.RestlessDead:
+                    // These come from below.
+                    Area(position, color, 0.5f, radius);
+                    Fill(Fx.ShadowFlame, position, radius, 5, 0.5f, 0.1f, isStanding: true);
+                    for (int side = -1; side <= 1; side++)
+                        Play(_soul, position + new Vector2(side * radius * 0.55f, 0f), 0.6f, velocity: new Vector2(0f, side == 0 ? 2.2f : 1.5f));
+                    break;
+
+                // Around the party
+
+                case TechniqueKind.SunfireBlade:
+                    Area(position, color, 0.45f, radius);
+                    Circle(Fx.Flame, position, CountAround(radius, 1.8f), radius * 0.88f, 0.45f, turn: turn);
+                    break;
+
+                case TechniqueKind.Eclipse:
+                    Area(position, color, 0.45f, radius);
+                    Circle(Fx.HolyFlame, position, CountAround(radius, 3.2f), radius * 0.88f, 0.45f, turn: turn);
+                    Circle(Fx.ShadowFlame, position, CountAround(radius, 3.2f), radius * 0.65f, 0.45f, turn: turn);
+                    break;
+
+                case TechniqueKind.FuneralSong:
+                case TechniqueKind.BattleHymn:
+                case TechniqueKind.SongOfAges:
+                    Area(position, color, 0.55f, radius);
+                    Wave(position, Faded(color, 0.5f), 0.55f, radius * 0.3f, radius * 0.75f);
+                    AddNotes(position, 9, radius, color, isInward: false);
+                    if (technique.Kind == TechniqueKind.FuneralSong) Circle(Fx.ShadowFlame, position, 8, radius * 0.7f, 0.5f, 0.1f, turn);
+                    break;
+
+                case TechniqueKind.SoulHarvest:
+                    Wave(position, color, 0.6f, radius, radius * 0.3f);
+                    Gather(Fx.Puff(Element.Light), position, radius, 14, 0.55f, color);
+                    break;
+
+                case TechniqueKind.BlessedBarrage:
+                    Wave(position, Faded(color, 0.5f), 0.4f, radius * 0.8f, radius);
+                    AddArrowRain(position, radius, 14, Element.Holy, color);
                     break;
 
                 case TechniqueKind.DaggerDance:
                     // Eight daggers on a circle, a little further round every beat.
-                    float turn = Time.time * 140f;
+                    Wave(position, Faded(color, 0.5f), 0.35f, radius * 0.9f, radius);
                     for (int i = 0; i < 8; i++)
                     {
-                        float angle = turn + i * 45f;
-                        AddEffect(_art.Arrow, position + OnCircle(angle) * (radius * 0.8f), angle + 90f, color, 0.4f, 1.3f, 1f);
+                        float angle = _time * 140f + i * 45f;
+                        Play(_arrow, position + OnCircle(angle) * (radius * 0.8f), 0.33f, velocity: OnCircle(angle + 90f) * 4f, tint: color,
+                            angle: angle + 90f);
                     }
 
-                    AddEffect(_art.Ring, position, 0f, Transparent(color, 0.4f), 0.35f, radius * 0.9f, radius);
                     break;
 
-                case TechniqueKind.KissOfDeath:
-                    // The cross marks the one who was struck, and the disc everyone who is cursed.
-                    AddEffect(_art.Square, position, 45f, Light, 0.9f, 0.5f, 0.1f, 3.4f);
-                    AddEffect(_art.Square, position, -45f, Light, 0.9f, 0.5f, 0.1f, 3.4f);
-                    Disc(position, color, 0.7f, 0.9f, radius * 0.6f, radius);
-                    AddEffect(_art.Ring, position, 0f, color, 0.9f, radius * 1.3f, radius);
-                    break;
-
-                case TechniqueKind.FuneralSong:
-                    AddEffect(_art.Ring, position, 0f, color, 0.6f, radius * 0.5f, radius);
+                case TechniqueKind.SpiritGuard:
+                    Wave(position, Faded(color, 0.5f), 0.35f, radius * 0.9f, radius);
                     for (int i = 0; i < 6; i++)
-                        AddEffect(_art.Note, position + OnCircle(i * 60f + radius * 20f) * (radius * 0.8f), 0f, color, 0.6f, 1.6f, 1f);
-                    break;
-
-                case TechniqueKind.Stampede:
-                    for (int side = -1; side <= 1; side++)
                     {
-                        Vector2 offset = Random.insideUnitCircle * 0.3f + new Vector2(0f, side * radius * 0.6f);
-                        AddEffect(_art.Companions[(int)CompanionType.Wolf][0], position + offset, 0f, color, 0.35f, 1.5f, 1.5f);
+                        float angle = _time * 120f + i * 60f;
+                        Play(Fx.Shield, position + OnCircle(angle) * (radius * 0.8f), 0.36f, velocity: OnCircle(angle + 90f) * 3.5f);
                     }
 
-                    Disc(position, color, 0.3f, 0.35f, radius, radius * 0.7f);
-                    break;
-
-                case TechniqueKind.Thornwall:
-                    Disc(position, color, 0.22f, technique.BeatSeconds * 1.4f, radius, radius);
-                    for (int i = 0; i < 12; i++)
-                        AddEffect(_art.Arrow, position + OnCircle(i * 30f) * (radius * 0.85f), 90f, color, technique.BeatSeconds * 1.4f, 1.8f, 1.2f);
-                    break;
-
-                case TechniqueKind.Whirlwind:
-                    AddEffect(_art.Sweep, position, Time.time * 900f, color, 0.3f, radius * 0.8f, radius);
-                    AddEffect(_art.Sweep, position, Time.time * 900f + 180f, color, 0.3f, radius * 0.5f, radius * 0.7f);
-                    AddEffect(_art.Ring, position, 0f, Transparent(color, 0.5f), 0.3f, radius, radius * 0.4f);
-                    break;
-
-                case TechniqueKind.ThousandCuts:
-                    AddBeam(position, direction, color, 0.25f, 0.18f);
-                    AddEffect(_art.Square, position + direction, Random.Range(0f, 180f), Light, 0.25f, 0.14f, 0f, 1.6f);
                     break;
 
                 case TechniqueKind.WarDrums:
-                    AddEffect(_art.Ring, position, 0f, color, 0.55f, radius * 0.4f, radius);
-                    AddEffect(_art.Ring, position, 0f, Light, 0.55f, radius * 0.2f, radius * 0.8f);
-                    Disc(position, color, 0.4f, 0.5f, radius * 0.4f, radius);
+                    Area(position, color, 0.5f, radius);
+                    Wave(position, Light, 0.55f, radius * 0.2f, radius * 0.8f);
+                    for (int i = 0; i < 10; i++)
+                    {
+                        Vector2 way = OnCircle(turn + i * 36f);
+                        Play(Fx.Puff(Element.Dust), position + way * 0.6f, 0.5f, velocity: way * ((radius - 1f) / 0.5f));
+                    }
+
                     break;
+
+                case TechniqueKind.Earthquake:
+                    Area(position, color, 0.5f, radius);
+                    Fill(Fx.StoneSpike, position, radius, 12, 0.5f, 0.1f, isStanding: true);
+                    Fill(Fx.Puff(Element.Dust), position, radius, 10, 0.5f, 0.15f);
+                    Spray(Fx.StoneShard, position, 5, 5f);
+                    break;
+
+                case TechniqueKind.Thornwall:
+                    Wave(position, Faded(color, 0.6f), lasting, radius, radius);
+                    Circle(Fx.ThornSpike, position, 16, radius * 0.88f, lasting);
+                    Circle(Fx.ThornSpike, position, 7, radius * 0.5f, lasting, turn: turn);
+                    break;
+
+                case TechniqueKind.SacredGrove:
+                    Wave(position, Faded(color, 0.6f), lasting, radius, radius);
+                    Fill(Fx.Vine, position, radius, 9, lasting, 0.1f, isStanding: true);
+                    Fill(Fx.Spark(Element.Holy), position, radius, 6, 0.6f, 0.2f);
+                    break;
+
+                case TechniqueKind.SpiritSpring:
+                    AddEffect(_art.Circle, position, 0f, Faded(color, 0.2f), lasting, radius, radius);
+                    Wave(position, Faded(color, 0.6f), lasting, radius * 0.7f, radius);
+                    for (int i = 0; i < 3; i++) Wave(position + Random.insideUnitCircle * (radius * 0.7f), color, lasting, 0.3f, 1f);
+                    Fill(Fx.Spark(Element.Frost), position, radius, 7, 0.6f, 0.2f);
+                    break;
+
+                case TechniqueKind.DawnAegis:
+                case TechniqueKind.AncestralShield:
+                    // A dome of light with shields that rise from its edge.
+                    AddEffect(_art.Circle, position, 0f, Faded(color, 0.22f), lasting, radius, radius);
+                    Wave(position, color, lasting, radius, radius);
+                    for (int i = 0; i < 4; i++) AddShield(position + OnCircle(turn + i * 90f) * (radius * 0.8f) - new Vector2(0f, 0.6f));
+                    Rise(Fx.Plus, position, 4, 0.6f, width: radius * 0.7f);
+                    break;
+
+                case TechniqueKind.SpringRain:
+                    AddEffect(_art.Circle, position, 0f, Faded(color, 0.18f), lasting, radius, radius);
+                    Wave(position, Faded(color, 0.6f), lasting, radius * 0.9f, radius);
+                    AddWater(position, radius, 12);
+                    Rise(Fx.Plus, position, 4, 0.6f, width: 1.2f);
+                    break;
+
+                // On one crowd
 
                 case TechniqueKind.BlightedGrove:
-                    Disc(position, color, 0.3f, technique.BeatSeconds * 1.5f, radius, radius);
-                    AddEffect(_art.Ring, position, 0f, HeroInfo.For(HeroClass.Warlock).Color, technique.BeatSeconds * 1.5f, radius, radius * 0.3f);
+                    Wave(position, Faded(color, 0.7f), lasting, radius, radius * 0.6f);
+                    Fill(Fx.Vine, position, radius, 6, lasting, 0.1f, isStanding: true);
+                    Fill(Fx.ShadowFlame, position, radius, 4, 0.5f, 0.1f, isStanding: true);
                     break;
 
-                default:
-                    DrawShape(technique, color, position, direction, radius);
-                    break;
-            }
-        }
-
-        /// <summary>The look of every technique that has none of its own. The second colour is that of the hero who joined in.</summary>
-        private void DrawShape(Technique technique, Color color, Vector2 position, Vector2 direction, float radius)
-        {
-            Color accent = HeroInfo.For(technique.Second.Class).Color;
-            bool isMusic = technique.Second.Class == HeroClass.Bard;
-            float lasting = technique.BeatSeconds * 1.6f;
-            switch (technique.Shape)
-            {
-                case TechniqueShape.Rain:
-                    if (technique.Kind == TechniqueKind.Thunderstorm) Lightning(position, color);
-                    else if (technique.Kind == TechniqueKind.HammersOfDawn)
-                        AddEffect(_art.Hammer, position + new Vector2(0f, 0.6f), 0f, Color.white, 0.5f, 1.5f, 1.5f, isOnTop: true);
-                    else if (technique.Kind == TechniqueKind.FalconDive)
-                    {
-                        AddBeam(position + new Vector2(-2.5f, 2.5f), new Vector2(2.5f, -2.5f), Transparent(color, 0.6f), 0.3f, 0.3f);
-                        AddEffect(_art.Falcon, position, 0f, Color.white, 0.5f, 1.5f, 1.5f, isOnTop: true);
-                    }
-                    else AddBeam(position + new Vector2(-1f, 5f), new Vector2(1f, -5f), color, 0.3f, radius * 0.35f);
-                    Disc(position, color, 0.6f, 0.4f, radius * 0.4f, radius);
-                    AddEffect(_art.Ring, position, 0f, accent, 0.4f, radius * 0.5f, radius);
-                    break;
-
-                case TechniqueShape.Wave:
-                    Disc(position, color, 0.25f, 0.45f, radius * 0.7f, radius);
-                    AddEffect(_art.Ring, position, 0f, color, 0.55f, radius * 0.6f, radius);
-                    AddEffect(_art.Ring, position, 0f, accent, 0.55f, radius * 0.4f, radius * 0.8f);
-                    if (isMusic) Circle(_art.Note, position, 6, radius * 20f, radius * 0.8f, 0f, accent, 0.6f, 1.6f);
-                    break;
-
-                case TechniqueShape.Field:
-                    Disc(position, color, 0.2f, lasting, radius * 0.9f, radius);
-                    AddEffect(_art.Ring, position, 0f, color, lasting, radius * 0.8f, radius);
-                    if (technique.Push > 0f)
-                    {
-                        // Ghostly shields, a little further round every beat.
-                        for (int i = 0; i < 6; i++)
-                        {
-                            Vector2 shield = position + OnCircle(Time.time * 120f + i * 60f) * (radius * 0.8f);
-                            Disc(shield, color, 0.8f, 0.4f, 0.45f, 0.35f);
-                            Disc(shield, accent, 0.9f, 0.4f, 0.2f, 0.15f);
-                        }
-
-                        break;
-                    }
-
-                    // Cracks that run out from the party.
-                    for (int i = 0; i < 7; i++)
-                    {
-                        Vector2 crack = OnCircle(Random.Range(0f, 360f));
-                        AddBeam(position + crack * (radius * 0.25f), crack * (radius * 0.6f), accent, 0.45f, 0.2f);
-                    }
-
-                    break;
-
-                case TechniqueShape.Ground:
-                    Disc(position, color, 0.25f, lasting, radius, radius);
-                    AddEffect(_art.Ring, position, 0f, accent, lasting, radius, radius * 0.9f);
-                    if (technique.Kind == TechniqueKind.SpiritSpring)
-                        for (int i = 0; i < 3; i++) AddEffect(_art.Ring, position + Random.insideUnitCircle * (radius * 0.7f), 0f, color, lasting, 0.2f, 1.2f);
-                    else Circle(_art.Arrow, position, 12, 0f, radius * 0.8f, 90f, accent, lasting, 1.5f);
-                    break;
-
-                case TechniqueShape.Crowd:
-                    Disc(position, color, 0.35f, lasting, radius, technique.Push < 0f ? radius * 0.5f : radius);
-                    AddEffect(_art.Ring, position, 0f, accent, lasting, radius, technique.Push < 0f ? radius * 0.2f : radius * 0.8f);
-                    for (int i = 0; i < 8; i++) DrawInCrowd(technique.Kind, position + Random.insideUnitCircle * (radius * 0.9f), color, accent);
-                    break;
-
-                case TechniqueShape.Beam:
-                    AddBeam(position, direction, Transparent(color, 0.75f), 0.4f, radius * 2f);
-                    AddBeam(position, direction, accent, 0.35f, radius * 1.1f);
-                    AddBeam(position, direction, Light, 0.25f, radius * 0.35f);
-                    if (technique.Kind == TechniqueKind.BlackArrow)
-                        AddEffect(_art.Arrow, position + direction * 0.4f, Degrees(direction), Light, 0.5f, 4f, 4f, isOnTop: true);
-                    break;
-
-                case TechniqueShape.Star:
-                case TechniqueShape.Spin:
-                    AddBeam(position, direction, Transparent(color, 0.7f), 0.3f, radius * 1.6f);
-                    AddBeam(position, direction, accent, 0.25f, radius * 0.4f);
-                    if (technique.Kind == TechniqueKind.InfernalAxe)
-                        AddEffect(_art.Sweep, position + direction * 0.7f, Degrees(direction), color, 0.3f, 1.6f, 1.4f);
-                    else if (technique.Kind == TechniqueKind.ChoirOfLight || technique.Kind == TechniqueKind.WhistlingArrows)
-                        AddEffect(_art.Note, position + direction, 0f, color, 0.35f, 1.8f, 1.2f);
-                    else AddEffect(_art.Arrow, position + direction * 0.9f, Degrees(direction), color, 0.35f, 2.2f, 1.6f);
-                    break;
-
-                case TechniqueShape.Smite when technique.Kind == TechniqueKind.RestlessDead:
-                    // These come from below.
-                    Disc(position, color, 0.6f, 0.5f, radius * 0.4f, radius);
-                    for (int side = -1; side <= 1; side++)
-                        AddEffect(_art.Soul, position + new Vector2(side * radius * 0.55f, side == 0 ? 0.7f : 0.2f), 0f, Light, 0.5f, 1.3f, 1.8f);
-                    break;
-
-                case TechniqueShape.Smite:
-                    AddBeam(position + new Vector2(0.6f, 6f), new Vector2(-0.6f, -6f), color, 0.4f, 0.6f);
-                    AddBeam(position + new Vector2(0.6f, 6f), new Vector2(-0.6f, -6f), accent, 0.3f, 0.2f);
-                    Disc(position, color, 0.6f, 0.4f, radius * 0.4f, radius);
-                    break;
-
-                case TechniqueShape.Execute:
-                    if (technique.Kind == TechniqueKind.FistOfThunder) Lightning(position, color);
-                    else AddBeam(position + new Vector2(-2.5f, 5f), new Vector2(2.5f, -5f), accent, 0.7f, 0.5f);
-                    Disc(position, color, 0.7f, 0.9f, radius * 0.5f, radius);
-                    AddEffect(_art.Ring, position, 0f, accent, 0.9f, radius * 0.6f, radius * 1.3f);
-                    AddEffect(_art.Square, position, 0f, Light, 0.9f, 0.4f, 0.1f, 3f);
-                    AddEffect(_art.Square, position, 90f, Light, 0.9f, 0.4f, 0.1f, 3f);
-                    break;
-
-                case TechniqueShape.Charge:
-                    for (int side = -1; side <= 1; side++)
-                    {
-                        Vector2 offset = new Vector2(0f, side * radius * 0.6f);
-                        if (technique.Kind == TechniqueKind.GhostRiders)
-                            AddEffect(_art.Companions[(int)CompanionType.Skeleton][0], position + offset, 0f, color, 0.4f, 1.5f, 1.5f);
-                        else
-                        {
-                            Disc(position + offset, accent, 0.9f, 0.35f, 0.6f, 0.5f);
-                            Disc(position + offset, color, 0.9f, 0.35f, 0.35f, 0.3f);
-                        }
-                    }
-
-                    Disc(position, color, 0.3f, 0.4f, radius, radius * 0.7f);
-                    break;
-
-                case TechniqueShape.Chase:
-                    Disc(position, color, 0.45f, 0.35f, radius * 0.6f, radius);
-                    for (int i = 0; i < 10; i++)
-                        Disc(position + Random.insideUnitCircle * radius, i % 2 == 0 ? accent : color, 0.95f, 0.35f, 0.28f, 0.1f);
-                    break;
-
-                case TechniqueShape.Cuts:
-                    AddBeam(position, direction, color, 0.35f, 0.3f);
-                    AddBeam(position, direction, Light, 0.3f, 0.1f);
-                    AddEffect(_art.Ring, position + direction, 0f, accent, 0.35f, 0.3f, 0.9f);
-                    if (isMusic) AddEffect(_art.Note, position + direction, 0f, accent, 0.5f, 1.6f, 1f);
-                    break;
-
-                case TechniqueShape.Shelter:
-                    Disc(position, color, 0.25f, lasting, radius, radius);
-                    AddEffect(_art.Ring, position, 0f, accent, lasting, radius * 0.9f, radius);
-                    for (int i = 0; i < 14; i++)
-                        AddBeam(position + Random.insideUnitCircle * radius, new Vector2(-0.15f, -0.9f), color, 0.35f, 0.09f);
-                    break;
-            }
-        }
-
-        /// <summary>One of the many small things that happen inside a crowd.</summary>
-        private void DrawInCrowd(TechniqueKind kind, Vector2 position, Color color, Color accent)
-        {
-            switch (kind)
-            {
                 case TechniqueKind.SpearRain:
-                    AddEffect(_art.Arrow, position, -90f, accent, 0.35f, 1.7f, 1.2f);
+                    Wave(position, Faded(color, 0.7f), 0.35f, radius * 0.7f, radius);
+                    AddArrowRain(position, radius, 8, Element.Dust, color);
                     break;
 
                 case TechniqueKind.Wildfire:
-                    Disc(position, color, 0.8f, 0.4f, 0.5f, 0.15f);
-                    Disc(position, Light, 0.8f, 0.3f, 0.2f, 0.05f);
+                    Wave(position, Faded(color, 0.7f), lasting, radius * 0.8f, radius);
+                    Fill(Fx.Flame, position, radius, 8, 0.5f, 0.12f, isStanding: true);
+                    Fill(Fx.ThornSpike, position, radius, 4, 0.5f, 0.05f, isStanding: true);
+                    break;
+
+                case TechniqueKind.VoidRift:
+                    Wave(position, color, 0.4f, radius, radius * 0.3f);
+                    AddEffect(_art.Circle, position, 0f, new Color(0.09f, 0.05f, 0.15f, 0.75f), lasting, radius * 0.45f, radius * 0.4f);
+                    Gather(Fx.Puff(Element.Arcane), position, radius, 7, 0.35f, null);
                     break;
 
                 case TechniqueKind.ViperNest:
-                    // A snake is two short bends.
-                    float heading = Random.Range(0f, 360f);
-                    Vector2 bend = OnCircle(heading) * 0.55f;
-                    AddBeam(position, bend, color, 0.35f, 0.16f);
-                    AddBeam(position + bend, OnCircle(heading + 70f) * 0.45f, accent, 0.35f, 0.16f);
+                    Wave(position, Faded(color, 0.7f), lasting, radius * 0.9f, radius);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        bool goesLeft = i % 2 == 0;
+                        Play(Fx.Snake, position + Spot(i, 6, radius, turn), 0.45f, velocity: new Vector2(goesLeft ? -1.5f : 1.5f, 0f),
+                            framesPerSecond: 14f, isMirrored: goesLeft);
+                    }
+
+                    Fill(Fx.Puff(Element.Nature), position, radius, 3, 0.4f, 0.1f);
+                    break;
+
+                case TechniqueKind.Whirlwind:
+                case TechniqueKind.Cyclone:
+                    Wave(position, Faded(color, 0.6f), 0.35f, radius, radius * 0.4f);
+                    for (int i = 0; i < 3; i++) Swing(position, _time * 900f + i * 120f, radius, color, 0.28f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector2 way = OnCircle(turn + i * 90f);
+                        Play(technique.Kind == TechniqueKind.Cyclone ? Fx.Leaf : Fx.Puff(Element.Dust), position + way * (radius * 0.7f), 0.35f,
+                            velocity: new Vector2(-way.y, way.x) * 6f - way * 2f, framesPerSecond: 14f);
+                    }
+
+                    break;
+
+                // One after the other
+
+                case TechniqueKind.KissOfDeath:
+                    // The cross marks the one who was struck, and the flames everyone who is cursed.
+                    Area(position, color, 0.7f, radius);
+                    Play(Fx.LightCut, position, 0.4f, tint: color);
+                    Play(Fx.LightCut, position, 0.4f, 0.1f, tint: color, angle: 90f);
+                    Play(Fx.Skull, position + new Vector2(0f, 1f), 1f, 0.1f, new Vector2(0f, 0.6f), order: ParticleOrder + 1);
+                    Fill(Fx.ShadowFlame, position, radius, 10, 0.7f, 0.25f, isStanding: true);
+                    break;
+
+                case TechniqueKind.GiantSlayer:
+                    var shot = new Vector2(5f, -5f);
+                    Area(position, color, 0.6f, radius);
+                    Ray(position - shot, shot, Element.Light, 0.45f, tint: color);
+                    Play(Fx.Burst(Element.Fire), position, 0.45f);
+                    AddSlam(position, radius, color);
+                    break;
+
+                case TechniqueKind.LastRites:
+                    Area(position, color, 0.6f, radius);
+                    Ray(position + new Vector2(0f, 5f), new Vector2(0f, -5f), Element.Holy, 0.6f);
+                    Fill(Fx.Burst(Element.Holy), position, radius, 4, 0.5f, 0.1f);
+                    Play(_soul, position + new Vector2(0f, 0.4f), 0.9f, 0.1f, new Vector2(0f, 1.8f), order: ParticleOrder + 1);
+                    break;
+
+                case TechniqueKind.FistOfThunder:
+                    Strike(position);
+                    AddSlam(position, radius, color);
+                    for (int i = 0; i < 6; i++) Bolt(position, OnCircle(turn + i * 60f) * radius, 0.3f, 0.06f);
+                    break;
+
+                case TechniqueKind.ThousandCuts:
+                    Streak(position, direction, Element.Light, 0.2f, color);
+                    Play(Fx.LightCut, position + direction, 0.2f, tint: color, angle: turn);
+                    break;
+
+                case TechniqueKind.BloodFrenzy:
+                    Streak(position, direction, Element.Blood, 0.25f);
+                    Play(Fx.BloodCut, position + direction, 0.25f, angle: turn);
+                    Spray(Fx.BloodDrop, position + direction, 3, 3.5f, isMinor: true);
+                    break;
+
+                case TechniqueKind.ChainLightning:
+                    Bolt(position, direction, 0.3f);
+                    Play(_note, position + direction + new Vector2(0f, 0.4f), 0.45f, velocity: new Vector2(0f, 1.2f), tint: color);
+                    break;
+
+                case TechniqueKind.Shadowflame:
+                    Wave(position, Faded(color, 0.7f), 0.35f, radius * 0.6f, radius);
+                    Fill(Fx.ShadowFlame, position, radius, 6, 0.45f, 0.1f, isStanding: true);
+                    Play(Fx.Burst(Element.Shadow), position, 0.35f);
+                    break;
+
+                case TechniqueKind.BallLightning:
+                    Wave(position, Faded(color, 0.7f), 0.3f, radius * 0.6f, radius);
+                    Play(Fx.Burst(Element.Storm), position, 0.3f);
+                    for (int i = 0; i < 3; i++) Bolt(position, OnCircle(turn + i * 120f) * radius, 0.2f);
+                    break;
+
+                case TechniqueKind.AngrySwarm:
+                    Wave(position, Faded(color, 0.5f), 0.3f, radius * 0.8f, radius);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        Vector2 flight = Random.insideUnitCircle * 4f;
+                        Play(Fx.Bee, position + Spot(i, 9, radius, turn), 0.35f, velocity: flight, framesPerSecond: 20f, isMirrored: flight.x < 0f);
+                    }
+
+                    break;
+
+                case TechniqueKind.Stampede:
+                case TechniqueKind.GhostRiders:
+                case TechniqueKind.ShieldCharge:
+                    DrawCharge(technique.Kind, color, position, team.Direction.ToUnity().normalized, radius);
+                    break;
+
+                // In lines
+
+                case TechniqueKind.Sunlance:
+                    Beam(position, direction, Element.Holy, 0.4f);
+                    break;
+
+                case TechniqueKind.BlackArrow:
+                    Beam(position, direction, Element.Shadow, 0.45f);
+                    FlyAlong(position, direction, 0.3f, color);
+                    Fill(Fx.Puff(Element.Shadow), position + direction * 0.5f, radius, 4, 0.4f, 0.1f);
+                    break;
+
+                case TechniqueKind.DragonLance:
+                    Beam(position, direction, Element.Fire, 0.3f);
+                    for (int i = 0; i < 5; i++) Stand(Fx.Flame, position + direction * ((i + Random.value) / 5f), 0.4f, i * 0.02f);
+                    break;
+
+                case TechniqueKind.StormArrow:
+                    Vector2 edge = new Vector2(-direction.y, direction.x).normalized * (radius * 0.6f);
+                    Bolt(position + edge, direction, 0.25f);
+                    Bolt(position - edge, direction, 0.25f);
+                    Bolt(position, direction, 0.3f);
+                    FlyAlong(position, direction, 0.25f, Color.white);
+                    break;
+
+                case TechniqueKind.Crossfire:
+                case TechniqueKind.GrandFinale:
+                    Streak(position, direction, Element.Light, 0.25f, color);
+                    FlyAlong(position, direction, 0.25f, color);
+                    break;
+
+                case TechniqueKind.WhistlingArrows:
+                    Streak(position, direction, Element.Light, 0.2f, color);
+                    FlyAlong(position, direction, 0.22f, color);
+                    Play(_note, position + direction, 0.35f, velocity: new Vector2(0f, 1f), tint: color);
+                    break;
+
+                case TechniqueKind.ChoirOfLight:
+                    Streak(position, direction, Element.Holy, 0.35f);
+                    Play(_note, position + direction, 0.4f, velocity: new Vector2(0f, 1f), tint: color);
+                    break;
+
+                case TechniqueKind.InfernalAxe:
+                    // It turns with the sweep, so the blades cut ahead.
+                    Play(Fx.Axe, position + direction * 0.6f, 0.16f, velocity: new Vector2(-direction.y, direction.x) * 2.6f, angle: Degrees(direction),
+                        order: ParticleOrder + 1);
+                    for (int i = 1; i <= 4; i++) Stand(Fx.Flame, position + direction * (i * 0.24f), 0.4f);
+                    break;
+
+                case TechniqueKind.StormSpear:
+                    Bolt(position, direction, 0.22f);
+                    Ray(position, direction, Element.Light, 0.18f, tint: color);
                     break;
 
                 default:
-                    Disc(position, accent, 0.8f, 0.3f, 0.18f, 0.05f);
+                    Area(position, color, 0.45f, radius);
+                    Fill(Fx.Burst(Element.Light), position, radius, 4, 0.45f, 0.1f, tint: color);
                     break;
             }
         }
 
-        /// <summary>A crooked bolt from the sky.</summary>
-        private void Lightning(Vector2 target, Color color)
+        /// <summary>One step of a stampede, a ride or a wall of shields.</summary>
+        private void DrawCharge(TechniqueKind kind, Color color, Vector2 position, Vector2 way, float radius)
         {
-            Vector2 from = target + new Vector2(Random.Range(-1f, 1f), 6f);
-            for (int step = 1; step <= 4; step++)
+            const float speed = 9f;
+            var side = new Vector2(-way.y, way.x);
+            Wave(position, Faded(color, 0.5f), 0.35f, radius * 0.7f, radius);
+            for (int i = -1; i <= 1; i++)
             {
-                Vector2 to = target + new Vector2(step == 4 ? 0f : Random.Range(-0.8f, 0.8f), 6f - step * 1.5f);
-                AddBeam(from, to - from, color, 0.35f, 0.3f);
-                AddBeam(from, to - from, Light, 0.3f, 0.1f);
-                from = to;
+                Vector2 at = position + side * (i * radius * 0.6f) - way * (0.5f + Random.value * 0.5f);
+                if (kind == TechniqueKind.ShieldCharge) Play(Fx.Shield, at, 0.35f, velocity: way * speed);
+                else
+                {
+                    CompanionType runner = kind == TechniqueKind.GhostRiders ? CompanionType.Skeleton : CompanionType.Wolf;
+                    Play(_art.Companions[(int)runner], at, 0.3f, velocity: way * speed, tint: Faded(color, 0.9f), framesPerSecond: 12f,
+                        isMirrored: way.x < 0f);
+                }
+
+                Play(Fx.Puff(kind == TechniqueKind.GhostRiders ? Element.Shadow : Element.Dust), at, 0.4f);
             }
         }
 
-        /// <param name="tilt">The angle of every sprite.</param>
-        private void Circle(Sprite sprite, Vector2 centre, int count, float start, float distance, float tilt, Color color, float duration, float size)
+        /// <summary>The floor of an area lights up as a wave runs to its edge.</summary>
+        private void Area(Vector2 position, Color color, float seconds, float radius)
         {
+            AddEffect(_art.Circle, position, 0f, Faded(color, 0.25f), seconds, radius * 0.7f, radius);
+            Wave(position, color, seconds, radius * 0.7f, radius);
+        }
+
+        private static int CountAround(float radius, float unitsBetween) =>
+            Mathf.Clamp(Mathf.RoundToInt(2f * Mathf.PI * radius / unitsBetween), 5, MostPieces);
+
+        /// <summary>Everything flies from the edge to the middle.</summary>
+        private void Gather(Sprite[] frames, Vector2 centre, float radius, int count, float seconds, Color? tint)
+        {
+            float turn = Random.Range(0f, 360f);
             for (int i = 0; i < count; i++)
-                AddEffect(sprite, centre + OnCircle(start + i * 360f / count) * distance, tilt, color, duration, size, size * 0.65f);
+            {
+                Vector2 from = OnCircle(turn + i * 360f / count) * (radius * 0.9f);
+                Play(frames, centre + from, seconds, velocity: from * (-0.85f / seconds), tint: tint);
+            }
+        }
+
+        /// <summary>A ray as wide as the whole blow.</summary>
+        private void Beam(Vector2 from, Vector2 direction, Element element, float seconds)
+        {
+            // It starts in front of the party, and behind everyone, or nobody could see the heroes.
+            const float gap = 1.3f;
+            Vector2 way = direction.normalized, start = from + way * gap;
+            RoundRay(Fx.Beam(element), Fx.BeamTip(element), start, way * (direction.magnitude - gap), seconds, 0f, null, BacklightOrder);
+        }
+
+        /// <summary>An arrow that flies through everything in a line.</summary>
+        private void FlyAlong(Vector2 from, Vector2 direction, float seconds, Color color) =>
+            Play(_arrow, from, seconds, velocity: direction / seconds, tint: color, angle: Degrees(direction), order: ParticleOrder + 1);
+
+        /// <summary>Drops of water that splash on the floor.</summary>
+        private void AddWater(Vector2 position, float radius, int count)
+        {
+            float turn = Random.Range(0f, 360f);
+            for (int i = 0; i < count; i++)
+                Drop(Fx.Spark(Element.Frost), position + Spot(i, count, radius, turn), new Vector2(-1f, -12f), Random.Range(0f, 0.3f), Element.Frost);
         }
 
         private static float Degrees(Vector2 direction) => Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-
-        private void Disc(Vector2 position, Color color, float alpha, float duration, float from, float to) =>
-            AddEffect(_art.Circle, position, 0f, Transparent(color, alpha), duration, from, to);
-
-        private static Color Transparent(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 
         private static Vector2 OnCircle(float degrees) =>
             new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));

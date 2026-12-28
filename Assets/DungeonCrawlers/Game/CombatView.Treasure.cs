@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Game
 
         private void ReadTreasureEvent(CombatSim sim, in SimEvent simEvent)
         {
-            if (ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
+            if (ReadItemEvent(sim, simEvent) || ReadShrineEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) return;
             Vector2 position = simEvent.Position.ToUnity();
             switch (simEvent.Type)
             {
@@ -41,23 +41,35 @@ namespace DungeonCrawlers.Game
                     AddEffect(_art.Ring, position, 0f, HeroInfo.For(sim.Cage.Captive.Class).Color, 1f, 0.3f, 3f);
                     break;
                 case SimEventType.CageOpened:
-                    AddEffect(_art.Hero(sim.Cage.Captive.Class, sim.Cage.Captive.Race), position, 0f, Color.white, 1.5f, 1f, 1.6f);
+                    AddEffect(_art.Hero(sim.Cage.Captive.Class, sim.Cage.Captive.Race), position, 0f, Color.white, 1.5f, 1f, 1f);
+                    AddPillar(position);
+                    Spray(Fx.StoneShard, position, 8, 4f, 0.6f);
                     AddEffect(_art.Ring, position, 0f, HeroInfo.For(sim.Cage.Captive.Class).Color, 0.8f, 0.5f, simEvent.Radius * 1.5f);
                     break;
                 case SimEventType.ChestHelped:
                     AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 1.6f, 0.5f);
                     break;
                 case SimEventType.ChestSmashed:
-                    AddEffect(_art.Circle, position, 0f, HeroColor(sim, simEvent, 0.7f), 0.2f, 0.4f, 1.1f);
+                    Play(Fx.Hit, position, 0.2f);
+                    Spray(Fx.StoneShard, position, 5, 3.5f);
                     break;
                 case SimEventType.ChestOpened:
-                    AddEffect(_art.Circle, position, 0f, new Color(1f, 0.9f, 0.5f, 0.7f), 0.5f, 0.4f, simEvent.Radius);
-                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.7f, 0.5f, simEvent.Radius * 1.5f);
+                    AddRiches(position, simEvent.Radius);
                     break;
                 case SimEventType.PickupTaken:
-                    AddEffect(_art.Ring, position, 0f, TreasureInfo.ColorOf((PickupType)simEvent.Subject), 0.45f, 0.4f, simEvent.Radius);
+                    Color taken = TreasureInfo.ColorOf((PickupType)simEvent.Subject);
+                    AddEffect(_art.Ring, position, 0f, taken, 0.45f, 0.4f, simEvent.Radius);
+                    Rise(Fx.Spark(Element.Light), position, 4, 0.6f, taken);
                     break;
             }
+        }
+
+        /// <summary>Gold light bursts out of a chest or a sack.</summary>
+        private void AddRiches(Vector2 position, float radius)
+        {
+            AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.7f, 0.5f, radius * 1.5f);
+            Play(Fx.Burst(Element.Holy), position, 0.45f);
+            Spray(Fx.Spark(Element.Holy), position + new Vector2(0f, 0.3f), 14, 4.5f, 0.8f);
         }
 
         private void DrawTreasure(CombatSim sim, float blend)
@@ -68,6 +80,7 @@ namespace DungeonCrawlers.Game
             DrawShrines(sim);
             DrawLocks(sim);
             DrawPickups(sim, blend);
+            DrawItems(sim, blend);
             DrawBoosts(sim, party);
         }
 
@@ -112,6 +125,9 @@ namespace DungeonCrawlers.Game
             if (sim.Cage != null) _locks.Add(sim.Cage);
             _locks.AddRange(sim.Shrines);
             if (sim.CrackedWall != null) _locks.Add(sim.CrackedWall);
+            if (sim.Map != null)
+                foreach (MapDoor door in sim.Map.Doors)
+                    if (door.IsFound && !door.IsSecret && !door.IsOpen) _locks.Add(door);
             Match(_lockRings, _locks.Count, _art.Ring, "Lock reach", GroundOrder + 1);
             Match(_lockBacks, _locks.Count, _art.Square, "Lock back", EffectOrder + 10);
             Match(_lockFills, _locks.Count, _art.Square, "Lock", EffectOrder + 11);
@@ -192,10 +208,17 @@ namespace DungeonCrawlers.Game
             float best = float.MaxValue;
             foreach (Locked target in _locks)
             {
-                float distance = Vector2.Distance(target.Position.ToUnity(), _party);
+                // Around walls, or the pointer would lead to a chest that is close but a long walk away.
+                float distance = sim.WalkTo(MapInfo.InFrontOf(target, sim));
                 if (target.IsOpen || distance >= best) continue;
                 best = distance;
                 nearest = target;
+            }
+
+            if (sim.KeyIsHere && sim.KeyIsFound && sim.WalkTo(sim.KeyPosition) < best && !sim.IsOver && !IsOnScreen(sim.KeyPosition.ToUnity()))
+            {
+                PointToLock(sim.KeyPosition.ToUnity(), _art.Key);
+                return;
             }
 
             if (nearest == null || sim.IsOver || IsOnScreen(nearest.Position.ToUnity()))
@@ -205,8 +228,8 @@ namespace DungeonCrawlers.Game
             }
 
             Sprite icon = nearest is Chest chest ? SpriteOf(chest) : nearest is Shrine shrine ? SpriteOf(shrine)
-                : nearest is CrackedWall ? _art.Rubble : _captive.sprite;
-            PointToLock(nearest.Position.ToUnity(), icon);
+                : nearest is CrackedWall ? _art.Rubble : nearest is MapDoor ? _art.Padlock : _captive.sprite;
+            PointToLock(MapInfo.InFrontOf(nearest, sim).ToUnity(), icon);
         }
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
@@ -218,6 +241,7 @@ namespace DungeonCrawlers.Game
 
         private bool IsOnScreen(Vector2 position)
         {
+            if (IsUnseen(position)) return false;
             Vector3 point = _camera.WorldToViewportPoint(position);
             return point.x > 0.02f && point.x < 0.98f && point.y > 0.02f && point.y < 0.98f;
         }

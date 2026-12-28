@@ -146,6 +146,7 @@ namespace DungeonCrawlers.Game
             BuildHeroBars();
             BuildTopBars();
             BuildButtons();
+            BuildMiniMap();
 
             Menus = NewLayer(_safeArea, "Menus").gameObject.AddComponent<Menus>();
             Menus.Build(_kit);
@@ -167,6 +168,8 @@ namespace DungeonCrawlers.Game
                 string signature = HeroInfo.NameOfButton(sim.Heroes[i].Stats);
                 bool isLong = signature.Length > LongestLine;
                 _abilities[i].Name.text = isLong ? InTwoLines(signature) : signature;
+                // A long name that is a single word cannot be broken, so it is written smaller.
+                _abilities[i].Name.fontSize = isLong && !signature.Contains(" ") ? 13 : 16;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
                 _heroNews[i].color = info.Color;
                 _heroNewsUntil[i] = 0f;
@@ -244,7 +247,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent)) continue;
+                if (ReadItemEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {
@@ -323,13 +326,14 @@ namespace DungeonCrawlers.Game
             _captiveBanner.gameObject.SetActive(Time.time < _captiveUntil);
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
             DrawBossBar(sim);
+            DrawMiniMap(sim);
 
             // Building strings every frame would create garbage for no visible gain.
             if (Time.unscaledTime < _nextTextUpdate) return;
             _nextTextUpdate = Time.unscaledTime + 0.25f;
             _frames.Refresh();
             _status.text = $"{UiKit.Clock(sim.Time)}   {sim.Kills} kills   {(int)sim.Gold:N0} gold";
-            _boosts.text = (SackText(sim) + BoostText(sim)).TrimEnd();
+            _boosts.text = (SackText(sim) + KeyText(sim) + BoostText(sim)).TrimEnd();
             _boostsBack.gameObject.SetActive(_boosts.text.Length > 0);
             _boostsBack.rectTransform.sizeDelta = new Vector2(_boosts.preferredWidth + 24f, 34f);
             for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";

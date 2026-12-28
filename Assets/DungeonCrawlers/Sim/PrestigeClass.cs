@@ -223,7 +223,7 @@ namespace DungeonCrawlers.Sim
                     }
                 },
             new PrestigeClass("oracle", HeroClass.Cleric, "Oracle",
-                "The pulse slows. Hallowed Sanctuary halves damage, Foresight softens blows for everyone.", s =>
+                "The pulse slows. Hallowed Ground halves damage, Foresight softens blows for everyone.", s =>
                 {
                     s.OnHit |= Ailments.Slow;
                     s.SanctuaryDamageTaken = 0.5f;
@@ -232,7 +232,7 @@ namespace DungeonCrawlers.Sim
                 {
                     _form = s =>
                     {
-                        Button(s, Signature.Sanctuary, 13f, 3.4f, seconds: 5f, heal: 7f, name: "Hallowed Sanctuary");
+                        Button(s, Signature.Sanctuary, 13f, 3.4f, seconds: 5f, heal: 7f, name: "Hallowed Ground");
                         Auto(s, AutoAbility.Foresight, 14f, seconds: 3f);
                     }
                 },
@@ -504,7 +504,7 @@ namespace DungeonCrawlers.Sim
                     }
                 },
             new PrestigeClass("spiritwalker", HeroClass.Shaman, "Spiritwalker",
-                "Lightning mends too. A Greater Spirit Totem, and a Spirit Link for the most hurt hero.", s =>
+                "Lightning mends too. A Greater Totem, and a Spirit Link for the most hurt hero.", s =>
                 {
                     s.LightningHeal = 1.2f;
                     s.PartyReviveSpeed = 1.75f;
@@ -512,7 +512,7 @@ namespace DungeonCrawlers.Sim
                 {
                     _form = s =>
                     {
-                        Button(s, Signature.SpiritTotem, 15f, 3.2f, damage: 8f, seconds: 7f, heal: 5.5f, name: "Greater Spirit Totem");
+                        Button(s, Signature.SpiritTotem, 15f, 3.2f, damage: 8f, seconds: 7f, heal: 5.5f, name: "Greater Totem");
                         Auto(s, AutoAbility.SpiritLink, 12f, heal: 18f);
                     }
                 },

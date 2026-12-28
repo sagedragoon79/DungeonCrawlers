@@ -41,7 +41,8 @@ namespace DungeonCrawlers.Sim
         {
             for (int i = 0; i < _boostTimes.Length; i++) _boostTimes[i] = MathF.Max(0f, _boostTimes[i] - StepSeconds);
 
-            if (_nextChest < Config.Chests.Length && Time >= Config.Chests[_nextChest].AppearsAt)
+            // On a map they lie in the rooms from the start.
+            if (Map == null && _nextChest < Config.Chests.Length && Time >= Config.Chests[_nextChest].AppearsAt)
                 AddChest(Config.Chests[_nextChest++]);
 
             foreach (Chest chest in _chests)
@@ -125,6 +126,7 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.ChestOpened, chest.Position, Vector2.Zero, 2f, _chests.IndexOf(chest));
 
             Scatter(chest.Stats.Coins, chest.Stats.Boosts, chest.Position);
+            DropItem(chest.Position, chest.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
         }
 
         /// <summary>Drops treasure in a circle.</summary>
@@ -147,6 +149,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>A place for a chest, cage or shrine.</summary>
         private Vector2 FindChestPoint(SimRandom random)
         {
+            if (Map != null) return FindChestPointOnMap(random);
+
             // Far enough to be a detour, and never in a corner where the party would be trapped.
             const float margin = 3f, apart = 5f;
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);

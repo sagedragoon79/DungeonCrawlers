@@ -34,9 +34,13 @@ namespace DungeonCrawlers.Sim
             _change = change;
         }
 
-        /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it changes nothing.</summary>
+        /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it only adds the hallways.</summary>
         public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt", "The Bone King",
-            "An open hall full of undead", config => { });
+            "Halls full of undead, and a locked treasury", config =>
+            {
+                config.Map = new MapPlan();
+                config.PillarCount = 3;
+            });
 
         /// <summary>Indexed by <see cref="DungeonKind"/>.</summary>
         public static readonly IReadOnlyList<Dungeon> All = new[]
@@ -44,7 +48,12 @@ namespace DungeonCrawlers.Sim
             Crypt,
             new Dungeon(DungeonKind.Caverns, "Spider Caverns", "The Broodmother", "Swarms, and webs that slow you", config =>
             {
-                config.RoomHalfSize = new Vector2(18f, 15f);
+                config.Map = new MapPlan
+                {
+                    HallWidth = 20, HallHeight = 16, ChamberWidth = 13, BendChance = 0.9f, Roughness = 3, Trap = TrapKind.Webs,
+                    Layouts = new[] { MapLayout.Winding, MapLayout.Crossroads, MapLayout.Cloister },
+                    Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Dividers }
+                };
                 config.PillarCount = 9;
                 config.Spawns = new[]
                 {
@@ -55,6 +64,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Brute, 5, 2f)
                 };
                 config.BossMoves = new[] { BossMove.Fan, BossMove.Charge, BossMove.Charge, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.Eggs, BossMove.Fan, BossMove.Charge, BossMove.Fan, BossMove.Charge };
+                config.BossDeepMove = BossMove.Pools;
                 config.BossSummon = EnemyType.Spiderling;
                 config.BossSummons = 12;
                 config.BossShotSlow = 1.5f;
@@ -66,18 +77,26 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving", config =>
             {
-                config.RoomHalfSize = new Vector2(16f, 16f);
+                config.Map = new MapPlan
+                {
+                    HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 7, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames,
+                    Layouts = new[] { MapLayout.LongHalls, MapLayout.Cloister, MapLayout.Crossroads },
+                    Shapes = new[] { RoomShape.Open, RoomShape.Block, RoomShape.Columns, RoomShape.Dividers }
+                };
                 config.PillarCount = 4;
-                config.EruptionSeconds = 3f;
+                config.EruptionSeconds = 5f;
                 config.Spawns = new[]
                 {
                     new SpawnRule(EnemyType.Skeleton, 1, 7f),
                     new SpawnRule(EnemyType.Ember, 1, 2f),
-                    new SpawnRule(EnemyType.Imp, 2, 2f),
-                    new SpawnRule(EnemyType.Shieldbearer, 4, 2f),
-                    new SpawnRule(EnemyType.Brute, 5, 1.2f)
+                    // Few Imps and Brutes, because there is little room in a hallway to step out of fire or around someone big.
+                    new SpawnRule(EnemyType.Imp, 2, 0.8f),
+                    new SpawnRule(EnemyType.Shieldbearer, 4, 1.6f),
+                    new SpawnRule(EnemyType.Brute, 5, 0.5f)
                 };
                 config.BossMoves = new[] { BossMove.Eruptions, BossMove.Burst, BossMove.Eruptions, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.FireLines, BossMove.Eruptions, BossMove.Burst, BossMove.FireLines, BossMove.Summon };
+                config.BossDeepMove = BossMove.Fan;
                 config.BossSummon = EnemyType.Ember;
                 config.BossSummons = 6;
                 config.EscapeDanger = EscapeDanger.Cracks;
@@ -89,7 +108,12 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "The Mire Queen", "Poison pools and charging boars", config =>
             {
-                config.RoomHalfSize = new Vector2(24f, 14f);
+                config.Map = new MapPlan
+                {
+                    HallWidth = 28, ChamberWidth = 16, HallwayWidth = 7, HallwayLength = 7, BendChance = 0.7f, Roughness = 2, Trap = TrapKind.Spores,
+                    Layouts = new[] { MapLayout.Galleries, MapLayout.Winding, MapLayout.Crossroads },
+                    Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Cross }
+                };
                 config.PillarCount = 6;
                 config.Spawns = new[]
                 {
@@ -100,6 +124,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.WitchDoctor, 4, 0.8f)
                 };
                 config.BossMoves = new[] { BossMove.Pools, BossMove.Charge, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.Dive, BossMove.Pools, BossMove.Charge, BossMove.Dive, BossMove.Summon };
+                config.BossDeepMove = BossMove.Eruptions;
                 config.EscapeDanger = EscapeDanger.Flood;
                 config.EscapeDangerSeconds = 0.8f;
                 config.BossSummon = EnemyType.Sporecap;
@@ -107,7 +133,12 @@ namespace DungeonCrawlers.Sim
             }),
             new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "The Pale Lich", "Necromancers raise the dead", config =>
             {
-                config.RoomHalfSize = new Vector2(25f, 10f);
+                config.Map = new MapPlan
+                {
+                    HallWidth = 32, HallHeight = 12, ChamberWidth = 12, BendChance = 0.2f, Traps = 5, Trap = TrapKind.Frost,
+                    Layouts = new[] { MapLayout.LongHalls, MapLayout.Galleries, MapLayout.Cloister },
+                    Shapes = new[] { RoomShape.Columns, RoomShape.Columns, RoomShape.Niches, RoomShape.Cross }
+                };
                 config.PillarCount = 8;
                 config.Spawns = new[]
                 {
@@ -118,6 +149,8 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Necromancer, 4, 1.2f)
                 };
                 config.BossMoves = new[] { BossMove.Spiral, BossMove.Blink, BossMove.Summon };
+                config.BossLastMoves = new[] { BossMove.Lanterns, BossMove.Blink, BossMove.Spiral, BossMove.Summon, BossMove.Blink };
+                config.BossDeepMove = BossMove.Burst;
                 config.EscapeDanger = EscapeDanger.Volleys;
                 config.EscapeDangerSeconds = 2.2f;
                 config.BossSummon = EnemyType.Wraith;
@@ -137,12 +170,14 @@ namespace DungeonCrawlers.Sim
             var fresh = new SimConfig();
             ApplyTo(fresh);
             config.Dungeon = this;
-            config.RoomHalfSize = fresh.RoomHalfSize;
+            config.Map = fresh.Map;
             config.PillarCount = fresh.PillarCount;
             config.EruptionSeconds = fresh.EruptionSeconds;
             config.Spawns = fresh.Spawns;
             config.Boss = fresh.Boss;
             config.BossMoves = fresh.BossMoves;
+            config.BossLastMoves = fresh.BossLastMoves;
+            config.BossDeepMove = fresh.BossDeepMove;
             config.BossSummon = fresh.BossSummon;
             config.BossSummons = fresh.BossSummons;
             config.BossShotSlow = fresh.BossShotSlow;

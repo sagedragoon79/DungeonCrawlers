@@ -18,6 +18,12 @@ namespace DungeonCrawlers.Game
         private const int GroundOrder = -20000;
         private const int EffectOrder = 20000;
 
+        /// <summary>On the floor, but above everything that lies there.</summary>
+        private const int FlatOrder = GroundOrder + 1;
+
+        /// <summary>Discs up to this radius are sparks in the air and not areas on the floor.</summary>
+        private const float SmallDisc = 0.6f;
+
         /// <summary>World units covered by the ability buttons, the bars at the top and the Formation button.</summary>
         private const float ButtonsWidth = 5.5f;
         private const float BarsHeight = 2f;
@@ -26,8 +32,11 @@ namespace DungeonCrawlers.Game
         private const float HealthBarHeight = 0.56f;
 
         private const float HitFlashSeconds = 0.08f;
+        /// <summary>In one step. A blast can hit fifty enemies at once, and they all flash anyway.</summary>
+        private const int MostHitsShown = 3;
         private const float BossRadius = 1.1f;
 
+        private const float CurseRingSeconds = 0.08f;
         private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
         private static readonly Color Marked = new Color(0.75f, 1f, 0.4f);
         private static readonly Color Rooted = new Color(0.55f, 0.75f, 0.3f);
@@ -35,6 +44,9 @@ namespace DungeonCrawlers.Game
         private static readonly Color Slowed = new Color(0.75f, 0.85f, 0.95f);
         private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
         private static readonly Color Poison = new Color(0.55f, 0.85f, 0.25f);
+
+        /// <summary>Darker, because pools pile up, and many on one spot would outshine the characters in them.</summary>
+        private static readonly Color PoolGreen = new Color(0.4f, 0.66f, 0.2f);
 
         /// <summary>Indexed by <see cref="ChampionTrait"/>.</summary>
         private static readonly Color[] ChampionColors =
@@ -55,9 +67,6 @@ namespace DungeonCrawlers.Game
             public float Duration;
             public float StartScale;
             public float EndScale;
-
-            /// <summary>Above zero, the effect is a beam this long and its scale is only its width.</summary>
-            public float Length;
         }
 
         private sealed class HeroView
@@ -78,6 +87,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _enemyShots = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _gems = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _zones = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _zoneEdges = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _totems = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _hazards = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _hazardWarnings = new List<SpriteRenderer>();
@@ -88,6 +98,13 @@ namespace DungeonCrawlers.Game
         private readonly Stack<SpriteRenderer> _spareEffects = new Stack<SpriteRenderer>();
         private readonly Dictionary<int, float> _enemyFlashes = new Dictionary<int, float>();
 
+        // Animations of a single picture.
+        private Sprite[] _arrow;
+        private Sprite[] _note;
+        private Sprite[] _hammer;
+        private Sprite[] _falcon;
+        private Sprite[] _soul;
+
         private GameArt _art;
         private Material _material;
         private Camera _camera;
@@ -96,26 +113,34 @@ namespace DungeonCrawlers.Game
         private SimEvent _bossAttack;
         private float _time;
         private float _frameSeconds;
+        private float _nextCurseRing;
 
         public void Build(GameArt art, Material material, Camera viewCamera)
         {
             _art = art;
+            _arrow = new[] { art.Arrow };
+            _note = new[] { art.Note };
+            _hammer = new[] { art.Hammer };
+            _falcon = new[] { art.Falcon };
+            _soul = new[] { art.Soul };
             _material = material;
             _camera = viewCamera;
             _floor = NewRenderer(null, "Floor", FloorOrder);
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(null, "Wall", FloorOrder + 1);
-            _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
+            _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 4);
+            _bossShield = NewRenderer(art.Ring, "Boss shield", BacklightOrder);
             BuildPointers();
             BuildTreasure();
             BuildEndings();
             BuildSurprises();
+            BuildMap();
 
             for (int i = 0; i < _heroes.Length; i++)
             {
                 _heroes[i] = new HeroView
                 {
                     Body = NewRenderer(null, "Hero"),
-                    Ring = NewRenderer(art.Ring, "Hero ring", GroundOrder + 1),
+                    Ring = NewRenderer(art.Ring, "Hero ring", GroundOrder + 4),
                     BarBack = NewRenderer(art.Square, "Health back", EffectOrder + 10),
                     BarFill = NewRenderer(art.Square, "Health", EffectOrder + 11)
                 };
@@ -145,104 +170,125 @@ namespace DungeonCrawlers.Game
             _enemyFlashes.Clear();
             foreach (Effect effect in _effects) Recycle(effect.Renderer);
             _effects.Clear();
+            ClearParticles();
+            DungeonKind kind = sim.Config.Dungeon.Kind;
+            _deathElement = DeathElementOf(kind);
+            _deathShard = DeathShardOf(kind);
         }
 
         /// <summary>Call after each simulation step, because events only last one step.</summary>
         public void ReadEvents(CombatSim sim)
         {
+            int hits = 0;
             foreach (SimEvent simEvent in sim.Events)
             {
                 Vector2 position = simEvent.Position.ToUnity();
                 switch (simEvent.Type)
                 {
                     case SimEventType.Sweep:
-                        if (sim.Heroes[simEvent.Subject].Stats.ArcDegrees >= 300f)
-                        {
-                            AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 0.7f), 0.2f, simEvent.Radius * 0.6f, simEvent.Radius);
-                            break;
-                        }
-
-                        float angle = Mathf.Atan2(simEvent.Direction.Y, simEvent.Direction.X) * Mathf.Rad2Deg;
-                        AddEffect(_art.Sweep, position, angle, Color.Lerp(HeroColor(sim, simEvent, 0.65f), new Color(1f, 1f, 1f, 0.65f), 0.6f), 0.16f,
-                            simEvent.Radius * 0.75f, simEvent.Radius);
+                        AddSweep(sim, simEvent, position);
                         break;
                     case SimEventType.Explosion:
-                        Color blast = ShotColor(sim.Heroes[simEvent.Subject].Stats);
-                        blast.a = 0.6f;
-                        AddEffect(_art.Circle, position, 0f, blast, 0.28f,
-                            simEvent.Radius * 0.4f, simEvent.Radius);
-                        if (sim.Heroes[simEvent.Subject].Stats.Shot == ShotStyle.Fireball)
-                            AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.35f, 0.9f), 0.35f, simEvent.Radius * 0.5f, simEvent.Radius);
+                        AddBlast(ElementOf(sim.Heroes[simEvent.Subject].Stats.Shot), position, simEvent.Radius);
+                        break;
+                    case SimEventType.Sanctuary:
+                        Wave(position, HolyLight, 0.5f, 0.4f, simEvent.Radius);
+                        Circle(Fx.HolyFlame, position, 12, simEvent.Radius * 0.9f, 0.7f, 0.1f);
                         break;
                     case SimEventType.Pulse:
-                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.92f, 0.55f, 0.6f), 0.35f, 0.4f, simEvent.Radius);
+                        Wave(position, new Color(1f, 0.92f, 0.55f, 0.8f), 0.35f, 0.4f, simEvent.Radius);
+                        for (int i = 0; i < 5; i++)
+                            Play(Fx.Spark(Element.Holy), position + OnCircle(i * 72f + simEvent.Radius * 90f + _time * 50f) * (simEvent.Radius * 0.8f), 0.35f, 0.15f, isMinor: true);
                         break;
                     case SimEventType.Taunt:
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius, 0.6f);
+                        AddTaunt(sim, simEvent, position);
                         break;
                     case SimEventType.Encore:
+                        Color tune = HeroColor(sim, simEvent, 1f);
                         foreach (Hero ally in sim.Heroes)
                         {
                             if (ally.IsDown) continue;
-                            AddEffect(_art.Note, ally.Position.ToUnity() + new Vector2(0f, 0.9f), 0f, HeroColor(sim, simEvent, 1f), 0.8f, 1f, 2f);
+                            Rise(_note, ally.Position.ToUnity() + new Vector2(0f, 0.6f), 2, 0.8f, tune);
+                            Rise(Fx.Chevron, ally.Position.ToUnity(), 2, 0.6f, tune);
                         }
 
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius);
+                        Wave(position, tune, 0.6f, 0.5f, simEvent.Radius);
                         if (sim.Heroes[simEvent.Subject].EncoreHealed >= 1f) AddHealing(sim);
                         break;
                     case SimEventType.Bloom:
                         AddHealing(sim);
                         break;
                     case SimEventType.LayOnHands:
-                        AddBeam(position, simEvent.Direction.ToUnity(), new Color(1f, 0.9f, 0.5f, 0.9f), 0.35f, 0.18f);
-                        AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, new Color(1f, 0.9f, 0.5f, 1f), 0.5f, 0.9f, 0.3f);
+                        Vector2 patient = position + simEvent.Direction.ToUnity();
+                        Streak(position, simEvent.Direction.ToUnity(), Element.Holy, 0.3f);
+                        Wave(patient, HolyLight, 0.5f, 0.9f, 0.4f);
+                        AddPillar(patient);
+                        Rise(Fx.Plus, patient, 4, 0.7f);
                         break;
                     case SimEventType.Rally:
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.6f, 0.5f, simEvent.Radius * 0.6f);
+                        AddRally(sim, simEvent, position);
                         break;
                     case SimEventType.Lightning:
                         if (sim.Heroes[simEvent.Subject].Class == HeroClass.Bard)
                         {
-                            AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.5f), 0.25f, 0.07f);
+                            Streak(position, simEvent.Direction.ToUnity(), Element.Light, 0.25f, HeroColor(sim, simEvent, 0.7f));
                             AddEffect(_art.Note, position + simEvent.Direction.ToUnity() + new Vector2(0f, 0.4f), 0f,
                                 HeroColor(sim, simEvent, 1f), 0.4f, 1f, 1.5f);
                             break;
                         }
 
-                        AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.65f, 0.9f, 1f, 1f), 0.2f, 0.16f);
+                        Bolt(position, simEvent.Direction.ToUnity());
                         break;
                     case SimEventType.ShadowStrike:
-                        AddBeam(position, simEvent.Direction.ToUnity(), HeroColor(sim, simEvent, 0.9f), 0.35f, 0.22f);
-                        AddEffect(_art.Circle, position + simEvent.Direction.ToUnity(), 0f, HeroColor(sim, simEvent, 0.8f), 0.3f, 0.7f, 0.1f);
+                        Vector2 victim = position + simEvent.Direction.ToUnity();
+                        Streak(position, simEvent.Direction.ToUnity(), Element.Shadow, 0.35f);
+                        Play(Fx.ShadowCut, victim, 0.25f, angle: UnityEngine.Random.Range(0f, 360f));
+                        Play(Fx.Puff(Element.Shadow), position, 0.4f);
                         break;
                     case SimEventType.CriticalHit:
-                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.95f, 0.6f, 0.9f), 0.18f, simEvent.Radius, simEvent.Radius + 0.35f);
+                        Play(Fx.Hit, position + new Vector2(0f, simEvent.Radius), 0.2f, isMinor: true);
+                        Play(Fx.Spark(Element.Holy), position + new Vector2(simEvent.Radius, simEvent.Radius * 1.5f), 0.3f, 0.05f, isMinor: true);
                         break;
                     case SimEventType.CurseBurst:
-                        AddEffect(_art.Circle, position, 0f, HeroColor(sim, simEvent, 0.55f), 0.3f, 0.3f, simEvent.Radius);
+                        // Whole crowds go off at once, and that many rings would cover everything.
+                        if (Time.time >= _nextCurseRing)
+                        {
+                            _nextCurseRing = Time.time + CurseRingSeconds;
+                            Wave(position, HeroColor(sim, simEvent, 0.45f), 0.25f, 0.3f, simEvent.Radius);
+                        }
+
+                        Play(Fx.Puff(Element.Shadow), position, 0.4f, isMinor: true);
                         break;
                     case SimEventType.Entangle:
+                        Wave(position, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius * 1.4f, simEvent.Radius);
+                        Fill(Fx.Vine, position, simEvent.Radius, PiecesFor(simEvent.Radius, 0.5f), 1.1f, 0.25f, isStanding: true);
+                        break;
                     case SimEventType.SoulDrain:
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius * 1.4f, simEvent.Radius);
+                        Wave(position, HeroColor(sim, simEvent, 1f), 0.5f, simEvent.Radius * 1.4f, simEvent.Radius);
+                        Fill(Fx.ShadowFlame, position, simEvent.Radius, PiecesFor(simEvent.Radius, 0.45f), 0.6f, 0.2f, isStanding: true);
                         break;
                     case SimEventType.LeapLanded:
-                        AddEffect(_art.Circle, position, 0f, HeroColor(sim, simEvent, 0.6f), 0.35f, 0.4f, simEvent.Radius);
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.45f, 0.4f, simEvent.Radius * 1.15f);
+                        AddSlam(position, simEvent.Radius, HeroColor(sim, simEvent, 1f));
+                        if (sim.Heroes[simEvent.Subject].Stats.Auto == AutoAbility.BloodNova) Spray(Fx.BloodDrop, position, 10, simEvent.Radius * 2f, 0.6f);
+                        if (sim.Heroes[simEvent.Subject].Class == HeroClass.Fighter) Fill(Fx.Flame, position, simEvent.Radius, 6, 0.45f, 0.1f, isStanding: true);
                         break;
                     case SimEventType.VolleyHit:
-                        for (int i = 0; i < 7; i++)
-                            AddEffect(_art.Arrow, position + UnityEngine.Random.insideUnitCircle * simEvent.Radius, -75f, Color.white, 0.35f, 1.3f, 1f);
+                        AddArrowRain(position, simEvent.Radius, 6, Element.Dust, null);
                         break;
                     case SimEventType.IceStorm:
-                        AddSnow(position, simEvent.Radius, 6);
+                        AddHail(position, simEvent.Radius, 12);
+                        Fill(Fx.IceSpike, position, simEvent.Radius, 7, 0.9f, 0.3f, isStanding: true);
                         break;
                     case SimEventType.Blizzard:
-                        AddEffect(_art.Circle, position, 0f, new Color(0.55f, 0.85f, 1f, 0.6f), 0.7f, simEvent.Radius * 0.7f, simEvent.Radius);
-                        AddSnow(position, simEvent.Radius, 14);
+                        AddEffect(_art.Circle, position, 0f, Faded(Frozen, 0.5f), 0.9f, simEvent.Radius * 0.7f, simEvent.Radius);
+                        Wave(position, Color.white, 0.5f, 0.5f, simEvent.Radius);
+                        Fill(Fx.Burst(Element.Frost), position, simEvent.Radius, PiecesFor(simEvent.Radius, 0.2f), 0.5f, 0.2f);
+                        AddHail(position, simEvent.Radius, 18);
                         break;
                     case SimEventType.Blastnova:
-                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.5f), 0.35f, 0.5f, simEvent.Radius);
-                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.35f, 1f), 0.45f, 0.6f, simEvent.Radius);
+                        Wave(position, new Color(1f, 0.85f, 0.35f, 1f), 0.45f, 0.6f, simEvent.Radius);
+                        Fill(Fx.Burst(Element.Fire), position, simEvent.Radius, PiecesFor(simEvent.Radius, 0.45f), 0.5f, 0.25f);
+                        Spray(Fx.Spark(Element.Fire), position, 10, simEvent.Radius * 1.6f, 0.6f);
                         break;
                     case SimEventType.FlameWave:
                         AddFlameWave(position, simEvent.Direction.ToUnity(), simEvent.Radius, sim.Config.FlameWaveDegrees);
@@ -251,16 +297,17 @@ namespace DungeonCrawlers.Game
                         AddClock(position, simEvent.Radius);
                         break;
                     case SimEventType.ArcaneNova:
-                        AddEffect(_art.Circle, position, 0f, new Color(Arcane.r, Arcane.g, Arcane.b, 0.45f), 0.35f, 0.3f, simEvent.Radius);
-                        AddEffect(_art.Ring, position, 0f, Arcane, 0.4f, 0.3f, simEvent.Radius);
+                        AddArcaneNova(position, simEvent.Radius);
                         break;
                     case SimEventType.Shout:
                         // Two rings closing in, because the enemies come running.
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.45f, simEvent.Radius, 0.6f);
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 0.6f), 0.7f, simEvent.Radius, 0.6f);
+                        Wave(position, HeroColor(sim, simEvent, 1f), 0.45f, simEvent.Radius, 0.6f);
+                        Wave(position, HeroColor(sim, simEvent, 0.7f), 0.7f, simEvent.Radius, 0.6f);
                         break;
                     case SimEventType.SpiritTotem:
-                        AddEffect(_art.Ring, position, 0f, HeroColor(sim, simEvent, 1f), 0.5f, 0.4f, simEvent.Radius);
+                        Wave(position, HeroColor(sim, simEvent, 1f), 0.5f, 0.4f, simEvent.Radius);
+                        Play(Fx.Burst(Element.Dust), position, 0.4f);
+                        Rise(Fx.Spark(Element.Frost), position, 6, 0.8f, width: 0.6f);
                         break;
                     case SimEventType.AutoAbility:
                         AddAutoAbility(sim, simEvent, position);
@@ -272,28 +319,37 @@ namespace DungeonCrawlers.Game
                         AddFieldHit(sim, simEvent, position);
                         break;
                     case SimEventType.Spin:
-                        AddEffect(_art.Ring, position, 0f, Color.white, 0.22f, simEvent.Radius * 0.5f, simEvent.Radius);
-                        AddEffect(_art.Sweep, position, UnityEngine.Random.Range(0f, 360f), HeroColor(sim, simEvent, 0.8f), 0.22f, simEvent.Radius * 0.8f, simEvent.Radius);
+                        Color blade = Color.Lerp(HeroColor(sim, simEvent, 1f), Color.white, 0.4f);
+                        AddWhirl(position, simEvent.Radius, blade);
                         break;
                     case SimEventType.LightningHeal:
-                        AddBeam(position, simEvent.Direction.ToUnity(), new Color(0.45f, 1f, 0.5f, 0.9f), 0.25f, 0.12f);
+                        Streak(position, simEvent.Direction.ToUnity(), Element.Nature, 0.25f);
+                        Rise(Fx.Plus, position + simEvent.Direction.ToUnity(), 3, 0.6f);
                         break;
                     case SimEventType.FrostNova:
-                        AddEffect(_art.Circle, position, 0f, new Color(0.55f, 0.85f, 1f, 0.7f), 0.5f, 0.5f, simEvent.Radius);
+                        AddFrostNova(position, simEvent.Radius);
                         break;
                     case SimEventType.Shatter:
-                        AddEffect(_art.Circle, position, 0f, new Color(0.8f, 0.95f, 1f, 0.8f), 0.25f, 0.2f, simEvent.Radius);
+                        Play(Fx.Burst(Element.Frost), position, 0.35f, isMinor: true);
+                        Spray(Fx.IceShard, position, 5, 4f, isMinor: true);
                         break;
                     case SimEventType.RuneReleased:
                         Color sign = EquipmentInfo.ColorOf((RuneKind)simEvent.Subject);
-                        AddEffect(_art.Circle, position, 0f, sign * new Color(1f, 1f, 1f, 0.35f), 0.25f, simEvent.Radius * 0.4f, simEvent.Radius);
-                        AddEffect(_art.Ring, position, 0f, sign, 0.4f, simEvent.Radius * 0.5f, simEvent.Radius);
+                        Wave(position, sign, 0.4f, simEvent.Radius * 0.5f, simEvent.Radius);
+                        Fill(Fx.Puff(Element.Light), position, simEvent.Radius, 4, 0.4f, 0.1f, tint: sign);
                         break;
                     case SimEventType.LevelUp:
-                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.85f, 0.4f, 1f), 0.7f, 0.5f, 4f);
+                        Wave(position, UiKit.Gold, 0.7f, 0.5f, 4f);
+                        foreach (Hero ally in sim.Heroes)
+                        {
+                            if (ally.IsDown) continue;
+                            AddPillar(ally.Position.ToUnity());
+                            Rise(Fx.Spark(Element.Holy), ally.Position.ToUnity(), 5, 0.8f);
+                        }
                         break;
                     case SimEventType.BossArrived:
-                        AddEffect(_art.Ring, position, 0f, Danger, 1.2f, 1f, 9f);
+                        Wave(position, Danger, 1.2f, 1f, 9f);
+                        AddSlam(position, 2.5f, Danger);
                         break;
                     case SimEventType.BossWarnBurst:
                     case SimEventType.BossWarnCharge:
@@ -301,42 +357,52 @@ namespace DungeonCrawlers.Game
                         _bossAttack = simEvent;
                         break;
                     case SimEventType.BossBlinked:
-                        Color blink = HeroInfo.For(HeroClass.Warlock).Color;
-                        AddEffect(_art.Circle, position, 0f, blink, 0.4f, simEvent.Radius * 1.3f, 0.1f);
-                        AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, blink, 0.5f, simEvent.Radius * 3f, simEvent.Radius);
+                        Vector2 arrival = position + simEvent.Direction.ToUnity();
+                        Fill(Fx.Burst(Element.Shadow), position, simEvent.Radius, 4, 0.45f, 0.05f);
+                        Fill(Fx.Burst(Element.Shadow), arrival, simEvent.Radius, 4, 0.45f, 0.05f);
+                        Wave(arrival, HeroInfo.For(HeroClass.Warlock).Color, 0.5f, simEvent.Radius * 3f, simEvent.Radius);
                         break;
                     case SimEventType.BossEnraged:
-                        AddEffect(_art.Ring, position, 0f, Danger, 0.9f, simEvent.Radius, 6f);
+                        Wave(position, Danger, 0.9f, simEvent.Radius, 6f);
+                        Fill(Fx.Flame, position, simEvent.Radius * 1.5f, 9, 0.7f, 0.2f, isStanding: true);
                         break;
                     case SimEventType.Eruption:
-                        AddEffect(_art.Circle, position, 0f, EruptionColor(sim) * new Color(1f, 1f, 1f, 0.85f), 0.35f, simEvent.Radius * 0.6f, simEvent.Radius);
+                        AddEruption(sim, position, simEvent.Radius);
                         break;
                     case SimEventType.EnemiesHealed:
-                        AddEffect(_art.Ring, position, 0f, Poison, 0.6f, 0.5f, simEvent.Radius);
+                        Wave(position, Poison, 0.6f, 0.5f, simEvent.Radius);
+                        Fill(Fx.Plus, position, simEvent.Radius, 8, 0.6f, 0.3f);
                         break;
                     case SimEventType.EnemyHit:
                         _enemyFlashes[simEvent.Subject] = Time.time + HitFlashSeconds;
+                        if (hits++ < MostHitsShown)
+                            Play(Fx.Hit, position + UnityEngine.Random.insideUnitCircle * 0.2f, 0.16f, isMinor: true);
                         break;
                     case SimEventType.EnemyDied:
                         _enemyFlashes.Remove(simEvent.Subject);
-                        AddEffect(_art.Circle, position, 0f, new Color(0.85f, 0.82f, 0.75f, 0.55f), 0.22f,
-                            simEvent.Radius, 0.05f);
+                        AddDeath(position, simEvent.Radius);
                         break;
                     case SimEventType.HeroHurt:
                         _heroes[simEvent.Subject].HurtTime = Time.time;
+                        Spray(Fx.BloodDrop, position, 2, 2.2f, 0.35f, isMinor: true);
                         break;
                     case SimEventType.HeroDowned:
-                        AddEffect(_art.Ring, position, 0f, new Color(1f, 0.2f, 0.2f, 0.9f), 0.6f, 0.3f, 2.2f);
+                        Wave(position, new Color(1f, 0.2f, 0.2f, 0.9f), 0.6f, 0.3f, 2.2f);
+                        Play(Fx.Skull, position + new Vector2(0f, 0.6f), 1.1f, velocity: new Vector2(0f, 0.6f));
+                        Play(Fx.Burst(Element.Smoke), position, 0.5f);
                         break;
                     case SimEventType.HeroRevived:
-                        AddEffect(_art.Ring, position, 0f, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
+                        Wave(position, new Color(0.5f, 1f, 0.6f, 0.9f), 0.6f, 0.3f, 2.2f);
+                        AddPillar(position);
+                        Rise(Fx.Plus, position, 5, 0.8f);
                         break;
                     case SimEventType.PhoenixRose:
-                        AddEffect(_art.Ring, position, 0f, Fire, 0.9f, 0.5f, simEvent.Radius);
-                        AddEffect(_art.Circle, position, 0f, new Color(Fire.r, Fire.g, Fire.b, 0.6f), 0.5f, 0.5f, simEvent.Radius * 0.8f);
+                        Wave(position, Fire, 0.9f, 0.5f, simEvent.Radius);
+                        Fill(Fx.Burst(Element.Fire), position, simEvent.Radius, 12, 0.55f, 0.35f);
+                        Fill(Fx.HolyFlame, position, simEvent.Radius * 0.7f, 8, 0.9f, 0.3f, isStanding: true);
                         break;
                     default:
-                        if (!ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
+                        if (!ReadBossEvent(sim, simEvent) && !ReadTechniqueEvent(sim, simEvent) && !ReadEndingEvent(simEvent) && !ReadRuleEvent(sim, simEvent) && !ReadMapEvent(sim, simEvent)) ReadTreasureEvent(sim, simEvent);
                         break;
                 }
             }
@@ -350,6 +416,7 @@ namespace DungeonCrawlers.Game
             // First, because the pointers have to know what is on screen.
             MoveCamera(sim, blend);
             FindFreeView(sim, blend, covered);
+            DrawMap(sim);
             // Measured in the fight's own time, so nobody walks on the spot while it is paused.
             float time = sim.Time + blend * CombatSim.StepSeconds;
             _frameSeconds = Mathf.Clamp(time - _time, 0f, 0.1f);
@@ -363,14 +430,17 @@ namespace DungeonCrawlers.Game
             DrawTreasure(sim, blend);
             DrawEnding(sim);
             DrawHeroes(sim, blend);
+            FindHeroes();
             DrawCompanions(sim, blend);
             DrawEnemies(sim, blend);
+            DrawBossState(sim, blend);
             DrawSurprises(sim, blend);
             DrawBossPointer(sim);
             DrawLockPointer(sim);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
             DrawEffects();
+            DrawParticles();
         }
 
         private void DrawHeroes(CombatSim sim, float blend)
@@ -458,55 +528,18 @@ namespace DungeonCrawlers.Game
         /// <param name="offset">Keeps a crowd from marching in step.</param>
         private Sprite Animate(Sprite[] frames, int offset) => frames[((int)(_time * StepsPerSecond) + offset) % frames.Length];
 
-        /// <summary>Snow falls slanting into the whole area.</summary>
-        private void AddSnow(Vector2 position, float radius, int flakes)
-        {
-            for (int i = 0; i < flakes; i++)
-            {
-                Vector2 flake = position + UnityEngine.Random.insideUnitCircle * radius;
-                AddBeam(flake + new Vector2(0.25f, 0.8f), new Vector2(-0.25f, -0.8f), new Color(0.9f, 0.98f, 1f, 0.9f), 0.35f + i * 0.03f, 0.1f);
-            }
-        }
-
-        /// <summary>Tongues of fire side by side, longest in the middle.</summary>
-        private void AddFlameWave(Vector2 position, Vector2 direction, float reach, float degrees)
-        {
-            const int tongues = 9;
-            for (int i = 0; i < tongues; i++)
-            {
-                float side = i / (tongues - 1f) * 2f - 1f;
-                Vector2 way = Quaternion.Euler(0f, 0f, side * degrees * 0.5f) * direction;
-                Color color = i % 2 == 0 ? Fire : new Color(1f, 0.85f, 0.35f, 1f);
-                AddBeam(position + way * 0.4f, way * (reach * (1f - 0.2f * Mathf.Abs(side)) - 0.4f), color, 0.35f + 0.05f * (i % 3), 0.45f);
-            }
-        }
-
         /// <summary>The face of a clock whose hands stand still.</summary>
         private void AddClock(Vector2 position, float radius)
         {
             AddEffect(_art.Circle, position, 0f, new Color(Arcane.r, Arcane.g, Arcane.b, 0.3f), 0.9f, radius, radius);
-            AddEffect(_art.Ring, position, 0f, Color.white, 0.9f, radius, radius);
+            Wave(position, Color.white, 0.9f, radius, radius);
+            Wave(position, Arcane, 0.4f, 0.4f, radius);
+            Fill(Fx.Spark(Element.Arcane), position, radius, 14, 0.5f, 0.4f);
             for (int hour = 0; hour < 12; hour++)
-            {
-                Vector2 way = Quaternion.Euler(0f, 0f, hour * 30f) * Vector2.up;
-                AddBeam(position + way * (radius * 0.8f), way * (radius * 0.12f), Color.white, 0.9f, 0.12f);
-            }
+                Play(Fx.Puff(Element.Arcane), position + OnCircle(hour * 30f) * (radius * 0.85f), 0.9f, order: FlatOrder + 1);
 
-            AddBeam(position, Vector2.up * (radius * 0.7f), Color.white, 0.9f, 0.14f);
-            AddBeam(position, new Vector2(0.87f, 0.5f) * (radius * 0.45f), Color.white, 0.9f, 0.2f);
-        }
-
-        /// <summary>A green glow closing in on every standing hero.</summary>
-        private void AddHealing(CombatSim sim)
-        {
-            var green = new Color(0.45f, 1f, 0.5f, 1f);
-            foreach (Hero ally in sim.Heroes)
-            {
-                if (ally.IsDown) continue;
-                Vector2 at = ally.Position.ToUnity();
-                AddEffect(_art.Ring, at, 0f, green, 0.6f, 1.1f, 0.3f);
-                AddEffect(_art.Circle, at, 0f, new Color(green.r, green.g, green.b, 0.35f), 0.6f, 0.3f, 0.9f);
-            }
+            Play(Fx.LongHand, position, 0.9f, angle: 90f, order: BacklightOrder);
+            Play(Fx.ShortHand, position, 0.9f, angle: 30f, order: BacklightOrder);
         }
 
         /// <summary>The colour of the hero an event belongs to.</summary>
@@ -515,18 +548,6 @@ namespace DungeonCrawlers.Game
             Color color = HeroInfo.For(sim.Heroes[simEvent.Subject].Class).Color;
             color.a = alpha;
             return color;
-        }
-
-        private static Color ShotColor(HeroStats stats)
-        {
-            switch (stats.Shot)
-            {
-                case ShotStyle.Firebolt:
-                case ShotStyle.Fireball: return Fire;
-                case ShotStyle.Frostbolt: return Frozen;
-                case ShotStyle.ShadowBolt: return HeroInfo.For(HeroClass.Warlock).Color;
-                default: return Arcane;
-            }
         }
 
         private void DrawEnemies(CombatSim sim, float blend)
@@ -543,14 +564,14 @@ namespace DungeonCrawlers.Game
                 bool isBoss = enemy.Type == EnemyType.Boss;
                 Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
-                view.sprite = enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
+                view.sprite = enemy.FreezeTime > 0f || enemy.StopTime > 0f || enemy.IsAsleep ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
                 view.flipX = !isBoss && position.x > sim.PartyPosition.X;
                 view.transform.position = position;
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
                 view.sortingOrder = OrderFor(position);
-                view.color = EnemyColor(enemy);
+                view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
             }
 
@@ -577,6 +598,8 @@ namespace DungeonCrawlers.Game
             if (enemy.FreezeTime > 0f) return Frozen;
             if (enemy.StopTime > 0f) return Stopped;
             if (enemy.Action == EnemyAction.WindUp) return Color.Lerp(Color.white, Danger, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
+            if (enemy.Type == EnemyType.Egg && enemy.ActionTime < HatchingSeconds)
+                return Color.Lerp(Color.white, Danger, 0.35f + 0.35f * Mathf.Sin(Time.time * 20f));
             if (enemy.HoldTime > 0f) return Rooted;
             if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
             if (enemy.MarkTime > 0f) return Marked;
@@ -600,7 +623,7 @@ namespace DungeonCrawlers.Game
         private void DrawGems(CombatSim sim, float blend)
         {
             ReadOnlySpan<Gem> gems = sim.Gems;
-            Match(_gems, gems.Length, null, "Gem", GroundOrder + 3);
+            Match(_gems, gems.Length, null, "Gem", GroundOrder + 5);
             for (int i = 0; i < gems.Length; i++)
             {
                 _gems[i].sprite = gems[i].Value > 1 ? _art.BigGem : _art.Gem;
@@ -612,6 +635,7 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Zone> zones = sim.Zones;
             Match(_zones, zones.Length, _art.Circle, "Zone", GroundOrder);
+            Match(_zoneEdges, zones.Length, null, "Zone edge", GroundOrder + 1);
             int totems = 0;
             foreach (Zone zone in zones)
                 if (zone.Type == ZoneType.SpiritTotem || zone.Type == ZoneType.Decoy) totems++;
@@ -619,12 +643,20 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < zones.Length; i++)
             {
                 Hero owner = sim.Heroes[zones[i].HeroIndex];
-                Color color = zones[i].Type == ZoneType.Field ? ColorOf(owner.Stats.Signature) : HeroInfo.For(owner.Class).Color;
+                Color color = zones[i].Type == ZoneType.Field ? ColorOf(owner.Stats.Signature) :
+                    zones[i].Type == ZoneType.IceStorm ? Frozen : HeroInfo.For(owner.Class).Color;
                 color.a = 0.22f * Mathf.Clamp01(zones[i].Life * 2f);
                 _zones[i].color = color;
                 _zones[i].transform.position = zones[i].Position.ToUnity();
-                _zones[i].sprite = _art.Fit(_art.Circle, zones[i].Radius);
-                _zones[i].transform.localScale = Vector3.one * zones[i].Radius;
+                // The ring comes in steps, and the disc has to end where it does.
+                _zoneEdges[i].sprite = Fx.Wave(zones[i].Radius, out float stretch, out float radius);
+                _zoneEdges[i].transform.localScale = Vector3.one * stretch;
+                _zoneEdges[i].transform.position = zones[i].Position.ToUnity();
+                color.a *= 3f;
+                _zoneEdges[i].color = color;
+                _zones[i].sprite = _art.Fit(_art.Circle, radius);
+                _zones[i].transform.localScale = Vector3.one * radius;
+                StirZone(zones[i], owner.Stats);
                 bool isDecoy = zones[i].Type == ZoneType.Decoy;
                 if (!isDecoy && zones[i].Type != ZoneType.SpiritTotem) continue;
                 SpriteRenderer totem = _totems[--totems];
@@ -639,18 +671,20 @@ namespace DungeonCrawlers.Game
         private void DrawHazards(CombatSim sim)
         {
             ReadOnlySpan<Hazard> hazards = sim.Hazards;
-            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 1);
-            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 2);
+            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 3);
+            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 4);
             for (int i = 0; i < hazards.Length; i++)
             {
                 Hazard hazard = hazards[i];
                 bool warns = hazard.Warning > 0f;
-                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? Poison : Danger;
-                color.a = warns ? 0.2f : 0.45f * Mathf.Clamp01(hazard.Life * 2f);
+                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? PoolGreen : Danger;
+                color.a = warns ? 0.2f : 0.38f * Mathf.Clamp01(hazard.Life * 2f);
                 _hazards[i].color = color;
                 _hazards[i].transform.position = _hazardWarnings[i].transform.position = hazard.Position.ToUnity();
                 _hazards[i].sprite = _hazardWarnings[i].sprite = _art.Fit(_art.Circle, hazard.Radius);
                 _hazards[i].transform.localScale = Vector3.one * hazard.Radius;
+
+                if (!warns && hazard.Type == HazardType.Pool) StirPool(hazard);
 
                 color.a = 0.3f;
                 _hazardWarnings[i].enabled = warns;
@@ -670,7 +704,7 @@ namespace DungeonCrawlers.Game
             if (!_bossWarning.enabled) return;
 
             Color color = Danger;
-            color.a = 0.3f + 0.15f * Mathf.Sin(Time.time * 25f);
+            color.a = 0.45f + 0.12f * Mathf.Sin(Time.time * 25f);
             _bossWarning.color = color;
             Vector2 position = _bossAttack.Position.ToUnity();
             if (burst)
@@ -700,13 +734,17 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Projectile> projectiles = sim.Projectiles;
             Match(_projectiles, projectiles.Length, null, "Projectile", EffectOrder);
+            bool leavesTrail = Time.time >= _nextTrail;
+            if (leavesTrail) _nextTrail = Time.time + TrailSeconds;
             for (int i = 0; i < projectiles.Length; i++)
             {
                 Projectile projectile = projectiles[i];
                 SpriteRenderer view = _projectiles[i];
                 view.sprite = _art.Shot(projectile.Style);
-                view.transform.SetPositionAndRotation(
-                    Vector2.Lerp(projectile.PreviousPosition.ToUnity(), projectile.Position.ToUnity(), blend),
+                if (leavesTrail) AddTrail(projectile.Style, projectile.Position.ToUnity());
+                Vector2 position = Vector2.Lerp(projectile.PreviousPosition.ToUnity(), projectile.Position.ToUnity(), blend);
+                view.sortingOrder = BehindHeroes(position, EffectOrder);
+                view.transform.SetPositionAndRotation(position,
                     Quaternion.Euler(0f, 0f, Mathf.Atan2(projectile.Velocity.Y, projectile.Velocity.X) * Mathf.Rad2Deg));
             }
         }
@@ -730,8 +768,7 @@ namespace DungeonCrawlers.Game
                 color.a *= 1f - progress;
                 effect.Renderer.color = color;
                 float scale = Mathf.Lerp(effect.StartScale, effect.EndScale, progress);
-                effect.Renderer.sprite = _art.Fit(effect.Shape, scale);
-                effect.Renderer.transform.localScale = effect.Length > 0f ? new Vector3(effect.Length, scale, 1f) : Vector3.one * scale;
+                Shape(effect.Renderer, effect.Shape, scale);
                 _effects[i] = effect;
             }
         }
@@ -765,6 +802,13 @@ namespace DungeonCrawlers.Game
         private void MoveCamera(CombatSim sim, float blend)
         {
             Vector2 target = Vector2.Lerp(sim.PreviousPartyPosition.ToUnity(), sim.PartyPosition.ToUnity(), blend);
+            if (sim.Map != null)
+            {
+                // Hallways lead everywhere, and in the middle of the screen no bar or button covers the party.
+                PlaceCamera(target);
+                return;
+            }
+
             // Stop at the walls so the screen is not filled with empty space, but go on far enough above, below
             // and to the right that heroes and chests in a corner stay clear of the bars and buttons there.
             Vector2 half = sim.Config.RoomHalfSize.ToUnity() + Vector2.one;
@@ -772,10 +816,15 @@ namespace DungeonCrawlers.Game
             float viewHalfWidth = viewHalfHeight * _camera.aspect;
             float limitX = Mathf.Max(0f, half.x - viewHalfWidth);
             float limitY = Mathf.Max(0f, half.y - viewHalfHeight);
-            Vector3 position = PixelCamera.Snap(new Vector2(
+            PlaceCamera(new Vector2(
                 Mathf.Clamp(target.x, -limitX - VaultWidth(sim, -1f), Mathf.Max(limitX, half.x - viewHalfWidth + ButtonsWidth) + VaultWidth(sim, 1f)),
                 Mathf.Clamp(target.y, -Mathf.Max(limitY, half.y - viewHalfHeight + FormationHeight),
-                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))) + Shake());
+                    Mathf.Max(limitY, half.y - viewHalfHeight + BarsHeight))));
+        }
+
+        private void PlaceCamera(Vector2 middle)
+        {
+            Vector3 position = PixelCamera.Snap(middle + Shake());
             position.z = -10f;
             _camera.transform.position = position;
         }
@@ -813,28 +862,37 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>A line that thins out, from a point to where the direction leads.</summary>
-        private void AddBeam(Vector2 from, Vector2 direction, Color color, float duration, float width)
-        {
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            AddEffect(_art.Square, from + direction * 0.5f, angle, color, duration, width, 0f, direction.magnitude);
-        }
-
         /// <param name="isOnTop">For what must not disappear behind other effects.</param>
         private void AddEffect(Sprite sprite, Vector2 position, float angle, Color color, float duration, float startScale,
-            float endScale, float length = 0f, bool isOnTop = false)
+            float endScale, bool isOnTop = false)
         {
             SpriteRenderer view = _spareEffects.Count > 0 ? _spareEffects.Pop() : NewRenderer(sprite, "Effect", EffectOrder);
+            // Rings and discs lie on the floor, so that nobody disappears behind them.
+            bool isFlat = sprite == _art.Ring || sprite == _art.Circle && Mathf.Max(startScale, endScale) > SmallDisc;
             view.enabled = true;
-            view.sprite = _art.Fit(sprite, startScale);
-            view.sortingOrder = isOnTop ? EffectOrder + 2 : EffectOrder;
+            view.drawMode = SpriteDrawMode.Simple;
+            view.sortingOrder = isOnTop ? EffectOrder + 3 : !isFlat ? EffectOrder : sprite == _art.Ring ? FlatOrder + 1 : FlatOrder;
+            view.flipX = false;
             view.color = color;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
-            view.transform.localScale = length > 0f ? new Vector3(length, startScale, 1f) : Vector3.one * startScale;
+            Shape(view, sprite, startScale);
             _effects.Add(new Effect
             {
-                Renderer = view, Shape = sprite, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale,
-                Length = length
+                Renderer = view, Shape = sprite, Color = color, Duration = duration, StartScale = startScale, EndScale = endScale
             });
+        }
+
+        private void Shape(SpriteRenderer view, Sprite sprite, float scale)
+        {
+            if (sprite == _art.Ring)
+            {
+                view.sprite = Fx.Wave(scale, out float stretch, out _);
+                view.transform.localScale = Vector3.one * stretch;
+                return;
+            }
+
+            view.sprite = _art.Fit(sprite, scale);
+            view.transform.localScale = Vector3.one * scale;
         }
 
         private void Recycle(SpriteRenderer view)

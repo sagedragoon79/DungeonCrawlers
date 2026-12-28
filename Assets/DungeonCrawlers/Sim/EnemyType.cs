@@ -53,6 +53,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Hurts nobody, but runs off with a chest.</summary>
         Goblin,
 
+        /// <summary>Laid by the Broodmother. Hatches into a pack of spiderlings unless it is smashed in time.</summary>
+        Egg,
+
+        /// <summary>Raised by the Pale Lich, who hardly feels anything while one of them burns.</summary>
+        SoulLantern,
+
         /// <summary>The boss of the dungeon, whichever that is.</summary>
         Boss
     }
@@ -112,6 +118,23 @@ namespace DungeonCrawlers.Sim
         Spiral,
 
         /// <summary>Vanishes, reappears elsewhere and follows up with a fan.</summary>
-        Blink
+        Blink,
+
+        // Bosses only use these in the second part of the fight.
+
+        /// <summary>Rings of bone break through the floor, one further out after the other.</summary>
+        Rings,
+
+        /// <summary>Lays eggs around itself.</summary>
+        Eggs,
+
+        /// <summary>Fire runs outward in a cross, then along the lines in between. The boss has to cool down afterwards.</summary>
+        FireLines,
+
+        /// <summary>Sinks into the ground, hunts the party and bursts out of the floor.</summary>
+        Dive,
+
+        /// <summary>Hides behind lanterns that have to be broken.</summary>
+        Lanterns
     }
 }

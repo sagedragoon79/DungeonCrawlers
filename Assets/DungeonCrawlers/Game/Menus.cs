@@ -131,6 +131,7 @@ namespace DungeonCrawlers.Game
             }
 
             _endTechniques.text = $"{DescribeTechniques(sim)}\n{string.Join("     ", new[] { ShrineInfo.Summary(sim), sim.IsPractice ? "" : EquipmentInfo.Summary(sim.RuneStones) }.Where(t => t != ""))}".Trim();
+            if (!sim.IsPractice) _endTechniques.text = $"{_endTechniques.text}\n{ItemInfo.Summary(sim.FoundItems)}".Trim();
             _endQuests.text = DescribeQuests(profile.QuestsDoneInRun);
             Open(_endScreen, _again, GuardSeconds * 2f);
         }
@@ -196,7 +197,7 @@ namespace DungeonCrawlers.Game
             _endDetails = Heading(_endScreen, 28, -140f);
             _endTechniques = Heading(_endScreen, 24, -454f);
             _endTechniques.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _endTechniques.rectTransform.sizeDelta = new Vector2(1040f, 60f);
+            _endTechniques.rectTransform.sizeDelta = new Vector2(1040f, 110f);
             _endTechniques.color = UiKit.Gold;
             for (int row = 0; row < _totals.GetLength(0); row++)
             for (int column = 0; column < TotalColumns.Length; column++)

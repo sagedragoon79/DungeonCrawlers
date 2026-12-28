@@ -40,7 +40,7 @@ namespace DungeonCrawlers.Sim
 
         private void UpdateShrines()
         {
-            if (_nextShrine < Config.Shrines.Length && Time >= Config.Shrines[_nextShrine].AppearsAt)
+            if (Map == null && _nextShrine < Config.Shrines.Length && Time >= Config.Shrines[_nextShrine].AppearsAt)
             {
                 ShrineStats stats = Config.Shrines[_nextShrine++];
                 var shrine = new Shrine(stats, FindChestPoint(_shrineRandom), stats.Kind == ShrineKind.Altar ? DrawBlessings() : Array.Empty<Blessing>());

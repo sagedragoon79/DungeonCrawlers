@@ -20,6 +20,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>However deep they are found, new heroes still have most of the levels ahead of them.</summary>
         private const int MaxRecruitLevel = 15;
 
+        private const int FirstPrestigeChange = 10000;
+
+        /// <summary>The price stops growing here, before it no longer fits in a number.</summary>
+        private const int MostDoublings = 16;
+
         /// <summary>There is one hero of every race and class to find.</summary>
         public static int HeroesInTheWorld => AllClasses.Length * Race.All.Count;
 
@@ -52,6 +57,7 @@ namespace DungeonCrawlers.Sim
                 if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
             foreach (HeroProgress hero in Known)
                 if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
+            foreach (HeroProgress hero in Known) TradeOldGear(hero);
             Data.Version = SaveData.CurrentVersion;
 
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);
@@ -183,7 +189,7 @@ namespace DungeonCrawlers.Sim
                 : hero.Level >= HeroLevels.SecondPrestigeLevel && SecondPrestigeOf(hero) == null && prestige.GoesWith(first);
         }
 
-        /// <summary>Takes a first or a second prestige class. There is no way back from this choice.</summary>
+        /// <summary>Takes a first or a second prestige class, for free. Another one later costs gold.</summary>
         public bool ChoosePrestige(HeroProgress hero, PrestigeClass prestige)
         {
             if (!CanChoose(hero, prestige)) return false;
@@ -192,27 +198,36 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
+        /// <summary>What this hero pays for the next change of prestige class, twice as much as for the one before.</summary>
+        public static int PrestigeChangeCost(HeroProgress hero) =>
+            FirstPrestigeChange << Math.Clamp(hero.PrestigeChanges, 0, MostDoublings);
+
+        /// <summary>True when starting over with this prestige class would change anything, whatever it costs.</summary>
+        public bool IsPrestigeChange(HeroProgress hero, PrestigeClass prestige)
+        {
+            PrestigeClass first = PrestigeOf(hero);
+            return first != null && prestige.Class == hero.Type && (prestige != first || SecondPrestigeOf(hero) != null);
+        }
+
+        public bool CanChangePrestige(HeroProgress hero, PrestigeClass prestige) =>
+            IsPrestigeChange(hero, prestige) && Gold >= PrestigeChangeCost(hero);
+
+        /// <summary>
+        /// Makes this the hero's first prestige class. A second one is given up, and can be chosen again for free.
+        /// </summary>
+        public bool ChangePrestige(HeroProgress hero, PrestigeClass prestige)
+        {
+            if (!CanChangePrestige(hero, prestige)) return false;
+            Data.Gold -= PrestigeChangeCost(hero);
+            hero.PrestigeChanges++;
+            hero.Prestige = prestige.Id;
+            hero.SecondPrestige = "";
+            return true;
+        }
+
         /// <summary>True when the training hall has something new to offer this hero.</summary>
         public bool CanTrain(HeroProgress hero) =>
             CanPrestige(hero) || Skill.All.Any(s => CanLearn(hero, s)) || Talents(hero.Type).Any(t => CanLearnTalent(hero, t));
-
-        // Blacksmith
-
-        public int GearRank(HeroProgress hero, Gear gear) => RankOf(hero.Gear, gear.Id);
-
-        public bool CanForge(HeroProgress hero, Gear gear)
-        {
-            int rank = GearRank(hero, gear);
-            return rank < gear.MaxRank && Gold >= Gear.CostAfter(rank);
-        }
-
-        public bool Forge(HeroProgress hero, Gear gear)
-        {
-            if (!CanForge(hero, gear)) return false;
-            Data.Gold -= Gear.CostAfter(GearRank(hero, gear));
-            Raise(hero.Gear, gear.Id);
-            return true;
-        }
 
         // Runes
 
@@ -240,7 +255,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How many runes the hero's weapon can hold.</summary>
         public int Sockets(HeroProgress hero) =>
-            Rune.SocketsFor(RankOf(hero.Gear, Gear.WeaponId)) + WorkRank(GreatWork.RunicAnvil);
+            Math.Max(1, WornBy(hero, ItemSlot.Weapon)?.Sockets ?? 1) + WorkRank(GreatWork.RunicAnvil);
 
         /// <summary>The runes in the hero's weapon.</summary>
         public IEnumerable<Rune> SetRunes(HeroProgress hero) =>
@@ -420,7 +435,8 @@ namespace DungeonCrawlers.Sim
             config.Surprises ??= Surprise.Draw(Data.ChosenDepth, new SimRandom(seed ^ 0x51B7), !config.Rules.Contains(RunRule.Poverty));
             _captiveKept = _offersRenewed = false;
             _runHeroes = Party.ToArray();
-            _keptGold = _keptStones = 0;
+            _keptGold = _keptStones = _keptItems = 0;
+            config.Luck *= LuckOfParty;
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
         }
 
@@ -432,7 +448,7 @@ namespace DungeonCrawlers.Sim
             hero.People.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
-            foreach (Gear gear in Gear.All) gear.ApplyTo(stats, GearRank(hero, gear));
+            WearItems(stats, hero);
             float strength = GreatWork.HallStrength(WorkRank(GreatWork.HallOfHeroes));
             stats.ScaleHealth(strength);
             stats.ScalePower(strength);
@@ -442,6 +458,7 @@ namespace DungeonCrawlers.Sim
                 Race = hero.People, AutoCast = !hero.ManualCast, Level = hero.Level, Experience = hero.Experience
             };
             foreach (Rune rune in SetRunes(hero)) setup.Runes.Add((rune, RuneRank(hero, rune)));
+            setup.Powers.AddRange(WornItems(hero).Select(i => i.LegendaryPower).Where(p => p != null));
             setup.Trinket = WornTrinket(hero);
             if (setup.Trinket != null) setup.TrinketRank = TrinketRank(hero, setup.Trinket);
             foreach (Upgrade talent in KnownTalents(hero))
@@ -476,6 +493,7 @@ namespace DungeonCrawlers.Sim
             Data.Gold += gold - _keptGold;
             _keptGold = gold;
             for (; _keptStones < run.RuneStones.Count; _keptStones++) Raise(Data.RuneStones, run.RuneStones[_keptStones].Id);
+            KeepItems(run);
 
             for (int i = 0; i < _runHeroes.Length; i++)
             {
@@ -507,6 +525,7 @@ namespace DungeonCrawlers.Sim
         {
             // Counts heroes of every version of the game, so a number is never used twice.
             hero.Number = Data.Heroes.Where(h => h.Class == hero.Class).Select(h => h.Number).DefaultIfEmpty(0).Max() + 1;
+            hero.HasTradedGear = true;
             Data.Heroes.Add(hero);
         }
 

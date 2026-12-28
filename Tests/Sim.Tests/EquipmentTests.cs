@@ -263,7 +263,9 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.SetRunes(hero), Is.EqualTo(new[] { Rune.All[0] }));
             Assert.That(profile.SwitchRune(hero, Rune.All[1]), "replaces the only one");
             Assert.That(profile.SetRunes(hero), Is.EqualTo(new[] { Rune.All[1] }));
-            for (int i = 0; i < 8; i++) profile.Forge(hero, Gear.All[0]);
+            Item weapon = ItemRoller.Make(new SimRandom(1), 5, hero.Type, ItemSlot.Weapon, Rarity.Legendary);
+            profile.Data.Bag.Add(weapon);
+            Assert.That(profile.Wear(hero, weapon));
             Assert.That(profile.Sockets(hero), Is.EqualTo(3));
             profile.SwitchRune(hero, Rune.All[2]);
             profile.SwitchRune(hero, Rune.All[3]);

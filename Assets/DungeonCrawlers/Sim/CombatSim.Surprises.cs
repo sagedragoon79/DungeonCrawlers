@@ -137,7 +137,14 @@ namespace DungeonCrawlers.Sim
                 _goblinGoal = FindWayOut(goblin.Position);
             }
 
-            Vector2 way = AroundPillars(goblin.Position, DirectionTo(goblin.Position, _goblinGoal), goblin.Radius);
+            Vector2 way = DirectionTo(goblin.Position, _goblinGoal);
+            if (Map != null && !Map.Fits(goblin.Position, _goblinGoal, goblin.Radius))
+            {
+                _toGoblinGoal.Lead(_goblinGoal);
+                way = _toGoblinGoal.Toward(goblin.Position, goblin.Radius);
+            }
+
+            way = AroundPillars(goblin.Position, way, goblin.Radius);
             float speed = goblin.Speed * PaceOf(goblin);
             goblin.Position = ClampToRoom(goblin.Position + way * speed * StepSeconds, goblin.Radius);
         }
@@ -165,7 +172,9 @@ namespace DungeonCrawlers.Sim
             Vector2 limit = Config.RoomHalfSize - new Vector2(1.5f);
             for (int i = 0; i < 10; i++)
             {
-                Vector2 point = ClampToRoom(new Vector2(_surpriseRandom.Range(-limit.X, limit.X), _surpriseRandom.Range(-limit.Y, limit.Y)), 1f);
+                Vector2 point = Map != null
+                    ? RandomPlace(_surpriseRandom, 1f, Config.LostDistance)
+                    : ClampToRoom(new Vector2(_surpriseRandom.Range(-limit.X, limit.X), _surpriseRandom.Range(-limit.Y, limit.Y)), 1f);
                 float score = Vector2.Distance(point, PartyPosition) + 6f * Vector2.Dot(DirectionTo(from, point), away);
                 if (score <= bestScore) continue;
                 bestScore = score;
@@ -186,6 +195,7 @@ namespace DungeonCrawlers.Sim
             }
 
             Scatter(coins, boosts, position);
+            DropItem(position, Loot != null && Loot.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
             Emit(SimEventType.GoblinCaught, position, Vector2.Zero, 2f, Loot == null ? 0 : 1);
             GoblinsCaught++;
             ForgetGoblin();
@@ -288,6 +298,14 @@ namespace DungeonCrawlers.Sim
 
         private void PlaceCrackedWall()
         {
+            if (Map != null)
+            {
+                // The vault hides in the rock behind the furthest wall that has enough of it.
+                if (Map.FindVault(PartyPosition, (int)(Config.VaultHalfWidth * 2f), (int)Config.VaultDepth, out Vector2 crack, out float way))
+                    CrackedWall = new CrackedWall(crack, way, Config.CrackedWallSeconds);
+                return;
+            }
+
             // On the side that is further away, so finding it is a trip.
             float side = PartyPosition.X > 0f ? -1f : 1f;
             float limit = MathF.Max(0f, Config.RoomHalfSize.Y - Config.VaultHalfWidth - 2f);
@@ -351,6 +369,7 @@ namespace DungeonCrawlers.Sim
         private void OpenVault()
         {
             CrackedWall.IsOpen = VaultOpened = true;
+            Map?.Dig(VaultMin, (int)Config.VaultDepth, (int)(Config.VaultHalfWidth * 2f));
             Emit(SimEventType.WallBroken, CrackedWall.Position, Vector2.Zero, 2.5f, 0);
             // Not against the far wall, where the party could not walk around it.
             Vector2 middle = CrackedWall.Position + new Vector2(CrackedWall.Side * Config.VaultDepth * 0.6f, 0f);
@@ -358,7 +377,13 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.ChestAppeared, middle, Vector2.Zero, 1f, _chests.Count - 1);
         }
 
-        private bool IsInVault(Vector2 point) => VaultIsOpen && !IsInRoom(point);
+        public bool PartyIsInVault => IsInVault(PartyPosition);
+
+        private bool IsInVault(Vector2 point)
+        {
+            if (!VaultIsOpen || Map == null) return VaultIsOpen && !IsInRoom(point);
+            return Vector2.Clamp(point, VaultMin, VaultMax) == point;
+        }
 
         private bool IsInRoom(Vector2 point) =>
             MathF.Abs(point.X) <= Config.RoomHalfSize.X && MathF.Abs(point.Y) <= Config.RoomHalfSize.Y;
@@ -431,6 +456,18 @@ namespace DungeonCrawlers.Sim
         private Vector2 FindBrazierPoint()
         {
             const float margin = 2.5f, apart = 8f;
+            if (Map != null)
+            {
+                Vector2 place = Vector2.Zero;
+                for (int attempt = 0; attempt < 20; attempt++)
+                {
+                    place = RandomPlace(_surpriseRandom, 1f, Config.LostDistance);
+                    if (WalkTo(place) >= apart && _braziers.TrueForAll(b => Vector2.Distance(b, place) >= apart)) break;
+                }
+
+                return place;
+            }
+
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
             Vector2 point = Vector2.Zero;
             for (int attempt = 0; attempt < 20; attempt++)

@@ -36,23 +36,31 @@ namespace DungeonCrawlers.Game
             {
                 case SimEventType.EscapeStarted:
                     _shakeUntil = Time.time + ShakeSeconds;
-                    AddEffect(_art.Circle, position, 0f, new Color(1f, 0.95f, 0.75f, 0.9f), 0.7f, simEvent.Radius, 5f);
+                    Fill(Fx.Burst(Element.Holy), position, 3f, 14, 0.6f, 0.35f);
+                    Spray(_deathShard, position, 16, 7f, 0.8f);
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 1.1f, simEvent.Radius, 9f);
                     AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, UiKit.Gold, 1.4f, 4f, 0.5f);
+                    AddPillar(position + simEvent.Direction.ToUnity());
                     return true;
                 case SimEventType.HoardTaken:
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.45f, 0.4f, simEvent.Radius);
+                    Spray(Fx.Spark(Element.Holy), position, 6, 3f, 0.5f);
                     return true;
                 case SimEventType.WardenArrived:
                     _shakeUntil = Time.time + ShakeSeconds;
                     AddEffect(_art.Ring, position, 0f, WardenGreen, 1.2f, 1f, 9f);
+                    AddSlam(position, 2.5f, WardenGreen);
+                    Circle(Fx.BoneSpike, position, 10, 1.8f, 0.9f, 0.1f);
                     return true;
                 case SimEventType.WardenBeaten:
-                    AddEffect(_art.Circle, position, 0f, WardenGreen, 0.7f, simEvent.Radius, 4f);
+                    Fill(Fx.Burst(Element.Nature), position, 2.5f, 10, 0.6f, 0.3f);
+                    Spray(Fx.BoneShard, position, 16, 6f, 0.8f);
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 1f, simEvent.Radius, 7f);
                     return true;
                 case SimEventType.RuneFound:
-                    AddEffect(_art.Runes[simEvent.Subject], position + Vector2.up, 0f, Color.white, 1.6f, 1f, 2f);
+                    AddEffect(_art.Runes[simEvent.Subject], position + Vector2.up, 0f, Color.white, 1.6f, 1f, 1f, isOnTop: true);
+                    AddPillar(position);
+                    Spray(Fx.Spark(Element.Arcane), position, 8, 3.5f, 0.6f);
                     return true;
                 default:
                     return false;
@@ -92,7 +100,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Stones from the ceiling land in dust, everything else that erupts is fire.</summary>
         private static Color EruptionColor(CombatSim sim) =>
-            sim.IsEscaping && sim.Config.EscapeDanger == EscapeDanger.FallingStones ? Dust : Fire;
+            StonesFall(sim) ? Dust : Fire;
+
+        private static bool StonesFall(CombatSim sim) => sim.IsEscaping && sim.Config.EscapeDanger == EscapeDanger.FallingStones;
 
         /// <summary>How far the camera is off while the ground shakes.</summary>
         private Vector2 Shake()

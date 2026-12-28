@@ -311,20 +311,6 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void GearCostsMoreEachTimeAndMakesItsClassStronger()
-        {
-            Profile profile = ProfileWith(gold: Gear.CostAfter(0) + Gear.CostAfter(1) - 1);
-            Gear weapon = Gear.All[0];
-            float before = StatsOf(profile).Damage;
-            Assert.That(Gear.CostAfter(1), Is.GreaterThan(Gear.CostAfter(0)));
-            Assert.That(profile.Forge(Hero(profile, Someone), weapon));
-            Assert.That(profile.Forge(Hero(profile, Someone), weapon), Is.False, "one gold short");
-            Assert.That(profile.Gold, Is.EqualTo(Gear.CostAfter(1) - 1));
-            Assert.That(StatsOf(profile).Damage, Is.GreaterThan(before));
-            Assert.That(profile.GearRank(Hero(profile, HeroClass.Wizard), weapon), Is.Zero);
-        }
-
-        [Test]
         public void FourOfTheSameClassAreFourHeroes()
         {
             var profile = new Profile();
@@ -336,17 +322,15 @@ namespace DungeonCrawlers.Tests
 
             HeroProgress first = profile.Party[0];
             first.Level = 5;
-            profile.Data.Gold = Gear.CostAfter(0) * 4;
             Assert.That(profile.Learn(first, Skill.All[0]));
-            Assert.That(profile.Forge(first, Gear.All[0]));
+            Item weapon = GiveWeapon(profile, first);
             foreach (HeroProgress other in profile.Party.Skip(1))
             {
-                Assert.That(profile.GearRank(other, Gear.All[0]), Is.Zero);
+                Assert.That(profile.WornBy(other, ItemSlot.Weapon), Is.Null);
                 Assert.That(profile.SkillPoints(other), Is.Zero);
-                Assert.That(profile.Forge(other, Gear.All[0]), "each pays the first price again");
+                Assert.That(profile.Wear(other, weapon), Is.False, "one item is only for one hero");
             }
 
-            Assert.That(profile.Gold, Is.Zero);
             CombatSim run = Win(profile);
             profile.Keep(run);
             Assert.That(first.Level, Is.EqualTo(run.Heroes[0].Level).And.GreaterThan(profile.Party[1].Level));
@@ -361,12 +345,13 @@ namespace DungeonCrawlers.Tests
             Gather(profile, Someone, 2);
             profile.SetPartyMember(other, Someone);
             HeroProgress second = profile.Party[other];
-            profile.Forge(second, Gear.All[0]);
+            Item weapon = GiveWeapon(profile, second);
 
             profile.SetPartyMember(other, before);
             Assert.That(profile.Roster, Has.Member(second));
             profile.SetPartyMember(other, Someone);
             Assert.That(profile.Party[other], Is.SameAs(second));
+            Assert.That(profile.WornBy(second, ItemSlot.Weapon), Is.SameAs(weapon));
         }
 
         [Test]
@@ -380,7 +365,6 @@ namespace DungeonCrawlers.Tests
             HeroProgress first = profile.Party[place];
             profile.SetPartyMember(other, Someone);
             HeroProgress second = profile.Party[other];
-            profile.Forge(second, Gear.All[0]);
             profile.SetPartyMember(other, before);
 
             profile.SetPartyMember(place, Someone);
@@ -401,12 +385,6 @@ namespace DungeonCrawlers.Tests
                 if (work == GreatWork.HallOfHeroes) continue;
                 while (profile.Build(work)) { }
                 Assert.That(profile.WorkRank(work), Is.EqualTo(work.MaxRank));
-            }
-
-            foreach (Gear gear in Gear.All)
-            {
-                while (profile.Forge(Hero(profile, Someone), gear)) { }
-                Assert.That(profile.GearRank(Hero(profile, Someone), gear), Is.EqualTo(gear.MaxRank));
             }
 
             foreach (GuildUpgrade upgrade in GuildUpgrade.All)
@@ -461,10 +439,12 @@ namespace DungeonCrawlers.Tests
             Profile profile = ProfileWith(level: 9, gold: 5000);
             profile.Learn(Hero(profile, Someone), Skill.All[1]);
             profile.LearnTalent(Hero(profile, Someone), Profile.Talents(Someone).First());
-            profile.Forge(Hero(profile, Someone), Gear.All[0]);
+            GiveWeapon(profile, Hero(profile, Someone));
+            Assert.That(profile.BuyMystery(Hero(profile, Someone), ItemSlot.Charm), Is.Not.Null);
             profile.Buy(GuildUpgrade.All[0]);
             profile.SetPartyMember(0, HeroClass.Cleric);
             profile.Party[0].Level = 4;
+            profile.Party[0].PrestigeChanges = 3;
 
             string json = JsonSerializer.Serialize(profile.Data, LikeUnity);
             var loaded = new Profile(JsonSerializer.Deserialize<SaveData>(json, LikeUnity));
@@ -529,8 +509,35 @@ namespace DungeonCrawlers.Tests
                 foreach (Upgrade talent in Profile.Talents(member.Type)) profile.LearnTalent(member, talent);
             }
 
-            while (profile.Party.SelectMany(member => Gear.All, (member, gear) => (member, gear))
-                   .OrderBy(x => profile.GearRank(x.member, x.gear)).Any(x => profile.Forge(x.member, x.gear))) { }
+            profile.WearBest();
+            // Half goes into new items for the weakest slot, the rest into the bonuses of what they wear.
+            int budget = profile.Gold / 2;
+            while (profile.MysteryPrice <= profile.Gold - budget)
+            {
+                (HeroProgress member, ItemSlot slot) = profile.Party.SelectMany(m => new[] { ItemSlot.Weapon, ItemSlot.Armour, ItemSlot.Charm }, (m, s) => (m, s))
+                    .OrderBy(x => profile.WornBy(x.m, x.s)?.WorthFor(x.m.Type) ?? 0f).First();
+                profile.BuyMystery(member, slot);
+                profile.WearBest();
+            }
+
+            foreach (HeroProgress member in profile.Party)
+            foreach (Item item in Profile.WornItems(member).Where(i => i.Quality >= Rarity.Rare).ToArray())
+            {
+                if (item.Level <= profile.SmithLevel - 3) profile.Reforge(item);
+                int worst = item.Affixes.IndexOf(item.Affixes.OrderBy(a => Affix.Find(a.Id).WorthOf(a.Value)).First());
+                if (item.Rerolls < 3) profile.Reroll(item, worst, member);
+            }
+
+            profile.SellLeftovers();
+        }
+
+        /// <summary>Makes a rare weapon for a hero and puts it into their hands.</summary>
+        private static Item GiveWeapon(Profile profile, HeroProgress hero)
+        {
+            Item weapon = ItemRoller.Make(new SimRandom(5), 1, hero.Type, ItemSlot.Weapon, Rarity.Rare);
+            profile.Data.Bag.Add(weapon);
+            Assert.That(profile.Wear(hero, weapon));
+            return weapon;
         }
     }
 }

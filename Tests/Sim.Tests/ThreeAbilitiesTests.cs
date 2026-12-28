@@ -44,6 +44,31 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void NobodyLeapsOffTheScreen()
+        {
+            int leaps = 0;
+            foreach (string id in new[] { "juggernaut", "blood-reaver", "dragoon" })
+            {
+                PrestigeClass prestige = PrestigeClass.Find(id);
+                var config = new SimConfig();
+                prestige.ApplyTo(config.StatsFor(prestige.Class));
+                var sim = new CombatSim(config, 1, new[] { prestige.Class, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric }) { AutoCast = true };
+                while (!sim.IsOver && sim.Time < 60f)
+                {
+                    if (sim.IsChoosing) sim.Choose(0);
+                    foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth;
+                    bool wasLeaping = sim.Heroes[0].LeapTime > 0f;
+                    sim.Step(Bots.Kite(sim));
+                    if (wasLeaping || sim.Heroes[0].LeapTime <= 0f) continue;
+                    leaps++;
+                    Assert.That(sim.Heroes[0].LeapTo.Y, Is.EqualTo(sim.PartyPosition.Y).Within(config.SightHeight + 0.1f), id);
+                }
+            }
+
+            Assert.That(leaps, Is.GreaterThan(2));
+        }
+
+        [Test]
         public void ConsecrationHealsHeroesInside()
         {
             // The party trait heals a little as well, so this is about the difference.

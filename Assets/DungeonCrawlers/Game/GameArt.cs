@@ -21,7 +21,10 @@ namespace DungeonCrawlers.Game
         /// </summary>
         private static readonly int[] ShapeRadii = { 1, 2, 3, 4, 6 };
 
-        private readonly SpriteSheet _sheet = new SpriteSheet();
+        private readonly SpriteSheet _sheet = new SpriteSheet("sprites");
+
+        /// <summary>Everything that flashes, burns and bursts.</summary>
+        public readonly EffectArt Effects = new EffectArt();
 
         /// <summary>Four walking frames each, indexed by <see cref="Sim.EnemyType"/>. The boss has its own list.</summary>
         public readonly Sprite[][] Enemies;
@@ -38,6 +41,37 @@ namespace DungeonCrawlers.Game
         /// <summary>Floors and walls repeat. Both are indexed by <see cref="Sim.DungeonKind"/>.</summary>
         public readonly Sprite[] Floors;
         public readonly Sprite[] Walls;
+
+        /// <summary>Walls seen from above, and the light line along their edge.</summary>
+        public readonly Sprite[] WallTops;
+        public readonly Color[] RimColors =
+        {
+            new Color32(0x5a, 0x69, 0x88, 0xff), new Color32(0x5a, 0x69, 0x88, 0xff), new Color32(0x73, 0x3e, 0x39, 0xff),
+            new Color32(0x3e, 0x89, 0x48, 0xff), new Color32(0x8b, 0x9b, 0xb4, 0xff)
+        };
+
+        /// <summary>Planks for locked doors. Repeats, because hallways differ in width.</summary>
+        public readonly Sprite DoorLeaf;
+        public readonly Sprite Padlock;
+
+        /// <summary>All that shows of a hidden door.</summary>
+        public readonly Sprite WallCrack;
+        public readonly Sprite Key;
+
+        /// <summary>The sill of an open gate, its bars across a hallway that leads up, the bars seen from the end, and what a boss leaves.</summary>
+        public readonly Sprite GateSlot;
+        public readonly Sprite GateBars;
+        public readonly Sprite GateSide;
+        public readonly Sprite GateBroken;
+
+        /// <summary>Full, and empty.</summary>
+        public readonly Sprite[] Spring;
+
+        /// <summary>Over the heads of sleeping monsters.</summary>
+        public readonly Sprite Sleep;
+
+        /// <summary>Waiting and going off, indexed by <see cref="Sim.TrapKind"/>.</summary>
+        public readonly Sprite[][] Traps;
 
         /// <summary>Indexed by <see cref="Sim.PickupType"/>.</summary>
         public readonly Sprite[] Pickups;
@@ -66,6 +100,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Indexed by <see cref="Sim.TrinketKind"/>.</summary>
         public readonly Sprite[] Trinkets;
+
+        /// <summary>By the id of the <see cref="Sim.ItemBase"/>.</summary>
+        public readonly IReadOnlyDictionary<string, Sprite> Items;
 
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
@@ -146,6 +183,18 @@ namespace DungeonCrawlers.Game
             Bear = _sheet.Frames("Bear");
             Floors = Names<DungeonKind>().Select(n => _sheet.One("Floor/" + n)).ToArray();
             Walls = Names<DungeonKind>().Select(n => _sheet.One("Wall/" + n)).ToArray();
+            WallTops = Names<DungeonKind>().Select(n => _sheet.One("WallTop/" + n)).ToArray();
+            DoorLeaf = _sheet.One("DoorLeaf");
+            Padlock = _sheet.One("Padlock");
+            WallCrack = _sheet.One("WallCrack");
+            Key = _sheet.One("Key");
+            GateSlot = _sheet.One("GateSlot");
+            GateBars = _sheet.One("GateBars");
+            GateSide = _sheet.One("GateSide");
+            GateBroken = _sheet.One("GateBroken");
+            Spring = _sheet.Frames("Spring");
+            Sleep = _sheet.One("Sleep");
+            Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();
             _shots = Names<ShotStyle>().Select(_sheet.One).ToArray();
             Chest = _sheet.One("Chest");
@@ -160,6 +209,7 @@ namespace DungeonCrawlers.Game
             Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Runes = Names<RuneKind>().Select(n => _sheet.One("Rune/" + n)).ToArray();
             Trinkets = Names<TrinketKind>().Select(n => _sheet.One("Trinket/" + n)).ToArray();
+            Items = ItemBase.All.ToDictionary(b => b.Id, b => _sheet.One("Item/" + b.Id));
             _rules = RunRule.All.Select(r => _sheet.One("Rule/" + r.Id)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");

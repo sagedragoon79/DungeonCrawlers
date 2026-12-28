@@ -46,8 +46,8 @@ namespace DungeonCrawlers.Game
                     {
                         color = Color.Lerp(UiKit.Gold, Color.white, 0.4f);
                         AddEffect(_art.Ring, position, 0f, color, 0.35f, simEvent.Radius * 0.3f, simEvent.Radius);
-                        color.a = 0.7f;
-                        AddEffect(_art.Circle, position, 0f, color, 0.2f, simEvent.Radius * 0.7f, simEvent.Radius * 0.2f);
+                        Fill(Fx.Burst(Element.Holy), position, simEvent.Radius, 4, 0.4f, 0.08f);
+                        Spray(Fx.Spark(Element.Holy), position, 5, 4f);
                     }
                     else AddEffect(_art.Ring, position, 0f, new Color(1f, 0.3f, 0.35f, 0.5f), 0.45f, 0.5f, simEvent.Radius);
 
@@ -57,17 +57,20 @@ namespace DungeonCrawlers.Game
                     color = RuleInfo.ColorOf(card.Patron);
                     if (card.Kind == PatronCardKind.SmokeAndMirrors)
                     {
-                        color = new Color(0.8f, 0.85f, 0.95f, 0.45f);
-                        AddEffect(_art.Circle, position, 0f, color, 0.3f, 0.2f, simEvent.Radius);
+                        Fill(Fx.Puff(Element.Smoke), position, simEvent.Radius, 4, 0.45f, 0.1f);
                     }
-                    else AddEffect(_art.Ring, position, 0f, color, 0.4f, 0.4f, simEvent.Radius);
+                    else
+                    {
+                        AddEffect(_art.Ring, position, 0f, color, 0.4f, 0.4f, simEvent.Radius);
+                        Rise(Fx.Spark(Element.Light), position, 3, 0.6f, color);
+                    }
 
                     return true;
                 case SimEventType.DeathCheated:
                     color = RuleInfo.ColorOf(RunRule.Grave);
                     AddEffect(_art.Ring, position, 0f, color, 0.7f, 0.2f, simEvent.Radius);
-                    color.a = 0.6f;
-                    AddEffect(_art.Circle, position, 0f, color, 0.5f, 0.3f, simEvent.Radius * 0.6f);
+                    Fill(Fx.Burst(Element.Light), position, simEvent.Radius * 0.6f, 5, 0.5f, 0.1f, tint: color);
+                    Play(Fx.Skull, position + new Vector2(0f, 1f), 1f, velocity: new Vector2(0f, 0.6f), order: ParticleOrder + 1);
                     return true;
                 default:
                     return false;

@@ -18,6 +18,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>How long the demo looks at each dungeon before its boss comes.</summary>
         private const float TourSeconds = 14f;
+        /// <summary>Enough to see a trap and a side room before the boss of a dungeon comes, and for the first one also its doors.</summary>
+        private const float ExploreSeconds = 45f;
+        private const float LongExploreSeconds = 100f;
         /// <summary>More than enough to walk to a shrine and charge it.</summary>
         private const float ShrineSeconds = 14f;
         private const float StressWarmupSeconds = 5f;
@@ -51,6 +54,12 @@ namespace DungeonCrawlers.Game
         /// <summary>Gathers the hoard and then walks to the gate.</summary>
         private bool _escapes;
 
+        /// <summary>Walks through the hallways of a real dungeon. Everything else is easier to see in one open room.</summary>
+        private bool _explores;
+
+        /// <summary>The place to walk to, or null.</summary>
+        private System.Numerics.Vector2? _spot;
+
         /// <summary>The chest, cage or shrine to walk to, or null to walk in circles.</summary>
         private Locked _goal;
 
@@ -62,10 +71,13 @@ namespace DungeonCrawlers.Game
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
             foreach (Rune rune in Rune.All) Profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 2 });
+            var random = new SimRandom(7);
             for (int i = 0; i < Profile.Party.Length; i++)
             {
                 HeroProgress hero = Profile.Party[i];
-                hero.Gear.Add(new Rank { Id = Gear.All[0].Id, Value = 4 });
+                hero.Items.Add(ItemRoller.Make(random, 6, hero.Type, ItemSlot.Weapon, Rarity.Rare));
+                foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))
+                for (int copy = 0; copy < 3; copy++) Profile.Data.Bag.Add(ItemRoller.Make(random, 4 + 3 * copy, hero.Type, slot, (Rarity)(copy + 1 - i % 2)));
                 hero.Runes.Add(new Rank { Id = Rune.All[i].Id, Value = 1 });
                 hero.Runes.Add(new Rank { Id = Rune.All[i + 2].Id, Value = 1 });
                 hero.SetRunes.AddRange(new[] { Rune.All[i].Id, Rune.All[i + 2].Id });
@@ -96,7 +108,7 @@ namespace DungeonCrawlers.Game
         /// <summary>The boss comes early and never dies, so the demo is short and always sees the same things.</summary>
         public SimConfig NewConfig()
         {
-            var config = new SimConfig { BossSeconds = _touring ? TourSeconds : 3f * SecondsPerFormation + 2f };
+            var config = new SimConfig { BossSeconds = _touring ? TourSeconds : 3f * SecondsPerFormation + 2f, IsOneRoom = !_explores };
             config.Boss.Health = 1000000f;
             // One that is still locked when the boss has shown its attacks.
             config.Chests[1].AppearsAt = config.BossSeconds + 8f;
@@ -180,14 +192,18 @@ namespace DungeonCrawlers.Game
             sim.Formation = Formation.Diamond;
             yield return CaptureBoss(BossAction.WarnBurst);
             yield return CaptureBoss(BossAction.WarnCharge);
+            yield return CaptureLastMove(BossMove.Rings, "BossRings");
+            yield return CaptureLastMove(BossMove.Eggs, "BossEggs");
+            yield return CaptureLastMove(BossMove.Lanterns, "BossLanterns");
 
             yield return CaptureChest();
             yield return CaptureCage();
 
             sim.FillRoom = true;
             Hero wizard = sim.Heroes[2];
+            // Soon after the storm has passed, when its damage is shown. A trinket may make the button recharge faster.
             yield return PlayUntil(() => wizard.SignatureTotal >= 1f && wizard.SignatureTime <= 0f &&
-                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - 0.5f);
+                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - wizard.Stats.SignatureDuration - 1.5f);
             yield return Capture("Abilities");
 
             float measureFrom = sim.Time + StressWarmupSeconds;
@@ -222,24 +238,25 @@ namespace DungeonCrawlers.Game
         {
             HeroProgress veteran = Profile.Party[0];
             (int level, int gold, string prestige) before = (veteran.Level, Profile.Data.Gold, veteran.Prestige);
-            Rank weapon = veteran.Gear.Find(g => g.Id == Gear.All[0].Id);
-            int plain = weapon.Value;
             veteran.Level = HeroLevels.SecondPrestigeLevel + 2;
             veteran.Prestige = PrestigeClass.For(veteran.Type)[0].Id;
-            weapon.Value = Gear.PlainRanks + 4;
+            Profile.WearBest();
             Profile.Data.Gold = 1080000;
             _game.Menus.OpenPlace(1);
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Capture("Masterwork");
+            yield return Capture("Legendary");
             _game.Menus.OpenPlace(2);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Mastery");
+            veteran.Level = HeroLevels.MasteryLevel;
+            _game.Menus.ClickPrestige(PrestigeClass.For(veteran.Type)[1]);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PrestigeChange");
             _game.Menus.OpenPlace(3);
             _game.Menus.ShowGuildPage(1);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("GreatWorks");
             _game.Menus.ShowGuildPage(0);
-            weapon.Value = plain;
             (veteran.Level, Profile.Data.Gold, veteran.Prestige) = before;
         }
 
@@ -335,11 +352,15 @@ namespace DungeonCrawlers.Game
                     sim.Learn(technique);
                 }
 
-                // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
-                foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
                 TeamTechnique team = sim.Techniques[0];
-                // A technique of one beat is over in the step it begins, so the damage shows that it happened.
-                yield return PlayUntil(() => team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2);
+                yield return PlayUntil(() =>
+                {
+                    // A Dawn Aegis only helps a party that is hurt, and healers would mend it before it is ready.
+                    if (!team.IsActive && team.RunTotal <= 0f)
+                        foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, hero.Stats.MaxHealth * 0.6f);
+                    // A technique of one beat is over in the step it begins, so the damage shows that it happened.
+                    return team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2;
+                });
                 // Waves need a moment to spread.
                 float spread = sim.Time + 0.15f;
                 yield return PlayUntil(() => sim.Time >= spread);
@@ -495,10 +516,10 @@ namespace DungeonCrawlers.Game
             _game.StopCelebrating();
         }
 
-        /// <summary>Every dungeon with its boss, and then what its corners look like.</summary>
+        /// <summary>The hallways of every dungeon, a side room and the boss.</summary>
         private IEnumerator TourDungeons()
         {
-            _touring = true;
+            _touring = _explores = true;
             int start = Profile.Data.ChosenDepth;
             for (int i = 0; i < Dungeon.All.Count; i++)
             {
@@ -508,17 +529,65 @@ namespace DungeonCrawlers.Game
                 sim.AutoCast = true;
                 // Champions are rare in play, but the demo has to show them.
                 sim.Config.ChampionChance = 0.4f;
-                float captureAt = TourSeconds + 8f;
+                sim.Config.BossSeconds = i == 0 ? LongExploreSeconds : ExploreSeconds;
+                yield return ExploreMap(sim, i == 0);
+                float captureAt = sim.Config.BossSeconds + 8f;
                 yield return PlayUntil(() => sim.Time >= captureAt && (HasWarning(sim) || sim.Time >= captureAt + 8f));
                 yield return Capture("Dungeon" + sim.Config.Dungeon.Kind);
-
-                yield return CaptureCorner(Vector2.one, "Corner" + sim.Config.Dungeon.Kind);
-                // The Formation button covers this corner. Seeing it once is enough.
-                if (i == 0) yield return CaptureCorner(new Vector2(1f, -1f), "CornerBottom");
             }
 
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
-            _touring = false;
+            _touring = _explores = false;
+        }
+
+        /// <param name="seesDoors">Also shows the key, the locked door and a secret passage, which look the same everywhere.</param>
+        private IEnumerator ExploreMap(CombatSim sim, bool seesDoors)
+        {
+            string kind = sim.Config.Dungeon.Kind.ToString();
+            Trap trap = sim.Traps[0];
+            // Before anyone stands on it, so its plate can be seen.
+            yield return WalkTo(trap.Position, () => trap.IsFound && DistanceTo(sim, trap.Position) < 3.2f || trap.Warning > 0f);
+            yield return Capture("Trap" + kind);
+            foreach (MapRoom room in sim.Map.Rooms)
+            {
+                if (room.Kind != RoomKind.Chamber) continue;
+                System.Numerics.Vector2 middle = room.Middle;
+                yield return WalkTo(middle, () => DistanceTo(sim, middle) < 2f);
+                yield return Capture("Chamber" + kind);
+                break;
+            }
+
+            if (sim.SpringPosition is System.Numerics.Vector2 spring)
+            {
+                yield return WalkTo(spring, () => DistanceTo(sim, spring) < 2.5f);
+                yield return Capture("Spring" + kind);
+            }
+
+            if (!seesDoors) yield break;
+            yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
+            yield return Capture("Key");
+            foreach (MapDoor door in sim.Map.Doors)
+            {
+                System.Numerics.Vector2 front = MapInfo.InFrontOf(door, sim);
+                if (door.IsOpen || float.IsInfinity(sim.WalkTo(front))) continue;
+                // The crack is thin, and further away the bar with the time would cover it.
+                float near = door.IsSecret ? 3.5f : 5f;
+                yield return WalkTo(front, () => door.IsFound && DistanceTo(sim, door.Position) < near || door.IsOpen);
+                yield return Capture(door.IsSecret ? "SecretDoor" : "LockedDoor");
+                yield return WalkTo(front, () => door.IsOpen);
+                float shown = sim.Time + 0.5f;
+                yield return PlayUntil(() => sim.Time >= shown);
+                yield return Capture(door.IsSecret ? "SecretPassage" : "Treasury");
+            }
+        }
+
+        /// <summary>Gives up after a while, because a boss or a crowd can stand in the way.</summary>
+        private IEnumerator WalkTo(System.Numerics.Vector2 spot, Func<bool> done)
+        {
+            _spot = spot;
+            float limit = _game.Sim.Time + 20f;
+            yield return PlayUntil(() => _game.Sim.Time >= limit || done());
+            _spot = null;
         }
 
         /// <summary>The escape, the gate, the floor below it, and who comes for those who stay too long.</summary>
@@ -587,7 +656,9 @@ namespace DungeonCrawlers.Game
             _chasesGoblin = false;
 
             sim = StartSurprise(SurpriseKind.RestlessSouls);
-            yield return PlayUntil(() => sim.Souls.Count >= 7);
+            // The dead only leave souls for a while, so everyone has to, and the picture may not wait for more after that.
+            sim.Config.SoulChance = 1f;
+            yield return PlayUntil(() => sim.Souls.Count >= 7 || sim.Time >= sim.Config.SoulSeconds);
             yield return Capture("Souls");
 
             sim = StartSurprise(SurpriseKind.CrackedWall);
@@ -642,10 +713,11 @@ namespace DungeonCrawlers.Game
         {
             _touring = true;
             CombatSim sim = StartWithWeakBoss();
+            // Not before the picture below, or the party could charge them by accident.
             sim.Config.Shrines = new[]
             {
-                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 0f, ChargeSeconds = 0.5f },
-                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 1f, ChargeSeconds = 0.5f }
+                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 5f, ChargeSeconds = 0.5f },
+                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 6f, ChargeSeconds = 0.5f }
             };
             // Leaves time to walk to both before the boss sends the idol to sleep.
             sim.Config.BossSeconds = 40f;
@@ -658,10 +730,10 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < sim.Config.Shrines.Length; i++)
             {
                 yield return PlayUntil(() => sim.Shrines.Count > i);
-                _goal = sim.Shrines[i];
+                _goal = sim.Shrines.FirstOrDefault(s => !s.IsOpen) ?? sim.Shrines[i];
                 yield return WaitForOffer(sim);
-                // The first blessing, and the greediest bargain.
-                _game.ChooseUpgrade(i == 0 ? 0 : sim.Config.Bargains.Length);
+                // The first blessing, and the greediest bargain. The party may pass the idol on its way to the altar.
+                if (sim.Offer != null) _game.ChooseUpgrade(sim.Offer.Kind == ShrineKind.Altar ? 0 : sim.Config.Bargains.Length);
                 _takesCards = true;
                 _goal = null;
             }
@@ -707,16 +779,6 @@ namespace DungeonCrawlers.Game
             return (goal - sim.PartyPosition).ToUnity().normalized;
         }
 
-        /// <summary>The corners on the right are the ones behind buttons.</summary>
-        private IEnumerator CaptureCorner(Vector2 heading, string label)
-        {
-            _heading = heading;
-            float arrived = _game.Sim.Time + 9f;
-            yield return PlayUntil(() => _game.Sim.Time >= arrived);
-            yield return Capture(label);
-            _heading = null;
-        }
-
         /// <summary>True while a patch of floor is about halfway through its warning.</summary>
         private static bool HasWarning(CombatSim sim)
         {
@@ -732,6 +794,23 @@ namespace DungeonCrawlers.Game
             float middle = _game.Sim.Time + _game.Sim.Config.BossWarningSeconds * 0.5f;
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
+            _meetsBoss = false;
+        }
+
+        /// <summary>The second part of a boss fight, with one move out of the five dungeons.</summary>
+        private IEnumerator CaptureLastMove(BossMove move, string shot)
+        {
+            CombatSim sim = _game.Sim;
+            sim.Config.BossChangesBelow = 2f;
+            sim.Config.BossLastMoves = new[] { move };
+            _meetsBoss = true;
+            bool Shows() => move == BossMove.Rings ? sim.Hazards.Length > 20
+                : ToEnemy(sim, e => e.Type == (move == BossMove.Eggs ? EnemyType.Egg : EnemyType.SoulLantern)) != Vector2.zero;
+            float latest = sim.Time + 20f;
+            yield return PlayUntil(() => Shows() || sim.Time > latest);
+            float middle = sim.Time + sim.Config.BossWarningSeconds * 0.5f;
+            yield return PlayUntil(() => sim.Time >= middle);
+            yield return Capture(shot);
             _meetsBoss = false;
         }
 
@@ -793,9 +872,9 @@ namespace DungeonCrawlers.Game
         {
             _takesCards = false;
             // An upgrade may come first, and its cards have to go before the shrine can charge.
-            while (!sim.IsOver && sim.Offer == null)
+            while (!sim.IsOver && sim.Offer == null && !_goal.IsOpen)
             {
-                yield return PlayUntil(() => sim.IsChoosing);
+                yield return PlayUntil(() => sim.IsChoosing || _goal.IsOpen);
                 if (sim.Offer == null && sim.IsChoosing) TakeFirstCard();
             }
         }
@@ -825,6 +904,9 @@ namespace DungeonCrawlers.Game
 
                 if (_chasesGoblin) Move = ToEnemy(sim, IsGoblin).normalized;
                 if (_escapes && sim.IsEscaping) Move = ToHoardOrGate(sim);
+
+                if (_spot.HasValue)
+                    Move = DistanceTo(sim, _spot.Value) > 0.5f ? (sim.WayTo(_spot.Value) - sim.PartyPosition).ToUnity().normalized : Vector2.zero;
 
                 if (_goal != null)
                 {

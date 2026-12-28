@@ -51,7 +51,11 @@ namespace DungeonCrawlers.Sim
             "Borin", "Dagny", "Orsik", "Helga", "Nabbi", "Mossbeard", "Durgan", "Brunhild", "Thrain", "Kettil", "Hroda");
 
         public static readonly Race Halfling = new Race("halfling", "Halfling",
-            "Lucky: 12% more chance of a critical hit.", s => s.CritChance += 0.12f,
+            "Lucky: 12% more chance of a critical hit. Notices traps and secret passages.", s =>
+            {
+                s.CritChance += 0.12f;
+                s.Scouting++;
+            },
             "Perrin", "Rosie", "Milo", "Poppy", "Pip", "Clover", "Tobin", "Bramble", "Corrin", "Fennel", "Barley");
 
         public static readonly Race Orc = new Race("orc", "Orc",

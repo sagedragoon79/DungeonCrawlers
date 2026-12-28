@@ -3,21 +3,24 @@
     pip install numpy pillow
     cd Art && python3 build.py
 
-Writes sprites.png and sprites.txt. Each line of the text file is one row of animation frames:
+Writes sprites.png and sprites.txt, and the same pair for effects. Each line of the text file is one row of animation frames:
 name, x and y of the first frame from the top left, width, height, pivot x and y from the bottom left, number of frames.
 Frames stand next to each other with two empty pixels between them."""
 import os
 import numpy as np
 from PIL import Image
+import effects
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
 from equipment import RUNES,TRINKETS
+from items import ITEMS
 from monsters import BOSSES,COMPANIONS,ENEMIES,bear
+from passages import PASSAGES,TRAPS,spring,walltop
 from rules import PLACES,RULES,STAR,STAR_PIVOT
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,pillar,totem,wall
 from surprises import SURPRISES,crackedwall,goblin
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
-SIZE=2048; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
+SIZE=2048; EFFECT_ROWS=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
 
 def image(g):
     a=np.zeros(g.shape+(4,),np.uint8); f=g>=0; a[f,:3]=PAL[g[f]]; a[f,3]=255; return a
@@ -30,28 +33,35 @@ for group,things in(('Enemy',ENEMIES),('Boss',BOSSES),('Companion',COMPANIONS)):
     for n,fn in things.items(): add(f'{group}/{n}',[fn(f).g for f in range(4)])
 add('Bear',[bear(f).g for f in range(4)])
 for k in KINDS:
-    add(f'Floor/{k}',[floor(k).g],tiled=True); add(f'Wall/{k}',[wall(k).g],tiled=True)
+    add(f'Floor/{k}',[floor(k).g],tiled=True); add(f'Wall/{k}',[wall(k).g],tiled=True); add(f'WallTop/{k}',[walltop(k).g],tiled=True)
     for r in PILLAR_RADII: g=pillar(k,r).g; add(f'Pillar/{k}/{r}',[g],(g.shape[1]/2,r+1))
 for n,fn in PICKUPS.items(): add(f'Pickup/{n}',[fn().g])
 for n,fn in BLESSINGS.items(): add(f'Blessing/{n}',[fn().g])
 for n,fn in RUNES.items(): add(f'Rune/{n}',[fn().g])
 for n,fn in TRINKETS.items(): add(f'Trinket/{n}',[fn().g])
+for n,fn in ITEMS.items(): add(f'Item/{n}',[fn().g])
 for n,s in RULES.items(): add(f'Rule/{n}',[s.g])
 add('FallingStar',[STAR().g],STAR_PIVOT)
-for n,fn in {**THINGS,**PLACES,**SURPRISES}.items(): add(n,[fn().g])
+for n,fn in TRAPS.items(): add(f'Trap/{n}',[fn().g,fn(True).g])
+for n,fn in {**THINGS,**PLACES,**SURPRISES,**PASSAGES}.items(): add(n,[fn().g],tiled=n=='DoorLeaf' or n.startswith('Gate'))
+add('Spring',[spring().g,spring(True).g])
 add('Totem',[totem().g],(16,4)); add('Enemy/Goblin',[goblin(f).g for f in range(4)]); add('GoblinLoot',[goblin(f,True).g for f in range(4)],(16,16)); add('CrackedWall',[crackedwall().g],(16,80))
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'
-sheet=np.zeros((SIZE,SIZE,4),np.uint8); lines=[]; x=y=row=0
-for name,frames,(px,py),tiled in sorted(strips,key=lambda s:-s[1][0].shape[0]):
-    h,w=frames[0].shape; width=(w+GAP)*len(frames)
-    if x+width>SIZE: x=0; y+=row; row=0
-    assert y+h+GAP<=SIZE,'the sheet is full'
-    row=max(row,h+GAP); lines.append(f'{name} {x+1} {y+1} {w} {h} {px:g} {py:g} {len(frames)}')
-    for g in frames:
-        # Floors repeat their edge into the gap, or thin lines would show where two tiles meet.
-        a=image(np.pad(g,1,mode='edge') if tiled else np.pad(g,1,constant_values=-1)); sheet[y:y+h+2,x:x+w+2]=a; x+=w+GAP
-os.makedirs(OUT,exist_ok=True)
-Image.fromarray(sheet).save(os.path.join(OUT,'sprites.png'))
-open(os.path.join(OUT,'sprites.txt'),'w',newline='\n').write('\n'.join(sorted(lines))+'\n')
-print(len(lines),'rows of frames,',sum(len(s[1]) for s in strips),'sprites, sheet filled down to',y+row)
+def pack(file,strips,rows):
+    sheet=np.zeros((rows,SIZE,4),np.uint8); lines=[]; x=y=row=0
+    for name,frames,(px,py),tiled in sorted(strips,key=lambda s:-s[1][0].shape[0]):
+        h,w=frames[0].shape[:2]; width=(w+GAP)*len(frames)
+        if x+width>SIZE: x=0; y+=row; row=0
+        assert y+h+GAP<=rows,'the sheet is full'
+        row=max(row,h+GAP); lines.append(f'{name} {x+1} {y+1} {w} {h} {px:g} {py:g} {len(frames)}')
+        for g in frames:
+            # Floors repeat their edge into the gap, or thin lines would show where two tiles meet.
+            a=image(np.pad(g,1,mode='edge') if tiled else np.pad(g,1,constant_values=-1)) if g.ndim==2 else np.pad(g,((1,1),(1,1),(0,0)),mode='edge' if tiled else 'constant')
+            sheet[y:y+h+2,x:x+w+2]=a; x+=w+GAP
+    os.makedirs(OUT,exist_ok=True)
+    Image.fromarray(sheet).save(os.path.join(OUT,file+'.png'))
+    open(os.path.join(OUT,file+'.txt'),'w',newline='\n').write('\n'.join(sorted(lines))+'\n')
+    print(file,len(lines),'rows of frames,',sum(len(s[1]) for s in strips),'sprites, sheet filled down to',y+row)
+pack('sprites',strips,SIZE)
+pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith(('Ray/','Streak/'))) for n,f,p in effects.all_effects()],EFFECT_ROWS)

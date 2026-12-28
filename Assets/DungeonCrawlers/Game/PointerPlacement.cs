@@ -36,12 +36,12 @@ namespace DungeonCrawlers.Game
         /// <param name="screen">What the camera shows.</param>
         /// <param name="covered">The parts of the screen that other things are drawn over.</param>
         /// <param name="other">Another badge to stay clear of.</param>
-        /// <returns>The nearest free spot, or <paramref name="wanted"/> if there is none.</returns>
-        public static Vector2 Find(Vector2 wanted, Vector2 direction, Shape shape, Vector2? last, Rect screen,
+        /// <returns>The nearest free spot, or null if there is none.</returns>
+        public static Vector2? Find(Vector2 wanted, Vector2 direction, Shape shape, Vector2? last, Rect screen,
             List<Rect> covered, (Vector2 Position, Shape Shape)? other)
         {
             if (IsFree(wanted, direction, shape, screen, covered, other)) return wanted;
-            Vector2 best = wanted;
+            Vector2? best = null;
             float bestCost = float.MaxValue;
             for (int degrees = 0; degrees < 360; degrees += DegreesStep)
             {
@@ -58,6 +58,13 @@ namespace DungeonCrawlers.Game
             }
 
             return best;
+        }
+
+        /// <summary>The badges themselves, whatever their arrows do.</summary>
+        public static bool Overlap(Vector2 spot, Shape shape, (Vector2 Position, Shape Shape) other)
+        {
+            float apart = shape.Radius + other.Shape.Radius;
+            return (spot - other.Position).sqrMagnitude < apart * apart;
         }
 
         private static bool IsFree(Vector2 spot, Vector2 direction, Shape shape, Rect screen, List<Rect> covered,

@@ -94,6 +94,7 @@ namespace DungeonCrawlers.Sim
                 hero.SignatureUseful = false;
                 hero.SignatureWait = hero.Stats.SignatureCooldown;
                 MaybeDouble(hero);
+                ReleaseCharmPower(hero);
                 // These do all their work at once; the others keep going.
                 bool instant = hero.Stats.SignatureDuration <= 0f || hero.Stats.Signature == Signature.Blizzard || hero.Stats.Signature == Signature.ShadowStrike ||
                                hero.Stats.Signature == Signature.Encore || hero.Stats.Signature == Signature.Blastnova;
@@ -430,6 +431,12 @@ namespace DungeonCrawlers.Sim
             return crowd;
         }
 
+        /// <summary>
+        /// The screen is much wider than it is high, so nothing is aimed too far above or below the party. A leaping
+        /// hero would leave the screen.
+        /// </summary>
+        private bool IsInSight(Vector2 position) => MathF.Abs(position.Y - PartyPosition.Y) <= Config.SightHeight;
+
         /// <summary>Finds the enemy in range with the most others around it.</summary>
         private int FindCrowd(Hero hero, out Vector2 target) =>
             FindCrowd(hero.Position, hero.Stats.SignatureReach, hero.Stats.SignatureRadius, out target);
@@ -441,7 +448,7 @@ namespace DungeonCrawlers.Sim
             _grid.Query(from, reach + MaxEnemyRadius, _nearby);
             foreach (int i in _nearby)
             {
-                if (!Touches(_enemies[i], from, reach)) continue;
+                if (!Touches(_enemies[i], from, reach) || reach > Config.SightHeight && !IsInSight(_enemies[i].Position)) continue;
                 int crowd = CrowdAt(_enemies[i].Position, radius);
                 if (crowd <= best) continue;
                 best = crowd;
@@ -494,6 +501,7 @@ namespace DungeonCrawlers.Sim
                 }
 
                 ReleaseRunes(h, target, at);
+                ReleaseWeaponPower(h, at);
             }
         }
 
@@ -506,7 +514,10 @@ namespace DungeonCrawlers.Sim
         {
             distance *= Config.StatsFor(enemy.Type).KnockbackTaken;
             distance = MathF.Max(distance, -Vector2.Distance(from, enemy.Position));
-            enemy.Position = KeepInRoom(enemy, enemy.Position + DirectionTo(from, enemy.Position) * distance);
+            Vector2 offset = DirectionTo(from, enemy.Position) * distance;
+            enemy.Position = Map != null && !Config.StatsFor(enemy.Type).PassesWalls
+                ? Slide(enemy.Position, offset, enemy.Radius)
+                : KeepInRoom(enemy, enemy.Position + offset);
         }
 
         private void Afflict(ref Enemy enemy, Ailments ailments, int heroIndex)
@@ -809,11 +820,12 @@ namespace DungeonCrawlers.Sim
             if (enemy.Health <= 0f) return 0f;
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
-            damage *= PatronDamage(hero, enemy);
+            damage *= PatronDamage(hero, enemy) * LegendaryDamage(hero, enemy);
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
+            damage *= BossOpenness(enemy);
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
@@ -873,7 +885,7 @@ namespace DungeonCrawlers.Sim
                 if (enemy.Health > 0f) enemy.CurseTime = MathF.Max(0f, enemy.CurseTime - StepSeconds);
                 if (enemy.BurnTime <= 0f || enemy.Health <= 0f) continue;
                 enemy.BurnTime -= StepSeconds;
-                float burn = Config.BurnDamagePerSecond * Heroes[enemy.BurnedBy].Stats.BurnPower * StepSeconds;
+                float burn = Config.BurnDamagePerSecond * Heroes[enemy.BurnedBy].Stats.BurnPower * StepSeconds * BossOpenness(enemy);
                 Heroes[enemy.BurnedBy].DamageDealt += MathF.Min(burn, enemy.Health);
                 enemy.Health -= burn;
                 // The last moment of fire still counts as burning, so Holy Fire works on this kill.
@@ -890,6 +902,8 @@ namespace DungeonCrawlers.Sim
             {
                 if (_enemies[i].Health <= 0f || !Touches(_enemies[i], from, range)) continue;
                 if (except != null && except.Contains(i)) continue;
+                // Nobody aims at a boss under the floor.
+                if (BossAction == BossAction.Dive && _enemies[i].Type == EnemyType.Boss) continue;
                 float distance = Vector2.Distance(_enemies[i].Position, from) - _enemies[i].Radius;
                 if (distance >= best) continue;
                 best = distance;
@@ -899,14 +913,15 @@ namespace DungeonCrawlers.Sim
             return nearest;
         }
 
-        private static bool Touches(in Enemy enemy, Vector2 centre, float radius)
+        /// <summary>Close enough, and not behind a wall.</summary>
+        private bool Touches(in Enemy enemy, Vector2 centre, float radius)
         {
             float reach = radius + enemy.Radius;
-            return reach > 0f && Vector2.DistanceSquared(enemy.Position, centre) <= reach * reach;
+            return reach > 0f && Vector2.DistanceSquared(enemy.Position, centre) <= reach * reach && Sees(centre, enemy.Position);
         }
 
         /// <summary>Behind a wall, and not in an open vault.</summary>
-        private bool IsOutside(Vector2 position) => ClampToWalls(position, 0f) != position;
+        private bool IsOutside(Vector2 position) => Map != null ? !Map.IsFloorAt(position) : ClampToWalls(position, 0f) != position;
 
         private static Vector2 Rotate(Vector2 value, float radians)
         {

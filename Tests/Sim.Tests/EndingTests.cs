@@ -16,12 +16,14 @@ namespace DungeonCrawlers.Tests
         {
             var config = new SimConfig { FirstLevelExperience = int.MaxValue };
             Dungeon.All[(int)kind].ApplyTo(config);
+            if (config.Map != null) config.Map.Sleepers = 0;
             config.BossSeconds = 1f;
             config.Boss.Health = 1f;
             config.FirstWaveSpawnsPerSecond = config.SpawnsPerSecondPerWave = 0f;
             config.EnemyDamageScale = 0f;
             change?.Invoke(config);
             var sim = new CombatSim(config, seed);
+            Bots.RevealMap(sim);
             Run(sim, 60f, s => s.IsEscaping);
             Assert.That(sim.IsEscaping);
             return sim;
@@ -40,7 +42,7 @@ namespace DungeonCrawlers.Tests
 
         private static void WalkToGate(CombatSim sim)
         {
-            Run(sim, 60f, s => s.AtGate, s => Vector2.Normalize(s.GatePosition - s.PartyPosition + new Vector2(0.001f)));
+            Run(sim, 60f, s => s.AtGate, s => Bots.Toward(s, s.GatePosition));
             Assert.That(sim.AtGate);
         }
 
@@ -52,7 +54,7 @@ namespace DungeonCrawlers.Tests
                 new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 0f, ChargeSeconds = 0.1f }
             });
             Shrine altar = sim.Shrines[0];
-            Run(sim, 60f, s => s.Blessings.Count > 0, s => Vector2.Normalize(altar.Position - s.PartyPosition + new Vector2(0.001f)));
+            Run(sim, 60f, s => s.Blessings.Count > 0, s => Bots.Toward(s, altar.Position));
             Assert.That(sim.Blessings.Count, Is.EqualTo(1));
 
             WalkToGate(sim);
@@ -114,7 +116,7 @@ namespace DungeonCrawlers.Tests
                 Assert.That(sim.Hoard.Count, Is.EqualTo(sim.Config.HoardPiles), $"seed {seed}");
                 foreach (Vector2 point in sim.Hoard.Append(sim.GatePosition))
                     Assert.That(sim.Pillars.All(p => Vector2.Distance(p.Position, point) > p.Radius + 0.9f), $"seed {seed}");
-                float walk = Vector2.Distance(sim.GatePosition, sim.PartyPosition) / sim.Config.PartySpeed;
+                float walk = sim.WalkTo(sim.GatePosition) / sim.Config.PartySpeed;
                 Assert.That(walk, Is.InRange(2f, sim.Config.EscapeSeconds * 0.6f), $"seed {seed}");
             }
         }
@@ -226,7 +228,7 @@ namespace DungeonCrawlers.Tests
 
         private static void AssertSame(object actual, object expected, string name)
         {
-            if (expected is EnemyStats or HeroStats or ChestStats or ShrineStats or Bargain)
+            if (expected is EnemyStats or HeroStats or ChestStats or ShrineStats or Bargain or MapPlan)
                 foreach (FieldInfo field in expected.GetType().GetFields())
                     AssertSame(field.GetValue(actual), field.GetValue(expected), $"{name}.{field.Name}");
             else if (expected is Array list)

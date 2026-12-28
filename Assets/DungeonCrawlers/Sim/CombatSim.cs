@@ -55,9 +55,12 @@ namespace DungeonCrawlers.Sim
             FirstDungeon = config.Dungeon;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _runeRandom = new SimRandom(seed ^ 0x7A55);
+            _lootRandom = new SimRandom(seed ^ 0x2C6F);
             _ruleRandom = new SimRandom(seed ^ 0x6D21);
             Patron = config.Rules.Find(r => r.Kind == RunRuleKind.Patron);
             _surpriseRandom = new SimRandom(seed ^ 0x60B1);
+            _mapRandom = new SimRandom(seed ^ 0x4D9B);
+            BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
             _gems = new Gem[config.MaxGems];
@@ -114,6 +117,7 @@ namespace DungeonCrawlers.Sim
 
             MoveParty(move);
             MoveHeroes();
+            UpdateMap();
             UpdateRevives();
             UpdateChests();
             UpdateCage();
@@ -124,6 +128,7 @@ namespace DungeonCrawlers.Sim
             CastSignatures();
             HeroAttacks();
             AutoAbilities();
+            DropStars();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -140,6 +145,7 @@ namespace DungeonCrawlers.Sim
 
             SpawnEnemies();
             CollectPickups();
+            CollectItems();
             CollectGems();
             UpdateEnding();
             WatchBossFight();
@@ -164,6 +170,9 @@ namespace DungeonCrawlers.Sim
             if (Traits.Has(PartyTrait.Wild)) speed *= Config.WildSpeed;
             if (WebTime > 0f) speed *= Config.WebbedSpeed;
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
+            // Walking straight at a pillar would otherwise stop the party until the player steers around it.
+            Vector2 around = AroundPillars(PartyPosition, move, 1f);
+            if (around != move) move = around * move.Length();
             PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
             _trail.Record(PartyPosition);
 
@@ -219,7 +228,16 @@ namespace DungeonCrawlers.Sim
 
                 Heal(hero, (PartyRegeneration + hero.Stats.MaxHealth * (hero.Stats.Renewal + TrinketBonus(i, TrinketKind.FieldSatchel))) * StepSeconds);
                 Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
-                hero.Position = MoveTowards(hero.Position, target, Config.HeroSpeed * StepSeconds);
+                float step = Config.HeroSpeed * StepSeconds;
+                if (Map != null && !Map.Fits(hero.Position, target, Config.HeroRadius * 0.5f))
+                {
+                    // Left behind around a corner.
+                    Vector2 way = _toParty.Toward(hero.Position, Config.HeroRadius);
+                    if (way != Vector2.Zero) target = hero.Position + way * step;
+                }
+
+                hero.Position = MoveTowards(hero.Position, target, step);
+                if (Map != null) hero.Position = ClampToRoom(hero.Position, Config.HeroRadius);
             }
         }
 
@@ -330,6 +348,7 @@ namespace DungeonCrawlers.Sim
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
+            if (biter >= 0) ChillBiter(hero, biter);
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             if (biter >= 0 && hero.TauntTime > 0f && hero.Stats.Signature == Signature.DayOfWrath) DamageEnemy(biter, hero.Stats.SignatureDamage, index);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
@@ -337,6 +356,7 @@ namespace DungeonCrawlers.Sim
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
             else damage *= hero.Stats.DamageTaken;
             damage *= 1f - LastStand(hero);
+            damage = ShieldFromItems(index, damage);
             float banner = TrinketBonus(index, TrinketKind.VanguardBanner);
             if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
@@ -353,7 +373,7 @@ namespace DungeonCrawlers.Sim
 
             hero.Health -= damage;
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
-            if (hero.Health > 0f || CheatsDeath(index)) return;
+            if (hero.Health > 0f || CheatsGrave(index) || CheatsDeath(index)) return;
 
             hero.Health = 0f;
             hero.IsDown = true;
@@ -394,6 +414,7 @@ namespace DungeonCrawlers.Sim
 
         private Vector2 ClampToWalls(Vector2 point, float margin)
         {
+            if (Map != null) return Map.PushOutOfWalls(point, margin);
             Vector2 limit = Config.RoomHalfSize - new Vector2(margin);
             Vector2 inRoom = Vector2.Clamp(point, -limit, limit);
             if (!VaultIsOpen || inRoom == point) return inRoom;

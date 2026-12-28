@@ -10,19 +10,20 @@ namespace DungeonCrawlers.Tests
     public class MasteryTests
     {
         /// <summary>A player from before there was anything above level 30.</summary>
-        private static Profile Rich(int level = 30, int gold = 1080000)
+        private static Profile Rich(int level = 30, int gold = 1080000, int gear = 10)
         {
             var profile = new Profile(new SaveData { Version = 1, Gold = gold, DeepestDepth = 19, ChosenDepth = 18 });
             foreach (HeroProgress hero in profile.Roster)
             {
                 hero.Level = level;
-                foreach (Gear gear in Gear.All) hero.Gear.Add(new Rank { Id = gear.Id, Value = Gear.PlainRanks });
+                foreach (string id in new[] { "weapon", "armour", "charm" }) hero.Gear.Add(new Rank { Id = id, Value = gear });
+                hero.HasTradedGear = false;
                 foreach (Skill skill in Skill.All) hero.Skills.Add(new Rank { Id = skill.Id, Value = Skill.BasicRanks });
                 foreach (Upgrade talent in Profile.Talents(hero.Type)) hero.Talents.Add(talent.Name);
                 hero.Prestige = PrestigeClass.For(hero.Type)[0].Id;
             }
 
-            return profile;
+            return new Profile(profile.Data);
         }
 
         [Test]
@@ -41,7 +42,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.Gold, Is.EqualTo(1080000));
             HeroProgress hero = profile.Party[0];
             Assert.That(profile.SkillPoints(hero), Is.EqualTo(1));
-            Assert.That(profile.CanForge(hero, Gear.All[0]));
+            Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
             Assert.That(profile.Learn(hero, Skill.All[0]), "mastery begins at level 30");
             Assert.That(profile.CanPrestige(hero), Is.False);
 
@@ -67,6 +68,67 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.CanLearn(hero, Skill.All[0]), Is.False);
             hero.Level = 30;
             Assert.That(profile.CanLearn(hero, Skill.All[0]));
+        }
+
+        [Test]
+        public void EachChangeOfPrestigeClassCostsTheSameHeroTwiceAsMuch()
+        {
+            Profile profile = Rich(gold: 35000);
+            HeroProgress hero = profile.Party[0], other = profile.Party[1];
+            PrestigeClass[] classes = PrestigeClass.For(hero.Type).ToArray();
+            Assert.That(profile.ChangePrestige(hero, classes[0]), Is.False, "nothing would change");
+            Assert.That(profile.ChangePrestige(hero, PrestigeClass.For(other.Type)[0]), Is.False);
+
+            Assert.That(profile.ChangePrestige(hero, classes[1]));
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(classes[1]));
+            Assert.That(profile.Gold, Is.EqualTo(25000));
+            Assert.That(profile.ChangePrestige(hero, classes[2]));
+            Assert.That(profile.Gold, Is.EqualTo(5000));
+            Assert.That(profile.ChangePrestige(hero, classes[0]), Is.False, "too expensive");
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(classes[2]));
+
+            Assert.That(Profile.PrestigeChangeCost(hero), Is.EqualTo(40000));
+            Assert.That(Profile.PrestigeChangeCost(other), Is.EqualTo(10000), "every hero has their own price");
+            Assert.That(hero.Level, Is.EqualTo(30));
+            Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
+            hero.PrestigeChanges = int.MaxValue;
+            Assert.That(Profile.PrestigeChangeCost(hero), Is.GreaterThan(1000000), "it never overflows");
+        }
+
+        [Test]
+        public void TheFirstPrestigeClassIsFreeAndNeverAChange()
+        {
+            Profile profile = Rich();
+            HeroProgress hero = profile.Party[0];
+            hero.Prestige = "";
+            PrestigeClass choice = PrestigeClass.For(hero.Type)[0];
+            Assert.That(profile.ChangePrestige(hero, choice), Is.False);
+            Assert.That(profile.ChoosePrestige(hero, choice));
+            Assert.That(profile.Gold, Is.EqualTo(1080000));
+            Assert.That(hero.PrestigeChanges, Is.Zero);
+        }
+
+        [Test]
+        public void AChangeGivesUpTheSecondPrestigeClassAndLetsItBeChosenAgain()
+        {
+            Profile profile = Rich(level: HeroLevels.SecondPrestigeLevel);
+            HeroProgress hero = profile.Roster.First(h => h.Type == HeroClass.Druid);
+            PrestigeClass bear = PrestigeClass.Find("shapeshifter"), storm = PrestigeClass.Find("stormcaller");
+            PrestigeClass third = PrestigeClass.For(HeroClass.Druid).Single(p => p != bear && p != storm);
+            hero.Prestige = bear.Id;
+            Assert.That(profile.ChoosePrestige(hero, third));
+
+            Assert.That(profile.ChangePrestige(hero, storm), "even one that clashes with the class before");
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(storm));
+            Assert.That(profile.SecondPrestigeOf(hero), Is.Null);
+            int gold = profile.Gold;
+            Assert.That(profile.ChoosePrestige(hero, third));
+            Assert.That(profile.Gold, Is.EqualTo(gold));
+
+            Assert.That(profile.ChangePrestige(hero, storm), "keeps the first and gives up the second");
+            Assert.That(profile.PrestigeOf(hero), Is.SameAs(storm));
+            Assert.That(profile.CanChoose(hero, third));
+            Assert.That(profile.Prepare(hero, new SimConfig()).Prestige, Is.SameAs(storm));
         }
 
         [Test]
@@ -223,12 +285,13 @@ namespace DungeonCrawlers.Tests
             Assert.That(run.IsOver, Is.False);
             Assert.That(run.Heroes.All(h => !h.IsDown && h.Health > 1f));
             Assert.That(run.SecondChances, Is.Zero);
-            float health = 0f;
-            foreach (Enemy enemy in run.Enemies) health += enemy.Health;
+            // Whoever struck the last blow may have done so from afar.
+            run.AddEnemy(EnemyType.Brute, run.PartyPosition + new Vector2(2f, 0f));
+            int brute = run.Enemies[run.EnemyCount - 1].Id;
             run.Step(Vector2.Zero);
-            float left = 0f;
-            foreach (Enemy enemy in run.Enemies) left += enemy.Health;
-            Assert.That(left, Is.LessThan(health * 0.95f), "the flames burn those around");
+            bool burned = true;
+            foreach (Enemy enemy in run.Enemies) burned &= enemy.Id != brute || enemy.Health < enemy.MaxHealth * 0.5f;
+            Assert.That(burned, "the flames burn those around");
 
             while (!run.IsOver)
             {
@@ -261,10 +324,8 @@ namespace DungeonCrawlers.Tests
                 if (isPair && (!first.GoesWith(second) || string.CompareOrdinal(first.Id, second.Id) > 0)) continue;
                 int won = Enumerable.Range(1, runs).AsParallel().Count(seed =>
                 {
-                    Profile profile = Rich(level: 45);
+                    Profile profile = Rich(level: 45, gear: 16);
                     profile.Data.ChosenDepth = 16;
-                    foreach (HeroProgress hero in profile.Roster)
-                    foreach (Gear gear in Gear.All) hero.Gear.Find(g => g.Id == gear.Id).Value = 16;
                     int slot = Array.FindIndex(profile.Party, h => h.Type == heroClass);
                     if (slot < 0) profile.SetPartyMember(slot = heroClass == HeroClass.Druid || heroClass == HeroClass.Bard || heroClass == HeroClass.Shaman ? 3
                         : heroClass == HeroClass.Fighter || heroClass == HeroClass.Barbarian ? 0 : 1, heroClass);
