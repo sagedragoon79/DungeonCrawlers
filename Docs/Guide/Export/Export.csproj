@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Writes the numbers of the game guide straight from the combat rules. LangVersion matches the Unity compiler. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../Assets/DungeonCrawlers/Sim/**/*.cs" LinkBase="Sim" />
+    <Compile Include="../../../Tests/Sim.Tests/Bots.cs" LinkBase="Bots" />
+  </ItemGroup>
+
+</Project>

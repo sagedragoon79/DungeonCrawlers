@@ -1,0 +1,214 @@
+{
+  "version": "Shows the game as of the evening of December 27, 2026, and all of it is in the build on your PC. Choose a class to see its abilities and compare its prestige classes.",
+  "shots": {
+    "Arrow": "arrow",
+    "Firebolt": "firebolt",
+    "Frostbolt": "frostbolt",
+    "Dagger": "dagger",
+    "ShadowBolt": "shadow bolt",
+    "Spear": "spear",
+    "Missile": "magic missile",
+    "Fireball": "fireball"
+  },
+  "ailments": {
+    "Burn": "burns",
+    "Mark": "marks",
+    "Slow": "slows",
+    "Hold": "holds in place",
+    "Curse": "curses",
+    "Weaken": "weakens",
+    "Chill": "slows a little"
+  },
+  "chestHelp": {
+    "None": "No help with chests.",
+    "Lockpick": "Picks locks on chests.",
+    "Knock": "Casts Knock on chests, which undoes three seconds of the lock at once.",
+    "Smash": "Smashes chests open.",
+    "Pry": "Pries chests open, which helps a little.",
+    "Roots": "Roots help a little with chests.",
+    "Imp": "An imp helps a little with chests.",
+    "Spirits": "Spirits help a little with chests."
+  },
+  "botNote": "Bots played each version {runs} times in the Crypt at {difficulty} times the normal difficulty, with three plain level 1 heroes from the Paladin, Ranger, Wizard and Cleric party. Ten points either way can be luck, and bots don't play like you.",
+  "run": [
+    ["0:00", "You start in the great hall. Gems give upgrade cards: choose one of three each time"],
+    ["Any time", "Explore the side rooms for the key, four chests, an altar, a cursed idol and a healing spring"],
+    ["0:50", "The first surprise"],
+    ["1:25", "A captive in a cage, in some runs"],
+    ["1:50", "A second surprise, in some deeper runs"],
+    ["3:00", "The boss arrives"],
+    ["After", "Grab the hoard and reach the gate within 25 seconds"]
+  ],
+  "formations": [
+    ["Diamond", "One hero in front, one on each side and one at the back."],
+    ["Square", "Two in front and two behind."],
+    ["Snake", "Single file and 15% faster, but everyone is exposed."]
+  ],
+  "escape": "The boss spills eight piles of gold and a gate opens. After 25 seconds the Gravewarden hunts whoever is still inside. At the gate, climb out with the gold, or go deeper for up to four floors in one run. Each floor makes enemies tougher and its boss doubles the sack, but a party that falls loses all of it.",
+  "surprises": [
+    ["Treasure goblin", "Grabs a chest and runs. Catch it within 16 seconds and the chest opens at once, with extra coins.", "Enemy/Goblin"],
+    ["Restless souls", "For 40 seconds, half of the dead leave a soul. Walk over it within 8 seconds or it rises as a Wraith.", "Soul"],
+    ["Cracked wall", "Break through to a vault with a golden chest. The ceiling comes down after 7 seconds.", "CrackedWall"],
+    ["Darkness", "For 45 seconds one hero carries a torch. Enemies in the dark are stronger but drop three times the gold.", "Torch"],
+    ["Waking dungeon", "Every kill disturbs the dungeon. When it wakes, it sends champions that carry treasure.", "WakingEye"]
+  ],
+  "moves": {
+    "Burst": "shoots in every direction",
+    "Charge": "charges along a marked lane",
+    "Fan": "fires a cone of shots",
+    "Eruptions": "makes the floor erupt under every hero",
+    "Pools": "fills the floor with poison pools",
+    "Spiral": "fires a turning stream of shots",
+    "Blink": "vanishes and reappears with a cone of shots"
+  },
+  "dangers": {
+    "FallingStones": "stones fall from the ceiling.",
+    "Hatching": "spider eggs hatch.",
+    "Cracks": "lines of eruptions cross the floor.",
+    "Flood": "poison rises everywhere.",
+    "Volleys": "rows of shots cross the room."
+  },
+  "enemies": {
+    "Skeleton": "Walks up and bites.",
+    "Bat": "Weak but quick.",
+    "Archer": "Keeps its distance and shoots.",
+    "Slime": "Splits into two slimelets.",
+    "Slimelet": "Half of a slime.",
+    "Brute": "Slow, tough and hard to push.",
+    "Spiderling": "Tiny, and comes in packs.",
+    "Webspinner": "Its webs slow the whole party.",
+    "Imp": "Throws fire at the spot where a hero stands.",
+    "Ember": "Runs up and blows itself up.",
+    "Boar": "Lowers its head, then dashes in a straight line.",
+    "Sporecap": "Leaves a poison pool where it dies.",
+    "WitchDoctor": "Heals the enemies around it.",
+    "Shieldbearer": "Its shield stops most of a plain shot, but not blades, blasts or pulses.",
+    "Wraith": "Drifts through walls and pillars.",
+    "Necromancer": "Raises skeletons from a distance.",
+    "Gravewarden": "Hunts a party that lingers after the boss.",
+    "Goblin": "Hurts nobody, but runs off with a chest.",
+    "Egg": "Laid by the Broodmother. Hatches into spiderlings unless it is smashed.",
+    "SoulLantern": "Raised by the Pale Lich. It shields him while it burns."
+  },
+  "locks": [
+    ["Rogue, Bard", "Pick the lock"],
+    ["Wizard", "Casts Knock, which undoes three seconds at once"],
+    ["Barbarian", "Smashes the chest every second"],
+    ["Fighter, Druid, Warlock, Shaman", "Help a little"]
+  ],
+  "boosts": [
+    ["Potion", "Heals every standing hero for 25%"],
+    ["Might", "40% more damage for 8 seconds"],
+    ["Haste", "Attacks 40% faster and walks 20% faster for 8 seconds"],
+    ["Shield", "Half damage for 8 seconds"],
+    ["Magnet", "Pulls in every gem"],
+    ["Hourglass", "Makes all abilities ready"]
+  ],
+  "tanks": {
+    "title": "Tanks compared",
+    "intro": "Every tank led the same Ranger, Wizard and Cleric, who had no prestige classes. Only the hero in front changed. The Rogue shows how the party does without a tank. These runs use the new layouts, boss moves and loot.",
+    "hard": "New heroes at 1.6 times the normal difficulty",
+    "trained": "Heroes at level {level} with skills at rank {skill} and a rare weapon, armour and charm of level {items}",
+    "findings": [
+      ["Juggernaut and Avenger go deepest", "They win 92% and 91% at depth 12, and 26% and 21% at depth 13. Nobody else wins more than 13% there."],
+      ["All five tank prestige classes work", "Shapeshifter, Knight and Guardian win at least 94% at depth 11, and between 61% and 77% at depth 12."],
+      ["Avenger caught up", "It leads with new heroes and is level with Juggernaut further down. Before you had the weaker tanks raised, it was far behind."],
+      ["Crusader is a damage dealer", "It draws no enemies and takes fewer hits than the tanks, but it still does as well as the Knight."],
+      ["The plain Paladin is only a start", "It wins 54% at depth 11, about the same as a plain Fighter or Barbarian. A hero that deep has had a prestige class since level 10."],
+      ["Bots find the new dungeons harder", "With new heroes, the plain party wins about a third of its runs at this difficulty. In the old open room it won more than half."]
+    ],
+    "note": "Bots played each tank {runs} times with trained heroes and half as often with new ones. Half of the runs were played well and half clumsily, with abilities on auto-cast. With 100 runs a depth, 10 points either way can be luck. Bots back away from crowds more than you may, so trust the order more than the exact numbers. A Paladin also gets the Holy party trait from the Cleric, which is included."
+  },
+  "names": {
+    "SirensCall": "Siren's Call"
+  },
+  "fresh": [
+    {
+      "tag": "In the newest build",
+      "intro": "Bots won too few runs with these two on the new maps, so both were raised.",
+      "changes": [
+        ["Stronger Assassin", "Assassinate deals 300 instead of 260 every 8 seconds, and Backstab hits harder and more often. After a kill, what is left of either blow goes on to the next enemy. Bots now win 72% with it, up from 30%."],
+        ["Stronger Cryomancer", "Blizzard deals 100 instead of 60 every 10 seconds, and Frost Nova 50 instead of 30 every 5 seconds. Both reach a little further, and freeze as long as before. Bots now win 63%, up from 39%."]
+      ]
+    },
+    {
+      "tag": "From the build before it",
+      "intro": "You asked for these three things. The details, names and numbers are my choices, so change what you like.",
+      "changes": [
+        ["Random loot instead of +1 gear", "Enemies, chests and bosses drop weapons, armour and charms with random bonuses and legendary powers. Your old gear becomes items that are at least as good."],
+        ["Every boss has a second part", "At 60% health it brings out a move of its own. Charging bosses can be lured into a wall, which dazes them."],
+        ["Five dungeon layouts", "Each dungeon uses the ones that suit it. New inside: gates that fall behind you, a healing spring and sleeping monsters around the key."]
+      ]
+    },
+    {
+      "tag": "Earlier builds",
+      "intro": "These came earlier on December 27.",
+      "changes": [
+        ["Dungeons with rooms and hallways", "A locked treasury, secret passages, traps to disarm and a small map."],
+        ["Three abilities for every class", "A normal attack, one ability on a button and one that goes off by itself, for all classes and prestige classes."],
+        ["Three Fighter prestige classes", "Blademaster has the long Rally, Dragoon has Dragon Leap, and Knight is the tank."],
+        ["Stronger tanks", "The Paladins, the Knight and the Dragoon were raised. Juggernaut and Shapeshifter stayed as they were, as you chose."],
+        ["Another prestige class for gold", "10,000 gold for a hero's first change, and twice as much each time after. A second prestige class is given up with it, and can be chosen again for free."],
+        ["A new name", "The game is now called Scoot. Loot. Boogie."]
+      ]
+    }
+  ],
+  "changes": {
+    "Rings": "three rings of bone break through the floor, each further out. Step into a ring that has just gone.",
+    "Eggs": "lays four eggs, and each hatches five spiderlings after six seconds. Smash them first.",
+    "FireLines": "fire runs out in a cross, then along the lines in between. Stand between the lines and strike, because it is worn out and takes 50% more damage until the fire ends.",
+    "Dive": "dives, follows the party under the floor and bursts out. Leave the red circle.",
+    "Lanterns": "raises three soul lanterns. While one burns he takes only 40% of all damage. Break them, or wait ten seconds."
+  },
+  "traps": {
+    "Spikes": "spikes, which hurt the most.",
+    "Webs": "webs, which hold enemies and slow the party.",
+    "Flames": "flames.",
+    "Spores": "spores, which leave a poison pool.",
+    "Frost": "frost, which freezes enemies and slows the party."
+  },
+  "bosses": "Every boss has a move of its own that it saves for the second part of the fight. A boss that charges into a wall or a pillar is dazed for two seconds and takes 50% more damage.",
+  "map": {
+    "intro": "Every run builds a new map: a great hall in the middle, side rooms around it and hallways between them. Rooms stay dark until you have looked into them, and the small map fills in as you go. Walls stop shots and sight for everyone. Only Wraiths and the Gravewarden walk through them.",
+    "parts": [
+      ["Treasury", "A locked room with the golden chest. Find the key, or pick, smash or knock the lock like a chest.", "GoldenChest"],
+      ["Key and sleeping monsters", "The key lies in a side room among nine sleeping monsters, one of them a giant that drops a boost. They wake when you come close or hurt one.", "Key"],
+      ["Secret passages", "A thin crack in a wall gives them away. One leads to a hidden room with a chest, another is a shortcut.", "CrackedWall"],
+      ["Iron gates", "Two hallways have one. It falls behind the party when at least three enemies chase it, and holds them for six seconds. Shots pass through. A boss smashes it for good.", "GateBars"],
+      ["Healing spring", "Gives every hero 45% of their health, once a floor. It waits until the party is below 75%.", "Spring"],
+      ["Traps", "They hit everyone who stands on them, enemies too. Stay near a trap you have noticed, without stepping on it, to disarm it.", "Trap/Spikes"],
+      ["Scouts", "Rogues, Rangers, Bards and Halflings notice traps and secrets from further away and disarm faster. With a scout, a disarmed trap is rebuilt and goes off six times under enemies only.", "Hero/Rogue/halfling"]
+    ],
+    "layouts": {
+      "Crossroads": ["Crossroads", "A way out on every side of the hall, with small loops around it."],
+      "Galleries": ["Galleries", "Two long galleries on opposite sides."],
+      "Cloister": ["Cloister", "A ring of rooms. Its two ways out meet far from the hall, and the secret room is right behind the hall's wall."],
+      "Winding": ["Winding", "One loop, and one long way to a distant gallery with a hidden shortcut back."],
+      "LongHalls": ["Long halls", "Very long halls above and below the great one."]
+    }
+  },
+  "loot": {
+    "intro": "Enemies drop weapons, armour and charms with random bonuses, which replace the old gear ranks. The party keeps everything it picks up, even when a run is lost. A run brings about seven items: mostly magic and rare ones, and a legendary every second or third run.",
+    "rarities": {
+      "Common": "No random bonuses.",
+      "Magic": "1 or 2 random bonuses.",
+      "Rare": "3 or 4 random bonuses.",
+      "Legendary": "3 random bonuses and a power of its own."
+    },
+    "sources": [
+      ["Bosses", "Two items: one at least rare, one at least magic."],
+      ["Golden chest and Gravewarden", "One item that is at least rare. Rare drops like these turn out legendary three times as often."],
+      ["Other chests and the treasure goblin", "One item that is at least magic. A goblin that grabbed the golden chest drops a rare one."],
+      ["Champions", "One in five drops an item that is at least magic."],
+      ["Other enemies", "Now and then, and more often from tougher ones."]
+    ],
+    "smith": [
+      ["One bag for everyone", "It holds {bag} items. When it is full, the least valuable one is sold. Each item shows how much better or worse it is for the chosen hero."],
+      ["Party wears the best", "One button dresses all four heroes from the bag."],
+      ["Change a bonus", "Swaps one random bonus for another. Each change of the same item costs 40% more than the last."],
+      ["Reforge", "Raises an old favourite to the level of the deepest open depth."],
+      ["Mystery item", "You choose weapon, armour or charm. It is always at least magic."],
+      ["Your old gear", "Each hero's ranks become items with the hero's name. They are at least as strong and hold as many runes."]
+    ]
+  }
+}

@@ -1,0 +1,6164 @@
+{
+  "classes": [
+    {
+      "name": "Paladin",
+      "color": "#5999ff",
+      "summary": "Holy sword sweeps, and Lay on Hands for badly hurt heroes. Revives 25% faster. Taunt makes enemies rush in and blocks most damage. Hits shatter frozen enemies.",
+      "trait": "Holy",
+      "race": "human",
+      "stats": {
+        "Attack": "Sweep",
+        "Signature": "Taunt",
+        "Shot": "Arrow",
+        "OnHit": "None",
+        "MaxHealth": 165,
+        "Damage": 17,
+        "Power": 1,
+        "Cooldown": 0.8,
+        "Range": 2.4,
+        "Pierce": 1,
+        "PatchDamage": 1,
+        "ArcDegrees": 130,
+        "Knockback": 0.7,
+        "Shots": 1,
+        "Auto": "LayOnHands",
+        "AutoCooldown": 13,
+        "AutoHeal": 18,
+        "AutoAilments": "None",
+        "HolyDamage": 1.3,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 0.92,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1.25,
+        "Companion": "Wolf",
+        "SignatureCooldown": 12,
+        "SignatureRadius": 7,
+        "SignatureDuration": 3.5,
+        "SignatureAilments": "None",
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "None",
+        "Prayer": 0.75
+      },
+      "upgrades": [
+        {
+          "Name": "Heavy Blade",
+          "Description": "Sweep deals 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Long Reach",
+          "Description": "Sweep reaches further and wider",
+          "quest": false
+        },
+        {
+          "Name": "Iron Skin",
+          "Description": "25% more health",
+          "quest": false
+        },
+        {
+          "Name": "Challenge",
+          "Description": "Taunt lasts longer and returns sooner",
+          "quest": false
+        },
+        {
+          "Name": "Retribution",
+          "Description": "Enemies that bite the Paladin are struck back. 10% more health",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "crusader",
+          "Name": "Crusader",
+          "Description": "A Burning Blade. Consecration burns enemies and heals heroes. Holy Flare weakens.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Consecration",
+            "Shot": "Arrow",
+            "OnHit": "Burn",
+            "MaxHealth": 165,
+            "Damage": 22.1,
+            "Power": 1,
+            "Cooldown": 0.8,
+            "Range": 2.4,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "ArcDegrees": 130,
+            "Knockback": 0.7,
+            "Shots": 1,
+            "Auto": "HolyFlare",
+            "AutoCooldown": 7,
+            "AutoDamage": 25,
+            "AutoRadius": 2.6,
+            "AutoAilments": "Weaken",
+            "HolyDamage": 1.7,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 0.846,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.25,
+            "Companion": "Wolf",
+            "SignatureCooldown": 11,
+            "SignatureRadius": 3.4,
+            "SignatureDuration": 5,
+            "SignatureDamage": 14,
+            "SignatureAilments": "Burn",
+            "SignatureHeal": 6,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None",
+            "Prayer": 0.75
+          }
+        },
+        {
+          "Id": "guardian",
+          "Name": "Guardian",
+          "Description": "Bashes weaken. Divine Shield draws enemies in vain. The party takes 8% less damage.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "DivineShield",
+            "Shot": "Arrow",
+            "OnHit": "Weaken",
+            "MaxHealth": 181.5,
+            "Damage": 23.8,
+            "Power": 1,
+            "Cooldown": 0.8,
+            "Range": 2.4,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "ArcDegrees": 130,
+            "Knockback": 0.91,
+            "Shots": 1,
+            "Auto": "LayOnHands",
+            "AutoCooldown": 10,
+            "AutoHeal": 24,
+            "AutoAilments": "None",
+            "AutoName": "Greater Lay on Hands",
+            "HolyDamage": 1.3,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 0.846,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 0.92,
+            "PartyReviveSpeed": 1.25,
+            "Companion": "Wolf",
+            "SignatureCooldown": 13,
+            "SignatureRadius": 7,
+            "SignatureDuration": 3,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None",
+            "Prayer": 0.75
+          }
+        },
+        {
+          "Id": "avenger",
+          "Name": "Avenger",
+          "Description": "Hits harder when hurt, and every hit heals. Day of Wrath strikes back, Rebuke throws.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "DayOfWrath",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 198,
+            "Damage": 17,
+            "Power": 1,
+            "Cooldown": 0.8,
+            "Range": 2.4,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "ArcDegrees": 130,
+            "Knockback": 0.7,
+            "Shots": 1,
+            "Auto": "Rebuke",
+            "AutoCooldown": 6,
+            "AutoDamage": 25,
+            "AutoRadius": 2.6,
+            "AutoAilments": "None",
+            "AutoPush": 1.5,
+            "HolyDamage": 1.3,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "Rage": 0.6,
+            "LifeSteal": 0.02,
+            "DamageTaken": 0.846,
+            "Thorns": 0.7,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.25,
+            "Companion": "Wolf",
+            "SignatureCooldown": 10,
+            "SignatureRadius": 7,
+            "SignatureDuration": 4,
+            "SignatureDamage": 30,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None",
+            "Prayer": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ranger",
+      "color": "#66e673",
+      "summary": "Shoots piercing arrows from afar. Caltrops slow enemies that come close. Spots traps and secrets. Volley rains arrows and marks enemies to take more damage.",
+      "trait": "Wild",
+      "race": "elf",
+      "stats": {
+        "Attack": "Shoot",
+        "Signature": "Volley",
+        "Shot": "Arrow",
+        "OnHit": "None",
+        "MaxHealth": 95,
+        "Damage": 12.5,
+        "Scouting": 1,
+        "Power": 1,
+        "Cooldown": 0.55,
+        "Range": 8,
+        "Radius": 0.12,
+        "ProjectileSpeed": 14,
+        "Pierce": 3,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "Caltrops",
+        "AutoCooldown": 8,
+        "AutoDamage": 10,
+        "AutoRadius": 2.4,
+        "AutoAilments": "Chill",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 12,
+        "SignatureReach": 8,
+        "SignatureRadius": 2.4,
+        "SignatureDuration": 1.5,
+        "SignatureDamage": 10,
+        "SignatureAilments": "None",
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "None"
+      },
+      "upgrades": [
+        {
+          "Name": "Sharp Arrows",
+          "Description": "Arrows deal 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Quick Draw",
+          "Description": "Shoots 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Split Shot",
+          "Description": "One more arrow per shot, each 8% weaker",
+          "quest": false
+        },
+        {
+          "Name": "Arrow Storm",
+          "Description": "Volley is wider and hits 25% harder",
+          "quest": false
+        },
+        {
+          "Name": "Heartseeker",
+          "Description": "Arrows deal 15% more damage, and hit brutes and bosses even harder",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "monster-hunter",
+          "Name": "Monster Hunter",
+          "Description": "Arrows mark and hurt big enemies more. Killing Shot. Bear Traps hold enemies close by.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "KillingShot",
+            "Shot": "Arrow",
+            "OnHit": "Mark",
+            "MaxHealth": 95,
+            "Damage": 13.75,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.55,
+            "Range": 8,
+            "Radius": 0.12,
+            "ProjectileSpeed": 14,
+            "Pierce": 3,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "BearTrap",
+            "AutoCooldown": 7,
+            "AutoDamage": 20,
+            "AutoRadius": 2.4,
+            "AutoAilments": "Hold",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1.6,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 9,
+            "SignatureReach": 9,
+            "SignatureDamage": 260,
+            "SignatureAilments": "Mark",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None"
+          }
+        },
+        {
+          "Id": "beastmaster",
+          "Name": "Beastmaster",
+          "Description": "Two wolves, Call of the Pack for a crowd, and a Wolf Guard against enemies close by.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "CallOfThePack",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 95,
+            "Damage": 12.5,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.55,
+            "Range": 8,
+            "Radius": 0.12,
+            "ProjectileSpeed": 14,
+            "Pierce": 3,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "WolfGuard",
+            "AutoCooldown": 6,
+            "AutoDamage": 25,
+            "AutoRadius": 2.5,
+            "AutoAilments": "None",
+            "AutoPush": 0.8,
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companions": 2,
+            "Companion": "Wolf",
+            "CompanionDamage": 1.2,
+            "SignatureCooldown": 12,
+            "SignatureReach": 8,
+            "SignatureRadius": 2.8,
+            "SignatureDuration": 2.5,
+            "SignatureDamage": 16,
+            "SignatureAilments": "Slow",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None"
+          }
+        },
+        {
+          "Id": "arcane-archer",
+          "Name": "Arcane Archer",
+          "Description": "Exploding arrows, a Starfall on the biggest crowd, and an Arcane Burst that throws back.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "Starfall",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 95,
+            "Damage": 17.5,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.55,
+            "Range": 8,
+            "Radius": 0.12,
+            "ProjectileSpeed": 14,
+            "Pierce": 3,
+            "BlastRadius": 1.4,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "ArcaneBurst",
+            "AutoCooldown": 6,
+            "AutoDamage": 20,
+            "AutoRadius": 2.6,
+            "AutoAilments": "None",
+            "AutoPush": 2,
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureReach": 8,
+            "SignatureRadius": 3,
+            "SignatureDuration": 2,
+            "SignatureDamage": 20,
+            "SignatureAilments": "Mark",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wizard",
+      "color": "#4cd9f2",
+      "summary": "Throws burning firebolts. An Arcane Nova strikes enemies that come too close. Ice Storm hurts and slows the biggest group in range.",
+      "trait": "Arcane",
+      "race": "gnome",
+      "stats": {
+        "Attack": "Shoot",
+        "Signature": "IceStorm",
+        "Shot": "Firebolt",
+        "OnHit": "Burn",
+        "MaxHealth": 90,
+        "Damage": 42,
+        "Power": 1,
+        "Cooldown": 1,
+        "Range": 7.5,
+        "Radius": 0.2,
+        "ProjectileSpeed": 12,
+        "Pierce": 1,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "ArcaneNova",
+        "AutoCooldown": 5,
+        "AutoDamage": 30,
+        "AutoRadius": 2.6,
+        "AutoAilments": "None",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 12,
+        "SignatureReach": 7.5,
+        "SignatureRadius": 3,
+        "SignatureDuration": 4,
+        "SignatureDamage": 12,
+        "SignatureAilments": "None",
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Knock",
+        "ChestPower": 3
+      },
+      "upgrades": [
+        {
+          "Name": "Hot Flames",
+          "Description": "Firebolt deals 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Big Blast",
+          "Description": "Arcane Nova reaches further and is 25% stronger",
+          "quest": false
+        },
+        {
+          "Name": "Quick Casting",
+          "Description": "Casts 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Deep Freeze",
+          "Description": "Ice Storm is wider, lasts longer and hits 10% harder",
+          "quest": false
+        },
+        {
+          "Name": "Twin Flames",
+          "Description": "One more bolt per cast, each 14% weaker",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "pyromancer",
+          "Name": "Pyromancer",
+          "Description": "Exploding Fireballs, a Blastnova all around, and a Flame Wave at whoever comes close.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "Blastnova",
+            "Shot": "Fireball",
+            "OnHit": "Burn",
+            "MaxHealth": 90,
+            "Damage": 35.7,
+            "Power": 1,
+            "Cooldown": 1,
+            "Range": 7.5,
+            "Radius": 0.2,
+            "ProjectileSpeed": 12,
+            "Pierce": 1,
+            "BlastRadius": 1.8,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "FlameWave",
+            "AutoCooldown": 5,
+            "AutoDamage": 25,
+            "AutoRadius": 3.2,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 3,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 10,
+            "SignatureRadius": 4.5,
+            "SignatureDamage": 55,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Knock",
+            "ChestPower": 3
+          }
+        },
+        {
+          "Id": "cryomancer",
+          "Name": "Cryomancer",
+          "Description": "Frostbolts slow, Blizzard freezes a wide area, and Frost Nova freezes whoever is close.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "Blizzard",
+            "Shot": "Frostbolt",
+            "OnHit": "Slow",
+            "MaxHealth": 90,
+            "Damage": 63,
+            "Power": 1,
+            "Cooldown": 1,
+            "Range": 7.5,
+            "Radius": 0.2,
+            "ProjectileSpeed": 12,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "FrostNova",
+            "AutoCooldown": 5,
+            "AutoDamage": 50,
+            "AutoRadius": 3,
+            "AutoSeconds": 2,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 10,
+            "SignatureReach": 7.5,
+            "SignatureRadius": 4,
+            "SignatureDuration": 2.5,
+            "SignatureDamage": 100,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Knock",
+            "ChestPower": 3
+          }
+        },
+        {
+          "Id": "archmage",
+          "Name": "Archmage",
+          "Description": "Magic Missiles that grow in number, Time Stop, and a far stronger Arcane Nova.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "TimeStop",
+            "Shot": "Missile",
+            "OnHit": "Burn",
+            "MaxHealth": 90,
+            "Damage": 25.2,
+            "Power": 1,
+            "Cooldown": 1,
+            "Range": 7.5,
+            "Radius": 0.2,
+            "ProjectileSpeed": 12,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Shots": 3,
+            "Auto": "ArcaneNova",
+            "AutoCooldown": 5,
+            "AutoDamage": 80,
+            "AutoRadius": 3.2,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 20,
+            "SignatureRadius": 6,
+            "SignatureDuration": 3.5,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Knock",
+            "ChestPower": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleric",
+      "color": "#ffd966",
+      "summary": "Pulses heal heroes and burn the undead. A Prayer mends the badly hurt. Revives 50% faster. Sanctuary heals inside it. Burning enemies that die there heal more.",
+      "trait": "Holy",
+      "race": "dwarf",
+      "stats": {
+        "Attack": "Pulse",
+        "Signature": "Sanctuary",
+        "Shot": "Arrow",
+        "OnHit": "None",
+        "MaxHealth": 110,
+        "Damage": 15,
+        "Power": 1,
+        "Cooldown": 1.4,
+        "Range": 2.9,
+        "Radius": 2.9,
+        "Pierce": 1,
+        "PatchDamage": 1,
+        "Heal": 2.6,
+        "Shots": 1,
+        "Auto": "Prayer",
+        "AutoCooldown": 12,
+        "AutoHeal": 12,
+        "AutoAilments": "None",
+        "HolyDamage": 1.5,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1.5,
+        "Companion": "Wolf",
+        "SignatureCooldown": 16,
+        "SignatureRadius": 2.6,
+        "SignatureDuration": 5,
+        "SignatureAilments": "None",
+        "SignatureHeal": 6,
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "None",
+        "Prayer": 0.75
+      },
+      "upgrades": [
+        {
+          "Name": "Holy Might",
+          "Description": "Pulse deals 30% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Mending",
+          "Description": "Pulse heals 40% more",
+          "quest": false
+        },
+        {
+          "Name": "Wide Grace",
+          "Description": "Pulse reaches 14% further",
+          "quest": false
+        },
+        {
+          "Name": "Hallowed Ground",
+          "Description": "Sanctuary lasts longer and heals more",
+          "quest": false
+        },
+        {
+          "Name": "Radiance",
+          "Description": "Pulse pushes enemies back and comes 10% faster",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "high-priest",
+          "Name": "High Priest",
+          "Description": "Heals and revives better. Miracle raises the fallen, a Guardian Angel saves the dying.",
+          "stats": {
+            "Attack": "Pulse",
+            "Signature": "Miracle",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 110,
+            "Damage": 15,
+            "Power": 1,
+            "Cooldown": 1.4,
+            "Range": 2.9,
+            "Radius": 2.9,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Heal": 4.42,
+            "Shots": 1,
+            "Auto": "GuardianAngel",
+            "AutoCooldown": 20,
+            "AutoHeal": 50,
+            "AutoAilments": "None",
+            "HolyDamage": 1.5,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 2.5,
+            "Companion": "Wolf",
+            "SignatureCooldown": 20,
+            "SignatureAilments": "None",
+            "SignatureHeal": 45,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None",
+            "Prayer": 0.75
+          }
+        },
+        {
+          "Id": "war-priest",
+          "Name": "War Priest",
+          "Description": "The pulse is a hammer that pushes. Holy Wrath strikes a crowd, Smite whoever is close.",
+          "stats": {
+            "Attack": "Pulse",
+            "Signature": "HolyWrath",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 110,
+            "Damage": 24,
+            "Power": 1,
+            "Cooldown": 1.4,
+            "Range": 3.48,
+            "Radius": 3.48,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Knockback": 0.6,
+            "Heal": 2.6,
+            "Shots": 1,
+            "Auto": "Smite",
+            "AutoCooldown": 6,
+            "AutoDamage": 30,
+            "AutoRadius": 2.8,
+            "AutoAilments": "Weaken",
+            "HolyDamage": 1.5,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.5,
+            "Companion": "Wolf",
+            "SignatureCooldown": 11,
+            "SignatureReach": 7.5,
+            "SignatureRadius": 3,
+            "SignatureDamage": 80,
+            "SignatureAilments": "Weaken",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "None",
+            "Prayer": 0.75
+          }
+        },
+        {
+          "Id": "oracle",
+          "Name": "Oracle",
+          "Description": "The pulse slows. Hallowed Ground halves damage, Foresight softens blows for everyone.",
+          "stats": {
+            "Attack": "Pulse",
+            "Signature": "Sanctuary",
+            "Shot": "Arrow",
+            "OnHit": "Slow",
+            "MaxHealth": 110,
+            "Damage": 15,
+            "Power": 1,
+            "Cooldown": 1.4,
+            "Range": 2.9,
+            "Radius": 2.9,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Heal": 3.12,
+            "Shots": 1,
+            "Auto": "Foresight",
+            "AutoCooldown": 14,
+            "AutoSeconds": 3,
+            "AutoAilments": "None",
+            "HolyDamage": 1.5,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.5,
+            "Companion": "Wolf",
+            "SignatureCooldown": 13,
+            "SignatureRadius": 3.4,
+            "SignatureDuration": 5,
+            "SignatureAilments": "None",
+            "SignatureName": "Hallowed Ground",
+            "SignatureHeal": 7,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 0.5,
+            "ChestHelp": "None",
+            "Prayer": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rogue",
+      "color": "#bfc7e0",
+      "summary": "Throws fast daggers that often hit critically. A Smoke Bomb blinds enemies that come close. Spots traps and secrets. Shadow Strike chains six heavy hits through a tight group or a single boss.",
+      "trait": "Shadow",
+      "race": "halfling",
+      "stats": {
+        "Attack": "Shoot",
+        "Signature": "ShadowStrike",
+        "Shot": "Dagger",
+        "OnHit": "None",
+        "MaxHealth": 90,
+        "Damage": 15,
+        "Scouting": 1,
+        "Power": 1,
+        "Cooldown": 0.4,
+        "Range": 6,
+        "Radius": 0.12,
+        "ProjectileSpeed": 16,
+        "Pierce": 1,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "SmokeBomb",
+        "AutoCooldown": 7,
+        "AutoDamage": 15,
+        "AutoRadius": 2.4,
+        "AutoAilments": "Slow, Weaken",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritChance": 0.25,
+        "CritDamage": 2.5,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 11,
+        "SignatureReach": 7,
+        "SignatureRadius": 2.2,
+        "SignatureDamage": 60,
+        "SignatureAilments": "None",
+        "Strikes": 6,
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Lockpick",
+        "ChestPower": 1
+      },
+      "upgrades": [
+        {
+          "Name": "Keen Edge",
+          "Description": "Attacks deal 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Quick Hands",
+          "Description": "Attacks 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Weak Spots",
+          "Description": "10% more critical hits, and they hurt more",
+          "quest": false
+        },
+        {
+          "Name": "Shadow Flurry",
+          "Description": "Shadow Strike hits once more and 15% harder",
+          "quest": false
+        },
+        {
+          "Name": "Fan of Knives",
+          "Description": "One more dagger per throw, each 14% weaker",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "assassin",
+          "Name": "Assassin",
+          "Description": "Deadlier critical hits. Assassinate and Backstab go on to the next enemy after a kill.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "Assassinate",
+            "Shot": "Dagger",
+            "OnHit": "None",
+            "MaxHealth": 90,
+            "Damage": 15,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.4,
+            "Range": 6,
+            "Radius": 0.12,
+            "ProjectileSpeed": 16,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "Backstab",
+            "AutoCooldown": 3.5,
+            "AutoDamage": 70,
+            "AutoRadius": 2.4,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritChance": 0.37,
+            "CritDamage": 3.5,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 8,
+            "SignatureReach": 7,
+            "SignatureDamage": 300,
+            "SignatureAilments": "None",
+            "Strikes": 6,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Lockpick",
+            "ChestPower": 1
+          }
+        },
+        {
+          "Id": "shadowdancer",
+          "Name": "Shadowdancer",
+          "Description": "Daggers pass through enemies. Shadow Dance strikes ten times, Shadowstep all around.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "ShadowStrike",
+            "Shot": "Dagger",
+            "OnHit": "None",
+            "MaxHealth": 90,
+            "Damage": 15,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.4,
+            "Range": 6,
+            "Radius": 0.12,
+            "ProjectileSpeed": 16,
+            "Pierce": 2,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "Shadowstep",
+            "AutoCooldown": 5,
+            "AutoDamage": 40,
+            "AutoRadius": 2.5,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritChance": 0.25,
+            "CritDamage": 2.5,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 8.5,
+            "SignatureReach": 7,
+            "SignatureRadius": 2.2,
+            "SignatureDamage": 60,
+            "SignatureAilments": "None",
+            "SignatureName": "Shadow Dance",
+            "Strikes": 10,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Lockpick",
+            "ChestPower": 1
+          }
+        },
+        {
+          "Id": "trickster",
+          "Name": "Trickster",
+          "Description": "A fan of slowing daggers, a Decoy that enemies run after, and Flash Powder that stuns.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "Decoy",
+            "Shot": "Dagger",
+            "OnHit": "Slow",
+            "MaxHealth": 90,
+            "Damage": 9,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.4,
+            "Range": 6,
+            "Radius": 0.12,
+            "ProjectileSpeed": 16,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "Shots": 3,
+            "Auto": "FlashPowder",
+            "AutoCooldown": 8,
+            "AutoDamage": 10,
+            "AutoRadius": 2.5,
+            "AutoSeconds": 1.5,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritChance": 0.25,
+            "CritDamage": 2.5,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 13,
+            "SignatureReach": 6,
+            "SignatureRadius": 3,
+            "SignatureDuration": 3,
+            "SignatureDamage": 80,
+            "SignatureAilments": "None",
+            "Strikes": 6,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Lockpick",
+            "ChestPower": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Druid",
+      "color": "#b2cc40",
+      "summary": "Thorn patches slow and hurt. A Healing Bloom mends the whole party when it is hurt. Entangle roots a whole crowd to the spot.",
+      "trait": "Wild",
+      "race": "elf",
+      "stats": {
+        "Attack": "Thorns",
+        "Signature": "Entangle",
+        "Shot": "Arrow",
+        "OnHit": "Slow",
+        "MaxHealth": 105,
+        "Damage": 7,
+        "Power": 1,
+        "Cooldown": 1.3,
+        "Range": 7,
+        "Radius": 1.5,
+        "Pierce": 1,
+        "PatchSeconds": 3,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "HealingBloom",
+        "AutoCooldown": 8,
+        "AutoHeal": 12,
+        "AutoAilments": "None",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 13,
+        "SignatureReach": 8,
+        "SignatureRadius": 3,
+        "SignatureDuration": 3.5,
+        "SignatureDamage": 10,
+        "SignatureAilments": "None",
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Roots",
+        "ChestPower": 0.4
+      },
+      "upgrades": [
+        {
+          "Name": "Wild Power",
+          "Description": "Attacks deal 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Fast Growth",
+          "Description": "Attacks and Healing Bloom come 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Spreading Reach",
+          "Description": "Attacks reach further",
+          "quest": false
+        },
+        {
+          "Name": "Deep Roots",
+          "Description": "Entangle is wider, longer and hits 20% harder",
+          "quest": false
+        },
+        {
+          "Name": "Heart of the Forest",
+          "Description": "The whole party slowly regains health",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "shapeshifter",
+          "Name": "Shapeshifter",
+          "Description": "A bear with twice the health. Its Roar draws enemies, and Regrowth heals its wounds.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Roar",
+            "Shot": "Arrow",
+            "OnHit": "Slow",
+            "MaxHealth": 210,
+            "Damage": 30.1,
+            "Power": 1,
+            "Cooldown": 0.91,
+            "Range": 3.2,
+            "Radius": 1.5,
+            "Pierce": 1,
+            "ThrowRange": 7,
+            "PatchSeconds": 3,
+            "PatchDamage": 0.2,
+            "ArcDegrees": 200,
+            "Knockback": 0.6,
+            "Shots": 1,
+            "Auto": "Regrowth",
+            "AutoCooldown": 9,
+            "AutoHeal": 60,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureRadius": 6,
+            "SignatureDuration": 3,
+            "SignatureDamage": 20,
+            "SignatureAilments": "None",
+            "SignatureHeal": 15,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Roots",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "stormcaller",
+          "Name": "Stormcaller",
+          "Description": "Jumping lightning, a Tempest whose rain heals the party, and a Thunderclap close by.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "Tempest",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 105,
+            "Damage": 25.9,
+            "Power": 1,
+            "Cooldown": 1.3,
+            "Range": 7,
+            "Radius": 2.8,
+            "Pierce": 1,
+            "Jumps": 4,
+            "PatchSeconds": 3,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "Thunderclap",
+            "AutoCooldown": 6,
+            "AutoDamage": 30,
+            "AutoRadius": 2.7,
+            "AutoAilments": "None",
+            "AutoPush": 1.5,
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureReach": 8,
+            "SignatureRadius": 3,
+            "SignatureDuration": 3.5,
+            "SignatureDamage": 16,
+            "SignatureAilments": "Slow",
+            "SignatureHeal": 25,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Roots",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "grove-keeper",
+          "Name": "Grove Keeper",
+          "Description": "Wider thorns, an Ancient Grove that heals and roots, and a Great Bloom. Faster revives.",
+          "stats": {
+            "Attack": "Thorns",
+            "Signature": "AncientGrove",
+            "Shot": "Arrow",
+            "OnHit": "Slow",
+            "MaxHealth": 105,
+            "Damage": 7,
+            "Power": 1,
+            "Cooldown": 1.3,
+            "Range": 7,
+            "Radius": 1.875,
+            "Pierce": 1,
+            "PatchSeconds": 3,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "HealingBloom",
+            "AutoCooldown": 8,
+            "AutoHeal": 16,
+            "AutoAilments": "None",
+            "AutoName": "Great Bloom",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.25,
+            "PartyRegeneration": 0.8,
+            "Companion": "Wolf",
+            "SignatureCooldown": 13,
+            "SignatureReach": 6,
+            "SignatureRadius": 3.4,
+            "SignatureDuration": 4,
+            "SignatureDamage": 10,
+            "SignatureAilments": "Hold",
+            "SignatureHeal": 6,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Roots",
+            "ChestPower": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "name": "Warlock",
+      "color": "#f259bf",
+      "summary": "Curses enemies, who burst when they die. Dread weakens those who come close. Soul Drain turns a crowd's life into healing.",
+      "trait": "Shadow",
+      "race": "fiendkin",
+      "stats": {
+        "Attack": "Shoot",
+        "Signature": "SoulDrain",
+        "Shot": "ShadowBolt",
+        "OnHit": "Curse",
+        "MaxHealth": 90,
+        "Damage": 20,
+        "Power": 1,
+        "Cooldown": 0.9,
+        "Range": 7.5,
+        "Radius": 0.2,
+        "ProjectileSpeed": 11,
+        "Pierce": 2,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "Dread",
+        "AutoCooldown": 7,
+        "AutoDamage": 15,
+        "AutoRadius": 2.6,
+        "AutoAilments": "Slow, Weaken",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1.4,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "CurseDamage": 20,
+        "CurseRadius": 1.7,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 14,
+        "SignatureReach": 7.5,
+        "SignatureRadius": 2.7,
+        "SignatureDuration": 3,
+        "SignatureDamage": 13,
+        "SignatureAilments": "None",
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "DrainShare": 0.02,
+        "ChestHelp": "Imp",
+        "ChestPower": 0.4
+      },
+      "upgrades": [
+        {
+          "Name": "Dark Power",
+          "Description": "Shadow bolts deal 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Fast Whispers",
+          "Description": "Casts 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Spite",
+          "Description": "Curses burst wider and 30% harder",
+          "quest": false
+        },
+        {
+          "Name": "Soul Hunger",
+          "Description": "Soul Drain is wider and drains 25% more",
+          "quest": false
+        },
+        {
+          "Name": "Blood Pact",
+          "Description": "1% of damage dealt returns as health. 5% more damage",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "necromancer",
+          "Name": "Necromancer",
+          "Description": "Two skeletons, more when you Raise the Dead, and Bone Spikes that hold enemies close by.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "RaiseTheDead",
+            "Shot": "ShadowBolt",
+            "OnHit": "Curse",
+            "MaxHealth": 90,
+            "Damage": 20,
+            "Power": 1,
+            "Cooldown": 0.9,
+            "Range": 7.5,
+            "Radius": 0.2,
+            "ProjectileSpeed": 11,
+            "Pierce": 2,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "BoneSpikes",
+            "AutoCooldown": 7,
+            "AutoDamage": 25,
+            "AutoRadius": 2.6,
+            "AutoAilments": "Hold",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1.4,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "CurseDamage": 20,
+            "CurseRadius": 1.7,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companions": 2,
+            "Companion": "Skeleton",
+            "CompanionDamage": 0.6,
+            "SignatureCooldown": 15,
+            "SignatureRadius": 5,
+            "SignatureDuration": 8,
+            "SignatureAilments": "None",
+            "Raised": 4,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "DrainShare": 0.02,
+            "ChestHelp": "Imp",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "demonologist",
+          "Name": "Demonologist",
+          "Description": "Exploding, burning bolts. Summon Demon crushes a crowd, Hellfire burns all around.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "SummonDemon",
+            "Shot": "ShadowBolt",
+            "OnHit": "Burn, Curse",
+            "MaxHealth": 90,
+            "Damage": 26,
+            "Power": 1,
+            "Cooldown": 0.9,
+            "Range": 7.5,
+            "Radius": 0.2,
+            "ProjectileSpeed": 11,
+            "Pierce": 2,
+            "BlastRadius": 1.6,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "Hellfire",
+            "AutoCooldown": 6,
+            "AutoDamage": 25,
+            "AutoRadius": 2.7,
+            "AutoAilments": "Burn",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1.4,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "CurseDamage": 20,
+            "CurseRadius": 1.7,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureReach": 7.5,
+            "SignatureRadius": 3,
+            "SignatureDamage": 90,
+            "SignatureAilments": "Burn",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "DrainShare": 0.02,
+            "ChestHelp": "Imp",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "hexer",
+          "Name": "Hexer",
+          "Description": "Curses spread. Doom curses and marks everyone far around, Hex whoever comes close.",
+          "stats": {
+            "Attack": "Shoot",
+            "Signature": "Doom",
+            "Shot": "ShadowBolt",
+            "OnHit": "Curse",
+            "MaxHealth": 90,
+            "Damage": 20,
+            "Power": 1,
+            "Cooldown": 0.9,
+            "Range": 7.5,
+            "Radius": 0.2,
+            "ProjectileSpeed": 11,
+            "Pierce": 2,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "Hex",
+            "AutoCooldown": 6,
+            "AutoDamage": 15,
+            "AutoRadius": 2.7,
+            "AutoAilments": "Curse, Weaken",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1.4,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "CurseDamage": 23,
+            "CurseRadius": 1.955,
+            "CurseSpreads": true,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureRadius": 6.5,
+            "SignatureDamage": 25,
+            "SignatureAilments": "Mark, Curse",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "DrainShare": 0.02,
+            "ChestHelp": "Imp",
+            "ChestPower": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "name": "Barbarian",
+      "color": "#ff6b4c",
+      "summary": "Spins a great axe and hits harder when wounded. A Ground Stomp slows enemies around. Leap crashes into the biggest crowd and heals for each hit.",
+      "trait": "Martial",
+      "race": "orc",
+      "stats": {
+        "Attack": "Sweep",
+        "Signature": "Leap",
+        "Shot": "Arrow",
+        "OnHit": "None",
+        "MaxHealth": 150,
+        "Damage": 31,
+        "Power": 1,
+        "Cooldown": 1.1,
+        "Range": 2.5,
+        "Pierce": 1,
+        "PatchDamage": 1,
+        "ArcDegrees": 360,
+        "Knockback": 0.5,
+        "Shots": 1,
+        "Auto": "GroundStomp",
+        "AutoCooldown": 6,
+        "AutoDamage": 25,
+        "AutoRadius": 2.8,
+        "AutoAilments": "Slow",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "Rage": 0.6,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 11,
+        "SignatureReach": 7,
+        "SignatureRadius": 2.7,
+        "SignatureDuration": 0.35,
+        "SignatureDamage": 60,
+        "SignatureAilments": "None",
+        "SignatureHeal": 1.5,
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Smash",
+        "ChestPower": 1
+      },
+      "upgrades": [
+        {
+          "Name": "Great Axe",
+          "Description": "Axe deals 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Wild Swings",
+          "Description": "Swings 14% faster and reaches further",
+          "quest": false
+        },
+        {
+          "Name": "Thick Hide",
+          "Description": "20% more health and more rage",
+          "quest": false
+        },
+        {
+          "Name": "Earthshaker",
+          "Description": "Leap returns sooner and hits 25% harder",
+          "quest": false
+        },
+        {
+          "Name": "Savage Blows",
+          "Description": "10% more critical hits, and they hurt much more",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "berserker",
+          "Name": "Berserker",
+          "Description": "A faster axe and twice the rage, but less health. Frenzy, and Bloodlust when hurt.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Frenzy",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 135,
+            "Damage": 31,
+            "Power": 1,
+            "Cooldown": 0.935,
+            "Range": 2.5,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "ArcDegrees": 360,
+            "Knockback": 0.5,
+            "Shots": 1,
+            "Auto": "Bloodlust",
+            "AutoCooldown": 5,
+            "AutoDamage": 60,
+            "AutoRadius": 3,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "Rage": 1.2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureDuration": 5,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Smash",
+            "ChestPower": 1
+          }
+        },
+        {
+          "Id": "juggernaut",
+          "Name": "Juggernaut",
+          "Description": "Takes 20% less damage. Hits weaken, Leap ends in a drawing shout. Unstoppable when hurt.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Leap",
+            "Shot": "Arrow",
+            "OnHit": "Weaken",
+            "MaxHealth": 150,
+            "Damage": 31,
+            "Power": 1,
+            "Cooldown": 1.1,
+            "Range": 2.5,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "ArcDegrees": 360,
+            "Knockback": 0.5,
+            "Shots": 1,
+            "Auto": "Unstoppable",
+            "AutoCooldown": 12,
+            "AutoSeconds": 5,
+            "AutoAilments": "None",
+            "ShoutSeconds": 3.5,
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "Rage": 0.6,
+            "DamageTaken": 0.8,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 11,
+            "SignatureReach": 7,
+            "SignatureRadius": 3.4,
+            "SignatureDuration": 0.35,
+            "SignatureDamage": 78,
+            "SignatureAilments": "None",
+            "SignatureHeal": 1.5,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Smash",
+            "ChestPower": 1
+          }
+        },
+        {
+          "Id": "blood-reaver",
+          "Name": "Blood Reaver",
+          "Description": "Every wound the axe deals heals. Crimson Leap and Blood Nova drain whoever they hit.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Leap",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 150,
+            "Damage": 35.65,
+            "Power": 1,
+            "Cooldown": 1.1,
+            "Range": 2.5,
+            "Pierce": 1,
+            "PatchDamage": 1,
+            "ArcDegrees": 360,
+            "Knockback": 0.5,
+            "Shots": 1,
+            "Auto": "BloodNova",
+            "AutoCooldown": 7,
+            "AutoDamage": 25,
+            "AutoRadius": 2.8,
+            "AutoHeal": 2,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "Rage": 0.6,
+            "LifeSteal": 0.04,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 11,
+            "SignatureReach": 7,
+            "SignatureRadius": 3,
+            "SignatureDuration": 0.35,
+            "SignatureDamage": 60,
+            "SignatureAilments": "None",
+            "SignatureName": "Crimson Leap",
+            "SignatureHeal": 4,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Smash",
+            "ChestPower": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fighter",
+      "color": "#ffa64c",
+      "summary": "Fights with a spear up close and throws more at the rest. Parry pushes a crowd back. Rally makes the whole party attack faster.",
+      "trait": "Martial",
+      "race": "dragonkin",
+      "stats": {
+        "Attack": "Sweep",
+        "Signature": "Rally",
+        "Shot": "Spear",
+        "OnHit": "None",
+        "MaxHealth": 165,
+        "Damage": 22.5,
+        "Power": 1,
+        "Cooldown": 0.65,
+        "Range": 2.4,
+        "Radius": 0.15,
+        "ProjectileSpeed": 13,
+        "Pierce": 2,
+        "ThrowRange": 6.5,
+        "PatchDamage": 1,
+        "ArcDegrees": 140,
+        "Knockback": 0.4,
+        "Shots": 1,
+        "Auto": "Parry",
+        "AutoCooldown": 5,
+        "AutoDamage": 25,
+        "AutoRadius": 2.2,
+        "AutoAilments": "None",
+        "AutoPush": 1,
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 14,
+        "SignatureRadius": 8,
+        "SignatureDuration": 5,
+        "SignatureAilments": "None",
+        "TotemAilments": "Slow",
+        "RallyHaste": 0.45,
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Pry",
+        "ChestPower": 0.4
+      },
+      "upgrades": [
+        {
+          "Name": "Weapon Drill",
+          "Description": "Thrusts and throws deal 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Footwork",
+          "Description": "Attacks 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Long Arm",
+          "Description": "Thrusts and throws reach further",
+          "quest": false
+        },
+        {
+          "Name": "War Cry",
+          "Description": "Rally is stronger and lasts longer",
+          "quest": false
+        },
+        {
+          "Name": "Battle Hardened",
+          "Description": "Takes 10% less damage and deals 10% more",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "blademaster",
+          "Name": "Blademaster",
+          "Description": "Swings all around, 10% faster. A longer Rally, and a Blade Storm when enemies are close.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Rally",
+            "Shot": "Spear",
+            "OnHit": "None",
+            "MaxHealth": 165,
+            "Damage": 22.5,
+            "Power": 1,
+            "Cooldown": 0.591,
+            "Range": 2.64,
+            "Radius": 0.15,
+            "ProjectileSpeed": 13,
+            "Pierce": 2,
+            "ThrowRange": 6.5,
+            "PatchDamage": 1,
+            "ArcDegrees": 360,
+            "Knockback": 0.4,
+            "Shots": 1,
+            "Auto": "BladeStorm",
+            "AutoCooldown": 7,
+            "AutoDamage": 12,
+            "AutoRadius": 2.8,
+            "AutoAilments": "None",
+            "AutoSpins": 2,
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 14,
+            "SignatureRadius": 8,
+            "SignatureDuration": 7,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "RallyHaste": 0.45,
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Pry",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "dragoon",
+          "Name": "Dragoon",
+          "Description": "Two far-flying spears. Dragon Leap lands in a whirl of the spear, Spear Sweep throws back.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "Leap",
+            "Shot": "Spear",
+            "OnHit": "None",
+            "MaxHealth": 189.75,
+            "Damage": 33.75,
+            "Power": 1,
+            "Cooldown": 0.65,
+            "Range": 2.4,
+            "Radius": 0.15,
+            "ProjectileSpeed": 13,
+            "Pierce": 4,
+            "ThrowRange": 8,
+            "PatchDamage": 1,
+            "ArcDegrees": 140,
+            "Knockback": 0.4,
+            "Shots": 2,
+            "Auto": "SpearSweep",
+            "AutoCooldown": 6,
+            "AutoDamage": 25,
+            "AutoRadius": 2.6,
+            "AutoAilments": "None",
+            "AutoPush": 2,
+            "SignatureSpins": 2,
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 0.8,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 11,
+            "SignatureReach": 8,
+            "SignatureRadius": 3,
+            "SignatureDuration": 0.4,
+            "SignatureDamage": 80,
+            "SignatureAilments": "None",
+            "SignatureName": "Dragon Leap",
+            "SignatureHeal": 1,
+            "TotemAilments": "Slow",
+            "RallyHaste": 0.45,
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Pry",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "knight",
+          "Name": "Knight",
+          "Description": "Much tougher. Shield Wall draws enemies and protects all, Hold the Line whoever is hurt.",
+          "stats": {
+            "Attack": "Sweep",
+            "Signature": "ShieldWall",
+            "Shot": "Spear",
+            "OnHit": "None",
+            "MaxHealth": 214.5,
+            "Damage": 31.5,
+            "Power": 1,
+            "Cooldown": 0.65,
+            "Range": 2.4,
+            "Radius": 0.15,
+            "ProjectileSpeed": 13,
+            "Pierce": 2,
+            "ThrowRange": 6.5,
+            "PatchDamage": 1,
+            "ArcDegrees": 140,
+            "Knockback": 0.4,
+            "Shots": 1,
+            "Auto": "HoldTheLine",
+            "AutoCooldown": 10,
+            "AutoSeconds": 4,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 0.75,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureRadius": 7,
+            "SignatureDuration": 3.5,
+            "SignatureAilments": "None",
+            "TotemAilments": "Slow",
+            "RallyHaste": 0.45,
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Pry",
+            "ChestPower": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bard",
+      "color": "#cc80ff",
+      "summary": "Music that jumps between enemies. A Soothing Song heals the whole party when it is hurt. Spots traps and secrets. Encore brings everyone else's abilities back 5 seconds sooner. The party attacks 10% faster.",
+      "trait": "Arcane",
+      "race": "human",
+      "stats": {
+        "Attack": "Lightning",
+        "Signature": "Encore",
+        "Shot": "Arrow",
+        "OnHit": "None",
+        "MaxHealth": 100,
+        "Damage": 18,
+        "Scouting": 1,
+        "Power": 1,
+        "Cooldown": 0.75,
+        "Range": 7,
+        "Radius": 2.5,
+        "Pierce": 1,
+        "Jumps": 2,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "SoothingSong",
+        "AutoCooldown": 12,
+        "AutoHeal": 20,
+        "AutoAilments": "None",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyHaste": 0.1,
+        "PartyReviveSpeed": 1,
+        "Companion": "Wolf",
+        "SignatureCooldown": 16,
+        "SignatureAilments": "None",
+        "SignatureHeal": 8,
+        "TotemAilments": "Slow",
+        "EncoreSeconds": 5,
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Lockpick",
+        "ChestPower": 0.75
+      },
+      "upgrades": [
+        {
+          "Name": "Sharp Notes",
+          "Description": "Music deals 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Quick Fingers",
+          "Description": "Plays 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Echo",
+          "Description": "Music reaches one more enemy and jumps further",
+          "quest": false
+        },
+        {
+          "Name": "Showstopper",
+          "Description": "Encore saves another second and returns sooner. Songs heal 15% more",
+          "quest": false
+        },
+        {
+          "Name": "Grand Chorus",
+          "Description": "The whole party attacks 5% faster",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "skald",
+          "Name": "Skald",
+          "Description": "Everyone attacks 20% faster. War Song: far faster still. Battle Shout weakens.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "Rally",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 100,
+            "Damage": 19.8,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.75,
+            "Range": 7,
+            "Radius": 2.5,
+            "Pierce": 1,
+            "Jumps": 2,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "BattleShout",
+            "AutoCooldown": 7,
+            "AutoDamage": 20,
+            "AutoRadius": 3.2,
+            "AutoAilments": "Weaken",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyHaste": 0.2,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 14,
+            "SignatureRadius": 8,
+            "SignatureDuration": 6,
+            "SignatureAilments": "None",
+            "SignatureName": "War Song",
+            "SignatureHeal": 20,
+            "TotemAilments": "Slow",
+            "RallyHaste": 0.5,
+            "EncoreSeconds": 5,
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Lockpick",
+            "ChestPower": 0.75
+          }
+        },
+        {
+          "Id": "virtuoso",
+          "Name": "Virtuoso",
+          "Description": "Faster music that jumps on. Grand Encore saves nine seconds, Soothing Song comes sooner.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "Encore",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 100,
+            "Damage": 19.8,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.675,
+            "Range": 7,
+            "Radius": 2.5,
+            "Pierce": 1,
+            "Jumps": 3,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "SoothingSong",
+            "AutoCooldown": 9,
+            "AutoHeal": 20,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyHaste": 0.1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureAilments": "None",
+            "SignatureName": "Grand Encore",
+            "SignatureHeal": 8,
+            "TotemAilments": "Slow",
+            "EncoreSeconds": 9,
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Lockpick",
+            "ChestPower": 0.75
+          }
+        },
+        {
+          "Id": "siren",
+          "Name": "Siren",
+          "Description": "Slowing music. Siren's Call pulls a crowd together, Lullaby puts enemies to sleep.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "SirensCall",
+            "Shot": "Arrow",
+            "OnHit": "Slow",
+            "MaxHealth": 100,
+            "Damage": 21.6,
+            "Scouting": 1,
+            "Power": 1,
+            "Cooldown": 0.75,
+            "Range": 7,
+            "Radius": 2.5,
+            "Pierce": 1,
+            "Jumps": 3,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "Lullaby",
+            "AutoCooldown": 9,
+            "AutoRadius": 2.8,
+            "AutoSeconds": 2,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyHaste": 0.1,
+            "PartyReviveSpeed": 1,
+            "Companion": "Wolf",
+            "SignatureCooldown": 12,
+            "SignatureReach": 8,
+            "SignatureRadius": 3.6,
+            "SignatureDamage": 40,
+            "SignatureAilments": "Hold",
+            "SignaturePush": -2.5,
+            "SignatureHeal": 20,
+            "TotemAilments": "Slow",
+            "EncoreSeconds": 5,
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Lockpick",
+            "ChestPower": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shaman",
+      "color": "#40ccb2",
+      "summary": "Calls lightning that jumps between enemies. A Thunder Ward shocks those who come close. Spirit Totem heals the whole party and strikes enemies around it.",
+      "trait": "Wild",
+      "race": "orc",
+      "stats": {
+        "Attack": "Lightning",
+        "Signature": "SpiritTotem",
+        "Shot": "Arrow",
+        "OnHit": "None",
+        "MaxHealth": 115,
+        "Damage": 21,
+        "Power": 1,
+        "Cooldown": 0.95,
+        "Range": 7,
+        "Radius": 2.5,
+        "Pierce": 1,
+        "Jumps": 2,
+        "PatchDamage": 1,
+        "Shots": 1,
+        "Auto": "ThunderWard",
+        "AutoCooldown": 7,
+        "AutoDamage": 12,
+        "AutoRadius": 2.6,
+        "AutoAilments": "None",
+        "HolyDamage": 1,
+        "BigEnemyDamage": 1,
+        "CritDamage": 2,
+        "DamageTaken": 1,
+        "BurnPower": 1,
+        "Learning": 1,
+        "PartyDamage": 1,
+        "PartyDamageTaken": 1,
+        "PartyReviveSpeed": 1.25,
+        "Companion": "Wolf",
+        "SignatureCooldown": 15,
+        "SignatureRadius": 3.2,
+        "SignatureDuration": 7,
+        "SignatureDamage": 7,
+        "SignatureAilments": "None",
+        "SignatureHeal": 4.3,
+        "TotemAilments": "Slow",
+        "SanctuaryDamageTaken": 1,
+        "ChestHelp": "Spirits",
+        "ChestPower": 0.4
+      },
+      "upgrades": [
+        {
+          "Name": "Thunderstruck",
+          "Description": "Lightning deals 25% more damage",
+          "quest": false
+        },
+        {
+          "Name": "Quick Spirits",
+          "Description": "Lightning strikes 14% faster",
+          "quest": false
+        },
+        {
+          "Name": "Forked Lightning",
+          "Description": "Lightning strikes one more enemy and jumps further",
+          "quest": false
+        },
+        {
+          "Name": "Ancient Totem",
+          "Description": "Spirit Totem heals and hurts 20% more, for longer",
+          "quest": false
+        },
+        {
+          "Name": "Ancestral Rage",
+          "Description": "The whole party deals 4% more damage",
+          "quest": true
+        }
+      ],
+      "prestiges": [
+        {
+          "Id": "spiritwalker",
+          "Name": "Spiritwalker",
+          "Description": "Lightning mends too. A Greater Totem, and a Spirit Link for the most hurt hero.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "SpiritTotem",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 115,
+            "Damage": 21,
+            "Power": 1,
+            "Cooldown": 0.95,
+            "Range": 7,
+            "Radius": 2.5,
+            "Pierce": 1,
+            "Jumps": 2,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "LightningHeal": 1.2,
+            "Auto": "SpiritLink",
+            "AutoCooldown": 12,
+            "AutoHeal": 18,
+            "AutoAilments": "None",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.75,
+            "Companion": "Wolf",
+            "SignatureCooldown": 15,
+            "SignatureRadius": 3.2,
+            "SignatureDuration": 7,
+            "SignatureDamage": 8,
+            "SignatureAilments": "None",
+            "SignatureName": "Greater Totem",
+            "SignatureHeal": 5.5,
+            "TotemAilments": "Slow",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Spirits",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "elementalist",
+          "Name": "Elementalist",
+          "Description": "Stronger lightning that jumps twice more. Fire Totem and Lava Burst set enemies alight.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "SpiritTotem",
+            "Shot": "Arrow",
+            "OnHit": "None",
+            "MaxHealth": 115,
+            "Damage": 28.35,
+            "Power": 1,
+            "Cooldown": 0.95,
+            "Range": 7,
+            "Radius": 2.5,
+            "Pierce": 1,
+            "Jumps": 4,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "LavaBurst",
+            "AutoCooldown": 6,
+            "AutoDamage": 30,
+            "AutoRadius": 2.8,
+            "AutoAilments": "Burn",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.25,
+            "Companion": "Wolf",
+            "SignatureCooldown": 15,
+            "SignatureRadius": 3.4,
+            "SignatureDuration": 7,
+            "SignatureDamage": 14,
+            "SignatureAilments": "None",
+            "SignatureName": "Fire Totem",
+            "SignatureHeal": 4.3,
+            "TotemAilments": "Burn",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Spirits",
+            "ChestPower": 0.4
+          }
+        },
+        {
+          "Id": "earthbinder",
+          "Name": "Earthbinder",
+          "Description": "Lightning slows. Earth Totem holds enemies in place, Stone Spikes hurt and slow.",
+          "stats": {
+            "Attack": "Lightning",
+            "Signature": "SpiritTotem",
+            "Shot": "Arrow",
+            "OnHit": "Slow",
+            "MaxHealth": 115,
+            "Damage": 23.1,
+            "Power": 1,
+            "Cooldown": 0.95,
+            "Range": 7,
+            "Radius": 2.5,
+            "Pierce": 1,
+            "Jumps": 2,
+            "PatchDamage": 1,
+            "Shots": 1,
+            "Auto": "StoneSpikes",
+            "AutoCooldown": 6,
+            "AutoDamage": 30,
+            "AutoRadius": 2.8,
+            "AutoAilments": "Slow",
+            "HolyDamage": 1,
+            "BigEnemyDamage": 1,
+            "CritDamage": 2,
+            "DamageTaken": 1,
+            "BurnPower": 1,
+            "Learning": 1,
+            "PartyDamage": 1,
+            "PartyDamageTaken": 1,
+            "PartyReviveSpeed": 1.25,
+            "Companion": "Wolf",
+            "SignatureCooldown": 14,
+            "SignatureRadius": 4.2,
+            "SignatureDuration": 7,
+            "SignatureDamage": 12,
+            "SignatureAilments": "None",
+            "SignatureName": "Earth Totem",
+            "SignatureHeal": 4.5,
+            "TotemAilments": "Hold",
+            "SanctuaryDamageTaken": 1,
+            "ChestHelp": "Spirits",
+            "ChestPower": 0.4
+          }
+        }
+      ]
+    }
+  ],
+  "races": [
+    {
+      "Id": "human",
+      "Name": "Human",
+      "Description": "4% more damage, healing and health. Learns 15% faster.",
+      "trait": null,
+      "names": [
+        "Alden",
+        "Mara",
+        "Corwin",
+        "Elise",
+        "Jory",
+        "Wren",
+        "Silas",
+        "Hilde",
+        "Roland",
+        "Tamsin",
+        "Oren"
+      ]
+    },
+    {
+      "Id": "elf",
+      "Name": "Elf",
+      "Description": "Attacks 8% faster.",
+      "trait": "Wild",
+      "names": [
+        "Caelith",
+        "Sylwen",
+        "Ilarion",
+        "Lunara",
+        "Vaelis",
+        "Faelar",
+        "Nythera",
+        "Torael",
+        "Aerin",
+        "Lirael",
+        "Isilme"
+      ]
+    },
+    {
+      "Id": "dwarf",
+      "Name": "Dwarf",
+      "Description": "Takes 10% less damage.",
+      "trait": "Martial",
+      "names": [
+        "Borin",
+        "Dagny",
+        "Orsik",
+        "Helga",
+        "Nabbi",
+        "Mossbeard",
+        "Durgan",
+        "Brunhild",
+        "Thrain",
+        "Kettil",
+        "Hroda"
+      ]
+    },
+    {
+      "Id": "halfling",
+      "Name": "Halfling",
+      "Description": "Lucky: 12% more chance of a critical hit. Notices traps and secret passages.",
+      "trait": "Shadow",
+      "names": [
+        "Perrin",
+        "Rosie",
+        "Milo",
+        "Poppy",
+        "Pip",
+        "Clover",
+        "Tobin",
+        "Bramble",
+        "Corrin",
+        "Fennel",
+        "Barley"
+      ]
+    },
+    {
+      "Id": "orc",
+      "Name": "Orc",
+      "Description": "Up to 25% more damage when wounded.",
+      "trait": "Martial",
+      "names": [
+        "Morga",
+        "Ruk",
+        "Zogar",
+        "Shura",
+        "Snik",
+        "Urtha",
+        "Vazgul",
+        "Grosh",
+        "Karga",
+        "Dromm",
+        "Zulka"
+      ]
+    },
+    {
+      "Id": "gnome",
+      "Name": "Gnome",
+      "Description": "Abilities return 15% sooner.",
+      "trait": "Arcane",
+      "names": [
+        "Boddy",
+        "Nissa",
+        "Fizwick",
+        "Tilly",
+        "Zook",
+        "Burdock",
+        "Quill",
+        "Bimble",
+        "Gimble",
+        "Lilli",
+        "Wizzle"
+      ]
+    },
+    {
+      "Id": "dragonkin",
+      "Name": "Dragonkin",
+      "Description": "Attacks set enemies on fire, or burn hotter if they already do.",
+      "trait": "Holy",
+      "names": [
+        "Aurax",
+        "Sesska",
+        "Pyrrhus",
+        "Vaskia",
+        "Kivrin",
+        "Thessar",
+        "Umbrax",
+        "Krazoth",
+        "Drakar",
+        "Zinnara",
+        "Tempest"
+      ]
+    },
+    {
+      "Id": "fiendkin",
+      "Name": "Fiendkin",
+      "Description": "1.5% of all damage dealt returns as health.",
+      "trait": "Shadow",
+      "names": [
+        "Penance",
+        "Ashka",
+        "Malphas",
+        "Solace",
+        "Shade",
+        "Nettle",
+        "Azra",
+        "Ruin",
+        "Valor",
+        "Lyric",
+        "Cinder"
+      ]
+    }
+  ],
+  "traits": [
+    {
+      "Name": "Martial",
+      "Description": "Everyone takes 8% less damage.",
+      "classes": [
+        "Fighter",
+        "Barbarian"
+      ],
+      "races": [
+        "Dwarf",
+        "Orc"
+      ]
+    },
+    {
+      "Name": "Holy",
+      "Description": "Healing by heroes is 10% stronger, and everyone slowly regains health.",
+      "classes": [
+        "Paladin",
+        "Cleric"
+      ],
+      "races": [
+        "Dragonkin"
+      ]
+    },
+    {
+      "Name": "Arcane",
+      "Description": "Everyone's abilities return 12% sooner.",
+      "classes": [
+        "Wizard",
+        "Bard"
+      ],
+      "races": [
+        "Gnome"
+      ]
+    },
+    {
+      "Name": "Wild",
+      "Description": "The party walks 8% faster.",
+      "classes": [
+        "Ranger",
+        "Druid",
+        "Shaman"
+      ],
+      "races": [
+        "Elf"
+      ]
+    },
+    {
+      "Name": "Shadow",
+      "Description": "Everyone has 6% more chance of a critical hit.",
+      "classes": [
+        "Rogue",
+        "Warlock"
+      ],
+      "races": [
+        "Halfling",
+        "Fiendkin"
+      ]
+    },
+    {
+      "Name": "Motley Crew",
+      "Description": "Everyone's damage and healing are 4% stronger.",
+      "classes": [],
+      "races": []
+    },
+    {
+      "Name": "Partners in Crime",
+      "Description": "Coins from chests and enemies are worth 50% more gold.",
+      "classes": [
+        "Rogue",
+        "Bard"
+      ],
+      "races": []
+    },
+    {
+      "Name": "Uneasy Truce",
+      "Description": "The two compete and deal 15% more damage, but refuse each other's healing.",
+      "classes": [
+        "Paladin",
+        "Warlock"
+      ],
+      "races": []
+    }
+  ],
+  "techniques": [
+    {
+      "Name": "Meteor Volley",
+      "Description": "Burning meteors crash down on enemies all around.",
+      "shape": "Rain",
+      "first": {
+        "hero": "Wizard",
+        "card": "Big Blast"
+      },
+      "second": {
+        "hero": "Ranger",
+        "card": "Split Shot"
+      },
+      "Cooldown": 7,
+      "Beats": 6,
+      "Reach": 6.5,
+      "Radius": 1.9,
+      "Damage": 42,
+      "Heal": 0,
+      "ailments": "Burn"
+    },
+    {
+      "Name": "Sunfire Blade",
+      "Description": "Three rings of holy fire spread out from the party.",
+      "shape": "Wave",
+      "first": {
+        "hero": "Wizard",
+        "card": "Hot Flames"
+      },
+      "second": {
+        "hero": "Paladin",
+        "card": "Heavy Blade"
+      },
+      "Cooldown": 7,
+      "Beats": 3,
+      "Reach": 4,
+      "Radius": 4.8,
+      "Damage": 34,
+      "Heal": 0,
+      "ailments": "Burn"
+    },
+    {
+      "Name": "Dawn Aegis",
+      "Description": "When the party is hurt, a shield of light heals it and blocks most damage for 3 seconds.",
+      "shape": "Shelter",
+      "first": {
+        "hero": "Cleric",
+        "card": "Mending"
+      },
+      "second": {
+        "hero": "Paladin",
+        "card": "Iron Skin"
+      },
+      "Cooldown": 12,
+      "Beats": 6,
+      "Reach": 0,
+      "Radius": 0,
+      "Damage": 0,
+      "Heal": 5,
+      "ailments": "None"
+    },
+    {
+      "Name": "Sunlance",
+      "Description": "Three beams of light pierce everything in a long line.",
+      "shape": "Beam",
+      "first": {
+        "hero": "Paladin",
+        "card": "Long Reach"
+      },
+      "second": {
+        "hero": "Ranger",
+        "card": "Sharp Arrows"
+      },
+      "Cooldown": 6,
+      "Beats": 3,
+      "Reach": 11,
+      "Radius": 0.9,
+      "Damage": 55,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Blessed Barrage",
+      "Description": "Holy arrows rain all around the party and mark enemies to take 30% more damage.",
+      "shape": "Field",
+      "first": {
+        "hero": "Cleric",
+        "card": "Wide Grace"
+      },
+      "second": {
+        "hero": "Ranger",
+        "card": "Quick Draw"
+      },
+      "Cooldown": 8,
+      "Beats": 5,
+      "Reach": 5.5,
+      "Radius": 5.5,
+      "Damage": 12,
+      "Heal": 0,
+      "ailments": "Mark"
+    },
+    {
+      "Name": "Judgement",
+      "Description": "Pillars of light strike the strongest enemies nearby.",
+      "shape": "Smite",
+      "first": {
+        "hero": "Cleric",
+        "card": "Holy Might"
+      },
+      "second": {
+        "hero": "Wizard",
+        "card": "Quick Casting"
+      },
+      "Cooldown": 7,
+      "Beats": 5,
+      "Reach": 6.5,
+      "Radius": 1.2,
+      "Damage": 75,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Dagger Dance",
+      "Description": "Daggers circle the party to the music and cut anyone who comes close.",
+      "shape": "Field",
+      "first": {
+        "hero": "Rogue",
+        "card": "Quick Hands"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Quick Fingers"
+      },
+      "Cooldown": 5,
+      "Beats": 12,
+      "Reach": 3.5,
+      "Radius": 3.5,
+      "Damage": 19,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Kiss of Death",
+      "Description": "One terrible blow to the strongest enemy nearby, and a curse on everyone beside it.",
+      "shape": "Execute",
+      "first": {
+        "hero": "Warlock",
+        "card": "Dark Power"
+      },
+      "second": {
+        "hero": "Rogue",
+        "card": "Weak Spots"
+      },
+      "Cooldown": 5,
+      "Beats": 1,
+      "Reach": 6.5,
+      "Radius": 2.8,
+      "Damage": 420,
+      "Heal": 0,
+      "ailments": "Curse"
+    },
+    {
+      "Name": "Funeral Song",
+      "Description": "Three waves of dark music curse and slow every enemy they reach.",
+      "shape": "Wave",
+      "first": {
+        "hero": "Warlock",
+        "card": "Fast Whispers"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Echo"
+      },
+      "Cooldown": 7,
+      "Beats": 3,
+      "Reach": 5,
+      "Radius": 7,
+      "Damage": 18,
+      "Heal": 0,
+      "ailments": "Slow, Curse"
+    },
+    {
+      "Name": "Stampede",
+      "Description": "Spirit beasts charge past the party and trample the biggest crowd.",
+      "shape": "Charge",
+      "first": {
+        "hero": "Barbarian",
+        "card": "Great Axe"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Wild Power"
+      },
+      "Cooldown": 7,
+      "Beats": 10,
+      "Reach": 7,
+      "Radius": 1.8,
+      "Damage": 32,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Thornwall",
+      "Description": "Spears of thorn burst from the floor, and hold and hurt everyone around the party.",
+      "shape": "Ground",
+      "first": {
+        "hero": "Druid",
+        "card": "Spreading Reach"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "Long Arm"
+      },
+      "Cooldown": 8,
+      "Beats": 8,
+      "Reach": 3.4,
+      "Radius": 3.8,
+      "Damage": 16,
+      "Heal": 0,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Whirlwind",
+      "Description": "A whirlwind of blades chases enemies and pulls them in.",
+      "shape": "Chase",
+      "first": {
+        "hero": "Barbarian",
+        "card": "Wild Swings"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "Footwork"
+      },
+      "Cooldown": 7,
+      "Beats": 14,
+      "Reach": 8,
+      "Radius": 2.2,
+      "Damage": 14,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Thousand Cuts",
+      "Description": "Twenty lightning-fast cuts jump from enemy to enemy.",
+      "shape": "Cuts",
+      "first": {
+        "hero": "Rogue",
+        "card": "Keen Edge"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "Weapon Drill"
+      },
+      "Cooldown": 6,
+      "Beats": 20,
+      "Reach": 6.5,
+      "Radius": 0,
+      "Damage": 26,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "War Drums",
+      "Description": "Three thundering beats throw enemies back and stop them in their tracks.",
+      "shape": "Field",
+      "first": {
+        "hero": "Barbarian",
+        "card": "Thick Hide"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Sharp Notes"
+      },
+      "Cooldown": 7,
+      "Beats": 3,
+      "Reach": 4,
+      "Radius": 5,
+      "Damage": 30,
+      "Heal": 0,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Blighted Grove",
+      "Description": "Cursed roots hold a whole crowd and feed its life to the party.",
+      "shape": "Crowd",
+      "first": {
+        "hero": "Warlock",
+        "card": "Spite"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Deep Roots"
+      },
+      "Cooldown": 8,
+      "Beats": 10,
+      "Reach": 8,
+      "Radius": 3,
+      "Damage": 13,
+      "Heal": 0.015,
+      "ailments": "Hold, Curse"
+    },
+    {
+      "Name": "Silent Verdict",
+      "Description": "Ghostly blades fall on the strongest enemies nearby and mark them to take 30% more damage.",
+      "shape": "Smite",
+      "first": {
+        "hero": "Paladin",
+        "card": "Heavy Blade"
+      },
+      "second": {
+        "hero": "Rogue",
+        "card": "Shadow Flurry"
+      },
+      "Cooldown": 6,
+      "Beats": 7,
+      "Reach": 6.5,
+      "Radius": 1.4,
+      "Damage": 52,
+      "Heal": 0,
+      "ailments": "Mark"
+    },
+    {
+      "Name": "Sacred Grove",
+      "Description": "Holy roots hold everyone around the party, and their life heals it.",
+      "shape": "Ground",
+      "first": {
+        "hero": "Paladin",
+        "card": "Iron Skin"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Spreading Reach"
+      },
+      "Cooldown": 9,
+      "Beats": 7,
+      "Reach": 3.4,
+      "Radius": 3.6,
+      "Damage": 15,
+      "Heal": 0.012,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Eclipse",
+      "Description": "Rings of light and shadow spread out from the party, burning and cursing enemies.",
+      "shape": "Wave",
+      "first": {
+        "hero": "Warlock",
+        "card": "Soul Hunger"
+      },
+      "second": {
+        "hero": "Paladin",
+        "card": "Challenge"
+      },
+      "Cooldown": 7,
+      "Beats": 4,
+      "Reach": 4,
+      "Radius": 5,
+      "Damage": 30,
+      "Heal": 0,
+      "ailments": "Burn, Curse"
+    },
+    {
+      "Name": "Hammers of Dawn",
+      "Description": "Golden hammers crash down all around and stop enemies in their tracks.",
+      "shape": "Rain",
+      "first": {
+        "hero": "Barbarian",
+        "card": "Earthshaker"
+      },
+      "second": {
+        "hero": "Paladin",
+        "card": "Long Reach"
+      },
+      "Cooldown": 7,
+      "Beats": 5,
+      "Reach": 6.5,
+      "Radius": 2,
+      "Damage": 48,
+      "Heal": 0,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Shield Charge",
+      "Description": "A wall of shields charges the biggest crowd and throws it back.",
+      "shape": "Charge",
+      "first": {
+        "hero": "Fighter",
+        "card": "War Cry"
+      },
+      "second": {
+        "hero": "Paladin",
+        "card": "Challenge"
+      },
+      "Cooldown": 7,
+      "Beats": 8,
+      "Reach": 6.5,
+      "Radius": 2,
+      "Damage": 36,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Battle Hymn",
+      "Description": "Three waves of song slow enemies, and every blow heals the party.",
+      "shape": "Wave",
+      "first": {
+        "hero": "Paladin",
+        "card": "Challenge"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Showstopper"
+      },
+      "Cooldown": 8,
+      "Beats": 3,
+      "Reach": 5,
+      "Radius": 6,
+      "Damage": 32,
+      "Heal": 0.012,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Crossfire",
+      "Description": "Arrows and daggers fly out in six directions at once, again and again.",
+      "shape": "Star",
+      "first": {
+        "hero": "Ranger",
+        "card": "Sharp Arrows"
+      },
+      "second": {
+        "hero": "Rogue",
+        "card": "Weak Spots"
+      },
+      "Cooldown": 6,
+      "Beats": 5,
+      "Reach": 6.5,
+      "Radius": 0.45,
+      "Damage": 32,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Falcon Dive",
+      "Description": "A flock of falcons dives at enemies all around and slows them.",
+      "shape": "Rain",
+      "first": {
+        "hero": "Druid",
+        "card": "Fast Growth"
+      },
+      "second": {
+        "hero": "Ranger",
+        "card": "Arrow Storm"
+      },
+      "Cooldown": 6,
+      "Beats": 12,
+      "Reach": 6.5,
+      "Radius": 1,
+      "Damage": 34,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Black Arrow",
+      "Description": "A giant cursed arrow flies through everything in a long line.",
+      "shape": "Beam",
+      "first": {
+        "hero": "Warlock",
+        "card": "Soul Hunger"
+      },
+      "second": {
+        "hero": "Ranger",
+        "card": "Split Shot"
+      },
+      "Cooldown": 6,
+      "Beats": 2,
+      "Reach": 11,
+      "Radius": 1.3,
+      "Damage": 62,
+      "Heal": 0,
+      "ailments": "Curse"
+    },
+    {
+      "Name": "Giant Slayer",
+      "Description": "One enormous shot at the strongest enemy nearby, which throws back everyone beside it.",
+      "shape": "Execute",
+      "first": {
+        "hero": "Ranger",
+        "card": "Arrow Storm"
+      },
+      "second": {
+        "hero": "Barbarian",
+        "card": "Thick Hide"
+      },
+      "Cooldown": 5,
+      "Beats": 1,
+      "Reach": 6.5,
+      "Radius": 2.6,
+      "Damage": 440,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Spear Rain",
+      "Description": "Spears rain on the biggest crowd and pin it to the floor.",
+      "shape": "Crowd",
+      "first": {
+        "hero": "Ranger",
+        "card": "Arrow Storm"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "Weapon Drill"
+      },
+      "Cooldown": 7,
+      "Beats": 7,
+      "Reach": 6.5,
+      "Radius": 2.5,
+      "Damage": 24,
+      "Heal": 0,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Whistling Arrows",
+      "Description": "A singing stream of arrows sweeps all the way round the party.",
+      "shape": "Spin",
+      "first": {
+        "hero": "Ranger",
+        "card": "Quick Draw"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Showstopper"
+      },
+      "Cooldown": 6,
+      "Beats": 16,
+      "Reach": 6.5,
+      "Radius": 0.8,
+      "Damage": 40,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Shadowflame",
+      "Description": "A black flame hunts enemies down and sets them alight.",
+      "shape": "Chase",
+      "first": {
+        "hero": "Wizard",
+        "card": "Big Blast"
+      },
+      "second": {
+        "hero": "Rogue",
+        "card": "Keen Edge"
+      },
+      "Cooldown": 7,
+      "Beats": 14,
+      "Reach": 6.5,
+      "Radius": 1.9,
+      "Damage": 26,
+      "Heal": 0,
+      "ailments": "Burn"
+    },
+    {
+      "Name": "Wildfire",
+      "Description": "Thorns grow under the biggest crowd and go up in flames.",
+      "shape": "Crowd",
+      "first": {
+        "hero": "Wizard",
+        "card": "Hot Flames"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Fast Growth"
+      },
+      "Cooldown": 7,
+      "Beats": 8,
+      "Reach": 6.5,
+      "Radius": 2.7,
+      "Damage": 25,
+      "Heal": 0,
+      "ailments": "Burn, Slow"
+    },
+    {
+      "Name": "Void Rift",
+      "Description": "A hole in the world opens under the biggest crowd and pulls everyone in.",
+      "shape": "Crowd",
+      "first": {
+        "hero": "Wizard",
+        "card": "Deep Freeze"
+      },
+      "second": {
+        "hero": "Warlock",
+        "card": "Spite"
+      },
+      "Cooldown": 8,
+      "Beats": 12,
+      "Reach": 6.5,
+      "Radius": 3.2,
+      "Damage": 19,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Earthquake",
+      "Description": "The whole floor shakes, and enemies near and far can hardly walk.",
+      "shape": "Field",
+      "first": {
+        "hero": "Wizard",
+        "card": "Deep Freeze"
+      },
+      "second": {
+        "hero": "Barbarian",
+        "card": "Earthshaker"
+      },
+      "Cooldown": 8,
+      "Beats": 5,
+      "Reach": 5.5,
+      "Radius": 6,
+      "Damage": 16,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Dragon Lance",
+      "Description": "Dragon fire bursts from a spear and burns everything in a long line.",
+      "shape": "Beam",
+      "first": {
+        "hero": "Wizard",
+        "card": "Deep Freeze"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "War Cry"
+      },
+      "Cooldown": 6,
+      "Beats": 6,
+      "Reach": 9,
+      "Radius": 1.1,
+      "Damage": 24,
+      "Heal": 0,
+      "ailments": "Burn"
+    },
+    {
+      "Name": "Chain Lightning",
+      "Description": "Lightning jumps from enemy to enemy in time with the music.",
+      "shape": "Cuts",
+      "first": {
+        "hero": "Wizard",
+        "card": "Quick Casting"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Showstopper"
+      },
+      "Cooldown": 6,
+      "Beats": 10,
+      "Reach": 6.5,
+      "Radius": 0,
+      "Damage": 64,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Last Rites",
+      "Description": "A final blow to the strongest enemy nearby. Its life heals the party.",
+      "shape": "Execute",
+      "first": {
+        "hero": "Rogue",
+        "card": "Shadow Flurry"
+      },
+      "second": {
+        "hero": "Cleric",
+        "card": "Hallowed Ground"
+      },
+      "Cooldown": 5,
+      "Beats": 1,
+      "Reach": 6.5,
+      "Radius": 2,
+      "Damage": 380,
+      "Heal": 0.02,
+      "ailments": "None"
+    },
+    {
+      "Name": "Spring Rain",
+      "Description": "When the party is hurt, warm rain heals it and slows every enemy nearby.",
+      "shape": "Shelter",
+      "first": {
+        "hero": "Cleric",
+        "card": "Holy Might"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Wild Power"
+      },
+      "Cooldown": 11,
+      "Beats": 8,
+      "Reach": 5,
+      "Radius": 5,
+      "Damage": 8,
+      "Heal": 5,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Soul Harvest",
+      "Description": "Rings of pale light draw the life out of enemies and give it to the party.",
+      "shape": "Wave",
+      "first": {
+        "hero": "Cleric",
+        "card": "Hallowed Ground"
+      },
+      "second": {
+        "hero": "Warlock",
+        "card": "Soul Hunger"
+      },
+      "Cooldown": 8,
+      "Beats": 4,
+      "Reach": 4.5,
+      "Radius": 5.5,
+      "Damage": 18,
+      "Heal": 0.015,
+      "ailments": "None"
+    },
+    {
+      "Name": "Wrath of Heaven",
+      "Description": "Lightning strikes the strongest enemies nearby and stuns everyone beside them.",
+      "shape": "Smite",
+      "first": {
+        "hero": "Cleric",
+        "card": "Mending"
+      },
+      "second": {
+        "hero": "Barbarian",
+        "card": "Wild Swings"
+      },
+      "Cooldown": 7,
+      "Beats": 4,
+      "Reach": 6.5,
+      "Radius": 1.8,
+      "Damage": 70,
+      "Heal": 0,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Spirit Guard",
+      "Description": "Ghostly shields circle the party and push away anyone who comes close.",
+      "shape": "Field",
+      "first": {
+        "hero": "Cleric",
+        "card": "Wide Grace"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "War Cry"
+      },
+      "Cooldown": 6,
+      "Beats": 12,
+      "Reach": 3.2,
+      "Radius": 3.2,
+      "Damage": 18,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Choir of Light",
+      "Description": "Beams of light shine out in six directions and mark enemies to take 30% more damage.",
+      "shape": "Star",
+      "first": {
+        "hero": "Cleric",
+        "card": "Hallowed Ground"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Sharp Notes"
+      },
+      "Cooldown": 7,
+      "Beats": 6,
+      "Reach": 6.5,
+      "Radius": 0.6,
+      "Damage": 18,
+      "Heal": 0,
+      "ailments": "Mark"
+    },
+    {
+      "Name": "Viper Nest",
+      "Description": "Snakes pour over the biggest crowd. Their venom makes it take 30% more damage.",
+      "shape": "Crowd",
+      "first": {
+        "hero": "Rogue",
+        "card": "Shadow Flurry"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Deep Roots"
+      },
+      "Cooldown": 7,
+      "Beats": 10,
+      "Reach": 6.5,
+      "Radius": 2.5,
+      "Damage": 15,
+      "Heal": 0,
+      "ailments": "Mark, Slow"
+    },
+    {
+      "Name": "Blood Frenzy",
+      "Description": "Axe and dagger tear from enemy to enemy, and every cut heals the party.",
+      "shape": "Cuts",
+      "first": {
+        "hero": "Barbarian",
+        "card": "Earthshaker"
+      },
+      "second": {
+        "hero": "Rogue",
+        "card": "Quick Hands"
+      },
+      "Cooldown": 6,
+      "Beats": 14,
+      "Reach": 6.5,
+      "Radius": 0,
+      "Damage": 34,
+      "Heal": 0.01,
+      "ailments": "None"
+    },
+    {
+      "Name": "Angry Swarm",
+      "Description": "Bees follow the tune, chase enemies and slow them.",
+      "shape": "Chase",
+      "first": {
+        "hero": "Druid",
+        "card": "Fast Growth"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Echo"
+      },
+      "Cooldown": 6,
+      "Beats": 18,
+      "Reach": 6.5,
+      "Radius": 2,
+      "Damage": 13,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Infernal Axe",
+      "Description": "A demon's axe sweeps all the way round the party and curses everyone it hits.",
+      "shape": "Spin",
+      "first": {
+        "hero": "Warlock",
+        "card": "Dark Power"
+      },
+      "second": {
+        "hero": "Barbarian",
+        "card": "Great Axe"
+      },
+      "Cooldown": 7,
+      "Beats": 12,
+      "Reach": 5,
+      "Radius": 1.1,
+      "Damage": 42,
+      "Heal": 0,
+      "ailments": "Curse"
+    },
+    {
+      "Name": "Ghost Riders",
+      "Description": "Dead knights ride through the biggest crowd and leave a curse behind.",
+      "shape": "Charge",
+      "first": {
+        "hero": "Warlock",
+        "card": "Fast Whispers"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "Footwork"
+      },
+      "Cooldown": 7,
+      "Beats": 10,
+      "Reach": 6.5,
+      "Radius": 1.7,
+      "Damage": 36,
+      "Heal": 0,
+      "ailments": "Curse"
+    },
+    {
+      "Name": "Grand Finale",
+      "Description": "On the last note, spears shoot out in six directions and throw enemies back.",
+      "shape": "Star",
+      "first": {
+        "hero": "Fighter",
+        "card": "Long Arm"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Quick Fingers"
+      },
+      "Cooldown": 7,
+      "Beats": 3,
+      "Reach": 6,
+      "Radius": 0.8,
+      "Damage": 44,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Ancestral Shield",
+      "Description": "When the party is hurt, the spirits of old heroes heal it and block most damage for 3 seconds.",
+      "shape": "Shelter",
+      "first": {
+        "hero": "Shaman",
+        "card": "Quick Spirits"
+      },
+      "second": {
+        "hero": "Paladin",
+        "card": "Heavy Blade"
+      },
+      "Cooldown": 13,
+      "Beats": 6,
+      "Reach": 0,
+      "Radius": 0,
+      "Damage": 0,
+      "Heal": 3,
+      "ailments": "None"
+    },
+    {
+      "Name": "Storm Arrow",
+      "Description": "An arrow of lightning tears through everything in a long line and slows it.",
+      "shape": "Beam",
+      "first": {
+        "hero": "Shaman",
+        "card": "Forked Lightning"
+      },
+      "second": {
+        "hero": "Ranger",
+        "card": "Sharp Arrows"
+      },
+      "Cooldown": 6,
+      "Beats": 4,
+      "Reach": 11,
+      "Radius": 1,
+      "Damage": 38,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Thunderstorm",
+      "Description": "A storm breaks over the party, and lightning strikes all around.",
+      "shape": "Rain",
+      "first": {
+        "hero": "Shaman",
+        "card": "Ancient Totem"
+      },
+      "second": {
+        "hero": "Wizard",
+        "card": "Quick Casting"
+      },
+      "Cooldown": 7,
+      "Beats": 12,
+      "Reach": 6.5,
+      "Radius": 1.4,
+      "Damage": 30,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Spirit Spring",
+      "Description": "A spring wells up where the party stands. It slows enemies, and their life heals the party.",
+      "shape": "Ground",
+      "first": {
+        "hero": "Shaman",
+        "card": "Thunderstruck"
+      },
+      "second": {
+        "hero": "Cleric",
+        "card": "Wide Grace"
+      },
+      "Cooldown": 9,
+      "Beats": 8,
+      "Reach": 3.6,
+      "Radius": 4,
+      "Damage": 16,
+      "Heal": 0.012,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Ball Lightning",
+      "Description": "A crackling ball of lightning hunts enemies down.",
+      "shape": "Chase",
+      "first": {
+        "hero": "Shaman",
+        "card": "Ancient Totem"
+      },
+      "second": {
+        "hero": "Rogue",
+        "card": "Quick Hands"
+      },
+      "Cooldown": 6,
+      "Beats": 16,
+      "Reach": 6.5,
+      "Radius": 1.8,
+      "Damage": 22,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Cyclone",
+      "Description": "A cyclone settles on the biggest crowd, slows it and pulls it together.",
+      "shape": "Crowd",
+      "first": {
+        "hero": "Shaman",
+        "card": "Thunderstruck"
+      },
+      "second": {
+        "hero": "Druid",
+        "card": "Spreading Reach"
+      },
+      "Cooldown": 7,
+      "Beats": 10,
+      "Reach": 6.5,
+      "Radius": 3,
+      "Damage": 17,
+      "Heal": 0,
+      "ailments": "Slow"
+    },
+    {
+      "Name": "Restless Dead",
+      "Description": "Angry spirits rise from under the strongest enemies and curse everyone beside them.",
+      "shape": "Smite",
+      "first": {
+        "hero": "Warlock",
+        "card": "Spite"
+      },
+      "second": {
+        "hero": "Shaman",
+        "card": "Quick Spirits"
+      },
+      "Cooldown": 7,
+      "Beats": 6,
+      "Reach": 6.5,
+      "Radius": 1.8,
+      "Damage": 42,
+      "Heal": 0,
+      "ailments": "Curse"
+    },
+    {
+      "Name": "Fist of Thunder",
+      "Description": "One thundering blow to the strongest enemy nearby, which stuns everyone beside it.",
+      "shape": "Execute",
+      "first": {
+        "hero": "Shaman",
+        "card": "Thunderstruck"
+      },
+      "second": {
+        "hero": "Barbarian",
+        "card": "Thick Hide"
+      },
+      "Cooldown": 5,
+      "Beats": 1,
+      "Reach": 6.5,
+      "Radius": 3,
+      "Damage": 420,
+      "Heal": 0,
+      "ailments": "Hold"
+    },
+    {
+      "Name": "Storm Spear",
+      "Description": "A spear of lightning sweeps all the way round the party and throws enemies back.",
+      "shape": "Spin",
+      "first": {
+        "hero": "Shaman",
+        "card": "Quick Spirits"
+      },
+      "second": {
+        "hero": "Fighter",
+        "card": "Weapon Drill"
+      },
+      "Cooldown": 6,
+      "Beats": 14,
+      "Reach": 6,
+      "Radius": 0.9,
+      "Damage": 40,
+      "Heal": 0,
+      "ailments": "None"
+    },
+    {
+      "Name": "Song of Ages",
+      "Description": "Three waves of an old song mark enemies to take 30% more damage, and every hit heals the party.",
+      "shape": "Wave",
+      "first": {
+        "hero": "Shaman",
+        "card": "Forked Lightning"
+      },
+      "second": {
+        "hero": "Bard",
+        "card": "Echo"
+      },
+      "Cooldown": 8,
+      "Beats": 3,
+      "Reach": 5,
+      "Radius": 6.5,
+      "Damage": 22,
+      "Heal": 0.01,
+      "ailments": "Mark"
+    }
+  ],
+  "dungeons": [
+    {
+      "kind": "Crypt",
+      "Name": "The Crypt",
+      "Hint": "Halls full of undead, and a locked treasury",
+      "boss": "The Bone King",
+      "bossStats": {
+        "Health": 3400,
+        "Speed": 1.7,
+        "Damage": 18,
+        "Radius": 1.1,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "IsUndead": true
+      },
+      "moves": [
+        "Burst",
+        "Charge",
+        "Summon"
+      ],
+      "summon": "Skeleton",
+      "summons": 8,
+      "lastMoves": [
+        "Rings",
+        "Charge",
+        "Burst",
+        "Rings",
+        "Charge",
+        "Summon"
+      ],
+      "deepMove": "Spiral",
+      "enemies": [
+        {
+          "name": "Skeleton",
+          "wave": 1
+        },
+        {
+          "name": "Bat",
+          "wave": 2
+        },
+        {
+          "name": "Archer",
+          "wave": 3
+        },
+        {
+          "name": "Slime",
+          "wave": 4
+        },
+        {
+          "name": "Brute",
+          "wave": 5
+        }
+      ],
+      "layouts": [
+        "Crossroads",
+        "Galleries",
+        "Cloister",
+        "Winding",
+        "LongHalls"
+      ],
+      "map": {
+        "HallWidth": 24,
+        "HallHeight": 14,
+        "ChamberWidth": 14,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 8,
+        "HallwayWidth": 4,
+        "BendChance": 0.5,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 4,
+        "Trap": "Spikes"
+      },
+      "danger": "FallingStones",
+      "rune": "Rune of Bone"
+    },
+    {
+      "kind": "Caverns",
+      "Name": "Spider Caverns",
+      "Hint": "Swarms, and webs that slow you",
+      "boss": "The Broodmother",
+      "bossStats": {
+        "Health": 3910,
+        "Speed": 2.125,
+        "Damage": 18,
+        "Radius": 1.1,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1
+      },
+      "moves": [
+        "Fan",
+        "Charge",
+        "Charge",
+        "Summon"
+      ],
+      "summon": "Spiderling",
+      "summons": 12,
+      "lastMoves": [
+        "Eggs",
+        "Fan",
+        "Charge",
+        "Fan",
+        "Charge"
+      ],
+      "deepMove": "Pools",
+      "enemies": [
+        {
+          "name": "Spiderling",
+          "wave": 1
+        },
+        {
+          "name": "Bat",
+          "wave": 1
+        },
+        {
+          "name": "Webspinner",
+          "wave": 2
+        },
+        {
+          "name": "Slime",
+          "wave": 3
+        },
+        {
+          "name": "Brute",
+          "wave": 5
+        }
+      ],
+      "layouts": [
+        "Winding",
+        "Crossroads",
+        "Cloister"
+      ],
+      "map": {
+        "HallWidth": 20,
+        "HallHeight": 16,
+        "ChamberWidth": 13,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 8,
+        "HallwayWidth": 4,
+        "BendChance": 0.9,
+        "Roughness": 3,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 4,
+        "Trap": "Webs"
+      },
+      "danger": "Hatching",
+      "rune": "Rune of Webs"
+    },
+    {
+      "kind": "Forge",
+      "Name": "The Ember Forge",
+      "Hint": "The floor erupts, so keep moving",
+      "boss": "The Cinder Golem",
+      "bossStats": {
+        "Health": 3060,
+        "Speed": 1.36,
+        "Damage": 18,
+        "Radius": 1.25,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1
+      },
+      "moves": [
+        "Eruptions",
+        "Burst",
+        "Eruptions",
+        "Summon"
+      ],
+      "summon": "Ember",
+      "summons": 6,
+      "lastMoves": [
+        "FireLines",
+        "Eruptions",
+        "Burst",
+        "FireLines",
+        "Summon"
+      ],
+      "deepMove": "Fan",
+      "enemies": [
+        {
+          "name": "Skeleton",
+          "wave": 1
+        },
+        {
+          "name": "Ember",
+          "wave": 1
+        },
+        {
+          "name": "Imp",
+          "wave": 2
+        },
+        {
+          "name": "Shieldbearer",
+          "wave": 4
+        },
+        {
+          "name": "Brute",
+          "wave": 5
+        }
+      ],
+      "layouts": [
+        "LongHalls",
+        "Cloister",
+        "Crossroads"
+      ],
+      "map": {
+        "HallWidth": 24,
+        "HallHeight": 18,
+        "ChamberWidth": 14,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 10,
+        "HallwayWidth": 7,
+        "BendChance": 0.3,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 3,
+        "Trap": "Flames"
+      },
+      "danger": "Cracks",
+      "rune": "Rune of Embers"
+    },
+    {
+      "kind": "Marsh",
+      "Name": "Rotting Marsh",
+      "Hint": "Poison pools and charging boars",
+      "boss": "The Mire Queen",
+      "bossStats": {
+        "Health": 3400,
+        "Speed": 1.7,
+        "Damage": 18,
+        "Radius": 1.1,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1
+      },
+      "moves": [
+        "Pools",
+        "Charge",
+        "Summon"
+      ],
+      "summon": "Sporecap",
+      "summons": 8,
+      "lastMoves": [
+        "Dive",
+        "Pools",
+        "Charge",
+        "Dive",
+        "Summon"
+      ],
+      "deepMove": "Eruptions",
+      "enemies": [
+        {
+          "name": "Sporecap",
+          "wave": 1
+        },
+        {
+          "name": "Slime",
+          "wave": 2
+        },
+        {
+          "name": "Bat",
+          "wave": 2
+        },
+        {
+          "name": "Boar",
+          "wave": 3
+        },
+        {
+          "name": "WitchDoctor",
+          "wave": 4
+        }
+      ],
+      "layouts": [
+        "Galleries",
+        "Winding",
+        "Crossroads"
+      ],
+      "map": {
+        "HallWidth": 28,
+        "HallHeight": 14,
+        "ChamberWidth": 16,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 7,
+        "HallwayWidth": 7,
+        "BendChance": 0.7,
+        "Roughness": 2,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 4,
+        "Trap": "Spores"
+      },
+      "danger": "Flood",
+      "rune": "Rune of Leeches"
+    },
+    {
+      "kind": "Sanctum",
+      "Name": "Pale Sanctum",
+      "Hint": "Necromancers raise the dead",
+      "boss": "The Pale Lich",
+      "bossStats": {
+        "Health": 3400,
+        "Speed": 1.7,
+        "Damage": 18,
+        "Radius": 1.1,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "IsUndead": true
+      },
+      "moves": [
+        "Spiral",
+        "Blink",
+        "Summon"
+      ],
+      "summon": "Wraith",
+      "summons": 5,
+      "lastMoves": [
+        "Lanterns",
+        "Blink",
+        "Spiral",
+        "Summon",
+        "Blink"
+      ],
+      "deepMove": "Burst",
+      "enemies": [
+        {
+          "name": "Skeleton",
+          "wave": 1
+        },
+        {
+          "name": "Wraith",
+          "wave": 2
+        },
+        {
+          "name": "Shieldbearer",
+          "wave": 3
+        },
+        {
+          "name": "Archer",
+          "wave": 3
+        },
+        {
+          "name": "Necromancer",
+          "wave": 4
+        }
+      ],
+      "layouts": [
+        "LongHalls",
+        "Galleries",
+        "Cloister"
+      ],
+      "map": {
+        "HallWidth": 32,
+        "HallHeight": 12,
+        "ChamberWidth": 12,
+        "ChamberHeight": 10,
+        "ChamberShrink": 3,
+        "HallwayLength": 8,
+        "HallwayWidth": 4,
+        "BendChance": 0.2,
+        "Gates": 2,
+        "HasSpring": true,
+        "Sleepers": 9,
+        "Traps": 5,
+        "Trap": "Frost"
+      },
+      "danger": "Volleys",
+      "rune": "Rune of Echoes"
+    }
+  ],
+  "enemies": [
+    {
+      "name": "Skeleton",
+      "stats": {
+        "Health": 20,
+        "Speed": 1.9,
+        "Damage": 6,
+        "Radius": 0.32,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Experience": 1,
+        "IsUndead": true
+      }
+    },
+    {
+      "name": "Bat",
+      "stats": {
+        "Health": 9,
+        "Speed": 3.1,
+        "Damage": 4,
+        "Radius": 0.25,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Flies": true,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "Archer",
+      "stats": {
+        "Health": 16,
+        "Speed": 1.7,
+        "Damage": 8,
+        "Radius": 0.32,
+        "AttackCooldown": 2.4,
+        "ShootRange": 6,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Experience": 2,
+        "IsUndead": true
+      }
+    },
+    {
+      "name": "Slime",
+      "stats": {
+        "Health": 36,
+        "Speed": 1.4,
+        "Damage": 7,
+        "Radius": 0.42,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "Slimelet",
+      "stats": {
+        "Health": 12,
+        "Speed": 2.2,
+        "Damage": 4,
+        "Radius": 0.24,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "Brute",
+      "stats": {
+        "Health": 120,
+        "Speed": 1.3,
+        "Damage": 16,
+        "Radius": 0.55,
+        "AttackCooldown": 1.4,
+        "KnockbackTaken": 0.25,
+        "ShotDamageTaken": 1,
+        "Experience": 5
+      }
+    },
+    {
+      "name": "Spiderling",
+      "stats": {
+        "Health": 8,
+        "Speed": 2.7,
+        "Damage": 4,
+        "Radius": 0.22,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "Webspinner",
+      "stats": {
+        "Health": 30,
+        "Speed": 1.6,
+        "Damage": 8,
+        "Radius": 0.4,
+        "AttackCooldown": 3,
+        "ShootRange": 6,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "WebSeconds": 1.2,
+        "Experience": 2
+      }
+    },
+    {
+      "name": "Imp",
+      "stats": {
+        "Health": 18,
+        "Speed": 2,
+        "Damage": 9,
+        "Radius": 0.3,
+        "AttackCooldown": 3.2,
+        "ShootRange": 6.5,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "LobRadius": 1.3,
+        "Experience": 2
+      }
+    },
+    {
+      "name": "Ember",
+      "stats": {
+        "Health": 16,
+        "Speed": 2.7,
+        "Damage": 12,
+        "Radius": 0.3,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "BlastRadius": 1.6,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "Boar",
+      "stats": {
+        "Health": 48,
+        "Speed": 1.7,
+        "Damage": 9,
+        "Radius": 0.45,
+        "AttackCooldown": 2.5,
+        "KnockbackTaken": 0.5,
+        "ShotDamageTaken": 1,
+        "DashRange": 4.5,
+        "Experience": 2
+      }
+    },
+    {
+      "name": "Sporecap",
+      "stats": {
+        "Health": 22,
+        "Speed": 1.7,
+        "Damage": 4,
+        "Radius": 0.35,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "PoolDamage": 2,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "WitchDoctor",
+      "stats": {
+        "Health": 40,
+        "Speed": 1.6,
+        "Damage": 5,
+        "Radius": 0.35,
+        "AttackCooldown": 3,
+        "ShootRange": 6.5,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "HealRadius": 3.5,
+        "Experience": 3
+      }
+    },
+    {
+      "name": "Shieldbearer",
+      "stats": {
+        "Health": 42,
+        "Speed": 1.6,
+        "Damage": 9,
+        "Radius": 0.38,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 0.5,
+        "ShotDamageTaken": 0.4,
+        "Experience": 2,
+        "IsUndead": true
+      }
+    },
+    {
+      "name": "Wraith",
+      "stats": {
+        "Health": 28,
+        "Speed": 2.6,
+        "Damage": 11,
+        "Radius": 0.3,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 0.4,
+        "ShotDamageTaken": 1,
+        "Flies": true,
+        "PassesWalls": true,
+        "Experience": 2,
+        "IsUndead": true
+      }
+    },
+    {
+      "name": "Necromancer",
+      "stats": {
+        "Health": 55,
+        "Speed": 1.4,
+        "Radius": 0.38,
+        "AttackCooldown": 5,
+        "ShootRange": 7,
+        "KnockbackTaken": 1,
+        "ShotDamageTaken": 1,
+        "Raises": 2,
+        "Experience": 3,
+        "IsUndead": true
+      }
+    },
+    {
+      "name": "Gravewarden",
+      "stats": {
+        "Health": 3000,
+        "Speed": 3.1,
+        "Damage": 26,
+        "Radius": 0.8,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "Flies": true,
+        "PassesWalls": true,
+        "IsUndead": true
+      }
+    },
+    {
+      "name": "Goblin",
+      "stats": {
+        "Health": 260,
+        "Speed": 3.6,
+        "Radius": 0.35,
+        "AttackCooldown": 1,
+        "KnockbackTaken": 0.3,
+        "ShotDamageTaken": 1,
+        "Experience": 3
+      }
+    },
+    {
+      "name": "Egg",
+      "stats": {
+        "Health": 90,
+        "Radius": 0.4,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "IsRooted": true,
+        "Experience": 1
+      }
+    },
+    {
+      "name": "SoulLantern",
+      "stats": {
+        "Health": 70,
+        "Radius": 0.4,
+        "AttackCooldown": 1,
+        "ShotDamageTaken": 1,
+        "IsRooted": true,
+        "Experience": 1
+      }
+    }
+  ],
+  "depths": [
+    {
+      "depth": 1,
+      "health": 1,
+      "damage": 1,
+      "gold": 1,
+      "experience": 1
+    },
+    {
+      "depth": 2,
+      "health": 1.3,
+      "damage": 1.17,
+      "gold": 1.25,
+      "experience": 1.25
+    },
+    {
+      "depth": 3,
+      "health": 1.6899998,
+      "damage": 1.3689,
+      "gold": 1.5625,
+      "experience": 1.5625
+    },
+    {
+      "depth": 4,
+      "health": 2.1969998,
+      "damage": 1.6016128,
+      "gold": 1.953125,
+      "experience": 1.953125
+    },
+    {
+      "depth": 5,
+      "health": 2.8560996,
+      "damage": 1.873887,
+      "gold": 2.4414062,
+      "experience": 2.4414062
+    },
+    {
+      "depth": 6,
+      "health": 3.7129292,
+      "damage": 2.1924477,
+      "gold": 3.0517578,
+      "experience": 3.0517578
+    },
+    {
+      "depth": 7,
+      "health": 4.826808,
+      "damage": 2.5651636,
+      "gold": 3.8146973,
+      "experience": 3.8146973
+    },
+    {
+      "depth": 8,
+      "health": 6.27485,
+      "damage": 3.0012414,
+      "gold": 4.7683716,
+      "experience": 4.7683716
+    },
+    {
+      "depth": 9,
+      "health": 8.157305,
+      "damage": 3.5114522,
+      "gold": 5.9604645,
+      "experience": 5.9604645
+    },
+    {
+      "depth": 10,
+      "health": 10.604496,
+      "damage": 4.108399,
+      "gold": 7.4505806,
+      "experience": 7.4505806
+    },
+    {
+      "depth": 11,
+      "health": 13.785844,
+      "damage": 4.8068266,
+      "gold": 8.568168,
+      "experience": 9.313226
+    },
+    {
+      "depth": 12,
+      "health": 17.921597,
+      "damage": 5.6239867,
+      "gold": 9.853393,
+      "experience": 11.641532
+    },
+    {
+      "depth": 13,
+      "health": 23.298075,
+      "damage": 6.5800643,
+      "gold": 11.331401,
+      "experience": 14.551915
+    },
+    {
+      "depth": 14,
+      "health": 30.287497,
+      "damage": 7.698675,
+      "gold": 13.031112,
+      "experience": 18.189894
+    },
+    {
+      "depth": 15,
+      "health": 39.373745,
+      "damage": 9.007449,
+      "gold": 14.985778,
+      "experience": 22.737368
+    },
+    {
+      "depth": 16,
+      "health": 51.185863,
+      "damage": 10.538715,
+      "gold": 17.233644,
+      "experience": 28.42171
+    },
+    {
+      "depth": 17,
+      "health": 66.54162,
+      "damage": 12.3302965,
+      "gold": 19.81869,
+      "experience": 35.527138
+    },
+    {
+      "depth": 18,
+      "health": 86.504105,
+      "damage": 14.426447,
+      "gold": 22.791492,
+      "experience": 44.40892
+    },
+    {
+      "depth": 19,
+      "health": 112.45533,
+      "damage": 16.878942,
+      "gold": 26.210217,
+      "experience": 55.51115
+    },
+    {
+      "depth": 20,
+      "health": 146.19193,
+      "damage": 19.748362,
+      "gold": 30.141748,
+      "experience": 69.38894
+    },
+    {
+      "depth": 21,
+      "health": 175.43031,
+      "damage": 22.118166,
+      "gold": 34.66301,
+      "experience": 86.736176
+    },
+    {
+      "depth": 22,
+      "health": 210.51639,
+      "damage": 24.772345,
+      "gold": 39.86246,
+      "experience": 108.42022
+    },
+    {
+      "depth": 23,
+      "health": 252.61967,
+      "damage": 27.745026,
+      "gold": 45.841827,
+      "experience": 135.52527
+    },
+    {
+      "depth": 24,
+      "health": 303.14362,
+      "damage": 31.074429,
+      "gold": 52.7181,
+      "experience": 169.40659
+    },
+    {
+      "depth": 25,
+      "health": 363.77237,
+      "damage": 34.80336,
+      "gold": 60.625816,
+      "experience": 211.75824
+    },
+    {
+      "depth": 26,
+      "health": 436.52686,
+      "damage": 38.979763,
+      "gold": 69.71968,
+      "experience": 264.69778
+    },
+    {
+      "depth": 27,
+      "health": 523.8323,
+      "damage": 43.657337,
+      "gold": 80.177635,
+      "experience": 330.87225
+    },
+    {
+      "depth": 28,
+      "health": 628.59875,
+      "damage": 48.89622,
+      "gold": 92.204285,
+      "experience": 413.5903
+    },
+    {
+      "depth": 29,
+      "health": 754.31854,
+      "damage": 54.763763,
+      "gold": 106.03492,
+      "experience": 516.98785
+    },
+    {
+      "depth": 30,
+      "health": 905.18225,
+      "damage": 61.335415,
+      "gold": 121.94016,
+      "experience": 646.23486
+    }
+  ],
+  "blessings": [
+    {
+      "Name": "War",
+      "Description": "Everyone deals 12% more damage and heals 12% more"
+    },
+    {
+      "Name": "Swiftness",
+      "Description": "Everyone attacks 12% faster"
+    },
+    {
+      "Name": "Stone",
+      "Description": "Everyone takes 12% less damage"
+    },
+    {
+      "Name": "Life",
+      "Description": "Everyone has 20% more health"
+    },
+    {
+      "Name": "Renewal",
+      "Description": "Everyone regains 1% of their health each second"
+    },
+    {
+      "Name": "Insight",
+      "Description": "Abilities return 25% sooner"
+    },
+    {
+      "Name": "Wind",
+      "Description": "The party walks 15% faster and attacks 5% faster"
+    }
+  ],
+  "chests": [
+    {
+      "AppearsAt": 25,
+      "LockSeconds": 6,
+      "Coins": 3,
+      "Boosts": 2
+    },
+    {
+      "AppearsAt": 65,
+      "LockSeconds": 6,
+      "Coins": 3,
+      "Boosts": 2
+    },
+    {
+      "AppearsAt": 105,
+      "LockSeconds": 6,
+      "Coins": 3,
+      "Boosts": 2
+    },
+    {
+      "AppearsAt": 145,
+      "LockSeconds": 9,
+      "Coins": 5,
+      "Boosts": 3,
+      "IsGolden": true
+    }
+  ],
+  "shrines": [
+    {
+      "Kind": "Altar",
+      "AppearsAt": 45,
+      "ChargeSeconds": 7
+    },
+    {
+      "Kind": "Idol",
+      "AppearsAt": 125,
+      "ChargeSeconds": 4
+    }
+  ],
+  "bargains": [
+    {
+      "Name": "A handful of gold",
+      "Gold": 250,
+      "Curses": 1
+    },
+    {
+      "Name": "The whole hoard",
+      "Gold": 900,
+      "Curses": 3
+    }
+  ],
+  "omens": [
+    {
+      "Id": "blood-moon",
+      "Name": "Blood Moon",
+      "Description": "Healing also burns enemies close by, the undead most of all. Enemies deal 15% more damage."
+    },
+    {
+      "Id": "falling-stars",
+      "Name": "Falling Stars",
+      "Description": "Stars crash down on the horde every few seconds. They hurt heroes who stay in the circle too."
+    },
+    {
+      "Id": "swarm",
+      "Name": "Year of the Swarm",
+      "Description": "A third more enemies come, but each has 20% less health."
+    },
+    {
+      "Id": "giants",
+      "Name": "Rise of Giants",
+      "Description": "Champions roam every depth, and each one drops a pile of coins."
+    },
+    {
+      "Id": "eclipse",
+      "Name": "Eclipse",
+      "Description": "Abilities return 40% sooner. All other attacks are 10% slower."
+    },
+    {
+      "Id": "comet",
+      "Name": "Burning Comet",
+      "Description": "Heroes deal and heal 20% more, but have 25% less health."
+    },
+    {
+      "Id": "long-night",
+      "Name": "The Long Night",
+      "Description": "The first boss comes 30 seconds later. More levels and more gold, but the horde keeps growing."
+    },
+    {
+      "Id": "open-graves",
+      "Name": "Open Graves",
+      "Description": "Fallen heroes stand up again without help. Enemies deal 20% more damage."
+    }
+  ],
+  "gods": [
+    {
+      "Id": "war",
+      "Name": "Korrag",
+      "Description": "The god of war loves kills, fury and heroes who charge.",
+      "cards": [
+        {
+          "Name": "Bloodlust",
+          "first": "Each kill makes everyone attack 1% faster, up to 6%, until 4 seconds pass without one",
+          "last": "Each kill makes everyone attack 1% faster, up to 18%, until 4 seconds pass without one"
+        },
+        {
+          "Name": "First Blood",
+          "first": "Everyone deals 15% more damage to enemies who are not hurt yet",
+          "last": "Everyone deals 45% more damage to enemies who are not hurt yet"
+        },
+        {
+          "Name": "Last Stand",
+          "first": "Heroes below half health deal 8% more damage and take 8% less",
+          "last": "Heroes below half health deal 24% more damage and take 24% less"
+        },
+        {
+          "Name": "Battle Drill",
+          "first": "Changing formation throws back and hurts enemies all around. Works every 8 seconds",
+          "last": "Changing formation throws back and hurts enemies all around, three times as hard. Works every 8 seconds"
+        }
+      ]
+    },
+    {
+      "Id": "trickster",
+      "Name": "Nim",
+      "Description": "The trickster loves luck, loot and blows that miss.",
+      "cards": [
+        {
+          "Name": "Loaded Dice",
+          "first": "Everyone has 11% more chance of a critical hit",
+          "last": "Everyone has 33% more chance of a critical hit"
+        },
+        {
+          "Name": "Smoke and Mirrors",
+          "first": "7% of all blows against heroes miss",
+          "last": "21% of all blows against heroes miss"
+        },
+        {
+          "Name": "Double or Nothing",
+          "first": "A signature ability has a 16% chance to be ready again at once",
+          "last": "A signature ability has a 48% chance to be ready again at once"
+        },
+        {
+          "Name": "Sticky Fingers",
+          "first": "All gold is worth 15% more, and enemies drop boosts twice as often",
+          "last": "All gold is worth 45% more, and enemies drop boosts four times as often"
+        }
+      ]
+    },
+    {
+      "Id": "grave",
+      "Name": "Morwen",
+      "Description": "The keeper of graves makes every fallen enemy count.",
+      "cards": [
+        {
+          "Name": "Grave Chill",
+          "first": "Enemies who die slow everyone around them for a second",
+          "last": "Enemies who die slow everyone around them for 3 seconds"
+        },
+        {
+          "Name": "Corpse Burst",
+          "first": "Every 8th enemy who dies bursts and hurts those around",
+          "last": "Every 4th enemy who dies bursts and hurts those around"
+        },
+        {
+          "Name": "Soul Harvest",
+          "first": "Every 15 kills, everyone regains 1.5% of their health",
+          "last": "Every 15 kills, everyone regains 4.5% of their health"
+        },
+        {
+          "Name": "Not Yet",
+          "first": "A blow that would fell a hero leaves them with 35% health. Works every 60 seconds",
+          "last": "A blow that would fell a hero leaves them with 35% health. Works every 20 seconds"
+        }
+      ]
+    }
+  ],
+  "oaths": [
+    {
+      "Id": "silence",
+      "Name": "Oath of Silence",
+      "Description": "The abilities on the buttons do nothing.",
+      "Reward": 50
+    },
+    {
+      "Id": "poverty",
+      "Name": "Oath of Poverty",
+      "Description": "No chests appear, and no vault is found.",
+      "Reward": 25
+    },
+    {
+      "Id": "long-road",
+      "Name": "Oath of the Long Road",
+      "Description": "The party walks in Snake and nothing else.",
+      "Reward": 25
+    },
+    {
+      "Id": "fasting",
+      "Name": "Oath of Fasting",
+      "Description": "All healing is half as strong.",
+      "Reward": 50
+    },
+    {
+      "Id": "valor",
+      "Name": "Oath of Valor",
+      "Description": "Enemies have 30% more health and deal 15% more damage.",
+      "Reward": 60
+    },
+    {
+      "Id": "sacrifice",
+      "Name": "Oath of Sacrifice",
+      "Description": "Fallen heroes stay down until the next floor.",
+      "Reward": 40
+    }
+  ],
+  "runes": [
+    {
+      "kind": "Bone",
+      "Name": "Rune of Bone",
+      "seconds": [
+        6,
+        4.5,
+        3
+      ],
+      "effect": "Every 3s an attack bursts into bone shards"
+    },
+    {
+      "kind": "Webs",
+      "Name": "Rune of Webs",
+      "seconds": [
+        8,
+        6,
+        4
+      ],
+      "effect": "Every 4s an attack traps the crowd in webs"
+    },
+    {
+      "kind": "Embers",
+      "Name": "Rune of Embers",
+      "seconds": [
+        6,
+        4.5,
+        3
+      ],
+      "effect": "Every 3s an attack sets the crowd on fire"
+    },
+    {
+      "kind": "Leeches",
+      "Name": "Rune of Leeches",
+      "seconds": [
+        8,
+        6,
+        4
+      ],
+      "effect": "Every 4s an attack heals the most hurt hero"
+    },
+    {
+      "kind": "Echoes",
+      "Name": "Rune of Echoes",
+      "seconds": [
+        7,
+        5.5,
+        4
+      ],
+      "effect": "Every 4s an attack strikes a second time"
+    },
+    {
+      "kind": "Reaping",
+      "Name": "Rune of Reaping",
+      "seconds": [
+        6,
+        4.5,
+        3
+      ],
+      "effect": "Every 3s an attack cuts deep into the weak"
+    }
+  ],
+  "runeCosts": [
+    400,
+    1600,
+    6400
+  ],
+  "trinkets": [
+    {
+      "kind": "VanguardBanner",
+      "Name": "Vanguard Banner",
+      "first": "In front: 10% less damage taken, next 14%",
+      "last": "In front: 26% less damage taken"
+    },
+    {
+      "kind": "DuelistGauntlet",
+      "Name": "Duelist's Gauntlet",
+      "first": "In front: 15% more damage, next 20%",
+      "last": "In front: 35% more damage"
+    },
+    {
+      "kind": "FlankerSpurs",
+      "Name": "Flanker's Spurs",
+      "first": "In the middle: 8% faster attacks, next 11%",
+      "last": "In the middle: 20% faster attacks"
+    },
+    {
+      "kind": "FieldSatchel",
+      "Name": "Field Satchel",
+      "first": "In the middle: regains 0.4% health a second, next 0.6%",
+      "last": "In the middle: regains 1.2% health a second"
+    },
+    {
+      "kind": "SageLantern",
+      "Name": "Sage's Lantern",
+      "first": "At the back: 15% faster ability recharge, next 20%",
+      "last": "At the back: 35% faster ability recharge"
+    },
+    {
+      "kind": "RearguardCloak",
+      "Name": "Rearguard Cloak",
+      "first": "Last in a Snake: 15% more critical hits, next 20%",
+      "last": "Last in a Snake: 35% more critical hits"
+    }
+  ],
+  "trinketCosts": [
+    500,
+    950,
+    1805,
+    3425,
+    6515
+  ],
+  "skills": [
+    {
+      "Name": "Might",
+      "first": "Damage and healing +6%",
+      "last": "Damage and healing +60%"
+    },
+    {
+      "Name": "Toughness",
+      "first": "Health +8%",
+      "last": "Health +80%"
+    },
+    {
+      "Name": "Quickness",
+      "first": "Attack speed +5%",
+      "last": "Attack speed +50%"
+    },
+    {
+      "Name": "Focus",
+      "first": "Ability recharge +6%",
+      "last": "Ability recharge +60%"
+    }
+  ],
+  "loot": {
+    "levels": [
+      1,
+      10,
+      20,
+      30
+    ],
+    "slots": [
+      {
+        "name": "Weapon",
+        "effect": "Damage and healing",
+        "main": [
+          12,
+          58,
+          94,
+          124
+        ]
+      },
+      {
+        "name": "Armour",
+        "effect": "Health",
+        "main": [
+          12,
+          58,
+          94,
+          124
+        ]
+      },
+      {
+        "name": "Charm",
+        "effect": "Ability recharge",
+        "main": [
+          7,
+          36,
+          59,
+          78
+        ]
+      }
+    ],
+    "kinds": [
+      {
+        "Id": "sword",
+        "Name": "Sword",
+        "slot": "Weapon",
+        "always": "Damage and healing",
+        "classes": [
+          "Paladin",
+          "Barbarian",
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "axe",
+        "Name": "Axe",
+        "slot": "Weapon",
+        "always": "Critical damage",
+        "classes": [
+          "Barbarian",
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "spear",
+        "Name": "Spear",
+        "slot": "Weapon",
+        "always": "Damage to brutes and bosses",
+        "classes": [
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "mace",
+        "Name": "Mace",
+        "slot": "Weapon",
+        "always": "Damage to brutes and bosses",
+        "classes": [
+          "Paladin",
+          "Cleric",
+          "Shaman"
+        ]
+      },
+      {
+        "Id": "dagger",
+        "Name": "Dagger",
+        "slot": "Weapon",
+        "always": "Critical hit chance",
+        "classes": [
+          "Rogue",
+          "Bard"
+        ]
+      },
+      {
+        "Id": "bow",
+        "Name": "Bow",
+        "slot": "Weapon",
+        "always": "Attack speed",
+        "classes": [
+          "Ranger"
+        ]
+      },
+      {
+        "Id": "crossbow",
+        "Name": "Crossbow",
+        "slot": "Weapon",
+        "always": "Damage and healing",
+        "classes": [
+          "Ranger",
+          "Rogue"
+        ]
+      },
+      {
+        "Id": "staff",
+        "Name": "Staff",
+        "slot": "Weapon",
+        "always": "Power of abilities",
+        "classes": [
+          "Wizard",
+          "Druid",
+          "Warlock",
+          "Shaman"
+        ]
+      },
+      {
+        "Id": "wand",
+        "Name": "Wand",
+        "slot": "Weapon",
+        "always": "Attack speed",
+        "classes": [
+          "Wizard",
+          "Cleric",
+          "Warlock"
+        ]
+      },
+      {
+        "Id": "sickle",
+        "Name": "Sickle",
+        "slot": "Weapon",
+        "always": "Damage returned as health",
+        "classes": [
+          "Druid",
+          "Warlock"
+        ]
+      },
+      {
+        "Id": "lute",
+        "Name": "Lute",
+        "slot": "Weapon",
+        "always": "Ability recharge",
+        "classes": [
+          "Bard"
+        ]
+      },
+      {
+        "Id": "plate",
+        "Name": "Plate",
+        "slot": "Armour",
+        "always": "Damage blocked",
+        "classes": [
+          "Paladin",
+          "Cleric",
+          "Fighter"
+        ]
+      },
+      {
+        "Id": "leather",
+        "Name": "Leathers",
+        "slot": "Armour",
+        "always": "Attack speed",
+        "classes": [
+          "Ranger",
+          "Rogue",
+          "Druid",
+          "Barbarian",
+          "Bard",
+          "Shaman"
+        ]
+      },
+      {
+        "Id": "robe",
+        "Name": "Robe",
+        "slot": "Armour",
+        "always": "Power of abilities",
+        "classes": [
+          "Wizard",
+          "Cleric",
+          "Druid",
+          "Warlock"
+        ]
+      },
+      {
+        "Id": "ring",
+        "Name": "Ring",
+        "slot": "Charm",
+        "always": "Critical hit chance",
+        "classes": []
+      },
+      {
+        "Id": "amulet",
+        "Name": "Amulet",
+        "slot": "Charm",
+        "always": "Health",
+        "classes": []
+      },
+      {
+        "Id": "talisman",
+        "Name": "Talisman",
+        "slot": "Charm",
+        "always": "Health regained each second",
+        "classes": []
+      }
+    ],
+    "bonuses": [
+      {
+        "Effect": "Damage and healing",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Damage and healing +4%",
+        "last": "Damage and healing +16%"
+      },
+      {
+        "Effect": "Health",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Health +4%",
+        "last": "Health +16%"
+      },
+      {
+        "Effect": "Ability recharge",
+        "slots": [
+          "Weapon",
+          "Armour",
+          "Charm"
+        ],
+        "first": "Ability recharge +4%",
+        "last": "Ability recharge +14%"
+      },
+      {
+        "Effect": "Attack speed",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Attack speed +2%",
+        "last": "Attack speed +10%"
+      },
+      {
+        "Effect": "Critical hit chance",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Critical hit chance +2%",
+        "last": "Critical hit chance +7%"
+      },
+      {
+        "Effect": "Critical damage",
+        "slots": [
+          "Weapon"
+        ],
+        "first": "Critical damage +9%",
+        "last": "Critical damage +35%"
+      },
+      {
+        "Effect": "Damage to brutes and bosses",
+        "slots": [
+          "Weapon"
+        ],
+        "first": "Damage to brutes and bosses +5%",
+        "last": "Damage to brutes and bosses +20%"
+      },
+      {
+        "Effect": "Power of abilities",
+        "slots": [
+          "Weapon",
+          "Charm"
+        ],
+        "first": "Power of abilities +5%",
+        "last": "Power of abilities +20%"
+      },
+      {
+        "Effect": "Damage returned as health",
+        "slots": [
+          "Weapon"
+        ],
+        "first": "Damage returned as health +0.2%",
+        "last": "Damage returned as health +0.6%"
+      },
+      {
+        "Effect": "Healing",
+        "slots": [
+          "Weapon",
+          "Armour",
+          "Charm"
+        ],
+        "first": "Healing +4%",
+        "last": "Healing +16%"
+      },
+      {
+        "Effect": "Damage blocked",
+        "slots": [
+          "Armour"
+        ],
+        "first": "Damage blocked +2%",
+        "last": "Damage blocked +7%"
+      },
+      {
+        "Effect": "Health regained each second",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Health regained each second +0.1%",
+        "last": "Health regained each second +0.3%"
+      },
+      {
+        "Effect": "Damage back to biters",
+        "slots": [
+          "Armour"
+        ],
+        "first": "Damage back to biters +15%",
+        "last": "Damage back to biters +60%"
+      },
+      {
+        "Effect": "Experience",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Experience +2%",
+        "last": "Experience +8%"
+      },
+      {
+        "Effect": "Chance of rare loot",
+        "slots": [
+          "Armour",
+          "Charm"
+        ],
+        "first": "Chance of rare loot +6%",
+        "last": "Chance of rare loot +25%"
+      }
+    ],
+    "powers": [
+      {
+        "Name": "Widowmaker",
+        "slot": "Weapon",
+        "Description": "Enemies below a third of their health take 60% more damage from this hero."
+      },
+      {
+        "Name": "Skybreaker",
+        "slot": "Weapon",
+        "Description": "Every eighth attack calls down lightning on everyone around its target."
+      },
+      {
+        "Name": "Twinfang",
+        "slot": "Weapon",
+        "Description": "One attack in five is followed by another at once."
+      },
+      {
+        "Name": "Kingsbane",
+        "slot": "Weapon",
+        "Description": "50% more damage to champions and bosses."
+      },
+      {
+        "Name": "Gravecheater",
+        "slot": "Armour",
+        "Description": "Once on every floor, a deadly blow leaves this hero with 40% health instead."
+      },
+      {
+        "Name": "Stubborn Heart",
+        "slot": "Armour",
+        "Description": "Below 40% health, this hero takes 30% less damage."
+      },
+      {
+        "Name": "Martyr's Vow",
+        "slot": "Armour",
+        "Description": "While this hero stands, the other three take 8% less damage."
+      },
+      {
+        "Name": "Winterhide",
+        "slot": "Armour",
+        "Description": "Enemies that bite this hero are slowed, and four in ten freeze."
+      },
+      {
+        "Name": "Borrowed Time",
+        "slot": "Charm",
+        "Description": "This hero's button ability brings everyone else's back 1.5 seconds sooner."
+      },
+      {
+        "Name": "Red Thirst",
+        "slot": "Charm",
+        "Description": "Every tenth kill of the party heals everyone by 1.5%."
+      },
+      {
+        "Name": "Second Wish",
+        "slot": "Charm",
+        "Description": "The button ability has a 35% chance to be ready again at once."
+      },
+      {
+        "Name": "Fallen Star",
+        "slot": "Charm",
+        "Description": "Every 12 seconds a star falls on the biggest crowd nearby."
+      }
+    ],
+    "chances": {
+      "rare": 0.22,
+      "legendary": 0.03,
+      "magic": 0.5
+    },
+    "bag": 60,
+    "prices": [
+      {
+        "depth": 1,
+        "mystery": 150,
+        "change": 60,
+        "reforge": 250,
+        "sell": 40
+      },
+      {
+        "depth": 10,
+        "mystery": 3725,
+        "change": 1490,
+        "reforge": 6215,
+        "sell": 295
+      },
+      {
+        "depth": 20,
+        "mystery": 34890,
+        "change": 13955,
+        "reforge": 58155,
+        "sell": 1205
+      },
+      {
+        "depth": 30,
+        "mystery": 326530,
+        "change": 130610,
+        "reforge": 544220,
+        "sell": 4875
+      }
+    ]
+  },
+  "prestigeChanges": [
+    10000,
+    20000,
+    40000,
+    80000
+  ],
+  "guild": [
+    {
+      "Name": "Treasure maps",
+      "first": "Gold found +10%",
+      "last": "Gold found +50%"
+    },
+    {
+      "Name": "Old stories",
+      "first": "Hero experience +10%",
+      "last": "Hero experience +50%"
+    },
+    {
+      "Name": "Lodestone",
+      "first": "Pickup reach +15%",
+      "last": "Pickup reach +75%"
+    },
+    {
+      "Name": "Field medicine",
+      "first": "Revive speed +20%",
+      "last": "Revive speed +100%"
+    }
+  ],
+  "guildCosts": [
+    150,
+    270,
+    485,
+    870,
+    1570
+  ],
+  "works": [
+    {
+      "Name": "War room",
+      "text": "Every run begins with 3 free upgrade cards.",
+      "ranks": 3,
+      "cost": 75000,
+      "last": 468750
+    },
+    {
+      "Name": "Runic anvil",
+      "text": "Every weapon holds one more rune.",
+      "ranks": 1,
+      "cost": 300000,
+      "last": 300000
+    },
+    {
+      "Name": "Phoenix statue",
+      "text": "Once per run, when all four heroes have fallen, they rise again in a burst of flame.",
+      "ranks": 1,
+      "cost": 1000000,
+      "last": 1000000
+    },
+    {
+      "Name": "Hall of heroes",
+      "text": "Every hero has 100% more health, damage and healing.",
+      "ranks": 50,
+      "cost": 50000,
+      "last": 47115490
+    }
+  ],
+  "quests": [
+    {
+      "Name": "First Steps",
+      "Goal": "Win a run",
+      "Gold": 300,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Locksmiths",
+      "Goal": "Open 15 chests",
+      "Gold": 800,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Prison Break",
+      "Goal": "Free 3 captives from their cages",
+      "Gold": 800,
+      "Title": "the Liberator",
+      "card": null
+    },
+    {
+      "Name": "Pilgrims",
+      "Goal": "Receive 5 blessings at altars",
+      "Gold": 1000,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Better Together",
+      "Goal": "Learn 10 team techniques",
+      "Gold": 1500,
+      "Title": "the Inspired",
+      "card": null
+    },
+    {
+      "Name": "Rest in Pieces",
+      "Goal": "Defeat 1,000 undead",
+      "Gold": 1500,
+      "Title": "the Gravedigger",
+      "card": null
+    },
+    {
+      "Name": "Dethroned",
+      "Goal": "Beat The Bone King 3 times",
+      "Gold": 1000,
+      "Title": "the Kingbreaker",
+      "card": null
+    },
+    {
+      "Name": "Spring Cleaning",
+      "Goal": "Beat The Broodmother 3 times",
+      "Gold": 1200,
+      "Title": "the Webcutter",
+      "card": null
+    },
+    {
+      "Name": "Put Out",
+      "Goal": "Beat The Cinder Golem 3 times",
+      "Gold": 1500,
+      "Title": "the Fireproof",
+      "card": null
+    },
+    {
+      "Name": "Drained",
+      "Goal": "Beat The Mire Queen 3 times",
+      "Gold": 1800,
+      "Title": "the Bogwalker",
+      "card": null
+    },
+    {
+      "Name": "Final Rest",
+      "Goal": "Beat The Pale Lich 3 times",
+      "Gold": 2200,
+      "Title": "the Lichbane",
+      "card": null
+    },
+    {
+      "Name": "Way of the Paladin",
+      "Goal": "Win 3 runs with a Paladin",
+      "Gold": 0,
+      "Title": "",
+      "card": "Retribution"
+    },
+    {
+      "Name": "Way of the Ranger",
+      "Goal": "Win 3 runs with a Ranger",
+      "Gold": 0,
+      "Title": "",
+      "card": "Heartseeker"
+    },
+    {
+      "Name": "Way of the Wizard",
+      "Goal": "Win 3 runs with a Wizard",
+      "Gold": 0,
+      "Title": "",
+      "card": "Twin Flames"
+    },
+    {
+      "Name": "Way of the Cleric",
+      "Goal": "Win 3 runs with a Cleric",
+      "Gold": 0,
+      "Title": "",
+      "card": "Radiance"
+    },
+    {
+      "Name": "Way of the Rogue",
+      "Goal": "Win 3 runs with a Rogue",
+      "Gold": 0,
+      "Title": "",
+      "card": "Fan of Knives"
+    },
+    {
+      "Name": "Way of the Druid",
+      "Goal": "Win 3 runs with a Druid",
+      "Gold": 0,
+      "Title": "",
+      "card": "Heart of the Forest"
+    },
+    {
+      "Name": "Way of the Warlock",
+      "Goal": "Win 3 runs with a Warlock",
+      "Gold": 0,
+      "Title": "",
+      "card": "Blood Pact"
+    },
+    {
+      "Name": "Way of the Barbarian",
+      "Goal": "Win 3 runs with a Barbarian",
+      "Gold": 0,
+      "Title": "",
+      "card": "Savage Blows"
+    },
+    {
+      "Name": "Way of the Fighter",
+      "Goal": "Win 3 runs with a Fighter",
+      "Gold": 0,
+      "Title": "",
+      "card": "Battle Hardened"
+    },
+    {
+      "Name": "Way of the Bard",
+      "Goal": "Win 3 runs with a Bard",
+      "Gold": 0,
+      "Title": "",
+      "card": "Grand Chorus"
+    },
+    {
+      "Name": "Way of the Shaman",
+      "Goal": "Win 3 runs with a Shaman",
+      "Gold": 0,
+      "Title": "",
+      "card": "Ancestral Rage"
+    },
+    {
+      "Name": "All Sorts",
+      "Goal": "Win with four different classes and four different races",
+      "Gold": 1000,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Walk It Off",
+      "Goal": "Win without a Cleric or a Paladin in the party",
+      "Gold": 1000,
+      "Title": "the Tough",
+      "card": null
+    },
+    {
+      "Name": "Snake Dance",
+      "Goal": "Beat a boss in Snake, from its arrival until it falls",
+      "Gold": 1000,
+      "Title": "the Serpent",
+      "card": null
+    },
+    {
+      "Name": "Nobody Falls",
+      "Goal": "Win a run in which no hero falls",
+      "Gold": 1500,
+      "Title": "the Unbroken",
+      "card": null
+    },
+    {
+      "Name": "Not a Coin Left",
+      "Goal": "Take every pile of a boss's hoard, then climb out",
+      "Gold": 1500,
+      "Title": "the Greedy",
+      "card": null
+    },
+    {
+      "Name": "Cursed Gold",
+      "Goal": "Win while carrying at least two curses",
+      "Gold": 1500,
+      "Title": "the Cursed",
+      "card": null
+    },
+    {
+      "Name": "Family Outing",
+      "Goal": "Win with four heroes of the same race",
+      "Gold": 2000,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Four of a Kind",
+      "Goal": "Win with four heroes of the same class",
+      "Gold": 2500,
+      "Title": "the Stubborn",
+      "card": null
+    },
+    {
+      "Name": "Down We Go",
+      "Goal": "Climb out from the second floor of a run, or deeper",
+      "Gold": 1500,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Grave Business",
+      "Goal": "Beat the Gravewarden, who comes if you linger",
+      "Gold": 3000,
+      "Title": "the Deathless",
+      "card": null
+    },
+    {
+      "Name": "Rock Bottom",
+      "Goal": "Climb out from the fourth floor of a run",
+      "Gold": 5000,
+      "Title": "the Returned",
+      "card": null
+    },
+    {
+      "Name": "Big Game",
+      "Goal": "Defeat 50 champions. They appear from depth 6",
+      "Gold": 3000,
+      "Title": "the Hunter",
+      "card": null
+    },
+    {
+      "Name": "Halfway Down",
+      "Goal": "Win at depth 10 or deeper",
+      "Gold": 4000,
+      "Title": "the Bold",
+      "card": null
+    },
+    {
+      "Name": "The Last Door",
+      "Goal": "Win at depth 20 or deeper",
+      "Gold": 10000,
+      "Title": "the Legend",
+      "card": null
+    },
+    {
+      "Name": "Behind the Last Door",
+      "Goal": "Win at depth 30",
+      "Gold": 250000,
+      "Title": "the Endless",
+      "card": null
+    },
+    {
+      "Name": "Written in the Stars",
+      "Goal": "Win 5 runs under an omen",
+      "Gold": 1500,
+      "Title": "the Fated",
+      "card": null
+    },
+    {
+      "Name": "Not a Word",
+      "Goal": "Win under the Oath of Silence",
+      "Gold": 2000,
+      "Title": "the Silent",
+      "card": null
+    },
+    {
+      "Name": "True to Your Word",
+      "Goal": "Win with three oaths sworn",
+      "Gold": 4000,
+      "Title": "the Sworn",
+      "card": null
+    },
+    {
+      "Name": "Every Trade",
+      "Goal": "Have a hero of every class",
+      "Gold": 1000,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Every Folk",
+      "Goal": "Have a hero of every race",
+      "Gold": 1500,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "Nothing Left to Learn",
+      "Goal": "Have a hero at level 60",
+      "Gold": 100000,
+      "Title": "",
+      "card": null
+    },
+    {
+      "Name": "A Full House",
+      "Goal": "Have 20 heroes",
+      "Gold": 3000,
+      "Title": "",
+      "card": null
+    }
+  ],
+  "levels": {
+    "max": 60,
+    "prestige": 10,
+    "mastery": 30,
+    "second": 40,
+    "talents": 50,
+    "firstTalent": 5,
+    "experience": [
+      60,
+      158,
+      279,
+      417,
+      571,
+      737,
+      914,
+      1102,
+      1300,
+      1507,
+      1722,
+      1945,
+      2176,
+      2413,
+      2658,
+      2910,
+      3167,
+      3431,
+      3701,
+      3977,
+      4258,
+      4545,
+      4836,
+      5133,
+      5435,
+      5742,
+      6054,
+      6370,
+      6691,
+      50000,
+      54000,
+      58320,
+      62985,
+      68024,
+      73466,
+      79343,
+      85691,
+      92546,
+      99950,
+      107946,
+      116582,
+      125908,
+      135981,
+      146859,
+      158608,
+      171297,
+      185001,
+      199801,
+      215785,
+      233048,
+      251691,
+      271827,
+      293573,
+      317059,
+      342424,
+      369818,
+      399403,
+      431355,
+      465864
+    ]
+  },
+  "config": {
+    "NoticeRadius": 2.6,
+    "NoticePerScouting": 2,
+    "MaxScouting": 3,
+    "GateSeconds": 6,
+    "GateRestSeconds": 12,
+    "GateCrowd": 3,
+    "SpringHeal": 0.45,
+    "SpringThirst": 0.75,
+    "SpringReach": 2.2,
+    "WakeDistance": 4.5,
+    "TrapRadius": 1.6,
+    "TrapWarningSeconds": 0.55,
+    "TrapRestSeconds": 3,
+    "TrapDamage": 18,
+    "TrapHoldSeconds": 2.5,
+    "TrapEnemyShare": 0.4,
+    "TrapBossShare": 0.03,
+    "DisarmSeconds": 6,
+    "DisarmPerScouting": 2,
+    "DisarmReach": 4.4,
+    "TrapCharges": 6,
+    "TrapCrowd": 3,
+    "LostDistance": 30,
+    "SpawnDepth": 7,
+    "EscapeDistance": 45,
+    "MinPillarRadius": 0.7,
+    "MaxPillarRadius": 1.3,
+    "EruptionSpread": 5,
+    "EruptionRadius": 1.6,
+    "EruptionDamage": 9,
+    "EruptionWarningSeconds": 1.3,
+    "PoolRadius": 1.3,
+    "PoolSeconds": 4,
+    "PoolGap": 2.6,
+    "PoolWarningSeconds": 0.6,
+    "WebbedSpeed": 0.65,
+    "FastingHeal": 0.5,
+    "PartySpeed": 4.2,
+    "SnakeSpeedBonus": 1.15,
+    "WildSpeed": 1.08,
+    "HeroSpeed": 6.5,
+    "HeroRadius": 0.35,
+    "SnakeSpacing": 0.95,
+    "ThreatRadius": 5,
+    "TurnSpeed": 5,
+    "ReviveRadius": 2,
+    "ReviveSeconds": 3,
+    "ReviveHealthFraction": 0.5,
+    "MaxEnemies": 200,
+    "EnemyHealthScale": 1,
+    "BossHealthScale": 1,
+    "EnemyDamageScale": 1,
+    "MinSpawnDistance": 9,
+    "WaveSeconds": 20,
+    "FirstWaveSpawnsPerSecond": 1.6,
+    "SpawnsPerSecondPerWave": 0.55,
+    "EnemyHealthGrowthPerWave": 0.08,
+    "EnemyDamageGrowthPerWave": 0.05,
+    "EnemySpeedGrowthPerWave": 0.03,
+    "MaxEnemySpeed": 3.8,
+    "BossSeconds": 180,
+    "SpawnShareDuringBoss": 0.4,
+    "BossActionSeconds": 3,
+    "BossWarningSeconds": 0.9,
+    "BossChargeSpeed": 10,
+    "BossChargeSeconds": 0.7,
+    "BossChargeDamage": 30,
+    "BossBurstShots": 16,
+    "BossShotDamage": 10,
+    "BossSummons": 8,
+    "BossSummon": "Skeleton",
+    "BossFanShots": 9,
+    "BossFanDegrees": 80,
+    "BossFanLength": 6,
+    "BossBlinkDistance": 5,
+    "BossSpiralSeconds": 2.4,
+    "BossSpiralShotsPerSecond": 14,
+    "BossSpiralTurn": 3.4,
+    "BossEruptionDamage": 16,
+    "BossPools": 7,
+    "BossPoolDamage": 4,
+    "BossChangesBelow": 0.6,
+    "BossDeepMove": "Spiral",
+    "BossDazedSeconds": 2.2,
+    "BossDazedDamage": 1.5,
+    "BossDiveDamage": 0.25,
+    "BossLanternDamage": 0.4,
+    "BossRings": 3,
+    "BossRingSpacing": 2.7,
+    "BossRingWait": 0.55,
+    "BossRingRadius": 0.95,
+    "BossRingDamage": 18,
+    "BossEggs": 4,
+    "EggSeconds": 6,
+    "EggPack": 5,
+    "FireLineLength": 5,
+    "FireLineRadius": 1,
+    "FireLineWait": 0.13,
+    "FireLineDamage": 18,
+    "FireLineTurnSeconds": 1.3,
+    "BossDiveSeconds": 2.4,
+    "BossDiveSpeed": 5,
+    "BossSurfaceRadius": 2.3,
+    "BossSurfaceDamage": 22,
+    "BossLanterns": 3,
+    "BossLanternDistance": 3.5,
+    "LanternSeconds": 10,
+    "BossRageWait": 0.6,
+    "ChampionHealth": 2.5,
+    "ChampionExperience": 3,
+    "ChampionBlastRadius": 1.8,
+    "WindUpSeconds": 0.7,
+    "DashSpeed": 9,
+    "DashSeconds": 0.65,
+    "WitchDoctorHeal": 0.2,
+    "EnemyShotSpeed": 5,
+    "BossFreezeShare": 0.35,
+    "Depth": 1,
+    "GoldScale": 1,
+    "HeroExperienceScale": 1,
+    "BossGold": 100,
+    "BossDefeatHeal": 0.3,
+    "EscapeSeconds": 25,
+    "EscapeDanger": "FallingStones",
+    "EscapeDangerSeconds": 1.1,
+    "GateReach": 1.3,
+    "HoardGold": 25,
+    "HoardPiles": 8,
+    "HoardSpacing": 4.5,
+    "HoardReach": 1.6,
+    "RuneStones": 1,
+    "RuneRadius": 1.8,
+    "RuneBoneDamage": 22,
+    "RuneEmberDamage": 14,
+    "RuneWebSeconds": 1.5,
+    "RuneLeechHeal": 0.03,
+    "RuneReapDamage": 45,
+    "RuneReapBelow": 0.35,
+    "RuneReapWeak": 3,
+    "WardenGold": 200,
+    "MaxFloors": 4,
+    "LowerFloorSeconds": 60,
+    "LowerChestSeconds": 10,
+    "FloorHealth": 1.5,
+    "FloorDamage": 1.25,
+    "StairsHealth": 0.6,
+    "BossHeroExperience": 150,
+    "PickupRadius": 2.6,
+    "MaxGems": 200,
+    "FirstLevelExperience": 8,
+    "ExtraExperiencePerLevel": 7,
+    "ChoicesPerLevel": 3,
+    "CaptiveAppearsAt": 85,
+    "CageLockSeconds": 6,
+    "ChestRadius": 3,
+    "MinChestDistance": 7,
+    "BlessingsPerAltar": 3,
+    "CurseEnemyHealth": 0.1,
+    "CurseEnemyDamage": 0.08,
+    "GoblinCoins": 8,
+    "GoblinSeconds": 16,
+    "GoblinThinkSeconds": 1.2,
+    "SoulSeconds": 40,
+    "SoulRiseSeconds": 8,
+    "SoulChance": 0.5,
+    "MaxSouls": 24,
+    "SoulReach": 1.6,
+    "HolySoulReach": 2.6,
+    "SoulsPerBoost": 12,
+    "CrackedWallSeconds": 12,
+    "WallSmash": 3,
+    "VaultHalfWidth": 3,
+    "VaultDepth": 6,
+    "VaultCalmSeconds": 7,
+    "VaultRubbleSeconds": 0.8,
+    "VaultRubbleGrowth": 0.4,
+    "DarkSeconds": 45,
+    "TorchLight": 6.5,
+    "TorchGlow": 2.5,
+    "TorchSeconds": 15,
+    "Braziers": 4,
+    "BrazierReach": 1.6,
+    "DarkSpeed": 1.2,
+    "DarkDamage": 1.25,
+    "DarkDamageTaken": 0.7,
+    "DarkTreasure": 3,
+    "KillsToWake": 70,
+    "MoreKillsToWake": 30,
+    "UnrestFadePerSecond": 0.015,
+    "MaxWoken": 2,
+    "WokenCoins": 4,
+    "WokenBoosts": 1,
+    "CoinGold": 10,
+    "Luck": 1,
+    "ItemChancePerExperience": 0.002,
+    "ChampionItemChance": 0.2,
+    "BossItems": 2,
+    "ItemRestSeconds": 0.8,
+    "ItemReach": 2.5,
+    "WidowmakerBelow": 0.33,
+    "WidowmakerDamage": 1.6,
+    "SkybreakerAttacks": 8,
+    "SkybreakerRadius": 1.8,
+    "SkybreakerDamage": 1.5,
+    "TwinfangChance": 0.2,
+    "KingsbaneDamage": 1.5,
+    "GravecheaterHealth": 0.4,
+    "StubbornBelow": 0.4,
+    "StubbornDamageTaken": 0.7,
+    "MartyrDamageTaken": 0.92,
+    "WinterhideFreeze": 0.4,
+    "WinterhideSeconds": 1.5,
+    "BorrowedSeconds": 1.5,
+    "RedThirstKills": 10,
+    "RedThirstHeal": 0.015,
+    "SecondWishChance": 0.35,
+    "FallenStarSeconds": 12,
+    "FallenStarReach": 6,
+    "FallenStarRadius": 2,
+    "FallenStarDamage": 45,
+    "DropChancePerExperience": 0.01,
+    "SecondsBetweenDrops": 20,
+    "CoinShareOfDrops": 0.3,
+    "PartnersCoinValue": 1.5,
+    "PickupSeconds": 25,
+    "BoostReach": 1,
+    "BoostSeconds": 8,
+    "MightDamage": 1.4,
+    "HasteAttack": 1.4,
+    "HasteWalk": 1.2,
+    "ShieldDamageTaken": 0.5,
+    "PotionHeal": 0.25,
+    "MarkedDamage": 1.3,
+    "HeroHurtBelow": 0.7,
+    "PartyHurtBelow": 0.85,
+    "SelfHurtBelow": 0.5,
+    "AngelBelow": 0.25,
+    "ForesightDamageTaken": 0.6,
+    "HoldTheLineDamageTaken": 0.4,
+    "ExecutionBlows": 10,
+    "ExecutionReach": 3,
+    "SightHeight": 4.5,
+    "UnstoppableDamageTaken": 0.5,
+    "SpinSeconds": 0.3,
+    "FrenzyHaste": 1,
+    "DecoySight": 6,
+    "MarkSeconds": 4,
+    "BurnSeconds": 3,
+    "BurnDamagePerSecond": 8,
+    "HolyFireHeal": 3,
+    "SlowedSpeed": 0.55,
+    "ChilledSpeed": 0.75,
+    "SlowSeconds": 2,
+    "CurseSeconds": 5,
+    "CompanionSpeed": 6,
+    "CompanionCooldown": 0.7,
+    "CompanionLeash": 6.5,
+    "ShatterDamage": 18,
+    "ShatterRadius": 1.4,
+    "ShieldWallDamageTaken": 0.7,
+    "WeakenedDamage": 0.7,
+    "WeakenSeconds": 5,
+    "ShoutRadius": 6,
+    "AutoCrowd": 3,
+    "FlameWaveDegrees": 110,
+    "MissileTurn": 7,
+    "MissileSight": 5,
+    "TauntDamageTaken": 0.25,
+    "AegisDamageTaken": 0.3,
+    "TauntRush": 2.5
+  }
+}
