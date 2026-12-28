@@ -74,7 +74,10 @@ namespace DungeonCrawlers.Game
         public readonly Sprite[] Skull;
         public readonly Sprite[] Shield;
 
-        // Both look to the right.
+        // These look to the right.
+        public readonly Sprite[] Axe;
+        public readonly Sprite[] LongHand;
+        public readonly Sprite[] ShortHand;
         public readonly Sprite[] Bee;
         public readonly Sprite[] Snake;
 
@@ -110,6 +113,9 @@ namespace DungeonCrawlers.Game
             ShadowCut = _sheet.Frames("Cut/Shadow");
             BloodCut = _sheet.Frames("Cut/Blood");
             LightCut = _sheet.Frames("Cut/Light");
+            Axe = _sheet.Frames("Axe");
+            LongHand = _sheet.Frames("Hand/Long");
+            ShortHand = _sheet.Frames("Hand/Short");
             Bee = _sheet.Frames("Bee");
             Snake = _sheet.Frames("Snake");
             Claw = _sheet.Frames("Claw");
@@ -133,8 +139,13 @@ namespace DungeonCrawlers.Game
         /// <summary>A thin ray, for blows that go from one to the next.</summary>
         public Sprite[] Streak(Element element) => _sheet.Frames("Streak/" + element);
 
+        /// <summary>The round end of a ray, which points to the right.</summary>
+        public Sprite[] Tip(Element element) => _sheet.Frames("Tip/" + element);
+
         /// <summary>A ray about two units wide.</summary>
         public Sprite[] Beam(Element element) => _sheet.Frames("Beam/" + element);
+
+        public Sprite[] BeamTip(Element element) => _sheet.Frames("BeamTip/" + element);
 
         /// <summary>The front of a shock wave. Grey, to be coloured in.</summary>
         /// <param name="scale">One, unless the ring has to be bigger than any that was drawn.</param>

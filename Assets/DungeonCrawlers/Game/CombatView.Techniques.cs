@@ -372,7 +372,9 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.InfernalAxe:
-                    Swing(position + direction * 0.5f, Degrees(direction), 2.5f, color, 0.25f);
+                    // It turns with the sweep, so the blades cut ahead.
+                    Play(Fx.Axe, position + direction * 0.6f, 0.16f, velocity: new Vector2(-direction.y, direction.x) * 2.6f, angle: Degrees(direction),
+                        order: ParticleOrder + 1);
                     for (int i = 1; i <= 4; i++) Stand(Fx.Flame, position + direction * (i * 0.24f), 0.4f);
                     break;
 
@@ -430,14 +432,13 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>A ray as wide as the whole blow, with a burst where it starts.</summary>
+        /// <summary>A ray as wide as the whole blow.</summary>
         private void Beam(Vector2 from, Vector2 direction, Element element, float seconds)
         {
-            // It starts in front of the party, or nobody could see the heroes.
+            // It starts in front of the party, and behind everyone, or nobody could see the heroes.
             const float gap = 1.3f;
             Vector2 way = direction.normalized, start = from + way * gap;
-            Play(Fx.Beam(element), (start + from + direction) * 0.5f, seconds, angle: Degrees(direction), length: direction.magnitude - gap);
-            Play(Fx.Burst(element), start + way * 0.2f, seconds);
+            RoundRay(Fx.Beam(element), Fx.BeamTip(element), start, way * (direction.magnitude - gap), seconds, 0f, null, BacklightOrder);
         }
 
         /// <summary>An arrow that flies through everything in a line.</summary>

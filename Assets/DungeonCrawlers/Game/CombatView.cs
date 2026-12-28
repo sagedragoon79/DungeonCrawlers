@@ -19,7 +19,7 @@ namespace DungeonCrawlers.Game
         private const int EffectOrder = 20000;
 
         /// <summary>On the floor, but above everything that lies there.</summary>
-        private const int FlatOrder = GroundOrder + 6;
+        private const int FlatOrder = GroundOrder + 1;
 
         /// <summary>Discs up to this radius are sparks in the air and not areas on the floor.</summary>
         private const float SmallDisc = 0.6f;
@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Game
         private const int MostHitsShown = 3;
         private const float BossRadius = 1.1f;
 
+        private const float CurseRingSeconds = 0.08f;
         private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
         private static readonly Color Marked = new Color(0.75f, 1f, 0.4f);
         private static readonly Color Rooted = new Color(0.55f, 0.75f, 0.3f);
@@ -115,6 +116,7 @@ namespace DungeonCrawlers.Game
         private SimEvent _bossAttack;
         private float _time;
         private float _frameSeconds;
+        private float _nextCurseRing;
 
         public void Build(GameArt art, Material material, Camera viewCamera)
         {
@@ -128,7 +130,7 @@ namespace DungeonCrawlers.Game
             _camera = viewCamera;
             _floor = NewRenderer(null, "Floor", FloorOrder);
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(null, "Wall", FloorOrder + 1);
-            _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 2);
+            _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 4);
             BuildPointers();
             BuildTreasure();
             BuildEndings();
@@ -140,7 +142,7 @@ namespace DungeonCrawlers.Game
                 _heroes[i] = new HeroView
                 {
                     Body = NewRenderer(null, "Hero"),
-                    Ring = NewRenderer(art.Ring, "Hero ring", GroundOrder + 1),
+                    Ring = NewRenderer(art.Ring, "Hero ring", GroundOrder + 4),
                     BarBack = NewRenderer(art.Square, "Health back", EffectOrder + 10),
                     BarFill = NewRenderer(art.Square, "Health", EffectOrder + 11)
                 };
@@ -250,7 +252,13 @@ namespace DungeonCrawlers.Game
                         Play(Fx.Spark(Element.Holy), position + new Vector2(simEvent.Radius, simEvent.Radius * 1.5f), 0.3f, 0.05f, isMinor: true);
                         break;
                     case SimEventType.CurseBurst:
-                        Wave(position, HeroColor(sim, simEvent, 0.6f), 0.3f, 0.3f, simEvent.Radius);
+                        // Whole crowds go off at once, and that many rings would cover everything.
+                        if (Time.time >= _nextCurseRing)
+                        {
+                            _nextCurseRing = Time.time + CurseRingSeconds;
+                            Wave(position, HeroColor(sim, simEvent, 0.45f), 0.25f, 0.3f, simEvent.Radius);
+                        }
+
                         Play(Fx.Puff(Element.Shadow), position, 0.4f, isMinor: true);
                         break;
                     case SimEventType.Entangle:
@@ -270,7 +278,8 @@ namespace DungeonCrawlers.Game
                         AddArrowRain(position, simEvent.Radius, 6, Element.Dust, null);
                         break;
                     case SimEventType.IceStorm:
-                        AddHail(position, simEvent.Radius, 7);
+                        AddHail(position, simEvent.Radius, 12);
+                        Fill(Fx.IceSpike, position, simEvent.Radius, 7, 0.9f, 0.3f, isStanding: true);
                         break;
                     case SimEventType.Blizzard:
                         AddEffect(_art.Circle, position, 0f, Faded(Frozen, 0.5f), 0.9f, simEvent.Radius * 0.7f, simEvent.Radius);
@@ -527,13 +536,10 @@ namespace DungeonCrawlers.Game
             Wave(position, Arcane, 0.4f, 0.4f, radius);
             Fill(Fx.Spark(Element.Arcane), position, radius, 14, 0.5f, 0.4f);
             for (int hour = 0; hour < 12; hour++)
-            {
-                Vector2 way = Quaternion.Euler(0f, 0f, hour * 30f) * Vector2.up;
-                AddBeam(position + way * (radius * 0.8f), way * (radius * 0.12f), Color.white, 0.9f, 0.12f);
-            }
+                Play(Fx.Puff(Element.Arcane), position + OnCircle(hour * 30f) * (radius * 0.85f), 0.9f, order: FlatOrder + 1);
 
-            AddBeam(position, Vector2.up * (radius * 0.7f), Color.white, 0.9f, 0.14f);
-            AddBeam(position, new Vector2(0.87f, 0.5f) * (radius * 0.45f), Color.white, 0.9f, 0.2f);
+            Play(Fx.LongHand, position, 0.9f, angle: 90f, order: BacklightOrder);
+            Play(Fx.ShortHand, position, 0.9f, angle: 30f, order: BacklightOrder);
         }
 
         /// <summary>The colour of the hero an event belongs to.</summary>
@@ -615,7 +621,7 @@ namespace DungeonCrawlers.Game
         private void DrawGems(CombatSim sim, float blend)
         {
             ReadOnlySpan<Gem> gems = sim.Gems;
-            Match(_gems, gems.Length, null, "Gem", GroundOrder + 3);
+            Match(_gems, gems.Length, null, "Gem", GroundOrder + 5);
             for (int i = 0; i < gems.Length; i++)
             {
                 _gems[i].sprite = gems[i].Value > 1 ? _art.BigGem : _art.Gem;
@@ -635,7 +641,8 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < zones.Length; i++)
             {
                 Hero owner = sim.Heroes[zones[i].HeroIndex];
-                Color color = zones[i].Type == ZoneType.Field ? ColorOf(owner.Stats.Signature) : HeroInfo.For(owner.Class).Color;
+                Color color = zones[i].Type == ZoneType.Field ? ColorOf(owner.Stats.Signature) :
+                    zones[i].Type == ZoneType.IceStorm ? Frozen : HeroInfo.For(owner.Class).Color;
                 color.a = 0.22f * Mathf.Clamp01(zones[i].Life * 2f);
                 _zones[i].color = color;
                 _zones[i].transform.position = zones[i].Position.ToUnity();
@@ -662,8 +669,8 @@ namespace DungeonCrawlers.Game
         private void DrawHazards(CombatSim sim)
         {
             ReadOnlySpan<Hazard> hazards = sim.Hazards;
-            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 1);
-            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 2);
+            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 3);
+            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 4);
             for (int i = 0; i < hazards.Length; i++)
             {
                 Hazard hazard = hazards[i];
@@ -695,7 +702,7 @@ namespace DungeonCrawlers.Game
             if (!_bossWarning.enabled) return;
 
             Color color = Danger;
-            color.a = 0.3f + 0.15f * Mathf.Sin(Time.time * 25f);
+            color.a = 0.45f + 0.12f * Mathf.Sin(Time.time * 25f);
             _bossWarning.color = color;
             Vector2 position = _bossAttack.Position.ToUnity();
             if (burst)

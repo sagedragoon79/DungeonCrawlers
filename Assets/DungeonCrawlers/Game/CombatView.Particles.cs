@@ -18,6 +18,9 @@ namespace DungeonCrawlers.Game
 
         private const int ParticleOrder = EffectOrder + 1;
 
+        /// <summary>Behind every character, for light that would hide them.</summary>
+        private const int BacklightOrder = GroundOrder + 8;
+
         private struct Particle
         {
             public SpriteRenderer Renderer;
@@ -158,9 +161,22 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>A beam of light from a point to where the direction leads.</summary>
+        /// <summary>
+        /// A beam of light from a point to where the direction leads. It stands where it ends: characters in front of
+        /// that spot cover it, and those behind it shine through.
+        /// </summary>
         private void Ray(Vector2 from, Vector2 direction, Element element, float seconds, float delay = 0f, Color? tint = null) =>
-            Play(Fx.Ray(element), from + direction * 0.5f, seconds, delay, tint: tint, angle: Degrees(direction), length: direction.magnitude);
+            RoundRay(Fx.Ray(element), Fx.Tip(element), from, direction, seconds, delay, Faded(tint ?? Color.white, 0.7f), OrderFor(from + direction));
+
+        private void RoundRay(Sprite[] frames, Sprite[] tip, Vector2 from, Vector2 direction, float seconds, float delay, Color? tint, int order)
+        {
+            float angle = Degrees(direction);
+            Vector2 to = from + direction;
+            Vector2 half = direction.normalized * (tip[0].rect.width * 0.5f / SpriteSheet.PixelsPerUnit);
+            Play(frames, from + direction * 0.5f, seconds, delay, tint: tint, angle: angle, order: order, length: direction.magnitude);
+            Play(tip, to + half, seconds, delay, tint: tint, angle: angle, order: order);
+            Play(tip, from - half, seconds, delay, tint: tint, angle: angle + 180f, order: order);
+        }
 
         /// <summary>The path of a blow or of healing that goes to a single target.</summary>
         private void Streak(Vector2 from, Vector2 direction, Element element, float seconds, Color? tint = null)

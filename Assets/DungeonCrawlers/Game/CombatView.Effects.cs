@@ -200,7 +200,7 @@ namespace DungeonCrawlers.Game
                     float side = (i + 0.5f) / count * 2f - 1f;
                     Vector2 at = position + (Vector2)(Quaternion.Euler(0f, 0f, side * degrees * 0.46f) * direction) * distance;
                     Stand(Fx.Flame, at, 0.45f, row * 0.06f);
-                    if (row > 0 && i % 2 == 0) Play(Fx.Burst(Element.Fire), at, 0.4f, row * 0.06f);
+                    if (row > 0 && i % 2 == 0) Stand(Fx.Burst(Element.Fire), at + Behind, 0.4f, row * 0.06f);
                 }
             }
         }
@@ -270,7 +270,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Areas that last keep moving, so they are easy to tell from the floor.</summary>
         private void StirZone(in Zone zone, HeroStats owner)
         {
-            const float perSquareUnit = 0.5f;
+            float perSquareUnit = zone.Type == ZoneType.IceStorm ? 1.3f : 0.5f;
             if (zone.Life < 0.3f || Random.value > perSquareUnit * Mathf.PI * zone.Radius * zone.Radius * _frameSeconds) return;
             Vector2 at = zone.Position.ToUnity() + Random.insideUnitCircle * (zone.Radius * 0.9f);
             var up = new Vector2(0f, 1f);
@@ -280,7 +280,10 @@ namespace DungeonCrawlers.Game
                     Play(Fx.Spark(Element.Holy), at, 0.7f, velocity: up, isMinor: true);
                     break;
                 case ZoneType.IceStorm:
-                    if (_particles.Count < MaxMinorParticles) Drop(Fx.IceShard, at, HailFall, 0f, Element.Frost);
+                    // Splinters stay stuck in the floor. The storm is all there is to see, so it may take more than its share.
+                    if (_particles.Count > MaxParticles * 2 / 3) break;
+                    if (Random.value < 0.4f) Stand(Fx.IceSpike, at, 0.9f);
+                    else Drop(Fx.IceShard, at, HailFall, 0f, Element.Frost);
                     break;
                 case ZoneType.Thorns:
                     if (_particles.Count < MaxMinorParticles) Stand(Fx.ThornSpike, at, 0.7f);

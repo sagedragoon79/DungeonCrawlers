@@ -114,6 +114,31 @@ def ray(name,h=24,halves=(7,11,9.5,7,4.2,1.8),colors=None,w=32):
         out.append(a)
     return out
 
+def tip(name,h=24,halves=(7,11,9.5,7,4.2,1.8),colors=None):
+    """The round end of a ray, which points to the right."""
+    c=ramp(name) if colors is None else [PAL[i] for i in colors]; w=h//2; out=[]
+    for half in halves:
+        a=blank(w,h); y,x=np.mgrid[:h,:w]+.5; d=np.hypot(x,y-h/2)/half
+        for e,k in reversed(list(zip((.42,.68,.88,1) if h<48 else (.2,.5,.8,1),c))): a[d<=e]=(*k,255)
+        out.append(a)
+    return out
+
+def axe():
+    """A fiery axe with two blades, the grip on the left."""
+    h,w=40,44; a=blank(w,h); y,x=np.mgrid[:h,:w]+.5; up=abs(y-h/2); mid=30
+    side=3+(np.clip(up-4,0,20)/14)**1.6*10; blade=(up>=3)&(np.hypot(x-mid,(y-h/2)*.95)<18.5)&(abs(x-mid)<side)
+    def put(m,i): a[m]=(*PAL[i],255)
+    put((up<2.2)&(x>1)&(x<38),24); put((up<1.2)&(x>2)&(x<37),4)
+    put(blade,8); put(blade&(up>7),9); r=np.hypot(x-mid,(y-h/2)*.95); put(blade&(r>13.5),11); put(blade&(r>16),19)
+    f=np.pad(blade,1); edge=~blade&(f[:-2,1:-1]|f[2:,1:-1]|f[1:-1,:-2]|f[1:-1,2:]); put(edge&(up>2.2),24)
+    put((up<4)&(abs(x-mid)<4),24); put((up<3)&(abs(x-mid)<3),10)
+    return [a]
+def hand(length):
+    """A hand of a clock that points to the right, with a gem for a tip."""
+    h=13; a=blank(length,h); y,x=np.mgrid[:h,:length]+.5; up=abs(y-h/2)
+    gem=6-abs(x-(length-9)); shape=np.maximum(np.where(x<length-9,4.6-x/length*1.5,0),gem); shape=np.maximum(shape,np.sqrt(np.clip(36-(x-6)**2,0,None)))
+    for less,i in ((0,24),(1,27),(2,18),(3.4,19)): a[(up<shape-less)]=(*PAL[i],255)
+    return [a]
 def wave(radius):
     """The front of a shock wave: a bright edge with a thinning trail behind it."""
     R=round(radius*32); n=2*R; y,x=np.mgrid[:n,:n]; d=R-np.hypot(x+.5-R,y+.5-R); a=blank(n,n)
@@ -263,6 +288,11 @@ def all_effects():
     for n in ('Holy','Shadow','Fire'): yield f'Beam/{n}',ray(n,72,(18,30,26,19,11,4),(27,28,20,28) if n=='Shadow' else None,64),None
     for r in WAVES: yield f'Wave/{r*100:g}',wave(r),None
     for r in SLASHES: yield f'Slash/{r*100:g}',slash(r),(0,round(r*32))
+    for n in ('Holy','Fire','Light'): yield f'Tip/{n}',tip(n),None
+    for n in ('Holy','Shadow','Fire'): yield f'BeamTip/{n}',tip(n,72,(18,30,26,19,11,4),(27,28,20,28) if n=='Shadow' else None),None
+    yield 'Axe',axe(),None
+    yield 'Hand/Long',hand(124),(6,6)
+    yield 'Hand/Short',hand(80),(6,6)
     yield 'Plus',plus(),None
     yield 'Chevron',chevron(),None
     for n in ('Ice','Stone','Bone','Leaf','Blood'): yield f'Shard/{n}',shard(n),None

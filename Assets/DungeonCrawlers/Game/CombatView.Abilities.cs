@@ -68,7 +68,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Light that falls on a hero from above.</summary>
         private void AddPillar(Vector2 foot)
         {
-            Ray(foot + new Vector2(0f, 3f), new Vector2(0f, -3.3f), Element.Holy, 0.45f);
+            Play(Fx.Streak(Element.Holy), foot + new Vector2(0f, 1.2f), 0.45f, tint: Faded(Color.white, 0.75f), angle: 90f, order: BacklightOrder, length: 2.6f);
             Rise(Fx.Spark(Element.Holy), foot, 4, 0.7f);
         }
 
@@ -136,7 +136,7 @@ namespace DungeonCrawlers.Game
 
                 case AutoAbility.LavaBurst:
                     Fill(Fx.LavaSpike, position, radius, PiecesFor(radius, 0.5f), 0.6f, 0.2f, isStanding: true);
-                    Fill(Fx.Burst(Element.Fire), position, radius, 5, 0.45f, 0.2f);
+                    Fill(Fx.Burst(Element.Fire), position, radius, 5, 0.45f, 0.2f, isStanding: true);
                     break;
 
                 case AutoAbility.SmokeBomb:
@@ -145,7 +145,7 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case AutoAbility.FlashPowder:
-                    Fill(Fx.Burst(Element.Light), position, radius, 5, 0.35f, 0.1f);
+                    Fill(Fx.Burst(Element.Light), position, radius, 5, 0.35f, 0.1f, isStanding: true);
                     Fill(Fx.Spark(Element.Holy), position, radius, 14, 0.5f, 0.25f);
                     break;
 
@@ -155,7 +155,7 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case AutoAbility.Shadowstep:
-                    Fill(Fx.Burst(Element.Shadow), position, radius, 4, 0.5f, 0.1f);
+                    Fill(Fx.Burst(Element.Shadow), position, radius, 4, 0.5f, 0.1f, isStanding: true);
                     break;
 
                 case AutoAbility.Dread:
@@ -165,7 +165,7 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case AutoAbility.BloodNova:
-                    Fill(Fx.Burst(Element.Blood), position, radius, PiecesFor(radius, 0.35f), 0.45f, 0.2f);
+                    Fill(Fx.Burst(Element.Blood), position, radius, PiecesFor(radius, 0.35f), 0.45f, 0.2f, isStanding: true);
                     Spray(Fx.BloodDrop, position, 12, radius * 2f, 0.6f);
                     break;
 
