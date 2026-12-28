@@ -355,6 +355,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>How close the party gets to sleeping monsters before they wake up.</summary>
         public float WakeDistance = 4.5f;
 
+        /// <summary>How far the party still has to walk to the key when the sleepers lie down around it. Further than anyone can see.</summary>
+        public float SleepersAppear = 24f;
+
         public float TrapRadius = 1.6f;
         public float TrapWarningSeconds = 0.55f;
         public float TrapRestSeconds = 3f;

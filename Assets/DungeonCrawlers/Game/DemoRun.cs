@@ -20,7 +20,7 @@ namespace DungeonCrawlers.Game
         private const float TourSeconds = 14f;
         /// <summary>Enough to see a trap and a side room before the boss of a dungeon comes, and for the first one also its doors.</summary>
         private const float ExploreSeconds = 45f;
-        private const float LongExploreSeconds = 100f;
+        private const float LongExploreSeconds = 140f;
         /// <summary>More than enough to walk to a shrine and charge it.</summary>
         private const float ShrineSeconds = 14f;
         private const float StressWarmupSeconds = 5f;
@@ -547,6 +547,8 @@ namespace DungeonCrawlers.Game
         private IEnumerator ExploreMap(CombatSim sim, bool seesDoors)
         {
             string kind = sim.Config.Dungeon.Kind.ToString();
+            // First, because a horde in tow would crowd the picture.
+            if (seesDoors) yield return ShowSleepers(sim);
             Trap trap = sim.Traps[0];
             // Before anyone stands on it, so its plate can be seen.
             yield return WalkTo(trap.Position, () => trap.IsFound && DistanceTo(sim, trap.Position) < 3.2f || trap.Warning > 0f);
@@ -567,16 +569,7 @@ namespace DungeonCrawlers.Game
             }
 
             if (!seesDoors) yield break;
-            // Back and forth, until a crowd follows and the gate falls behind the party.
-            MapGate gate = sim.Map.Gates.Count > 0 ? sim.Map.Gates[0] : null;
-            for (int i = 0; gate != null && i < 4 && !gate.IsShut && !gate.IsBroken; i++)
-            {
-                System.Numerics.Vector2 axis = gate.IsSideways ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.UnitY;
-                System.Numerics.Vector2 side = gate.Position + axis * (i % 2 == 0 ? -4f : 4f);
-                yield return WalkTo(side, () => gate.IsShut || DistanceTo(sim, side) < 1f);
-            }
-
-            if (gate != null && gate.IsShut) yield return Capture("Gate");
+            yield return ShowGate(sim);
             yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
             yield return Capture("Key");
             foreach (MapDoor door in sim.Map.Doors)
@@ -592,6 +585,74 @@ namespace DungeonCrawlers.Game
                 yield return PlayUntil(() => sim.Time >= shown);
                 yield return Capture(door.IsSecret ? "SecretPassage" : "Treasury");
             }
+        }
+
+        /// <summary>The monsters around the key, close enough to see and far enough away that they sleep on.</summary>
+        private IEnumerator ShowSleepers(CombatSim sim)
+        {
+            // Well inside the picture, which is wider than it is high.
+            bool SeesSleeper()
+            {
+                foreach (Enemy enemy in sim.Enemies)
+                {
+                    Vector2 way = (enemy.Position - sim.PartyPosition).ToUnity();
+                    if (enemy.IsAsleep && Mathf.Abs(way.x) < 8f && Mathf.Abs(way.y) < 4.5f && sim.Map.Sees(enemy.Position, sim.PartyPosition)) return true;
+                }
+
+                return false;
+            }
+
+            Action openFire = HoldFire(sim);
+            yield return WalkTo(sim.KeyPosition, () => SeesSleeper() || sim.HasKey);
+            if (SeesSleeper()) yield return Capture("Sleepers");
+            else Debug.LogWarning("DEMO the sleeping monsters woke up too early");
+            openFire();
+        }
+
+        /// <summary>Walks through the nearest gate with a horde in tow, back and forth until it falls.</summary>
+        private IEnumerator ShowGate(CombatSim sim)
+        {
+            MapGate gate = null;
+            float best = float.MaxValue;
+            foreach (MapGate other in sim.Map.Gates)
+            {
+                float distance = sim.WalkTo(other.Position);
+                if (other.IsBroken || distance >= best) continue;
+                best = distance;
+                gate = other;
+            }
+
+            if (gate == null) yield break;
+            // Nobody would be left to follow.
+            Action openFire = HoldFire(sim);
+            System.Numerics.Vector2 axis = gate.IsSideways ? System.Numerics.Vector2.UnitX : System.Numerics.Vector2.UnitY;
+            for (int i = 0; i < 8 && !gate.IsShut; i++)
+            {
+                System.Numerics.Vector2 side = gate.Position + axis * (i % 2 == 0 ? -4f : 4f);
+                yield return WalkTo(side, () => gate.IsShut || DistanceTo(sim, side) < 1f);
+            }
+
+            // Until the horde stands at the bars.
+            float shown = sim.Time + 0.6f;
+            yield return PlayUntil(() => sim.Time >= shown);
+            if (gate.IsShut) yield return Capture("GateFalls");
+            else Debug.LogWarning("DEMO the gate did not fall");
+            openFire();
+        }
+
+        /// <returns>Lets the party fight again.</returns>
+        private static Action HoldFire(CombatSim sim)
+        {
+            var held = Array.ConvertAll(sim.Heroes, h => (h.Stats.Range, h.Stats.ThrowRange, h.Stats.Auto));
+            bool autoCast = sim.AutoCast;
+            sim.AutoCast = false;
+            foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.ThrowRange, hero.Stats.Auto) = (-10f, -10f, AutoAbility.None);
+            return () =>
+            {
+                sim.AutoCast = autoCast;
+                for (int i = 0; i < held.Length; i++)
+                    (sim.Heroes[i].Stats.Range, sim.Heroes[i].Stats.ThrowRange, sim.Heroes[i].Stats.Auto) = held[i];
+            };
         }
 
         /// <summary>Gives up after a while, because a boss or a crowd can stand in the way.</summary>

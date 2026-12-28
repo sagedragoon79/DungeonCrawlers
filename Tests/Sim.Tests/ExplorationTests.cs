@@ -195,6 +195,25 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void SleepersAreSeenBeforeTheyWake([Values] DungeonKind kind)
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                CombatSim sim = Quiet(NoScouts, seed, kind, c => c.Map.Sleepers = 9);
+                foreach (Hero hero in sim.Heroes) (hero.Stats.Range, hero.Stats.ThrowRange, hero.Stats.Auto) = (-10f, -10f, AutoAbility.None);
+                int seen = 0;
+                for (int i = 0; i < 60 * 60 && !sim.HasKey; i++)
+                {
+                    sim.Step(Bots.Toward(sim, sim.KeyPosition));
+                    if (sim.Enemies.ToArray().Any(e => e.IsAsleep && sim.Map.Sees(e.Position, sim.PartyPosition))) seen++;
+                }
+
+                Assert.That(sim.HasKey);
+                Assert.That(seen, Is.GreaterThan(5), $"seed {seed}");
+            }
+        }
+
+        [Test]
         public void HeroesDoNotShootThroughWalls()
         {
             CombatSim sim = Quiet(ThreeScouts);

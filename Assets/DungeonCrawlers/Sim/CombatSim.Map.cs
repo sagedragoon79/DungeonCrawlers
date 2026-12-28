@@ -52,6 +52,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>The room where monsters sleep, or null once they are there.</summary>
         private MapRoom _den;
         private bool _sleepersWait;
+        private bool _sleepersAreSeen;
 
         // On all floors together.
         public int SecretsFound { get; private set; }
@@ -382,7 +383,8 @@ namespace DungeonCrawlers.Sim
         {
             if (_den != null)
             {
-                if (!Map.IsExploredAt(_den.Middle)) return;
+                // Before anyone can look inside: what stands in the room may hide them until the party is right beside them.
+                if (!Map.IsExploredAt(_den.Middle) && WalkTo(_den.Middle) > Config.SleepersAppear) return;
                 PutToSleep(_den.Middle);
                 _den = null;
             }
@@ -392,6 +394,12 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < EnemyCount && !isAwake; i++)
             {
                 Enemy enemy = _enemies[i];
+                if (enemy.IsAsleep && !_sleepersAreSeen && Map.IsExploredAt(enemy.Position))
+                {
+                    _sleepersAreSeen = true;
+                    Emit(SimEventType.SleepersFound, enemy.Position, Vector2.Zero, 1f, 0);
+                }
+
                 isAwake = enemy.IsAsleep && (enemy.Health < enemy.MaxHealth ||
                     Vector2.Distance(enemy.Position, PartyPosition) < Config.WakeDistance && Map.Sees(enemy.Position, PartyPosition));
                 if (isAwake) Emit(SimEventType.SleepersWoke, enemy.Position, Vector2.Zero, 1f, 0);
@@ -417,7 +425,7 @@ namespace DungeonCrawlers.Sim
             if (EnemyCount == before) return;
             _enemies[before].IsGuardian = true;
             _sleepersWait = true;
-            Emit(SimEventType.SleepersFound, middle, Vector2.Zero, 1f, 0);
+            _sleepersAreSeen = false;
         }
 
         // Traps
