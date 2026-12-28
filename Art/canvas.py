@@ -66,7 +66,7 @@ class S:
     def img(s):
         a=np.zeros((s.h,s.w,4),np.uint8); f=s.g>=0; a[f,:3]=PAL[s.g[f]]; a[f,3]=255; return Image.fromarray(a)
 
-CLASSES="Paladin Ranger Wizard Cleric Rogue Druid Warlock Barbarian Fighter Bard".split()
+CLASSES="Paladin Ranger Wizard Cleric Rogue Druid Warlock Barbarian Fighter Bard Shaman".split()
 RACES="Human Elf Dwarf Halfling Orc Gnome Dragonkin Fiendkin".split()
 
 DIRS="S SE E NE N NW W SW".split()

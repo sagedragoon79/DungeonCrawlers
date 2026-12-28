@@ -8,7 +8,10 @@ namespace DungeonCrawlers.Game
     public sealed partial class CombatView
     {
         /// <summary>Where a star is when its circle appears, seen from where it lands.</summary>
-        private static readonly Vector2 StarStart = new Vector2(3.5f, 9f);
+        private static readonly Vector2 StarStart = new Vector2(2.5f, 6f);
+
+        /// <summary>From the top of the screen to a star that would start above it.</summary>
+        private const float StarMargin = 0.7f;
 
         private readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>();
 
@@ -20,7 +23,11 @@ namespace DungeonCrawlers.Game
             {
                 if (!hazard.IsStar || hazard.Warning <= 0f) continue;
                 if (count == _stars.Count) _stars.Add(NewRenderer(_art.FallingStar, "Falling star", EffectOrder + 1));
-                _stars[count++].transform.position = hazard.Position.ToUnity() + StarStart * (hazard.Warning / hazard.WarningSeconds);
+                Vector2 target = hazard.Position.ToUnity();
+                // A star that falls close to the top edge gets a shorter way, so it can be seen from the beginning.
+                float room = _party.y + _view.yMax - StarMargin - target.y;
+                Vector2 start = StarStart * Mathf.Clamp(room / StarStart.y, 0.25f, 1f);
+                _stars[count++].transform.position = target + start * (hazard.Warning / hazard.WarningSeconds);
             }
 
             Match(_stars, count, _art.FallingStar, "Falling star", EffectOrder + 1);

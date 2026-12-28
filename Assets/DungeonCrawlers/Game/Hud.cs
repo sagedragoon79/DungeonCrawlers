@@ -16,7 +16,8 @@ namespace DungeonCrawlers.Game
         private const float CalloutSeconds = 1.6f;
         private const float CaptiveSeconds = 4f;
         private const float BossBarWidth = 460f;
-        private const int TechniqueRows = 4;
+        /// <summary>As many as four different classes can learn.</summary>
+        private const int TechniqueRows = 6;
         private const float HealthBar = 162f;
 
         /// <summary>Leaves room for a trinket.</summary>
@@ -39,6 +40,7 @@ namespace DungeonCrawlers.Game
             { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
 
         /// <summary>Still easy to recognise. The light behind a working trinket shows the difference.</summary>
+        private static readonly Color PhoenixOrange = new Color(1f, 0.6f, 0.25f);
         private static readonly Color TrinketAsleep = new Color(1f, 1f, 1f, 0.8f);
 
         private sealed class AbilityButton
@@ -162,8 +164,11 @@ namespace DungeonCrawlers.Game
                 _trinkets[i].enabled = trinket != null;
                 if (trinket != null) _trinkets[i].sprite = _kit.Art.Trinkets[(int)trinket.Kind];
                 _healthBacks[i].sizeDelta = _heroBars[i].rectTransform.sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 24f);
-                bool isLong = info.Signature.Length > LongestLine;
-                _abilities[i].Name.text = isLong ? info.Signature.Replace(' ', '\n') : info.Signature;
+                string signature = HeroInfo.NameOfButton(sim.Heroes[i].Stats);
+                bool isLong = signature.Length > LongestLine;
+                _abilities[i].Name.text = isLong ? InTwoLines(signature) : signature;
+                // A long name that is a single word cannot be broken, so it is written smaller.
+                _abilities[i].Name.fontSize = isLong && !signature.Contains(" ") ? 13 : 16;
                 _abilities[i].Name.rectTransform.anchoredPosition = new Vector2(0f, isLong ? -27f : -21f);
                 _heroNews[i].color = info.Color;
                 _heroNewsUntil[i] = 0f;
@@ -173,6 +178,15 @@ namespace DungeonCrawlers.Game
             _captiveUntil = 0f;
             _nextTextUpdate = 0f;
             if (sim.Rules.Count > 0) ShowBanner(_kit.Art.Of(sim.Rules[0]), RuleInfo.ColorOf(sim.Rules[0]), RuleInfo.Announce(sim));
+        }
+
+        /// <summary>Breaks a name at the space closest to its middle.</summary>
+        private static string InTwoLines(string name)
+        {
+            int middle = name.Length / 2, best = -1;
+            for (int i = 0; i < name.Length; i++)
+                if (name[i] == ' ' && (best < 0 || Mathf.Abs(i - middle) < Mathf.Abs(best - middle))) best = i;
+            return best < 0 ? name : name.Substring(0, best) + "\n" + name.Substring(best + 1);
         }
 
         /// <summary>Call after each simulation step, because events only last one step.</summary>
@@ -217,7 +231,8 @@ namespace DungeonCrawlers.Game
                 {
                     TeamTechnique team = sim.Techniques[simEvent.Subject];
                     if (!starts && team.Total < 1f) continue;
-                    _techniqueCallout.Label.color = TechniqueInfo.ColorOf(team.Technique.Kind);
+                    // Lighter than the effect it often sits on.
+                    _techniqueCallout.Label.color = Color.Lerp(TechniqueInfo.ColorOf(team.Technique.Kind), Color.white, 0.45f);
                     // Higher than the callout of a pickup, which it would otherwise cover.
                     Show(_techniqueCallout, starts ? $"{team.Technique.Name}!" : TechniqueInfo.Result(team),
                         sim.PartyPosition.ToUnity() + new Vector2(0f, 1.4f));
@@ -239,10 +254,16 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
+                if (simEvent.Type == SimEventType.PhoenixRose)
+                {
+                    ShowBanner(_kit.Art.Torch, PhoenixOrange, "The phoenix raises the party!");
+                    continue;
+                }
+
                 bool isLevel = simEvent.Type == SimEventType.HeroLevelUp;
                 if (!isLevel && simEvent.Type != SimEventType.SignatureEnded) continue;
                 Hero hero = sim.Heroes[simEvent.Subject];
-                if (!isLevel && hero.SignatureTotal < 1f) continue;
+                if (!isLevel && hero.SignatureTotal < 1f && hero.EncoreHealed < 1f) continue;
                 ShowNews(simEvent.Subject, isLevel ? $"Level {hero.Level}!" : HeroInfo.SignatureResult(hero));
             }
         }

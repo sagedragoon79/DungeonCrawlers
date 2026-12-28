@@ -192,8 +192,35 @@ def dagger():
     s=S(18,8); s.rows(2,[(7,13),(7,16),(7,16),(7,13)],'silver'); s.rows(1,[(5,6)]*6,'gold'); s.rows(3,[(1,4)]*2,'leather'); return s.done()
 def spear():
     s=S(36,10); s.rows(4,[(1,25)]*2,'wood'); s.rows(2,[(26,28),(25,31),(25,34),(25,34),(25,31),(26,28)],'silver'); s.rows(3,[(22,24)]*4,'red'); return s.done()
+def totem():
+    """A wolf over a bird over a turtle, carved from one trunk. The bottom touches the ground."""
+    s=S(32,48)
+    s.poly([(10,6),(9,0),(14,4)],'steel'); s.poly([(21,6),(22,0),(17,4)],'steel')
+    s.rows(4,[(9,22)]*11,'steel'); s.rows(11,[(12,19)]*5,'silver'); s.px(18,(12,8),(13,8),(18,8),(19,8)); s.px(INK,(15,11),(16,11),(13,14),(14,14),(15,14),(16,14),(17,14),(18,14))
+    s.poly([(9,17),(1,14),(0,19),(3,23),(9,25)],'crimson'); s.poly([(22,17),(30,14),(31,19),(28,23),(22,25)],'crimson')
+    s.rows(16,[(9,22)]*11,'orange'); s.px(INK,(12,19),(13,19),(18,19),(19,19),(12,20),(13,20),(18,20),(19,20)); s.poly([(13,21),(18,21),(16,25),(15,25)],'gold')
+    s.rows(28,[(8,23)]*12,'leaf'); s.px(INK,(11,32),(12,32),(19,32),(20,32),(11,33),(12,33),(19,33),(20,33)); s.rows(36,[(11,20)]*2,(25,)*4,edge=False); s.px(19,(12,36),(19,36))
+    s.rows(40,[(6,25)]*3+[(4,27)]*3,'rock'); return s.done()
 def orb(mat,size=14):
     s=S(size,size); m=size/2-.5; s.ell(m,m,m-1,m-1,mat); s.ell(m,m,m*.45,m*.45,(M[mat][3],M[mat][3],19,19),edge=False); return s.done()
+def fireball():
+    """Bigger than a firebolt, with flames streaming behind it."""
+    s=S(26,20); s.poly([(1,5),(9,4),(5,8),(0,10),(6,12),(3,15),(10,15),(16,18),(16,1),(8,2)],'red'); s.ell(16,9.5,8,8,'lava'); s.ell(17,9,4.5,4.5,(10,10,11,19),edge=False); return s.done()
+def hammer():
+    """A warhammer striking down, with its head at the bottom."""
+    s=S(36,48); s.rows(1,[(15,20)]*3,'gold'); s.rows(4,[(16,19)]*26,'wood'); s.rows(26,[(14,21)]*3,'gold')
+    s.rows(29,[(4,31)]+[(3,32)]*13+[(4,31)],'gold'); s.rows(31,[(9,10)]*11,(1,)*4,edge=False); s.rows(31,[(25,26)]*11,(1,)*4,edge=False)
+    s.poly([(18,32),(22,36),(18,40),(14,36)],(19,)*4,edge=False); return s.done()
+def falcon():
+    """Diving to the lower right with its wings swept back."""
+    s=S(40,40); s.poly([(14,14),(4,9),(7,7),(9,4)],'leather')
+    for turn in(lambda x,y:(x,y),lambda x,y:(y,x)):
+        s.poly([turn(*p) for p in((29,25),(29,13),(34,1),(22,8),(17,17),(22,23))],'brown'); s.line([turn(*p) for p in((22,18),(31,5))],(5,)*4,edge=False); s.line([turn(*p) for p in((26,20),(32,7))],(5,)*4,edge=False)
+    s.poly([(11,14),(14,11),(29,23),(34,29),(34,34),(29,34),(23,29)],'fur'); s.line([(17,17),(28,28)],(19,)*4,2,edge=False)
+    s.poly([(33,30),(38,38),(30,33)],'gold'); s.px(INK,(32,28),(33,28),(28,32),(28,33)); return s.done()
+def missile():
+    """Pointed, with a fading tail, so it differs from the round bolts."""
+    s=S(18,10); s.poly([(1,4),(10,1),(16,4),(16,5),(10,8),(1,5)],(24,27,28,30)); s.rows(4,[(9,14)]*2,(19,)*4,edge=False); return s.done()
 def note():
     s=S(14,16); s.g[:]=-1; s.rows(1,[(6,10),(6,11),(6,11),(6,7),(6,7),(6,7),(6,7),(6,7)],(19,)*4); s.rows(9,[(3,7),(2,7),(2,7),(3,6)],(19,)*4); return s
 def pointer():
@@ -225,6 +252,6 @@ PICKUPS=dict(Coins=coins,Potion=potion,Might=might,Haste=haste,Shield=shield,Mag
 # In the order of BlessingKind. Four look like the boost that does something similar.
 BLESSINGS=dict(War=might,Swiftness=haste,Stone=shield,Life=heart,Renewal=leaf,Insight=hourglass,Wind=boot)
 THINGS=dict(Altar=altar,SpentAltar=lambda:altar(True),Idol=idol,SpentIdol=lambda:idol(True),Chest=chest,GoldenChest=lambda:chest(True),OpenChest=lambda:chest(False,True),Cage=cage,OpenCage=lambda:cage(True),Gate=exitgate,GateIcon=gateicon,Hoard=hoard,Gem=gem,BigGem=biggem,
-    Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),
+    Arrow=arrow,Dagger=dagger,Spear=spear,Firebolt=lambda:orb('lava'),Frostbolt=lambda:orb('blue'),ShadowBolt=lambda:orb('purple'),Missile=missile,Fireball=fireball,Hammer=hammer,Falcon=falcon,
     EnemyShot=lambda:orb('red',12),WebShot=lambda:orb('white',12),Note=note,Pointer=pointer,
     TownGate=gate,TownAnvil=anvil,TownTarget=target,TownBanner=banner,TownMug=mug,TownBoard=board)

@@ -24,6 +24,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>A class and number for each place, such as "Ranger 2".</summary>
         public List<string> Party = new List<string>();
         public List<HeroProgress> Heroes = new List<HeroProgress>();
+
+        /// <summary>Each <see cref="GuildUpgrade"/> and <see cref="GreatWork"/> that has been bought.</summary>
         public List<Rank> Guild = new List<Rank>();
 
         /// <summary>How many stones of each <see cref="Rune"/> wait to be carved. New in version 2, so older saves have none.</summary>
@@ -73,6 +75,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Id of a <see cref="PrestigeClass"/>, or empty.</summary>
         public string Prestige = "";
 
+        /// <summary>Id of the one the hero took on top of <see cref="Prestige"/>, or empty.</summary>
+        public string SecondPrestige = "";
+
         /// <summary>The player uses this hero's signature ability, instead of leaving it to auto-cast.</summary>
         public bool ManualCast;
 
@@ -89,7 +94,7 @@ namespace DungeonCrawlers.Sim
         public List<Rank> Trinkets = new List<Rank>();
         public string Trinket = "";
 
-        /// <summary>Names of run upgrades the hero always starts with.</summary>
+        /// <summary>Names of run upgrades the hero always starts with, twice for one that starts at its second level.</summary>
         public List<string> Talents = new List<string>();
 
         /// <summary>Ids of the quests that gave this hero a title.</summary>

@@ -27,7 +27,12 @@ namespace DungeonCrawlers.Tests
                 BossSeconds = 9999f, FirstLevelExperience = int.MaxValue, HeroExperienceScale = 0f,
                 Spawns = new[] { new SpawnRule(type, 1, 1f) }
             };
-            foreach (HeroClass heroClass in Standard) config.StatsFor(heroClass).Range = -10f;
+            foreach (HeroClass heroClass in Standard)
+            {
+                config.StatsFor(heroClass).Range = -10f;
+                config.StatsFor(heroClass).Auto = AutoAbility.None;
+            }
+
             change?.Invoke(config);
             return new CombatSim(config, 4);
         }
@@ -215,7 +220,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ShamansHealWoundedEnemies()
         {
-            CombatSim sim = OnlyEnemy(EnemyType.Shaman, c =>
+            CombatSim sim = OnlyEnemy(EnemyType.WitchDoctor, c =>
             {
                 c.EnemyHealthScale = 100f;
                 c.EnemyDamageScale = 0f;

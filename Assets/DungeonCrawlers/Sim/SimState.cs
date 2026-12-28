@@ -57,11 +57,29 @@ namespace DungeonCrawlers.Sim
         /// <summary>The hero uses their signature ability without being told.</summary>
         public bool AutoCast;
 
-        /// <summary>Seconds until this hero can lay on hands again.</summary>
-        public float LayOnHandsWait;
+        /// <summary>Seconds left of taking less damage, and the hero who gets the credit for it.</summary>
+        public float GuardTime;
+        public float GuardDamageTaken;
+        public Hero GuardedBy;
+
+        /// <summary>Seconds left of attacking much faster.</summary>
+        public float FrenzyTime;
+
+        // Swings all around that are still to come after a Dragon Leap or in a Blade Storm.
+        public int SpinsLeft;
+        public float SpinWait;
+        public float SpinRadius;
+        public float SpinDamage;
+        public bool SpinIsButton;
 
         /// <summary>Seconds left of a Taunt.</summary>
         public float TauntTime;
+
+        /// <summary>How far the current Taunt reaches.</summary>
+        public float TauntRadius;
+
+        /// <summary>Seconds until this hero's automatic ability is ready again.</summary>
+        public float AutoWait;
 
         /// <summary>Seconds left in the air. Nothing can hurt a leaping hero.</summary>
         public float LeapTime;
@@ -80,10 +98,13 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// What the latest signature ability has achieved: damage blocked by a Taunt, enemies frozen by a
-        /// Frost Nova, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
+        /// Blizzard or stopped by a Time Stop, health restored by a Sanctuary, seconds saved by an Encore, or damage dealt (by a
         /// Rally, the extra damage).
         /// </summary>
         public float SignatureTotal;
+
+        /// <summary>Health restored by the latest Encore, which also saves time.</summary>
+        public float EncoreHealed;
 
         // Totals for the whole run.
         public float DamageDealt;
@@ -104,7 +125,11 @@ namespace DungeonCrawlers.Sim
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
             Health = Stats.MaxHealth;
-            foreach (Upgrade upgrade in setup.KnownUpgrades) Upgrades[upgrade] = 1;
+            foreach (Upgrade upgrade in setup.KnownUpgrades)
+            {
+                Upgrades.TryGetValue(upgrade, out int level);
+                Upgrades[upgrade] = level + 1;
+            }
         }
 
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
@@ -147,8 +172,13 @@ namespace DungeonCrawlers.Sim
         public int BurnedBy;
         public float MarkTime;
         public float SlowTime;
+        public float ChillTime;
+
+        /// <summary>Like a freeze, but there is no ice to shatter.</summary>
+        public float StopTime;
         public float HoldTime;
         public float CurseTime;
+        public float WeakenTime;
 
         /// <summary>Index of the hero whose curse this is.</summary>
         public int CursedBy;
@@ -191,6 +221,10 @@ namespace DungeonCrawlers.Sim
         public Vector2 Position;
         public Vector2 PreviousPosition;
         public float Cooldown;
+
+        /// <summary>Raised ones crumble when their seconds run out.</summary>
+        public bool IsRaised;
+        public float Life;
     }
 
     /// <summary>An arrow or bolt that hurts heroes.</summary>
@@ -263,7 +297,15 @@ namespace DungeonCrawlers.Sim
         Sanctuary,
         Thorns,
         Entangle,
-        SoulDrain
+        SoulDrain,
+        SpiritTotem,
+        IceStorm,
+
+        /// <summary>What it does comes from the numbers of the hero's button.</summary>
+        Field,
+
+        /// <summary>A dummy that enemies run after. It blows up in the end.</summary>
+        Decoy
     }
 
     /// <summary>An area on the floor that keeps working after the ability is cast.</summary>
@@ -304,7 +346,35 @@ namespace DungeonCrawlers.Sim
         HeroRevived,
         Taunt,
         VolleyHit,
+        /// <summary>Each time the storm hurts those inside it.</summary>
+        IceStorm,
+        Blizzard,
+        Blastnova,
+        TimeStop,
+
+        /// <summary>A button that a prestige class brought. Direction leads to the target if there is only one.</summary>
+        PrestigeAbility,
+
+        /// <summary>Each time a lasting button of a prestige class hurts those inside it.</summary>
+        FieldHit,
+
+        /// <summary>One more swing all around the hero.</summary>
+        Spin,
+
+        /// <summary>Any automatic ability without an event of its own.</summary>
+        AutoAbility,
+
+        // These go off by themselves when enemies come close.
+        ArcaneNova,
         FrostNova,
+
+        /// <summary>Direction leads through the middle of the flames.</summary>
+        FlameWave,
+        Shout,
+        SpiritTotem,
+
+        /// <summary>Direction leads to the hero who was healed.</summary>
+        LightningHeal,
         Sanctuary,
         Shatter,
 
@@ -318,6 +388,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Direction leads to the hero who was healed.</summary>
         LayOnHands,
+
+        /// <summary>A Druid healed every standing hero.</summary>
+        Bloom,
         SignatureEnded,
 
         /// <summary>For all three, Subject is the index in <see cref="CombatSim.Techniques"/>.</summary>
@@ -387,6 +460,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>A hero stayed on their feet after a deadly blow.</summary>
         DeathCheated,
+
+        /// <summary>The whole party had fallen and stands again.</summary>
+        PhoenixRose,
 
         /// <summary>Subject is the <see cref="SurpriseKind"/>.</summary>
         SurpriseStarted,

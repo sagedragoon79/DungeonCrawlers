@@ -94,7 +94,7 @@ namespace DungeonCrawlers.Sim
             new Blessing(BlessingKind.Stone, "Stone", "Everyone takes 12% less damage", s => s.DamageTaken *= 0.88f),
             new Blessing(BlessingKind.Life, "Life", "Everyone has 20% more health", s => s.ScaleHealth(1.2f)),
             new Blessing(BlessingKind.Renewal, "Renewal", "Everyone regains 1% of their health each second", s => s.Renewal += 0.01f),
-            new Blessing(BlessingKind.Insight, "Insight", "Signature abilities return 25% sooner", s => s.SignatureCooldown *= 0.75f),
+            new Blessing(BlessingKind.Insight, "Insight", "Abilities return 25% sooner", s => s.ScaleRecharge(0.75f)),
             new Blessing(BlessingKind.Wind, "Wind", "The party walks 15% faster and attacks 5% faster", s => s.Cooldown /= 1.05f, 1.15f)
         };
     }

@@ -60,7 +60,7 @@ namespace DungeonCrawlers.Game
             IReadOnlyList<Technique> techniques = Technique.For(party);
             _leaveTechniques = leave;
             _techniqueHint.text = techniques.Count == 0
-                ? "These heroes share no technique. Any four different classes share at least one."
+                ? "Two heroes of the same class share no technique. Every two different classes have one."
                 : $"Raise both upgrades to level {Technique.Mastery} in one run, and the two heroes learn a shared attack.";
             for (int i = 0; i < _techniqueRows.Length; i++)
             {
@@ -122,7 +122,7 @@ namespace DungeonCrawlers.Game
             {
                 TeamTechnique team = sim.Techniques[i];
                 text += i == 0 ? "" : i % 3 == 0 ? "\n" : "     ";
-                text += $"{team.Technique.Name} {(team.Technique.Kind == TechniqueKind.DawnAegis ? "saved" : "dealt")} {team.RunTotal:N0}";
+                text += $"{team.Technique.Name} {(team.Technique.Shape == TechniqueShape.Shelter ? "saved" : "dealt")} {team.RunTotal:N0}";
             }
 
             return text;
@@ -150,19 +150,25 @@ namespace DungeonCrawlers.Game
             return row;
         }
 
-        /// <summary>The line at the bottom of an upgrade card: which technique it leads to, and what else that needs.</summary>
+        /// <summary>The bottom of an upgrade card: the techniques it leads to, and what else each of them needs.</summary>
         private static void DescribeTechnique(Card card, UpgradeChoice choice, CombatSim sim)
         {
-            Technique technique = Technique.With(choice.Upgrade);
-            Upgrade other = technique?.Other(choice.Upgrade);
-            card.Hint.text = "";
-            if (technique == null || sim.LevelOf(choice.Upgrade) >= Technique.Mastery) return;
-            if (!Array.Exists(sim.Heroes, h => h.Class == other.Class)) return;
+            Technique[] techniques = sim.LevelOf(choice.Upgrade) >= Technique.Mastery ? new Technique[0]
+                : Technique.With(choice.Upgrade).Where(t => Array.Exists(sim.Heroes, h => h.Class == t.Other(choice.Upgrade).Class)).ToArray();
+            card.Hint.color = Color.white;
+            card.Hint.text = string.Join("\n", techniques.Select(t => DescribeStep(t, choice, sim, techniques.Length > 1)));
+        }
 
+        private static string DescribeStep(Technique technique, UpgradeChoice choice, CombatSim sim, bool isShort)
+        {
+            Upgrade other = technique.Other(choice.Upgrade);
             bool completes = choice.NextLevel >= Technique.Mastery && sim.LevelOf(other) >= Technique.Mastery;
-            card.Hint.color = completes ? UiKit.Gold : TechniqueInfo.ColorOf(technique.Kind);
-            card.Hint.text = completes ? $"Unlocks {technique.Name}!"
+            string text = completes ? $"Unlocks {technique.Name}!"
+                : isShort ? $"{technique.Name}: {TechniqueInfo.Half(other, sim)}"
                 : $"{technique.Name}\nwith {other.Class}'s {TechniqueInfo.Half(other, sim)}";
+            Color color = completes ? UiKit.Gold : TechniqueInfo.ColorOf(technique.Kind);
+            // There is room for two lines, or for three small ones.
+            return $"<size={(isShort ? 18 : 22)}><color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color></size>";
         }
     }
 }

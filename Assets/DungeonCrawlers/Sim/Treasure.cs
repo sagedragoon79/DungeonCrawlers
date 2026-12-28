@@ -21,7 +21,8 @@ namespace DungeonCrawlers.Sim
         // These work like lockpicking, only slower.
         Pry,
         Roots,
-        Imp
+        Imp,
+        Spirits
     }
 
     /// <summary>What lies on the floor for the party to pick up.</summary>

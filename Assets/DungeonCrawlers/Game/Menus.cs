@@ -95,7 +95,7 @@ namespace DungeonCrawlers.Game
                 _upgrades[i].Title.color = HeroInfo.For(heroClass).Color;
                 // The place tells two heroes of the same class apart.
                 _upgrades[i].Subtitle.text = $"{Places[choice.HeroIndex]} {heroClass}, level {choice.NextLevel} of {Upgrade.MaxLevel}";
-                _upgrades[i].Body.text = choice.Upgrade.Description;
+                _upgrades[i].Body.text = HeroInfo.Describe(choice.Upgrade, sim.Heroes[choice.HeroIndex].Stats);
                 DescribeTechnique(_upgrades[i], choice, sim);
             }
 
@@ -191,16 +191,18 @@ namespace DungeonCrawlers.Game
             _endScreen = Screen("End screen", 0.9f);
             // The fight stays visible around the results, but not behind the numbers.
             Image panel = _kit.Box(_endScreen.transform, "Results", new Color(0.08f, 0.07f, 0.12f, 0.92f));
-            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 518f));
+            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 540f));
             _endTitle = Heading(_endScreen, 56, -60f);
             _endDetails = Heading(_endScreen, 28, -140f);
-            _endTechniques = Heading(_endScreen, 24, -462f);
+            _endTechniques = Heading(_endScreen, 24, -454f);
+            _endTechniques.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _endTechniques.rectTransform.sizeDelta = new Vector2(1040f, 60f);
             _endTechniques.color = UiKit.Gold;
             for (int row = 0; row < _totals.GetLength(0); row++)
             for (int column = 0; column < TotalColumns.Length; column++)
             {
                 Text cell = _kit.Label(_endScreen.transform, 28, TextAnchor.UpperCenter);
-                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -244f - row * 44f), new Vector2(160f, 40f));
+                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -244f - row * 42f), new Vector2(160f, 40f));
                 cell.text = row == 0 ? TotalColumns[column] : "";
                 cell.color = UiKit.Muted;
                 _totals[row, column] = cell;

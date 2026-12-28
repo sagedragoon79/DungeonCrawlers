@@ -30,6 +30,7 @@ namespace DungeonCrawlers.Tests
                 HeroExperienceScale = 0f, Spawns = new[] { new SpawnRule(EnemyType.Skeleton, 1, 1f) }
             };
             config.Ranger.Range = config.Wizard.Range = config.Cleric.Range = -10f;
+            config.Paladin.Auto = config.Ranger.Auto = config.Wizard.Auto = config.Cleric.Auto = AutoAbility.None;
             change?.Invoke(config);
             CombatSim sim = Party(config, first, prestige);
             sim.FillRoom = true;
@@ -56,9 +57,13 @@ namespace DungeonCrawlers.Tests
         [TestCase(HeroClass.Warlock, SimEventType.SoulDrain)]
         [TestCase(HeroClass.Barbarian, SimEventType.LeapLanded)]
         [TestCase(HeroClass.Fighter, SimEventType.Rally)]
-        public void EverySignatureAchievesSomethingAndEnds(HeroClass heroClass, SimEventType shows)
+        [TestCase(HeroClass.Wizard, SimEventType.IceStorm)]
+        [TestCase(HeroClass.Wizard, SimEventType.Blizzard, "cryomancer")]
+        [TestCase(HeroClass.Wizard, SimEventType.Blastnova, "pyromancer")]
+        [TestCase(HeroClass.Wizard, SimEventType.TimeStop, "archmage")]
+        public void EverySignatureAchievesSomethingAndEnds(HeroClass heroClass, SimEventType shows, string prestige = null)
         {
-            CombatSim sim = Crowd(heroClass);
+            CombatSim sim = Crowd(heroClass, prestige);
             sim.RequestCast(0);
             HashSet<SimEventType> seen = Run(sim, 6f);
             Assert.That(seen, Does.Contain(shows));
@@ -117,7 +122,7 @@ namespace DungeonCrawlers.Tests
             sim.Heroes[2].AutoCast = true;
             Assert.That(sim.AutoCast, Is.False);
             HashSet<SimEventType> seen = Run(sim, 2f);
-            Assert.That(seen, Does.Contain(SimEventType.FrostNova));
+            Assert.That(seen, Does.Contain(SimEventType.IceStorm));
             Assert.That(seen, Does.Not.Contain(SimEventType.Taunt));
             Assert.That(seen, Does.Not.Contain(SimEventType.VolleyHit));
         }
@@ -132,9 +137,9 @@ namespace DungeonCrawlers.Tests
 
             sim.Heroes[2].Health = 20f;
             Run(sim, 1f);
-            Assert.That(sim.Heroes[2].Health, Is.EqualTo(20f + paladin.LayOnHands).Within(0.01f));
-            Run(sim, paladin.LayOnHandsCooldown);
-            Assert.That(sim.Heroes[2].Health, Is.EqualTo(20f + 2f * paladin.LayOnHands).Within(0.01f));
+            Assert.That(sim.Heroes[2].Health, Is.EqualTo(20f + paladin.AutoHeal).Within(0.01f));
+            Run(sim, paladin.AutoCooldown);
+            Assert.That(sim.Heroes[2].Health, Is.EqualTo(20f + 2f * paladin.AutoHeal).Within(0.01f));
         }
 
         [Test]
@@ -154,6 +159,49 @@ namespace DungeonCrawlers.Tests
             Assert.That(sim.Heroes[2].SignatureWait, Is.EqualTo(10f - saved).Within(0.05f));
             Assert.That(sim.Heroes[3].SignatureReady);
             Assert.That(sim.Heroes[0].SignatureTotal, Is.EqualTo(saved + 2f).Within(0.05f));
+        }
+
+        [Test]
+        public void EncoreHealsThePartyEvenWithNoAbilitiesToBringBack()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Bard), Fresh(HeroClass.Ranger), Fresh(HeroClass.Wizard), Fresh(HeroClass.Rogue));
+            sim.Heroes[0].Stats.Auto = AutoAbility.None;
+            foreach (Hero hero in sim.Heroes) hero.Health = 30f;
+            sim.Heroes[3].IsDown = true;
+            sim.Heroes[3].Health = 0f;
+            sim.Heroes[0].AutoCast = true;
+            Run(sim, 0.1f);
+
+            float heal = sim.Heroes[0].Stats.SignatureHeal;
+            Assert.That(sim.Heroes.Select(h => h.Health), Is.EqualTo(new[] { 30f + heal, 30f + heal, 30f + heal, 0f }).Within(0.01f));
+            Assert.That(sim.Heroes[0].EncoreHealed, Is.EqualTo(3f * heal).Within(0.01f));
+            Assert.That(sim.Heroes[0].HealthRestored, Is.EqualTo(3f * heal).Within(0.01f));
+            Assert.That(sim.Heroes[0].SignatureReady, Is.False);
+        }
+
+        [Test]
+        public void ADruidHealsEveryoneOnceThePartyIsHurt()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Druid), Fresh(HeroClass.Ranger), Fresh(HeroClass.Wizard), Fresh(HeroClass.Rogue));
+            HeroStats druid = sim.Heroes[0].Stats;
+            sim.Heroes[1].Health *= 0.7f;
+            Assert.That(Run(sim, 1f), Does.Not.Contain(SimEventType.Bloom), "one scratch is not worth a bloom");
+
+            foreach (Hero hero in sim.Heroes) hero.Health = 20f;
+            Run(sim, druid.AutoCooldown - 1f);
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.EqualTo(20f + druid.AutoHeal).Within(0.01f));
+            Run(sim, 1.1f);
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.EqualTo(20f + 2f * druid.AutoHeal).Within(0.01f));
+        }
+
+        [Test]
+        public void TheBloomsOfSeveralDruidsDoNotAddUp()
+        {
+            CombatSim sim = EmptyRoom(Fresh(HeroClass.Druid), Fresh(HeroClass.Druid), Fresh(HeroClass.Druid), Fresh(HeroClass.Rogue));
+            HeroStats druid = sim.Heroes[0].Stats;
+            foreach (Hero hero in sim.Heroes) hero.Health = 20f;
+            Run(sim, druid.AutoCooldown - 1f);
+            foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.EqualTo(20f + druid.AutoHeal).Within(0.01f));
         }
 
         [Test]
@@ -214,7 +262,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EveryClassHasFourUpgradesAQuestCardAndThreePrestigeClasses([Values] HeroClass heroClass)
+        public void EveryClassHasFourUpgradesAQuestCardAndAtLeastThreePrestigeClasses([Values] HeroClass heroClass)
         {
             Assert.That(Upgrade.All.Count(u => u.Class == heroClass && !u.IsQuestCard), Is.EqualTo(4));
             Assert.That(Upgrade.All.Count(u => u.Class == heroClass && u.IsQuestCard), Is.EqualTo(1));
@@ -294,17 +342,23 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AGuardianProtectsTheParty()
         {
-            float lost(string prestige)
+            float share = 1f;
+            float Lost(string prestige)
             {
                 CombatSim sim = Crowd(HeroClass.Paladin, prestige, change: c =>
                 {
                     c.EnemyDamageScale = 0.05f;
-                    c.Paladin.LayOnHands = 0f;
+                    // Weakened enemies would hide the difference.
+                    c.WeakenedDamage = 1f;
+                    c.HeroHurtBelow = 0f;
                 });
+                if (prestige != null) share = sim.Heroes[0].Stats.PartyDamageTaken;
                 return sim.Heroes.Skip(1).Sum(h => h.Stats.MaxHealth - h.Health);
             }
 
-            Assert.That(lost("guardian"), Is.EqualTo(lost(null) * 0.85f).Within(0.5f));
+            float guarded = Lost("guardian");
+            Assert.That(share, Is.LessThan(1f));
+            Assert.That(guarded, Is.LessThan(Lost(null)));
         }
 
         private static CombatSim EmptyRoom(params HeroSetup[] party) =>

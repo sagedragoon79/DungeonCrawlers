@@ -10,7 +10,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Numbers at the start of the run, with level, skills, gear and prestige already included.</summary>
         public readonly HeroStats Stats;
 
-        /// <summary>Null until the hero has chosen one.</summary>
+        /// <summary>The first the hero has chosen, or null. A second one is only in <see cref="Stats"/>.</summary>
         public readonly PrestigeClass Prestige;
 
         /// <summary>Null for a hero without one. Its bonus is included in <see cref="Stats"/>.</summary>
@@ -24,7 +24,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Progress towards the next hero level.</summary>
         public int Experience;
 
-        /// <summary>Run upgrades the hero already knows. Their effect is included in <see cref="Stats"/>.</summary>
+        /// <summary>Run upgrades the hero already knows, once for each level. Their effect is included in <see cref="Stats"/>.</summary>
         public readonly List<Upgrade> KnownUpgrades = new List<Upgrade>();
 
         /// <summary>The runes set in the weapon.</summary>

@@ -36,6 +36,7 @@ namespace DungeonCrawlers.Game
         private CombatGame _game;
         private bool _shownCards;
         private bool _touring;
+        private float _leastHealth = 0.6f;
         private bool _takesCards = true;
 
         /// <summary>Walks this way until it reaches a corner, instead of in circles.</summary>
@@ -145,10 +146,13 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(2);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("Trinkets");
+                game.Menus.ShowSmithPage(0);
             }
 
+            yield return TourMastery();
             yield return TourRules();
             yield return TourTechniques();
+            yield return TourClasses();
             yield return TourDungeons();
             yield return TourEnding();
             yield return TourSurprises();
@@ -182,8 +186,9 @@ namespace DungeonCrawlers.Game
 
             sim.FillRoom = true;
             Hero wizard = sim.Heroes[2];
+            // Soon after the storm has passed, when its damage is shown. A trinket may make the button recharge faster.
             yield return PlayUntil(() => wizard.SignatureTotal >= 1f && wizard.SignatureTime <= 0f &&
-                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - 0.5f);
+                                         wizard.SignatureWait > wizard.Stats.SignatureCooldown - wizard.Stats.SignatureDuration - 1.5f);
             yield return Capture("Abilities");
 
             float measureFrom = sim.Time + StressWarmupSeconds;
@@ -213,6 +218,32 @@ namespace DungeonCrawlers.Game
             Application.Quit();
         }
 
+        /// <summary>What there is to buy and learn for a party that has been deep down.</summary>
+        private IEnumerator TourMastery()
+        {
+            HeroProgress veteran = Profile.Party[0];
+            (int level, int gold, string prestige) before = (veteran.Level, Profile.Data.Gold, veteran.Prestige);
+            Rank weapon = veteran.Gear.Find(g => g.Id == Gear.All[0].Id);
+            int plain = weapon.Value;
+            veteran.Level = HeroLevels.SecondPrestigeLevel + 2;
+            veteran.Prestige = PrestigeClass.For(veteran.Type)[0].Id;
+            weapon.Value = Gear.PlainRanks + 4;
+            Profile.Data.Gold = 1080000;
+            _game.Menus.OpenPlace(1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Masterwork");
+            _game.Menus.OpenPlace(2);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Mastery");
+            _game.Menus.OpenPlace(3);
+            _game.Menus.ShowGuildPage(1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GreatWorks");
+            _game.Menus.ShowGuildPage(0);
+            weapon.Value = plain;
+            (veteran.Level, Profile.Data.Gold, veteran.Prestige) = before;
+        }
+
         /// <summary>The omens, gods and oaths to choose from, and the start of a run with one of each kind.</summary>
         private IEnumerator TourRules()
         {
@@ -236,9 +267,12 @@ namespace DungeonCrawlers.Game
             _game.Menus.OpenOaths();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Oaths");
+            // Gold and experience only differ from the second depth on.
+            Profile.ChangeDepth(1);
             _game.Menus.OpenPlace(0);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("PartySworn");
+            Profile.ChangeDepth(-1);
 
             _touring = true;
             _game.StartRun();
@@ -287,23 +321,30 @@ namespace DungeonCrawlers.Game
             {
                 Invite(technique.First.Class, technique.Second.Class);
                 Invite(technique.Second.Class, technique.First.Class);
+                // With a Bard along, the Paladin's card for this one leads to two techniques.
+                bool isShared = technique.Kind == TechniqueKind.ShieldCharge;
+                if (isShared) Invite(HeroClass.Bard, technique.First.Class, technique.Second.Class);
                 _game.StartRun();
                 CombatSim sim = _game.Sim;
                 sim.FillRoom = true;
                 // Signature abilities would cover the technique.
                 sim.AutoCast = false;
-                if (technique == Technique.All[0]) yield return LearnFromCards(technique);
+                if (technique == Technique.All[0] || isShared) yield return LearnFromCards(technique, isShared ? "Shared" : "");
                 else
                 {
                     yield return PlayUntil(() => sim.Time >= 3f);
                     sim.Learn(technique);
                 }
 
-                // A Dawn Aegis only helps a party that is hurt, and PlayUntil keeps everyone above this.
-                foreach (Hero hero in sim.Heroes) hero.Health = hero.Stats.MaxHealth * 0.6f;
                 TeamTechnique team = sim.Techniques[0];
-                // A technique of one beat is over in the step it begins, so the damage shows that it happened.
-                yield return PlayUntil(() => team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2);
+                yield return PlayUntil(() =>
+                {
+                    // A Dawn Aegis only helps a party that is hurt, and healers would mend it before it is ready.
+                    if (!team.IsActive && team.RunTotal <= 0f)
+                        foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, hero.Stats.MaxHealth * 0.6f);
+                    // A technique of one beat is over in the step it begins, so the damage shows that it happened.
+                    return team.RunTotal > 0f && team.BeatsLeft <= technique.Beats / 2;
+                });
                 // Waves need a moment to spread.
                 float spread = sim.Time + 0.15f;
                 yield return PlayUntil(() => sim.Time >= spread);
@@ -313,15 +354,131 @@ namespace DungeonCrawlers.Game
             party.CopyTo(Profile.Party, 0);
         }
 
-        /// <summary>Makes room for a class that is not in the party yet, without sending its partner home.</summary>
-        private void Invite(HeroClass heroClass, HeroClass partner)
+        /// <summary>Tanks, the Shaman, and the abilities that prestige classes bring.</summary>
+        private IEnumerator TourClasses()
+        {
+            var party = (HeroProgress[])Profile.Party.Clone();
+            yield return ShowPrestige(HeroClass.Fighter, "TrainingFighter");
+            yield return ShowPrestige(HeroClass.Shaman, "TrainingShaman");
+            foreach (PrestigeClass prestige in PrestigeClass.All)
+            {
+                if (prestige.Class == HeroClass.Wizard) continue;
+                yield return CaptureAbility(prestige.Class, prestige.Id, "Button-" + prestige.Id);
+                yield return WaitForAuto(prestige.Class, "Auto-" + prestige.Id);
+            }
+
+            yield return CaptureAbility(HeroClass.Wizard, null, "IceStorm");
+            yield return CaptureAuto(HeroClass.Wizard, null, "ArcaneNova");
+            yield return CaptureAbility(HeroClass.Wizard, "pyromancer", "Blastnova");
+            yield return CaptureAuto(HeroClass.Wizard, "pyromancer", "FlameWave");
+            yield return CaptureShot("Fireball");
+            yield return CaptureAbility(HeroClass.Wizard, "cryomancer", "Blizzard");
+            yield return CaptureAuto(HeroClass.Wizard, "cryomancer", "FrostNova");
+            yield return CaptureAbility(HeroClass.Wizard, "archmage", "TimeStop");
+            yield return CaptureShot("MagicMissile");
+            party.CopyTo(Profile.Party, 0);
+            _game.EnterTown();
+        }
+
+        /// <summary>The training hall of someone who can take a prestige class.</summary>
+        private IEnumerator ShowPrestige(HeroClass heroClass, string label)
+        {
+            Profile.SetPartyMember(0, heroClass);
+            int level = Profile.Party[0].Level;
+            Profile.Party[0].Level = HeroLevels.PrestigeLevel + 2;
+            // The town opens with the first hero of the party.
+            _game.EnterTown();
+            _game.Menus.OpenPlace(2);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture(label);
+            Profile.Party[0].Level = level;
+        }
+
+        /// <param name="prestige">Null for none.</param>
+        private IEnumerator CaptureAbility(HeroClass heroClass, string prestige, string label)
+        {
+            int index = StartAs(heroClass, prestige);
+            CombatSim sim = _game.Sim;
+            yield return PlayUntil(() => sim.Time >= 4f);
+            Hero hero = sim.Heroes[index];
+            yield return PlayUntil(() =>
+            {
+                sim.RequestCast(index);
+                return hero.SignatureWait > 0f && hero.LeapTime <= 0f;
+            });
+            // Rings need a moment to spread.
+            float spread = sim.Time + 0.15f;
+            yield return PlayUntil(() => sim.Time >= spread);
+            yield return Capture(label);
+        }
+
+        /// <summary>The ability a hero uses by themselves, soon after it goes off.</summary>
+        private IEnumerator CaptureAuto(HeroClass heroClass, string prestige, string label)
+        {
+            StartAs(heroClass, prestige);
+            yield return PlayUntil(() => _game.Sim.Time >= 4f);
+            yield return WaitForAuto(heroClass, label);
+        }
+
+        /// <summary>The same, in the run that is already going on.</summary>
+        private IEnumerator WaitForAuto(HeroClass heroClass, string label)
+        {
+            CombatSim sim = _game.Sim;
+            Hero hero = Array.Find(sim.Heroes, h => h.Class == heroClass);
+            bool helps = CombatSim.MomentOf(hero.Stats.Auto) != AutoMoment.EnemiesClose;
+            // Some of them wait for someone to be hurt. PlayUntil keeps them just alive then.
+            if (helps)
+            {
+                _leastHealth = 0.2f;
+                foreach (Hero ally in sim.Heroes) ally.Health = ally.Stats.MaxHealth * 0.2f;
+            }
+
+            // The pictures go on without this one if its moment does not come.
+            float patience = sim.Time + hero.Stats.AutoCooldown + 10f;
+            yield return PlayUntil(() => sim.Time > patience ||
+                                         hero.AutoWait < hero.Stats.AutoCooldown - 0.2f && hero.AutoWait > hero.Stats.AutoCooldown - 0.4f);
+            _leastHealth = 0.6f;
+            yield return Capture(label);
+        }
+
+        /// <summary>The Wizard's shots on their way, in the run that is already going on.</summary>
+        private IEnumerator CaptureShot(string label)
+        {
+            CombatSim sim = _game.Sim;
+            int index = Array.FindIndex(sim.Heroes, h => h.Class == HeroClass.Wizard);
+            yield return PlayUntil(() =>
+            {
+                foreach (Projectile shot in sim.Projectiles)
+                    if (shot.HeroIndex == index && System.Numerics.Vector2.Distance(shot.Position, sim.Heroes[index].Position) > 2f) return true;
+                return false;
+            });
+            yield return Capture(label);
+        }
+
+        /// <summary>Starts a run in which one hero has this prestige class.</summary>
+        /// <returns>Their place in the party.</returns>
+        private int StartAs(HeroClass heroClass, string prestige)
+        {
+            Invite(heroClass);
+            int index = Array.FindIndex(Profile.Party, h => h.Type == heroClass);
+            string before = Profile.Party[index].Prestige;
+            Profile.Party[index].Prestige = prestige;
+            _game.StartRun();
+            Profile.Party[index].Prestige = before;
+            _game.Sim.FillRoom = true;
+            _game.Sim.AutoCast = false;
+            return index;
+        }
+
+        /// <summary>Makes room for a class that is not in the party yet, without sending its partners home.</summary>
+        private void Invite(HeroClass heroClass, params HeroClass[] partners)
         {
             if (Array.Exists(Profile.Party, h => h.Type == heroClass)) return;
-            Profile.SetPartyMember(Array.FindIndex(Profile.Party, h => h.Type != partner), heroClass);
+            Profile.SetPartyMember(Array.FindIndex(Profile.Party, h => !partners.Contains(h.Type)), heroClass);
         }
 
         /// <summary>Both heroes are one card short, so the first cards on offer complete the technique.</summary>
-        private IEnumerator LearnFromCards(Technique technique)
+        private IEnumerator LearnFromCards(Technique technique, string label)
         {
             CombatSim sim = _game.Sim;
             Array.Find(sim.Heroes, h => h.Class == technique.First.Class).Upgrades[technique.First] = Technique.Mastery;
@@ -329,7 +486,7 @@ namespace DungeonCrawlers.Game
             _takesCards = false;
             yield return PlayUntil(() => sim.IsChoosing);
             yield return new WaitForSecondsRealtime(1f);
-            yield return Capture("TechniqueCard");
+            yield return Capture("TechniqueCard" + label);
             for (int i = 0; i < sim.Choices.Count; i++)
             {
                 if (sim.Choices[i].Upgrade != technique.Second) continue;
@@ -339,7 +496,7 @@ namespace DungeonCrawlers.Game
 
             _takesCards = true;
             yield return new WaitForSecondsRealtime(1f);
-            yield return Capture("TechniqueLearned");
+            yield return Capture("TechniqueLearned" + label);
             _game.StopCelebrating();
         }
 
@@ -435,7 +592,9 @@ namespace DungeonCrawlers.Game
             _chasesGoblin = false;
 
             sim = StartSurprise(SurpriseKind.RestlessSouls);
-            yield return PlayUntil(() => sim.Souls.Count >= 7);
+            // The dead only leave souls for a while, so everyone has to, and the picture may not wait for more after that.
+            sim.Config.SoulChance = 1f;
+            yield return PlayUntil(() => sim.Souls.Count >= 7 || sim.Time >= sim.Config.SoulSeconds);
             yield return Capture("Souls");
 
             sim = StartSurprise(SurpriseKind.CrackedWall);
@@ -490,24 +649,27 @@ namespace DungeonCrawlers.Game
         {
             _touring = true;
             CombatSim sim = StartWithWeakBoss();
+            // Not before the picture below, or the party could charge them by accident.
             sim.Config.Shrines = new[]
             {
-                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 0f, ChargeSeconds = 0.5f },
-                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 1f, ChargeSeconds = 0.5f }
+                new ShrineStats { Kind = ShrineKind.Altar, AppearsAt = 5f, ChargeSeconds = 0.5f },
+                new ShrineStats { Kind = ShrineKind.Idol, AppearsAt = 6f, ChargeSeconds = 0.5f }
             };
             // Leaves time to walk to both before the boss sends the idol to sleep.
             sim.Config.BossSeconds = 40f;
             foreach (Technique technique in Technique.All)
                 if (Array.Exists(sim.Heroes, h => h.Class == technique.First.Class) && Array.Exists(sim.Heroes, h => h.Class == technique.Second.Class))
                     sim.Learn(technique);
+            yield return PlayUntil(() => sim.Time >= 4f && !sim.IsChoosing);
+            yield return Capture("SixTechniques");
 
             for (int i = 0; i < sim.Config.Shrines.Length; i++)
             {
                 yield return PlayUntil(() => sim.Shrines.Count > i);
-                _goal = sim.Shrines[i];
+                _goal = sim.Shrines.FirstOrDefault(s => !s.IsOpen) ?? sim.Shrines[i];
                 yield return WaitForOffer(sim);
-                // The first blessing, and the greediest bargain.
-                _game.ChooseUpgrade(i == 0 ? 0 : sim.Config.Bargains.Length);
+                // The first blessing, and the greediest bargain. The party may pass the idol on its way to the altar.
+                if (sim.Offer != null) _game.ChooseUpgrade(sim.Offer.Kind == ShrineKind.Altar ? 0 : sim.Config.Bargains.Length);
                 _takesCards = true;
                 _goal = null;
             }
@@ -639,9 +801,9 @@ namespace DungeonCrawlers.Game
         {
             _takesCards = false;
             // An upgrade may come first, and its cards have to go before the shrine can charge.
-            while (!sim.IsOver && sim.Offer == null)
+            while (!sim.IsOver && sim.Offer == null && !_goal.IsOpen)
             {
-                yield return PlayUntil(() => sim.IsChoosing);
+                yield return PlayUntil(() => sim.IsChoosing || _goal.IsOpen);
                 if (sim.Offer == null && sim.IsChoosing) TakeFirstCard();
             }
         }
@@ -679,7 +841,7 @@ namespace DungeonCrawlers.Game
                 }
 
                 // Standing in a corner is deadly, so there the heroes stay at full health.
-                float health = _heading.HasValue ? 1f : 0.6f;
+                float health = _heading.HasValue ? 1f : _leastHealth;
                 foreach (Hero hero in sim.Heroes)
                     if (!hero.IsDown) hero.Health = Mathf.Max(hero.Health, hero.Stats.MaxHealth * health);
 

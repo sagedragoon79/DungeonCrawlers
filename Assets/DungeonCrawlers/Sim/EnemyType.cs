@@ -36,7 +36,7 @@ namespace DungeonCrawlers.Sim
         Sporecap,
 
         /// <summary>Heals the enemies around it.</summary>
-        Shaman,
+        WitchDoctor,
 
         /// <summary>Its shield stops most of an arrow, but not blades, blasts or pulses.</summary>
         Shieldbearer,

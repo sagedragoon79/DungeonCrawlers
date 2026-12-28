@@ -69,6 +69,7 @@ namespace DungeonCrawlers.Sim
             foreach (Hero hero in Heroes)
             foreach (PartyTrait trait in Traits.Active) trait.ApplyTo(hero.Class, hero.Stats);
             BeginRules();
+            BeginGreatWorks();
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
@@ -118,10 +119,11 @@ namespace DungeonCrawlers.Sim
             UpdateCage();
             UpdateShrines();
             UpdateRules();
+            BurnAroundPhoenix();
             UpdateSurprises();
             CastSignatures();
             HeroAttacks();
-            LayOnHands();
+            AutoAbilities();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -236,12 +238,18 @@ namespace DungeonCrawlers.Sim
                 hero.ReviveProgress = Math.Clamp(hero.ReviveProgress + (helped ? change : -change), 0f, 1f);
                 if (hero.ReviveProgress < 1f) continue;
 
-                hero.IsDown = false;
-                hero.ReviveProgress = 0f;
-                hero.Health = hero.Stats.MaxHealth * Config.ReviveHealthFraction;
-                hero.Cooldown = 0f;
-                Emit(SimEventType.HeroRevived, hero.Position, Vector2.Zero, 1f, i);
+                StandUp(i, Config.ReviveHealthFraction);
             }
+        }
+
+        private void StandUp(int heroIndex, float health)
+        {
+            Hero hero = Heroes[heroIndex];
+            hero.IsDown = false;
+            hero.ReviveProgress = 0f;
+            hero.Health = hero.Stats.MaxHealth * health;
+            hero.Cooldown = 0f;
+            Emit(SimEventType.HeroRevived, hero.Position, Vector2.Zero, 1f, heroIndex);
         }
 
         // Benefits from every hero still standing. Two of the same kind do not add up.
@@ -297,6 +305,19 @@ namespace DungeonCrawlers.Sim
             return guardian == null ? damage : Block(guardian, damage, guardian.Stats.PartyDamageTaken);
         }
 
+        /// <summary>A Knight behind their shield takes the edge off every blow against the others.</summary>
+        private float ShieldFromWall(Hero target, float damage)
+        {
+            foreach (Hero knight in Heroes)
+            {
+                if (knight == target || knight.IsDown || knight.TauntTime <= 0f || knight.Stats.Signature != Signature.ShieldWall) continue;
+                knight.SignatureTotal += damage * (1f - Config.ShieldWallDamageTaken);
+                return Block(knight, damage, Config.ShieldWallDamageTaken);
+            }
+
+            return damage;
+        }
+
         /// <returns>The damage that still gets through.</returns>
         private static float Block(Hero blocker, float damage, float shareTaken)
         {
@@ -310,6 +331,7 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
+            if (biter >= 0 && hero.TauntTime > 0f && hero.Stats.Signature == Signature.DayOfWrath) DamageEnemy(biter, hero.Stats.SignatureDamage, index);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
             if (hero.Stats.DamageTaken < 1f) damage = Block(hero, damage, hero.Stats.DamageTaken);
@@ -319,11 +341,14 @@ namespace DungeonCrawlers.Sim
             if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
             damage = ShieldFromAegis(damage);
+            damage = ShieldFromWall(hero, damage);
             if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);
+            if (hero.GuardTime > 0f) damage = Block(hero.GuardedBy, damage, hero.GuardDamageTaken);
             if (hero.TauntTime > 0f)
             {
-                hero.SignatureTotal += damage * (1f - Config.TauntDamageTaken);
-                damage = Block(hero, damage, Config.TauntDamageTaken);
+                // For a Juggernaut this counts the damage of the Leap.
+                if (hero.Stats.Signature != Signature.Leap) hero.SignatureTotal += damage * (1f - TauntDamageTaken(hero));
+                damage = Block(hero, damage, TauntDamageTaken(hero));
             }
 
             hero.Health -= damage;
@@ -333,11 +358,11 @@ namespace DungeonCrawlers.Sim
             hero.Health = 0f;
             hero.IsDown = true;
             hero.ReviveProgress = 0f;
-            hero.TauntTime = hero.RallyTime = 0f;
+            hero.TauntTime = hero.RallyTime = hero.GuardTime = hero.FrenzyTime = 0f;
             HeroesFallen++;
             Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
-            if (Array.TrueForAll(Heroes, h => h.IsDown)) Outcome = RunOutcome.Lost;
+            if (Array.TrueForAll(Heroes, h => h.IsDown) && !Rise()) Outcome = RunOutcome.Lost;
         }
 
         /// <returns>The health actually gained.</returns>

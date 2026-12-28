@@ -22,24 +22,63 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
 | Stress test (200 enemies) | Button at the top right | Select | F |
 
-Pick four of ten classes. Each fights on its own and has one signature ability:
+Pick four of eleven classes. Everyone has three abilities: an attack, one on a button, and one that goes off by itself. Most of those wait for enemies to crowd in, and the healing ones for someone to be hurt.
 
-| Class | On its own | Signature ability |
-| --- | --- | --- |
-| Paladin | Holy sword sweeps, and a small heal for badly hurt heroes | **Taunt:** enemies rush in, and most of their damage is blocked |
-| Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage |
-| Wizard | Firebolts that explode and burn | **Frost Nova:** freezes the biggest group in range |
-| Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside |
-| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group |
-| Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot |
-| Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing |
-| Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd |
-| Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster |
-| Bard | Music that jumps between enemies, and a song that makes the party attack 10% faster | **Encore:** everyone else's abilities return 5 seconds sooner |
+| Class | Attack | Button | By itself |
+| --- | --- | --- | --- |
+| Paladin | Holy sword sweeps | **Taunt:** enemies rush in, and most of their damage is blocked | Lay on Hands heals a badly hurt hero |
+| Ranger | Piercing arrows | **Volley:** arrows rain on the thickest crowd and mark enemies to take 30% more damage | Caltrops hurt and slow a little |
+| Wizard | Burning firebolts | **Ice Storm:** hurts the biggest group in range and slows it a little | Arcane Nova hurts everyone around |
+| Cleric | Pulses that heal heroes and hurt the undead | **Sanctuary:** heals heroes who stay inside | Prayer heals a badly hurt hero |
+| Rogue | Fast daggers with critical hits | **Shadow Strike:** six heavy hits that chain through a tight group | Smoke Bomb slows and weakens |
+| Druid | Thorn patches that slow and hurt | **Entangle:** roots a crowd to the spot | Healing Bloom heals the whole party |
+| Warlock | Shadow bolts whose curse bursts when an enemy dies | **Soul Drain:** turns a crowd's life into healing | Dread slows and weakens |
+| Barbarian | A spinning axe that hits harder when wounded | **Leap:** crashes into the biggest crowd | Ground Stomp hurts and slows |
+| Fighter | Spear thrusts up close, thrown spears at a distance | **Rally:** the whole party attacks faster | Parry pushes a crowd back |
+| Bard | Music that jumps between enemies. The party attacks 10% faster | **Encore:** everyone else's abilities return 5 seconds sooner | Soothing Song heals the whole party |
+| Shaman | Lightning that jumps between enemies | **Spirit Totem:** heals the whole party and strikes enemies around it | Thunder Ward shocks everyone around |
 
 Some of them work together. Sweeps shatter frozen enemies, and burning enemies that die inside a Sanctuary heal the party.
 
-At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer.
+At hero level 10 each class can take one of three prestige classes, listed in `PrestigeClass.cs`. A Ranger, for example, becomes a Monster Hunter, a Beastmaster or an Arcane Archer. Each brings a button and an automatic ability of its own:
+
+| Class | Prestige class | Button | By itself |
+| --- | --- | --- | --- |
+| Paladin | Crusader | Consecration | Holy Flare |
+| Paladin | Guardian | Divine Shield | Greater Lay on Hands |
+| Paladin | Avenger | Day of Wrath | Rebuke |
+| Ranger | Monster Hunter | Killing Shot | Bear Trap |
+| Ranger | Beastmaster | Call of the Pack | Wolf Guard |
+| Ranger | Arcane Archer | Starfall | Arcane Burst |
+| Wizard | Pyromancer | Blastnova | Flame Wave |
+| Wizard | Cryomancer | Blizzard | Frost Nova |
+| Wizard | Archmage | Time Stop | A stronger Arcane Nova |
+| Cleric | High Priest | Miracle | Guardian Angel |
+| Cleric | War Priest | Holy Wrath | Smite |
+| Cleric | Oracle | Hallowed Ground | Foresight |
+| Rogue | Assassin | Assassinate | Backstab |
+| Rogue | Shadowdancer | Shadow Dance | Shadowstep |
+| Rogue | Trickster | Decoy | Flash Powder |
+| Druid | Shapeshifter | Roar | Regrowth |
+| Druid | Stormcaller | Tempest | Thunderclap |
+| Druid | Grove Keeper | Ancient Grove | Great Bloom |
+| Warlock | Necromancer | Raise the Dead | Bone Spikes |
+| Warlock | Demonologist | Summon Demon | Hellfire |
+| Warlock | Hexer | Doom | Hex |
+| Barbarian | Berserker | Frenzy | Bloodlust |
+| Barbarian | Juggernaut | Leap, ending in a shout | Unstoppable |
+| Barbarian | Blood Reaver | Crimson Leap | Blood Nova |
+| Fighter | Blademaster | A longer Rally | Blade Storm |
+| Fighter | Dragoon | Dragon Leap | Spear Sweep |
+| Fighter | Knight | Shield Wall | Hold the Line |
+| Bard | Skald | War Song | Battle Shout |
+| Bard | Virtuoso | Grand Encore | A quicker Soothing Song |
+| Bard | Siren | Siren's Call | Lullaby |
+| Shaman | Spiritwalker | Greater Totem | Spirit Link |
+| Shaman | Elementalist | Fire Totem | Lava Burst |
+| Shaman | Earthbinder | Earth Totem | Stone Spikes |
+
+With two prestige classes, a hero keeps the button, the automatic ability and the kind of shot of the first one, and gets every other bonus of both.
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 
@@ -53,11 +92,11 @@ The depths take turns through five dungeons, each with its own room, enemies and
 
 | Depths | Dungeon | New enemies | Boss |
 | --- | --- | --- | --- |
-| 1, 6, 11, 16 | The Crypt | The original five | **The Bone King:** bursts, charges, calls skeletons |
-| 2, 7, 12, 17 | Spider Caverns | Spiderling packs; Webspinners, whose webs slow the party | **The Broodmother:** fans of webs, double charges, hatches spiderlings |
-| 3, 8, 13, 18 | The Ember Forge | Imps throw fire at your feet; Embers blow themselves up; Shieldbearers shrug off plain shots | **The Cinder Golem:** the floor erupts under every hero |
-| 4, 9, 14, 19 | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
-| 5, 10, 15, 20 | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
+| 1, 6, 11 and so on | The Crypt | The original five | **The Bone King:** bursts, charges, calls skeletons |
+| 2, 7, 12 and so on | Spider Caverns | Spiderling packs; Webspinners, whose webs slow the party | **The Broodmother:** fans of webs, double charges, hatches spiderlings |
+| 3, 8, 13 and so on | The Ember Forge | Imps throw fire at your feet; Embers blow themselves up; Shieldbearers shrug off plain shots | **The Cinder Golem:** the floor erupts under every hero |
+| 4, 9, 14 and so on | Rotting Marsh | Sporecaps leave poison; Boars dash; Shamans heal others | **The Mire Queen:** poison pools and charges |
+| 5, 10, 15 and so on | Pale Sanctum | Wraiths drift through pillars; Necromancers raise skeletons | **The Pale Lich:** spirals of shots, blinks around the room |
 
 From depth 6, some enemies are champions with a coloured ring: gold giants, blue swift ones, and orange ones that explode after death. Bosses also attack faster below half health.
 
@@ -83,7 +122,7 @@ Four chests appear during a run, and the last one is golden. An arrow beside the
 | Rogue, Bard | Pick the lock |
 | Wizard | Casts Knock, which undoes three seconds of the lock at once |
 | Barbarian | Smashes the chest every second |
-| Fighter, Druid, Warlock | Pry it, grow roots into it or send an imp, which helps a little |
+| Fighter, Druid, Warlock, Shaman | Pry it, grow roots into it, send an imp or ask the spirits, which helps a little |
 
 Different classes add up, but two of the same class do not. Fallen heroes cannot help.
 
@@ -103,7 +142,7 @@ Two shrines appear during a run, between the chests. Stay inside the ring to cha
 | Stone | Takes 12% less damage |
 | Life | 20% more health |
 | Renewal | Regains 1% of full health each second |
-| Insight | Signature abilities return 25% sooner |
+| Insight | Abilities return 25% sooner |
 | Wind | Walks 15% faster and attacks 5% faster |
 
 ## Dungeon surprises
@@ -132,7 +171,7 @@ Heroes found deeper down join at a higher level, up to 15.
 | Dwarf | Takes 10% less damage |
 | Halfling | 12% more chance of a critical hit |
 | Orc | Up to 25% more damage when wounded |
-| Gnome | Signature ability returns 15% sooner |
+| Gnome | Abilities return 15% sooner |
 | Dragonkin | Attacks set enemies on fire, or burn hotter |
 | Fiendkin | 1.5% of damage dealt returns as health |
 
@@ -146,8 +185,8 @@ Every hero brings one trait from their class and one from their race. Any two he
 | --- | --- | --- | --- |
 | Martial | Fighter, Barbarian | Dwarf, Orc | Everyone takes 8% less damage |
 | Holy | Paladin, Cleric | Dragonkin | Healing by heroes is 10% stronger, and everyone slowly regains health |
-| Arcane | Wizard, Bard | Gnome | All signature abilities return 12% sooner |
-| Wild | Ranger, Druid | Elf | The party walks 8% faster |
+| Arcane | Wizard, Bard | Gnome | Everyone's abilities return 12% sooner |
+| Wild | Ranger, Druid, Shaman | Elf | The party walks 8% faster |
 | Shadow | Rogue, Warlock | Halfling, Fiendkin | Everyone has 6% more chance of a critical hit |
 
 A Human fills in for one trait that is a hero short, whichever the party needs. Three more bonuses have rules of their own:
@@ -160,9 +199,9 @@ Hero cards at the dungeon gate and in the tavern show both traits beside the por
 
 ## Team techniques
 
-When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which technique they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
+When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which techniques they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
 
-Any four different classes share at least one. The pause menu and the dungeon gate list the ones a party can learn.
+Every two classes have one together, so any four different classes can learn six. One upgrade can lead to more than one of them. The pause menu and the dungeon gate list the ones a party can learn.
 
 | Technique | Upgrades | What it does |
 | --- | --- | --- |
@@ -181,6 +220,46 @@ Any four different classes share at least one. The pause menu and the dungeon ga
 | **Thousand Cuts** | Rogue's Keen Edge, Fighter's Weapon Drill | Twenty lightning-fast cuts jump from enemy to enemy. |
 | **War Drums** | Barbarian's Thick Hide, Bard's Sharp Notes | Three thundering beats throw enemies back and stop them in their tracks. |
 | **Blighted Grove** | Warlock's Spite, Druid's Deep Roots | Cursed roots hold a whole crowd and feed its life to the party. |
+| **Silent Verdict** | Paladin's Heavy Blade, Rogue's Shadow Flurry | Ghostly blades fall on the strongest enemies nearby and mark them to take 30% more damage. |
+| **Sacred Grove** | Paladin's Iron Skin, Druid's Spreading Reach | Holy roots hold everyone around the party, and their life heals it. |
+| **Eclipse** | Warlock's Soul Hunger, Paladin's Challenge | Rings of light and shadow spread out from the party, burning and cursing enemies. |
+| **Hammers of Dawn** | Barbarian's Earthshaker, Paladin's Long Reach | Golden hammers crash down all around and stop enemies in their tracks. |
+| **Shield Charge** | Fighter's War Cry, Paladin's Challenge | A wall of shields charges the biggest crowd and throws it back. |
+| **Battle Hymn** | Paladin's Challenge, Bard's Showstopper | Three waves of song slow enemies, and every blow heals the party. |
+| **Crossfire** | Ranger's Sharp Arrows, Rogue's Weak Spots | Arrows and daggers fly out in six directions at once, again and again. |
+| **Falcon Dive** | Druid's Fast Growth, Ranger's Arrow Storm | A flock of falcons dives at enemies all around and slows them. |
+| **Black Arrow** | Warlock's Soul Hunger, Ranger's Split Shot | A giant cursed arrow flies through everything in a long line. |
+| **Giant Slayer** | Ranger's Arrow Storm, Barbarian's Thick Hide | One enormous shot at the strongest enemy nearby, which throws back everyone beside it. |
+| **Spear Rain** | Ranger's Arrow Storm, Fighter's Weapon Drill | Spears rain on the biggest crowd and pin it to the floor. |
+| **Whistling Arrows** | Ranger's Quick Draw, Bard's Showstopper | A singing stream of arrows sweeps all the way round the party. |
+| **Shadowflame** | Wizard's Big Blast, Rogue's Keen Edge | A black flame hunts enemies down and sets them alight. |
+| **Wildfire** | Wizard's Hot Flames, Druid's Fast Growth | Thorns grow under the biggest crowd and go up in flames. |
+| **Void Rift** | Wizard's Deep Freeze, Warlock's Spite | A hole in the world opens under the biggest crowd and pulls everyone in. |
+| **Earthquake** | Wizard's Deep Freeze, Barbarian's Earthshaker | The whole floor shakes, and enemies near and far can hardly walk. |
+| **Dragon Lance** | Wizard's Deep Freeze, Fighter's War Cry | Dragon fire bursts from a spear and burns everything in a long line. |
+| **Chain Lightning** | Wizard's Quick Casting, Bard's Showstopper | Lightning jumps from enemy to enemy in time with the music. |
+| **Last Rites** | Rogue's Shadow Flurry, Cleric's Hallowed Ground | A final blow to the strongest enemy nearby. Its life heals the party. |
+| **Spring Rain** | Cleric's Holy Might, Druid's Wild Power | When the party is hurt, warm rain heals it and slows every enemy nearby. |
+| **Soul Harvest** | Cleric's Hallowed Ground, Warlock's Soul Hunger | Rings of pale light draw the life out of enemies and give it to the party. |
+| **Wrath of Heaven** | Cleric's Mending, Barbarian's Wild Swings | Lightning strikes the strongest enemies nearby and stuns everyone beside them. |
+| **Spirit Guard** | Cleric's Wide Grace, Fighter's War Cry | Ghostly shields circle the party and push away anyone who comes close. |
+| **Choir of Light** | Cleric's Hallowed Ground, Bard's Sharp Notes | Beams of light shine out in six directions and mark enemies to take 30% more damage. |
+| **Viper Nest** | Rogue's Shadow Flurry, Druid's Deep Roots | Snakes pour over the biggest crowd. Their venom makes it take 30% more damage. |
+| **Blood Frenzy** | Barbarian's Earthshaker, Rogue's Quick Hands | Axe and dagger tear from enemy to enemy, and every cut heals the party. |
+| **Angry Swarm** | Druid's Fast Growth, Bard's Echo | Bees follow the tune, chase enemies and slow them. |
+| **Infernal Axe** | Warlock's Dark Power, Barbarian's Great Axe | A demon's axe sweeps all the way round the party and curses everyone it hits. |
+| **Ghost Riders** | Warlock's Fast Whispers, Fighter's Footwork | Dead knights ride through the biggest crowd and leave a curse behind. |
+| **Grand Finale** | Fighter's Long Arm, Bard's Quick Fingers | On the last note, spears shoot out in six directions and throw enemies back. |
+| **Ancestral Shield** | Shaman's Quick Spirits, Paladin's Heavy Blade | When the party is hurt, the spirits of old heroes heal it and block most damage for 3 seconds. |
+| **Storm Arrow** | Shaman's Forked Lightning, Ranger's Sharp Arrows | An arrow of lightning tears through everything in a long line and slows it. |
+| **Thunderstorm** | Shaman's Ancient Totem, Wizard's Quick Casting | A storm breaks over the party, and lightning strikes all around. |
+| **Spirit Spring** | Shaman's Thunderstruck, Cleric's Wide Grace | A spring wells up where the party stands. It slows enemies, and their life heals the party. |
+| **Ball Lightning** | Shaman's Ancient Totem, Rogue's Quick Hands | A crackling ball of lightning hunts enemies down. |
+| **Cyclone** | Shaman's Thunderstruck, Druid's Spreading Reach | A cyclone settles on the biggest crowd, slows it and pulls it together. |
+| **Restless Dead** | Warlock's Spite, Shaman's Quick Spirits | Angry spirits rise from under the strongest enemies and curse everyone beside them. |
+| **Fist of Thunder** | Shaman's Thunderstruck, Barbarian's Thick Hide | One thundering blow to the strongest enemy nearby, which stuns everyone beside it. |
+| **Storm Spear** | Shaman's Quick Spirits, Fighter's Weapon Drill | A spear of lightning sweeps all the way round the party and throws enemies back. |
+| **Song of Ages** | Shaman's Forked Lightning, Bard's Echo | Three waves of an old song mark enemies to take 30% more damage, and every hit heals the party. |
 
 ## Omens, gods and oaths
 
@@ -194,7 +273,7 @@ Three ways to change a whole run. All of them open once the first boss is beaten
 | **Falling Stars** | Stars crash down on the horde. Heroes who stay in the circle are hurt too. |
 | **Year of the Swarm** | A third more enemies, each with less health. |
 | **Rise of Giants** | Champions roam every depth and drop coins. |
-| **Eclipse** | Signature abilities return much sooner, and all other attacks are slower. |
+| **Eclipse** | Abilities return much sooner, and all other attacks are slower. |
 | **Burning Comet** | Heroes deal and heal more, but have less health. |
 | **The Long Night** | The first boss comes later. |
 | **Open Graves** | Fallen heroes stand up without help. Enemies hit harder. |
@@ -209,7 +288,7 @@ Three ways to change a whole run. All of them open once the first boss is beaten
 
 | Oath | What it forbids | Gold |
 |---|---|---|
-| **Silence** | Signature abilities | +50% |
+| **Silence** | The abilities on the buttons | +50% |
 | **Poverty** | Chests and vaults | +25% |
 | **The Long Road** | Every formation but the Snake | +25% |
 | **Fasting** | Half of all healing | +50% |
@@ -222,10 +301,28 @@ Every run earns gold and hero experience, won or lost. Heroes level up in the mi
 
 Every hero has their own level, skills, prestige class and gear. Two Rangers in the party are two heroes who share nothing. Heroes who leave the party wait in town with everything they own. Pick a hero's class again in the same place to switch to the next hero of that class.
 
+Heroes stop at level 60, and the dungeon at depth 30. Later levels bring more than a skill point:
+
+| Level | What opens |
+| --- | --- |
+| 10 | A prestige class |
+| 30 | Mastery: every skill goes up to rank 10 instead of 5 |
+| 40 | A second prestige class on top of the first. A Shapeshifter cannot be a Stormcaller too |
+| 50 | Runs can start with the second level of an upgrade |
+
+Gold is worth 25% more with each depth down to 10, and 15% more after that. The blacksmith's gear becomes masterwork above rank 10 and goes up to 20, with every rank 45% dearer than the last. The great works help every hero in every run:
+
+| Great work | Price | What it does |
+| --- | --- | --- |
+| War room | 75,000, then 187,500 and 468,750 | Runs begin with one, two or three free upgrade cards |
+| Runic anvil | 300,000 | Every weapon holds one more rune |
+| Phoenix statue | 1,000,000 | Once per run, a party that has fallen rises again in a burst of flame. The Oath of Sacrifice forbids it |
+| Hall of heroes | 50,000, and 15% more each time | 2% more health, damage and healing per rank, up to rank 50 |
+
 - **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
 - **Blacksmith:** gold buys a better weapon, armour and charm for each hero, and also runes and trinkets.
 - **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class, for good. Other skills can be forgotten for free.
-- **Guild hall:** gold buys improvements that help every party.
+- **Guild hall:** gold buys improvements that help every party, and great works that cost a fortune.
 - **Tavern:** gold hires new heroes.
 - **Quest board:** goals for your runs, with rewards to collect.
 - **Fortune teller:** omens for the next run.
@@ -233,9 +330,9 @@ Every hero has their own level, skills, prestige class and gear. Two Rangers in 
 
 ### Quests
 
-All 41 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
+All 43 quests are open from the start and count by themselves, so there is nothing to pick up first. The pause menu shows how a run is doing on each of them, and which ones it can no longer finish.
 
-- **Gold:** most quests pay some, from 300 for a first win to 10,000 for winning at the last depth.
+- **Gold:** most quests pay some, from 300 for a first win to 250,000 for winning at the last depth.
 - **New cards:** winning three runs with a class unlocks a fifth upgrade card for it, for good. A Wizard, for example, gets Twin Flames, which adds one more bolt to every cast.
 - **Titles:** the four heroes who finish a hard quest earn its title, such as "Mara the Unbroken" for a win in which nobody fell. The quest board is also the place to choose between a hero's titles.
 
