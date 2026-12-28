@@ -19,6 +19,7 @@ namespace DungeonCrawlers.Game
         private PlayerInput _input;
         private CombatView _view;
         private Hud _hud;
+        private SoundPlayer _sounds;
         private DemoRun _demo;
         private bool _inTown;
         private bool _runFinished;
@@ -67,6 +68,10 @@ namespace DungeonCrawlers.Game
             var music = NewChild("Music").AddComponent<MusicPlayer>();
             music.Build(_demo != null);
             _hud.Menus.Music = music;
+            _sounds = NewChild("Sounds").AddComponent<SoundPlayer>();
+            _sounds.Build(_demo != null);
+            _hud.Menus.Sounds = _sounds;
+            music.Sounds = _sounds;
             _hud.Menus.PartyChanged += NewSim;
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
@@ -108,6 +113,7 @@ namespace DungeonCrawlers.Game
                     Sim.Step(move.ToSim());
                     _view.ReadEvents(Sim);
                     _hud.ReadEvents(Sim);
+                    _sounds.ReadEvents(Sim);
                 }
 
                 if (Sim.IsOver && !_runFinished) FinishRun();

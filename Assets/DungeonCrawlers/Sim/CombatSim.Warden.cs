@@ -43,6 +43,7 @@ namespace DungeonCrawlers.Sim
                     warden.ActionTime = Config.WardenCleaveWarning;
                     // Fixed now, so walking around it is enough.
                     warden.DashDirection = DirectionTo(warden.Position, target.Position);
+                    Emit(SimEventType.WardenWarned, warden.Position, warden.DashDirection, Config.WardenCleaveReach, warden.Id);
                     return true;
             }
         }

@@ -21,6 +21,9 @@ namespace DungeonCrawlers.Game
 
         public event Action SongStarted;
 
+        /// <summary>The music steps back while they warn of something.</summary>
+        public SoundPlayer Sounds { private get; set; }
+
         public Playlist Playlist { get; private set; }
 
         /// <summary>From 0, which is off, to <see cref="MaxVolume"/>.</summary>
@@ -31,9 +34,6 @@ namespace DungeonCrawlers.Game
             {
                 bool wasOff = _volume == 0;
                 _volume = Mathf.Clamp(value, 0, MaxVolume);
-                // Ears hear the square as an even scale.
-                float share = (float)_volume / MaxVolume;
-                _source.volume = share * share;
                 // A song that nobody hears would only use the battery.
                 if (_volume == 0) _source.Pause();
                 else if (wasOff) Unpause();
@@ -79,6 +79,9 @@ namespace DungeonCrawlers.Game
 
         private void Update()
         {
+            // Ears hear the square as an even scale.
+            float share = (float)_volume / MaxVolume;
+            _source.volume = share * share * Sounds.MusicShare;
             if (_volume > 0 && !_source.isPlaying && Time.unscaledTime >= _checkAt) Next();
         }
 

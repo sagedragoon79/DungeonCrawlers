@@ -108,6 +108,7 @@ namespace DungeonCrawlers.Game
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
             _endTitle.text = won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen";
+            PlaySound(won ? SoundKind.Victory : SoundKind.Defeat);
             _endTitle.color = won ? UiKit.Gold : new Color(1f, 0.45f, 0.4f);
             string boss = sim.Config.Dungeon.BossName;
             string opened = openedDepth ? $"{Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open! " : "";
@@ -181,7 +182,11 @@ namespace DungeonCrawlers.Game
             {
                 int index = i;
                 _upgrades[i] = AddCard(_upgradeScreen.transform, (i - 1) * 372f, new Vector2(350f, 400f), 26,
-                    () => UpgradeChosen?.Invoke(index));
+                    () =>
+                    {
+                        PlaySound(SoundKind.Choose);
+                        UpgradeChosen?.Invoke(index);
+                    });
                 Text hint = _kit.Label(_upgrades[i].Button.transform, 22, TextAnchor.LowerCenter);
                 UiKit.Place(hint.rectTransform, Bottom, new Vector2(0f, 16f), new Vector2(322f, 60f));
                 _upgrades[i].Hint = hint;

@@ -83,6 +83,7 @@ namespace DungeonCrawlers.Sim
                 if (distance > GemCollectDistance) continue;
                 Experience += gem.Value;
                 TeachHeroes(gem.Value);
+                Emit(SimEventType.GemTaken, PartyPosition, Vector2.Zero, 0f, gem.Value);
                 _gems[i] = _gems[--GemCount];
             }
 
