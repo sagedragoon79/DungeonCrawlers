@@ -172,6 +172,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(door.IsOpen, Is.EqualTo(withKey));
             Assert.That(Within(sim, 11f, () => door.IsOpen));
             Assert.That(sim.DoorsOpened, Is.EqualTo(1));
+            Assert.That(sim.KeyIsHere, Is.False, "it has no use any more");
 
             CellRect treasury = sim.Map.Rooms.Single(r => r.Kind == RoomKind.Treasury).Cells;
             WalkTo(sim, sim.Map.CentreOf(treasury.X + treasury.Width / 2, treasury.Y + treasury.Height / 2));

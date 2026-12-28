@@ -20,9 +20,10 @@ def padlock():
     s=S(24,28); s.rows(2,[(8,15),(6,17),(5,18),[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)],[(5,7),(16,18)]],'steel')
     s.rows(11,[(3,20)]*13,'gold'); s.rows(15,[(10,13),(10,13),(11,12),(11,12),(11,12)],(INK,)*4,edge=False); return s.done()
 def crack():
-    """Thin enough to walk past, for players who look closely."""
-    s=S(32,32)
-    for pts in([(15,1),(18,8),(13,14),(17,21),(14,30)],[(13,14),(7,18),(5,24)],[(17,21),(24,24)],[(18,8),(25,5)]): s.line(pts,(INK,)*4,1,edge=False)
+    """Thin enough to walk past, for players who look closely. Its lit edge shows on dark rock, the crack itself on lighter walls."""
+    s=S(32,32); cracks=[(15,1),(18,8),(13,14),(17,21),(14,30)],[(13,14),(7,18),(5,24)],[(17,21),(24,24)],[(18,8),(25,5)]
+    for pts in cracks: s.line([(x+1,y+1) for x,y in pts],(21,)*4,1,edge=False)
+    for pts in cracks: s.line(pts,(INK,)*4,1,edge=False)
     return s
 def key():
     s=S(); s.ell(10,10,7.5,7.5,'gold'); s.g[7:14,7:14]=-1; s.line([(15,15),(27,27)],'gold',4); s.poly([(21,26),(24,23),(27,26),(24,29)],'gold'); s.poly([(16,21),(19,18),(21,20),(18,23)],'gold')

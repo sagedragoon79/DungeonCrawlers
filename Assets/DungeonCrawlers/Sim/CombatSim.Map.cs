@@ -214,7 +214,13 @@ namespace DungeonCrawlers.Sim
                 if (!(door.IsSecret ? near : near && HasKey || WorkOn(door))) continue;
                 Map.Open(door);
                 _toParty.Lead(PartyPosition);
-                if (!door.IsSecret) DoorsOpened++;
+                if (!door.IsSecret)
+                {
+                    DoorsOpened++;
+                    // Nobody needs it once the lock is picked.
+                    KeyIsHere = false;
+                }
+
                 Emit(SimEventType.DoorOpened, door.Position, Vector2.Zero, 2f, i);
             }
         }
