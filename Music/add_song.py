@@ -1,4 +1,6 @@
-"""Puts a song into the game: python3 add_song.py song.wav Genre "Title"
+"""Puts a song into the game: python3 add_song.py song.wav Genre "Title" [Boss or Escape]
+
+The last word makes it the song that this genre plays during boss fights, or while the party escapes.
 
 Keeps only a part that can repeat without a seam, makes every song equally loud and shrinks it for phones. Then
 it writes the list of songs again, so running it without arguments is enough after deleting or renaming one.
@@ -17,6 +19,7 @@ import loop
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "Assets/DungeonCrawlers/Resources/Music"
+MOMENTS = "Boss", "Escape"
 LOUDNESS = -16  # LUFS, the usual level for phones
 PEAK = -1  # dB, leaves room for what compression adds
 RAW = ["-f", "f32le", "-ar", str(loop.RATE), "-ac", "2"]
@@ -52,17 +55,18 @@ def write_meta(path):
 
 
 def write_list():
-    songs = sorted(FOLDER.glob("*/*.ogg"))
+    songs = sorted(FOLDER.rglob("*.ogg"))
     songs_file = FOLDER / "songs.txt"
-    songs_file.write_text("".join(f"{song.parent.name}/{song.stem}\n" for song in songs))
-    for path in {FOLDER, songs_file, *songs, *(song.parent for song in songs)}:
+    songs_file.write_text("".join(f"{song.relative_to(FOLDER).with_suffix('').as_posix()}\n" for song in songs))
+    folders = {folder for song in songs for folder in song.parents if folder.is_relative_to(FOLDER)}
+    for path in {songs_file, *songs, *folders}:
         write_meta(path)
     print(f"{len(songs)} songs, {sum(song.stat().st_size for song in songs) / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4:
-        convert(pathlib.Path(sys.argv[1]), FOLDER / sys.argv[2] / f"{sys.argv[3]}.ogg")
+    if len(sys.argv) == 4 or (len(sys.argv) == 5 and sys.argv[4] in MOMENTS):
+        convert(pathlib.Path(sys.argv[1]), FOLDER.joinpath(sys.argv[2], *sys.argv[4:], f"{sys.argv[3]}.ogg"))
     elif len(sys.argv) != 1:
         sys.exit(__doc__)
     write_list()

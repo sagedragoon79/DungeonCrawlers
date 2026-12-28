@@ -288,7 +288,7 @@ Every two classes have one together, so any four different classes can learn six
 
 ## Music
 
-The Music button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. The volume goes down to off. The game remembers the genre and the volume on each device.
+The Music button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. With all genres mixed, a boss song of the genre that is playing goes first, and otherwise one of any genre. The volume goes down to off. The game remembers the genre and the volume on each device.
 
 ## Omens, gods and oaths
 
@@ -443,7 +443,7 @@ To add a song, give the script a sound file, a genre and a title. It needs Pytho
 cd Music && python3 add_song.py song.wav Tavern "Last Round"
 ```
 
-It keeps the part of the song that repeats best, usually 40 to 60 seconds, makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. The game repeats a loop for two minutes and then fades to the next song. One song adds about 0.7 MB to the game.
+Add `Boss` or `Escape` at the end for a song that this genre plays in those moments. The script keeps the part of the song that repeats best, usually 40 to 60 seconds, makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. The game repeats a loop for two minutes and then fades to the next song. One song adds about 0.7 MB to the game.
 
 The tests need the .NET 10 SDK but not Unity:
 

@@ -136,7 +136,9 @@ namespace DungeonCrawlers.Game
                 _songs[i].transform.parent.gameObject.SetActive(isUsed);
                 if (!isUsed) continue;
                 Playlist.Song song = _songList[index];
-                _songs[i].text = playlist.Genre == null ? $"{song.Title}  <size=20><color=#ccc7e0>{song.Genre}</color></size>" : song.Title;
+                string made = song.Moment == Moment.Boss ? "boss fight" : song.Moment == Moment.Escape ? "escape" : "";
+                string note = string.Join(", ", new[] { playlist.Genre == null ? song.Genre : "", made }.Where(t => t != ""));
+                _songs[i].text = note == "" ? song.Title : $"{song.Title}  <size=20><color=#ccc7e0>{note}</color></size>";
                 _songs[i].color = song == playlist.Current ? UiKit.Gold : Color.white;
             }
 

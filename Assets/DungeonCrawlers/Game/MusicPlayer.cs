@@ -18,6 +18,9 @@ namespace DungeonCrawlers.Game
         private const float SecondsPerSong = 120f;
         private const float FadeSeconds = 3f;
 
+        /// <summary>A boss does not wait for a slow fade.</summary>
+        private const float QuickFadeSeconds = 0.6f;
+
         private AudioSource _source;
         private bool _remembers;
         private int _volume;
@@ -25,6 +28,10 @@ namespace DungeonCrawlers.Game
 
         /// <summary>How long the current song has been heard.</summary>
         private float _played;
+
+        /// <summary>The fade that ends the current song, or 0 for none.</summary>
+        private float _fadeSeconds;
+        private float _fadeLeft;
 
         public event Action SongStarted;
 
@@ -93,17 +100,34 @@ namespace DungeonCrawlers.Game
             }
 
             _played += Time.unscaledDeltaTime;
-            // A genre with a single song just goes on with it.
-            if (_played > SecondsPerSong - FadeSeconds && !Playlist.HasOthers) _played = SecondsPerSong - FadeSeconds;
-            if (_played >= SecondsPerSong) Next();
-            else SetLoudness();
+            if (_fadeSeconds > 0f)
+            {
+                _fadeLeft -= Time.unscaledDeltaTime;
+                if (_fadeLeft <= 0f) Next();
+                else SetLoudness();
+            }
+            else if (_played >= SecondsPerSong - FadeSeconds)
+            {
+                // Another second for a song that stays, and then this asks again.
+                if (Playlist.StaysOn) _played -= 1f;
+                else Fade(FadeSeconds);
+            }
         }
+
+        /// <summary>Switches to a boss or escape song if the player's choice has one, and back afterwards.</summary>
+        public void Enter(Moment moment)
+        {
+            if (Playlist.Enter(moment)) Fade(QuickFadeSeconds);
+        }
+
+        /// <summary>Ends the current song softly. The next one starts after it.</summary>
+        private void Fade(float seconds) => _fadeSeconds = _fadeLeft = seconds;
 
         private void SetLoudness()
         {
             // Ears hear the square as an even scale.
             float share = (float)_volume / MaxVolume;
-            float fade = Mathf.Clamp01((SecondsPerSong - _played) / FadeSeconds);
+            float fade = _fadeSeconds > 0f ? Mathf.Clamp01(_fadeLeft / _fadeSeconds) : 1f;
             _source.volume = share * share * fade;
         }
 
@@ -111,7 +135,7 @@ namespace DungeonCrawlers.Game
         {
             _checkAt = Time.unscaledTime + SecondsToStart;
             _source.Stop();
-            _played = 0f;
+            _played = _fadeSeconds = 0f;
             SetLoudness();
             AudioClip old = _source.clip;
             AudioClip clip = song == null ? null : Resources.Load<AudioClip>(song.Path);

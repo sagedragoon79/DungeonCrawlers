@@ -4,25 +4,36 @@ using System.Linq;
 
 namespace DungeonCrawlers.Game
 {
+    /// <summary>What happens in the game, as far as the music cares.</summary>
+    public enum Moment
+    {
+        Normal,
+        Boss,
+        Escape
+    }
+
     /// <summary>
-    /// All songs, and the order they play in: shuffled, and each one once before any comes back.
+    /// All songs, and the order they play in: shuffled, and each one once before any comes back. A genre can have
+    /// songs of its own for boss fights and escapes.
     /// Has no Unity code, so the tests can run it.
     /// </summary>
     public sealed class Playlist
     {
         public sealed class Song
         {
-            public Song(string genre, string title)
+            public Song(string genre, Moment moment, string title)
             {
                 Genre = genre;
+                Moment = moment;
                 Title = title;
             }
 
             public string Genre { get; }
             public string Title { get; }
+            public Moment Moment { get; }
 
             /// <summary>Where the song is inside a Resources folder.</summary>
-            public string Path => $"Music/{Genre}/{Title}";
+            public string Path => Moment == Moment.Normal ? $"Music/{Genre}/{Title}" : $"Music/{Genre}/{Moment}/{Title}";
         }
 
         /// <summary>As many as fit on the music screen.</summary>
@@ -30,11 +41,12 @@ namespace DungeonCrawlers.Game
 
         private readonly Random _random;
 
-        /// <summary>Songs of the chosen genre that are still to come in this round.</summary>
+        /// <summary>Ordinary songs of the chosen genre that are still to come in this round.</summary>
         private readonly List<Song> _waiting = new List<Song>();
         private string _genre;
+        private Moment _moment;
 
-        /// <param name="list">One song per line, as "genre/title".</param>
+        /// <param name="list">One song per line, as "genre/title", "genre/Boss/title" or "genre/Escape/title".</param>
         public Playlist(string list, int seed)
         {
             _random = new Random(seed);
@@ -63,13 +75,59 @@ namespace DungeonCrawlers.Game
 
         public IEnumerable<Song> ChosenSongs => Songs.Where(song => _genre == null || song.Genre == _genre);
 
-        /// <summary>Whether <see cref="Next"/> would play something else.</summary>
-        public bool HasOthers => ChosenSongs.Any(song => song != Current);
+        /// <summary>
+        /// The songs that play when nothing special happens. A genre with only boss or escape songs plays those,
+        /// because silence would be worse.
+        /// </summary>
+        private Song[] OrdinarySongs
+        {
+            get
+            {
+                Song[] chosen = ChosenSongs.ToArray();
+                Song[] ordinary = chosen.Where(song => song.Moment == Moment.Normal).ToArray();
+                return ordinary.Length > 0 ? ordinary : chosen;
+            }
+        }
+
+        /// <summary>
+        /// The chosen songs made for this moment. With all genres mixed, the genre that is playing comes first, so
+        /// the style only changes if it has none.
+        /// </summary>
+        private Song[] SpecialSongs
+        {
+            get
+            {
+                if (_moment == Moment.Normal) return Array.Empty<Song>();
+                Song[] made = ChosenSongs.Where(song => song.Moment == _moment).ToArray();
+                Song[] alike = made.Where(song => song.Genre == Current?.Genre).ToArray();
+                return alike.Length > 0 ? alike : made;
+            }
+        }
+
+        /// <summary>Changes the moment. Returns whether the current song has to make way for another.</summary>
+        public bool Enter(Moment moment)
+        {
+            if (moment == _moment) return false;
+            _moment = moment;
+            if (Current == null) return false;
+            Song[] special = SpecialSongs;
+            return !(special.Length > 0 ? special : OrdinarySongs).Contains(Current);
+        }
+
+        /// <summary>
+        /// Whether the current song goes on when its time is up: a boss song lasts as long as the boss, and a genre
+        /// with one song has nothing else to play.
+        /// </summary>
+        public bool StaysOn => SpecialSongs.Contains(Current) || OrdinarySongs.All(song => song == Current);
 
         /// <summary>Moves on to the next song. Returns null if there are no songs at all.</summary>
         public Song Next()
         {
-            if (_waiting.Count == 0) _waiting.AddRange(ChosenSongs);
+            // Skipping the only song for this moment leads back to the ordinary ones.
+            Song[] special = SpecialSongs.Where(song => song != Current).ToArray();
+            if (special.Length > 0) return Current = special[_random.Next(special.Length)];
+
+            if (_waiting.Count == 0) _waiting.AddRange(OrdinarySongs);
             if (_waiting.Count == 0) return null;
 
             // Only a new round can offer the song that has just ended.
@@ -83,15 +141,18 @@ namespace DungeonCrawlers.Game
         public void Play(Song song)
         {
             Current = song;
-            if (_waiting.Count == 0) _waiting.AddRange(ChosenSongs);
+            if (_waiting.Count == 0) _waiting.AddRange(OrdinarySongs);
             _waiting.Remove(song);
         }
 
         private static Song Read(string line)
         {
-            int slash = line.IndexOf('/');
-            if (slash < 1 || slash == line.Length - 1) throw new FormatException($"\"{line}\" is not a genre and a title.");
-            return new Song(line.Substring(0, slash), line.Substring(slash + 1));
+            string[] parts = line.Split('/');
+            var moment = Moment.Normal;
+            bool isRight = parts.All(part => part.Length > 0) &&
+                           (parts.Length == 2 || (parts.Length == 3 && Enum.TryParse(parts[1], out moment)));
+            if (!isRight) throw new FormatException($"\"{line}\" is not a genre and a title.");
+            return new Song(parts[0], moment, parts[parts.Length - 1]);
         }
     }
 }
