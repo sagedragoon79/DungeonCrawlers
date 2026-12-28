@@ -148,6 +148,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _fortuneScreen) RefreshOmens();
             else if (_open == _templeScreen) RefreshPatrons();
             else if (_open == _oathScreen) RefreshOaths();
+            else if (_open == _musicScreen) RefreshMusic();
         }
 
         // Town

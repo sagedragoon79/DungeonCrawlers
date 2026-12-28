@@ -286,6 +286,10 @@ Every two classes have one together, so any four different classes can learn six
 | **Storm Spear** | Shaman's Quick Spirits, Fighter's Weapon Drill | A spear of lightning sweeps all the way round the party and throws enemies back. |
 | **Song of Ages** | Shaman's Forked Lightning, Bard's Echo | Three waves of an old song mark enemies to take 30% more damage, and every hit heals the party. |
 
+## Music
+
+The Music button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. The volume goes down to off. The game remembers the genre and the volume on each device.
+
 ## Omens, gods and oaths
 
 Three ways to change a whole run. All of them open once the first boss is beaten.
@@ -421,6 +425,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 - `Assets/DungeonCrawlers/Sim`: the combat rules in plain C#, with no Unity code. Every tunable number is in `SimConfig.cs`, what each dungeon changes is in `Dungeon.cs`, the floor plans are in `DungeonMap.cs` and what happens in them in `CombatSim.Map.cs`, the upgrades are in `Upgrade.cs`, the team techniques are in `Technique.cs`, the party traits are in `PartyTrait.cs`, the blessings are in `Shrine.cs`, the surprises are in `CombatSim.Surprises.cs`, loot is in `Item.cs`, `ItemBase.cs`, `Affix.cs`, `LegendaryPower.cs` and `CombatSim.Loot.cs`, runes and trinkets are in `Rune.cs` and `Trinket.cs`, and omens, gods and oaths are in `RunRule.cs` and `PatronCard.cs`. The quests are in `Sim/Progress/Quest.cs`. `Sim/Progress` holds everything that lasts between runs, with its prices.
 - `Assets/DungeonCrawlers/Game`: input, drawing and the on-screen controls.
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
+- `Music`: the script that puts songs into the game.
 - `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
 
@@ -431,6 +436,14 @@ cd Art && python3 build.py
 ```
 
 All sprites share one scale, 32 pixels to a unit, and the camera only zooms in whole steps. Draw something bigger on a bigger canvas instead of scaling it up.
+
+To add a song, give the script a sound file, a genre and a title. It needs Python and ffmpeg:
+
+```
+cd Music && python3 add_song.py song.wav Tavern "Last Round"
+```
+
+It makes all songs equally loud, shrinks them and writes the list that the music screen shows. A new genre gets its own button, up to nine of them, and a genre can have any number of songs. Two minutes of music add about 1.5 MB to the game.
 
 The tests need the .NET 10 SDK but not Unity:
 

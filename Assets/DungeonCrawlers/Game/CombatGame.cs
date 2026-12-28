@@ -64,6 +64,9 @@ namespace DungeonCrawlers.Game
             _hud.FillRoomClicked += ToggleFillRoom;
             _hud.PauseClicked += Pause;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
+            var music = NewChild("Music").AddComponent<MusicPlayer>();
+            music.Build(_demo != null);
+            _hud.Menus.Music = music;
             _hud.Menus.PartyChanged += NewSim;
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;

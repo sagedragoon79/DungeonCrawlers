@@ -142,6 +142,10 @@ namespace DungeonCrawlers.Game
             _game = game;
             yield return new WaitForSecondsRealtime(2f);
             yield return Capture("MainMenu");
+            CheckSongs();
+            game.Menus.ShowMusic();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Music");
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
@@ -1030,6 +1034,14 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>The screenshot is taken at the end of the frame, so nothing may change until the next one.</summary>
+        /// <summary>The demo is silent, so the log has to say whether the build holds every song.</summary>
+        private static void CheckSongs()
+        {
+            var playlist = new Playlist(Resources.Load<TextAsset>("Music/songs").text, 0);
+            int found = playlist.Songs.Count(song => Resources.Load<AudioClip>(song.Path) != null);
+            Debug.Log($"Songs: {found} of {playlist.Songs.Count} found.");
+        }
+
         private IEnumerator Capture(string label)
         {
             ScreenCapture.CaptureScreenshot(Path.Combine(_folder, label + ".png"));
