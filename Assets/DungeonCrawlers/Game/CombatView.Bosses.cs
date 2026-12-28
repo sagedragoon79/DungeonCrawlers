@@ -13,6 +13,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Between two pieces of what surrounds a boss.</summary>
         private const float BossAuraSeconds = 0.12f;
 
+        /// <summary>The shield is this much wider than the boss.</summary>
+        private const float ShieldSize = 1.55f;
+
         private static readonly Color SoulBlue = new Color(0.45f, 0.95f, 1f);
 
         private SpriteRenderer _bossShield;
@@ -110,7 +113,7 @@ namespace DungeonCrawlers.Game
             Vector2 position = Vector2.Lerp(enemies[boss].PreviousPosition.ToUnity(), enemies[boss].Position.ToUnity(), blend);
             if (_bossShield.enabled)
             {
-                float size = radius * 1.55f;
+                float size = radius * ShieldSize;
                 _bossShield.sprite = _art.Fit(_art.Ring, size);
                 _bossShield.color = Faded(SoulBlue, 0.65f + 0.2f * Mathf.Sin(Time.time * 6f));
                 _bossShield.transform.position = position;
@@ -120,7 +123,7 @@ namespace DungeonCrawlers.Game
             if (Time.time < _nextBossAura) return;
             _nextBossAura = Time.time + BossAuraSeconds;
             _bossAuraTurn++;
-            if (sim.LanternCount > 0) StirLanterns(enemies, position);
+            if (sim.LanternCount > 0) StirLanterns(enemies, position, radius * ShieldSize);
             if (IsUnderground(sim))
             {
                 StirBog(position, radius);
@@ -170,15 +173,17 @@ namespace DungeonCrawlers.Game
             if (_bossAuraTurn % 2 == 0) Play(Fx.Burst(Element.Nature), position, 0.45f, order: FlatOrder);
         }
 
-        /// <summary>One lantern after the other sends light to the boss.</summary>
-        private void StirLanterns(ReadOnlySpan<Enemy> enemies, Vector2 boss)
+        /// <summary>One lantern after the other sends light to the shield, but not across the boss.</summary>
+        private void StirLanterns(ReadOnlySpan<Enemy> enemies, Vector2 boss, float shield)
         {
             int lantern = 0;
             foreach (Enemy enemy in enemies)
             {
                 if (enemy.Type != EnemyType.SoulLantern || lantern++ % 3 != _bossAuraTurn % 3) continue;
                 Vector2 from = enemy.Position.ToUnity();
-                Streak(from, boss - from, Element.Light, 0.3f, SoulBlue);
+                Vector2 way = boss - from;
+                float distance = way.magnitude;
+                if (distance > shield) Streak(from, way * (1f - shield / distance), Element.Light, 0.3f, SoulBlue);
             }
         }
     }

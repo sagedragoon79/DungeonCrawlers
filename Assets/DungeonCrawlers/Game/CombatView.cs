@@ -131,7 +131,7 @@ namespace DungeonCrawlers.Game
             _floor = NewRenderer(null, "Floor", FloorOrder);
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(null, "Wall", FloorOrder + 1);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 4);
-            _bossShield = NewRenderer(art.Ring, "Boss shield", ParticleOrder);
+            _bossShield = NewRenderer(art.Ring, "Boss shield", BacklightOrder);
             BuildPointers();
             BuildTreasure();
             BuildEndings();
