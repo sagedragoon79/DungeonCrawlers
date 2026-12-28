@@ -784,7 +784,7 @@ namespace DungeonCrawlers.Game
                 _goal = chest;
                 float limit = sim.Time + 30f;
                 yield return PlayUntil(() => sim.Time >= limit || (secret == ChestSecret.Trap ? chest.DisarmProgress >= 0.5f : chest.IsAwake));
-                float shown = sim.Time + (secret == ChestSecret.Mimic ? 0.4f : 0f);
+                float shown = sim.Time + (secret == ChestSecret.Mimic ? sim.Config.WindUpSeconds + 0.35f : 0f);
                 yield return PlayUntil(() => sim.Time >= shown);
                 yield return Capture(secret == ChestSecret.Trap ? "TrappedChest" : "Mimic");
                 _goal = null;

@@ -13,7 +13,7 @@ namespace DungeonCrawlers.Game
             {
                 case SimEventType.ChestTrapFound:
                     if (scout >= 0) ShowNews(scout, "Wait, a trap!");
-                    Call("A trapped chest! Disarm it", MapInfo.Armed, simEvent);
+                    Call("A trap! Stay in the ring to disarm it", MapInfo.Armed, simEvent);
                     return true;
                 case SimEventType.ChestTrapDisarmed:
                     Call("Trap disarmed", MapInfo.Rebuilt, simEvent);
