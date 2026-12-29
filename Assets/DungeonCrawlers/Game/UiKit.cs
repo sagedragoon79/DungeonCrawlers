@@ -12,11 +12,23 @@ namespace DungeonCrawlers.Game
         public static readonly Color Muted = new Color(0.8f, 0.78f, 0.88f);
         public static readonly Color Gold = new Color(1f, 0.85f, 0.4f);
 
-        private readonly Font _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        /// <summary>For letters on a golden button.</summary>
+        public static readonly Color Ink = new Color32(0x3e, 0x27, 0x31, 0xff);
+        private static readonly Color Night = new Color32(0x18, 0x14, 0x25, 0xff);
+
+        /// <summary>From this size on, words are written in the chunkier font.</summary>
+        private const int TitleSize = 28;
+
+        /// <summary>Where the face of a hero is: 0 is the bottom of the picture, 1 its top.</summary>
+        private const float FaceHeight = 0.8f;
+
+        private readonly Font _body = Resources.Load<Font>("Fonts/Body");
+        private readonly Font _title = Resources.Load<Font>("Fonts/Title");
 
         public UiKit(GameArt art) => Art = art;
 
         public GameArt Art { get; }
+        public UiArt Ui { get; } = new UiArt();
 
         /// <summary>Any button was used. Comes after whatever the button does.</summary>
         public event Action Pressed;
@@ -46,12 +58,103 @@ namespace DungeonCrawlers.Game
             return image;
         }
 
+        /// <summary>Only the head of a hero, as large as fits.</summary>
+        public PixelImage Face(Transform parent, string label)
+        {
+            PixelImage image = Portrait(parent, label);
+            image.IsCloseUp = true;
+            image.CropFocus = FaceHeight;
+            return image;
+        }
+
+        public PixelFrame Frame(Transform parent, string label, UiSkin skin) => Frame(parent, label, skin, Color.white);
+
+        public PixelFrame Frame(Transform parent, string label, UiSkin skin, Color color)
+        {
+            var frame = Child<PixelFrame>(parent, label);
+            frame.Wear(skin);
+            frame.color = color;
+            return frame;
+        }
+
+        /// <summary>A bar in a dark frame. Set <see cref="PixelFrame.Filled"/> of the result, and place its parent.</summary>
+        public PixelFrame Bar(Transform parent, string label, Color color)
+        {
+            PixelFrame back = Frame(parent, label + " back", Ui.Bar);
+            PixelFrame fill = Frame(back.transform, label, Ui.Fill, color);
+            Fill(fill.rectTransform);
+            fill.rectTransform.offsetMin = new Vector2(2f, 2f);
+            fill.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            return fill;
+        }
+
+        public PixelTile Tiles(Transform parent, string label, Sprite tile, Color color)
+        {
+            var tiles = Child<PixelTile>(parent, label);
+            tiles.sprite = tile;
+            tiles.color = color;
+            return tiles;
+        }
+
+        public CoverImage Cover(Transform parent, Texture2D picture)
+        {
+            var cover = Child<CoverImage>(parent, "Picture");
+            cover.texture = picture;
+            Fill(cover.rectTransform);
+            return cover;
+        }
+
+        public PixelImage Icon(Transform parent, string icon, Vector2 corner, Vector2 offset, float size = 32f)
+        {
+            PixelImage image = Portrait(parent, icon);
+            image.sprite = Ui.Icon(icon);
+            image.IsCloseUp = true;
+            Place(image.rectTransform, corner, offset, Vector2.one * size);
+            return image;
+        }
+
+        /// <summary>A mark for something new. Its middle is on this point of the parent.</summary>
+        public Image Badge(Transform parent, Vector2 corner, Vector2 offset)
+        {
+            PixelImage badge = Icon(parent, "Badge", corner, offset, 18f);
+            badge.rectTransform.pivot = Vector2.one * 0.5f;
+            return badge;
+        }
+
+        /// <summary>Puts an icon to the left of the words of a button, or in its middle if there are none.</summary>
+        public Button WithIcon(Button button, string icon)
+        {
+            Text label = button.GetComponentInChildren<Text>();
+            bool isAlone = label == null || label.text == "";
+            Icon(button.transform, icon, new Vector2(isAlone ? 0.5f : 0f, 0.5f), new Vector2(isAlone ? 0f : 14f, 1f));
+            if (!isAlone) label.rectTransform.offsetMin = new Vector2(42f, 0f);
+            return button;
+        }
+
+        /// <summary>A shade below the letters, for words on a busy background.</summary>
+        public static Text Lift(Text label, float depth = 2f)
+        {
+            Shadow shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = Night;
+            shadow.effectDistance = new Vector2(0f, -depth);
+            return label;
+        }
+
+        private static T Child<T>(Transform parent, string label) where T : Graphic
+        {
+            var child = new GameObject(label, typeof(RectTransform));
+            child.transform.SetParent(parent, false);
+            var graphic = child.AddComponent<T>();
+            graphic.raycastTarget = false;
+            return graphic;
+        }
+
         public Text Label(Transform parent, int size, TextAnchor alignment, bool wrap = false)
         {
             var child = new GameObject("Label", typeof(RectTransform));
             child.transform.SetParent(parent, false);
             var label = child.AddComponent<Text>();
-            label.font = _font;
+            label.font = size >= TitleSize ? _title : _body;
             label.fontSize = size;
             label.alignment = alignment;
             label.color = Color.white;
@@ -64,7 +167,8 @@ namespace DungeonCrawlers.Game
         /// <summary>A button used during a fight. It never takes gamepad focus.</summary>
         public Text FightButton(Transform parent, Vector2 corner, Vector2 offset, Vector2 size, int fontSize, Action onPress)
         {
-            Image image = Box(parent, "Button", new Color(0.25f, 0.22f, 0.36f, 0.85f));
+            // Lets a little of the fight through.
+            Image image = Frame(parent, "Button", Ui.Button, new Color(1f, 1f, 1f, 0.9f));
             image.raycastTarget = true;
             Place(image.rectTransform, corner, offset, size);
             image.gameObject.AddComponent<PressButton>().Pressed += () =>
@@ -72,30 +176,38 @@ namespace DungeonCrawlers.Game
                 onPress();
                 Pressed?.Invoke();
             };
-            Text label = Label(image.transform, fontSize, TextAnchor.MiddleCenter);
+            Text label = Lift(Label(image.transform, fontSize, TextAnchor.MiddleCenter));
             Fill(label.rectTransform);
             return label;
         }
 
         /// <summary>A button in a menu, which a gamepad can move to. The highlight shows where it is.</summary>
-        public Button MenuButton(Transform parent, Vector2 corner, Vector2 offset, Vector2 size, Action onClick)
+        public Button MenuButton(Transform parent, Vector2 corner, Vector2 offset, Vector2 size, Action onClick, UiSkin skin = null)
         {
-            Image image = Box(parent, "Menu button", Color.white);
+            PixelFrame image = Frame(parent, "Menu button", Ui.Button);
             image.raycastTarget = true;
             Place(image.rectTransform, corner, offset, size);
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            ColorBlock colors = button.colors;
-            colors.normalColor = colors.disabledColor = new Color(0.2f, 0.18f, 0.3f);
-            colors.highlightedColor = colors.selectedColor = new Color(0.35f, 0.28f, 0.6f);
-            colors.pressedColor = new Color(0.55f, 0.46f, 0.85f);
-            button.colors = colors;
+            button.transition = Selectable.Transition.SpriteSwap;
+            Dress(button, skin ?? Ui.Button);
             button.onClick.AddListener(() =>
             {
                 onClick();
                 Pressed?.Invoke();
             });
             return button;
+        }
+
+        /// <summary>Changes the look of a menu button.</summary>
+        public static void Dress(Button button, UiSkin skin)
+        {
+            ((PixelFrame)button.targetGraphic).Wear(skin);
+            // A button that ignores presses for a moment looks as usual, so there is no picture for that.
+            button.spriteState = new SpriteState
+            {
+                highlightedSprite = skin.Focus, selectedSprite = skin.Focus, pressedSprite = skin.Pressed
+            };
         }
 
         /// <summary>Pins a rectangle to a corner, edge or centre of its parent.</summary>

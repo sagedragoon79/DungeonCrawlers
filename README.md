@@ -455,7 +455,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Music`: the script that puts songs into the game.
 - `Sounds`: the scripts that make the sound effects, or put recordings in their place.
-- `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours.
+- `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours. The frames, buttons, bars and icons of the menus are in `Art/ui.py`, and `Menus.Look.cs` puts them together. `Art/fonts.py` makes the two fonts from Jersey 10 and Jersey 25.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
 
 To change a sprite, edit its drawing in `Art` and make the sheet again. This needs Python with Pillow and NumPy:
@@ -463,6 +463,8 @@ To change a sprite, edit its drawing in `Art` and make the sheet again. This nee
 ```
 cd Art && python3 build.py
 ```
+
+The picture behind the main menu is `Assets/DungeonCrawlers/Resources/Art/mainmenu.png`. Replace the file to change it. It can have any size up to 2048 pixels, is cut to fill the screen, and needs a dark left side for the title and buttons.
 
 All sprites share one scale, 32 pixels to a unit, and the camera only zooms in whole steps. Draw something bigger on a bigger canvas instead of scaling it up.
 

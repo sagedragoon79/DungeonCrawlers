@@ -31,7 +31,7 @@ namespace DungeonCrawlers.Game
         private readonly ItemButton[] _bag = new ItemButton[BagRows];
         private readonly Button[] _bonuses = new Button[BonusButtons];
         private readonly Text[] _bonusLabels = new Text[BonusButtons];
-        private Image _itemPanel;
+        private PixelFrame _itemPanel;
         private Text _bagEmpty;
         private Text _itemName;
         private Text _itemKind;
@@ -63,37 +63,37 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _worn.Length; i++)
             {
                 ItemSlot slot = Slots[i];
-                _worn[i] = AddItemButton(body, new Vector2(SmithLeft + i * (slotWidth + 6f), -240f), new Vector2(slotWidth, 60f), () => ChooseSlot(slot));
+                _worn[i] = AddItemButton(body, new Vector2(SmithLeft + i * (slotWidth + 6f), -224f), new Vector2(slotWidth, 60f), () => ChooseSlot(slot));
             }
 
             for (int i = 0; i < _bag.Length; i++)
             {
                 int row = i;
-                _bag[i] = AddItemButton(body, new Vector2(SmithLeft, -306f - i * 59f), new Vector2(BagWidth, 56f), () => ChooseRow(row));
+                _bag[i] = AddItemButton(body, new Vector2(SmithLeft, -290f - i * 60f), new Vector2(BagWidth, 56f), () => ChooseRow(row));
             }
 
             _bagEmpty = _kit.Label(body, 20, TextAnchor.UpperCenter, true);
             _bagEmpty.color = UiKit.Muted;
-            UiKit.Place(_bagEmpty.rectTransform, TopLeft, new Vector2(SmithLeft + 20f, -380f), new Vector2(BagWidth - 40f, 160f));
+            UiKit.Place(_bagEmpty.rectTransform, TopLeft, new Vector2(SmithLeft + 20f, -366f), new Vector2(BagWidth - 40f, 160f));
 
-            _itemPanel = _kit.Box(body, "Item", new Color(0.14f, 0.12f, 0.21f));
+            _itemPanel = _kit.Frame(body, "Item", _kit.Ui.Panel);
             Transform panel = _itemPanel.transform;
-            UiKit.Place(_itemPanel.rectTransform, TopLeft, new Vector2(SmithLeft + BagWidth + 8f, -306f), new Vector2(ItemWidth, 351f));
-            _itemName = ItemLine(panel, 22, -5f, 28f);
-            _itemKind = ItemLine(panel, 17, -32f, 22f);
+            UiKit.Place(_itemPanel.rectTransform, TopLeft, new Vector2(SmithLeft + BagWidth + 8f, -290f), new Vector2(ItemWidth, 367f));
+            _itemName = ItemLine(panel, 22, -10f, 28f);
+            _itemKind = ItemLine(panel, 17, -36f, 22f);
             _itemKind.color = UiKit.Muted;
-            _itemMain = ItemLine(panel, 18, -54f, 46f);
-            const float half = (ItemWidth - 22f) / 2f;
+            _itemMain = ItemLine(panel, 18, -57f, 44f);
+            const float half = (ItemWidth - 30f) / 2f;
             for (int i = 0; i < _bonuses.Length; i++)
             {
                 int index = i;
-                _bonuses[i] = SmallButton(panel, TopLeft, "", new Vector2(8f + i % 2 * (half + 6f), -102f - i / 2 * 49f), new Vector2(half, 46f), () => ChooseBonus(index));
+                _bonuses[i] = SmallButton(panel, TopLeft, "", new Vector2(12f + i % 2 * (half + 6f), -102f - i / 2 * 54f), new Vector2(half, 52f), () => ChooseBonus(index));
                 _bonusLabels[i] = _bonuses[i].GetComponentInChildren<Text>();
                 _bonusLabels[i].fontSize = 16;
                 _bonusLabels[i].horizontalOverflow = HorizontalWrapMode.Wrap;
             }
 
-            _itemPower = ItemLine(panel, 17, -201f, 44f);
+            _itemPower = ItemLine(panel, 17, -210f, 40f);
             _itemPower.horizontalOverflow = HorizontalWrapMode.Wrap;
             _itemPower.color = ItemInfo.ColorOf(Rarity.Legendary);
             _wear = ItemAction(panel, 0, WearOrTakeOff);
@@ -109,14 +109,14 @@ namespace DungeonCrawlers.Game
         private Text ItemLine(Transform panel, int size, float y, float height)
         {
             Text label = _kit.Label(panel, size, TextAnchor.UpperLeft);
-            UiKit.Place(label.rectTransform, TopLeft, new Vector2(12f, y), new Vector2(ItemWidth - 20f, height));
+            UiKit.Place(label.rectTransform, TopLeft, new Vector2(16f, y), new Vector2(ItemWidth - 28f, height));
             return label;
         }
 
         private Button ItemAction(Transform panel, int index, Action onClick)
         {
-            const float half = (ItemWidth - 22f) / 2f;
-            Button button = SmallButton(panel, TopLeft, "", new Vector2(8f + index % 2 * (half + 6f), -247f - index / 2 * 51f), new Vector2(half, 48f), onClick);
+            const float half = (ItemWidth - 30f) / 2f;
+            Button button = SmallButton(panel, TopLeft, "", new Vector2(12f + index % 2 * (half + 6f), -252f - index / 2 * 54f), new Vector2(half, 52f), onClick);
             button.GetComponentInChildren<Text>().fontSize = 18;
             return button;
         }
@@ -131,7 +131,7 @@ namespace DungeonCrawlers.Game
 
         private ItemButton AddItemButton(Transform parent, Vector2 offset, Vector2 size, Action onClick)
         {
-            Image frame = _kit.Box(parent, "Item frame", UiKit.Gold);
+            Image frame = ChosenFrame(parent, "Item frame");
             UiKit.Place(frame.rectTransform, TopLeft, offset, size);
             Button button = _kit.MenuButton(frame.transform, Centre, Vector2.zero, size - new Vector2(6f, 6f), onClick);
             var item = new ItemButton
@@ -141,13 +141,12 @@ namespace DungeonCrawlers.Game
                 Icon = _kit.Portrait(button.transform, "Icon"),
                 Name = _kit.Label(button.transform, 17, TextAnchor.MiddleLeft, true),
                 Mark = _kit.Label(button.transform, 18, TextAnchor.MiddleRight),
-                Dot = _kit.Box(button.transform, "News", UiKit.Gold, _kit.Art.Circle)
+                Dot = _kit.Badge(button.transform, TopRight, new Vector2(-8f, -8f))
             };
             var left = new Vector2(0f, 0.5f);
             UiKit.Place(item.Icon.rectTransform, left, new Vector2(5f, 0f), Vector2.one * 42f);
             UiKit.Place(item.Name.rectTransform, left, new Vector2(54f, 0f), new Vector2(size.x - 128f, size.y - 8f));
             UiKit.Place(item.Mark.rectTransform, new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(56f, 40f));
-            UiKit.Place(item.Dot.rectTransform, TopRight, new Vector2(-4f, -4f), Vector2.one * 10f);
             return item;
         }
 
@@ -275,7 +274,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _worn.Length; i++)
             {
                 Item worn = _profile.WornBy(_chosen, Slots[i]);
-                _worn[i].Frame.color = Slots[i] == _itemSlot ? UiKit.Gold : Color.clear;
+                _worn[i].Frame.color = Slots[i] == _itemSlot ? Color.white : Color.clear;
                 _worn[i].Dot.enabled = _profile.HasUpgrade(_chosen, Slots[i]);
                 _worn[i].Mark.text = "";
                 // There is no number here, so the name gets its room.
@@ -320,7 +319,7 @@ namespace DungeonCrawlers.Game
                 if (index >= items.Length) continue;
                 Item item = items[index];
                 float gain = _profile.GainFrom(_chosen, item);
-                _bag[i].Frame.color = item == _item ? UiKit.Gold : Color.clear;
+                _bag[i].Frame.color = item == _item ? Color.white : Color.clear;
                 _bag[i].Dot.enabled = item.IsNew;
                 _bag[i].Mark.text = ItemInfo.Compare(gain);
                 _bag[i].Mark.color = gain >= 0.5f ? Done : gain <= -0.5f ? CannotAfford : UiKit.Muted;

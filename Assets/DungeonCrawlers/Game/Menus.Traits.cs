@@ -53,21 +53,19 @@ namespace DungeonCrawlers.Game
 
         private void BuildTraitScreen()
         {
-            _traitScreen = Screen("Trait screen", 0.96f);
-            Heading(_traitScreen, 40, -28f).text = "Party traits";
+            _traitScreen = Room("Trait screen", "Party traits");
             Text hint = _kit.Label(_traitScreen.transform, 21, TextAnchor.UpperCenter, true);
             UiKit.Place(hint.rectTransform, Top, new Vector2(0f, -88f), new Vector2(1060f, 52f));
             hint.text = "Any two heroes who share a trait switch it on for the whole run. A third adds nothing, so mix.\n" +
                         "A Human fills in for one trait that is a hero short.";
-            _traitBack = SmallButton(_traitScreen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f),
-                () => _leaveTraits());
+            _traitBack = BackButton(_traitScreen, () => _leaveTraits());
             for (int i = 0; i < _traitRows.Length; i++) _traitRows[i] = AddTraitRow(i);
         }
 
         private TraitRow AddTraitRow(int index)
         {
             PartyTrait trait = PartyTrait.All[index];
-            Image panel = _kit.Box(_traitScreen.transform, "Trait", new Color(0.2f, 0.18f, 0.3f));
+            PixelFrame panel = _kit.Frame(_traitScreen.transform, "Trait", _kit.Ui.Row);
             UiKit.Place(panel.rectTransform, Top, new Vector2(index % 2 == 0 ? -273f : 273f, -150f - index / 2 * 138f), new Vector2(530f, 130f));
             var row = new TraitRow
             {
@@ -89,15 +87,15 @@ namespace DungeonCrawlers.Game
 
         private TraitNames AddTraitNames(Card card, float cardWidth)
         {
-            // The portrait is 84 wide, in the middle.
-            var size = new Vector2((cardWidth - 84f) * 0.5f - 6f, 84f);
+            // The alcove of the portrait is 100 wide, in the middle.
+            var size = new Vector2((cardWidth - 100f) * 0.5f - 10f, 84f);
             var names = new TraitNames
             {
                 Class = _kit.Label(card.Button.transform, 18, TextAnchor.MiddleCenter),
                 Race = _kit.Label(card.Button.transform, 18, TextAnchor.MiddleCenter)
             };
-            UiKit.Place(names.Class.rectTransform, TopLeft, new Vector2(3f, -16f), size);
-            UiKit.Place(names.Race.rectTransform, TopRight, new Vector2(-3f, -16f), size);
+            UiKit.Place(names.Class.rectTransform, TopLeft, new Vector2(10f, -16f), size);
+            UiKit.Place(names.Race.rectTransform, TopRight, new Vector2(-10f, -16f), size);
             return names;
         }
 

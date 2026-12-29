@@ -19,7 +19,10 @@ namespace DungeonCrawlers.Game
         private const int EffectOrder = 20000;
 
         /// <summary>Above everything of the party that lies on the floor.</summary>
-        private const int DangerEdgeOrder = GroundOrder + 7;
+        private const int DangerEdgeOrder = GroundOrder + 8;
+
+        /// <summary>A charge hurts more than anything else on the floor, so its lane lies on top of all of it.</summary>
+        private const int LaneOrder = DangerEdgeOrder + 1;
 
         /// <summary>On the floor, but above everything that lies there.</summary>
         private const int FlatOrder = GroundOrder + 1;
@@ -137,7 +140,7 @@ namespace DungeonCrawlers.Game
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 4);
             for (int i = 0; i < _bossEdges.Length; i++) _bossEdges[i] = NewRenderer(art.Square, "Boss warning edge", DangerEdgeOrder);
             _bossFill = NewRenderer(art.Square, "Boss warning fill", GroundOrder + 4);
-            _bossLane = NewRenderer(art.Attacks.Lane[0], "Boss lane", MarkOrder);
+            _bossLane = NewRenderer(art.Attacks.Lane[0], "Boss lane", LaneOrder + 1);
             _bossShield = NewRenderer(art.Ring, "Boss shield", BacklightOrder);
             BuildPointers();
             BuildTreasure();
@@ -150,7 +153,7 @@ namespace DungeonCrawlers.Game
                 _heroes[i] = new HeroView
                 {
                     Body = NewRenderer(null, "Hero"),
-                    Ring = NewRenderer(art.Ring, "Hero ring", GroundOrder + 4),
+                    Ring = NewRenderer(art.Ring, "Hero ring", LaneOrder + 3),
                     BarBack = NewRenderer(art.Square, "Health back", EffectOrder + 10),
                     BarFill = NewRenderer(art.Square, "Health", EffectOrder + 11)
                 };
@@ -590,7 +593,7 @@ namespace DungeonCrawlers.Game
                 if (enemy.Action != EnemyAction.Walk) DrawDash(sim, enemy, position, ref lanes);
             }
 
-            Match(_dashLanes, lanes, _art.Attacks.DashLane[0], "Dash lane", MarkOrder);
+            Match(_dashLanes, lanes, _art.Attacks.DashLane[0], "Dash lane", LaneOrder + 1);
 
             Match(_championRings, champions, _art.Ring, "Champion ring", GroundOrder + 4);
         }
@@ -677,6 +680,7 @@ namespace DungeonCrawlers.Game
         private void DrawEdge(SpriteRenderer edge, Sprite outline, Vector2 position, Quaternion rotation, float radius, Color color)
         {
             edge.enabled = true;
+            edge.sortingOrder = DangerEdgeOrder;
             edge.sprite = _art.Fit(outline, radius);
             edge.color = EdgeColor(color);
             edge.transform.SetPositionAndRotation(position, rotation);

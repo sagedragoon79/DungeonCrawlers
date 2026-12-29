@@ -12,6 +12,7 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Letters that fit in large type. Riddles about liars need more.</summary>
         private const int LongQuestion = 130;
+        private const float QuestionWidth = 980f;
 
         private readonly Button[] _answers = new Button[MostAnswers];
         private readonly Text[] _answerLabels = new Text[MostAnswers];
@@ -25,6 +26,9 @@ namespace DungeonCrawlers.Game
             RiddlePuzzle puzzle = sim.Question;
             _riddleText.text = puzzle.Riddle.Question;
             _riddleText.fontSize = puzzle.Riddle.Question.Length > LongQuestion ? 27 : 36;
+            // Lines of about the same length, so no word is left alone on the last one.
+            float width = _riddleText.preferredWidth, lines = Mathf.Ceil(width / (QuestionWidth * 0.94f));
+            _riddleText.rectTransform.sizeDelta = new Vector2(Mathf.Min(QuestionWidth, width / lines * 1.12f), 130f);
             _riddleHint.text = puzzle.RuledOut.Count == 0 ? "" : string.Join("     ",
                 puzzle.RuledOut.Select(r => $"{sim.Heroes[r.Hero].Class}: \"Not {(puzzle.Riddle.HasNames ? r.Answer : char.ToLowerInvariant(r.Answer[0]) + r.Answer.Substring(1))}.\""));
             for (int i = 0; i < _answers.Length; i++)
@@ -41,29 +45,27 @@ namespace DungeonCrawlers.Game
         {
             _riddleScreen = Screen("Riddle screen", 0.75f);
             // The dungeon stays visible around the question, but not behind the words.
-            Image panel = _kit.Box(_riddleScreen.transform, "Riddle", new Color(0.08f, 0.07f, 0.12f, 0.97f));
-            UiKit.Fill(panel.rectTransform);
-            panel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            panel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            panel.rectTransform.sizeDelta = new Vector2(1140f, -20f);
-            PixelImage face = _kit.Portrait(_riddleScreen.transform, "Face");
+            GameObject middle = Middle(_riddleScreen);
+            PixelFrame panel = _kit.Frame(middle.transform, "Riddle", _kit.Ui.Panel);
+            UiKit.Place(panel.rectTransform, Centre, Vector2.zero, new Vector2(1140f, 700f));
+            PixelImage face = _kit.Portrait(middle.transform, "Face");
             face.sprite = _kit.Art.StoneFace[1];
             UiKit.Place(face.rectTransform, Top, new Vector2(0f, -28f), new Vector2(160f, 168f));
-            _riddleText = _kit.Label(_riddleScreen.transform, 36, TextAnchor.MiddleCenter, true);
+            _riddleText = _kit.Label(middle.transform, 36, TextAnchor.MiddleCenter, true);
             _riddleText.color = UiKit.Gold;
-            UiKit.Place(_riddleText.rectTransform, Top, new Vector2(0f, -204f), new Vector2(980f, 130f));
-            _riddleHint = _kit.Label(_riddleScreen.transform, 26, TextAnchor.MiddleCenter);
+            UiKit.Place(_riddleText.rectTransform, Top, new Vector2(0f, -204f), new Vector2(QuestionWidth, 130f));
+            _riddleHint = _kit.Label(middle.transform, 26, TextAnchor.MiddleCenter);
             _riddleHint.color = UiKit.Muted;
             UiKit.Place(_riddleHint.rectTransform, Top, new Vector2(0f, -336f), new Vector2(1100f, 34f));
             for (int i = 0; i < _answers.Length; i++)
             {
                 int index = i;
-                _answers[i] = TextButton(_riddleScreen.transform, "", new Vector2(i % 2 == 0 ? -250f : 250f, i < 2 ? 242f : 146f), 480f, () => Answer(index));
+                _answers[i] = TextButton(middle.transform, "", new Vector2(i % 2 == 0 ? -250f : 250f, i < 2 ? 242f : 146f), 480f, () => Answer(index));
                 _answerLabels[i] = _answers[i].GetComponentInChildren<Text>();
             }
 
-            TextButton(_riddleScreen.transform, "Walk away", new Vector2(0f, 30f), 300f, () => Answer(MostAnswers));
-            Text warning = _kit.Label(_riddleScreen.transform, 24, TextAnchor.MiddleLeft);
+            TextButton(middle.transform, "Walk away", new Vector2(0f, 30f), 300f, () => Answer(MostAnswers));
+            Text warning = _kit.Label(middle.transform, 24, TextAnchor.MiddleLeft);
             warning.color = UiKit.Muted;
             warning.text = "It hears only one answer.";
             UiKit.Place(warning.rectTransform, Bottom, new Vector2(330f, 54f), new Vector2(320f, 36f));

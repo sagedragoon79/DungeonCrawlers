@@ -41,15 +41,16 @@ namespace DungeonCrawlers.Game
         private void BuildSmithScreen()
         {
             _smith = AddHeroPanel("Blacksmith");
+            // Levels don't matter here, and the lists need the room.
+            _smith.Experience.transform.parent.gameObject.SetActive(false);
             float width = SmithWidth / SmithPages.Length;
             for (int i = 0; i < SmithPages.Length; i++)
             {
                 int page = i;
-                Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -192f),
+                Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -176f),
                     new Vector2(width - 8f, 44f), () => ShowSmithPage(page));
                 _smithTabs[i] = tab.GetComponentInChildren<Text>();
-                _smithDots[i] = _kit.Box(tab.transform, "News", UiKit.Gold, _kit.Art.Circle);
-                UiKit.Place(_smithDots[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), Vector2.one * 12f);
+                _smithDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-20f, 0f));
                 RectTransform body = _kit.Box(_smith.Body, SmithPages[i], Color.clear).rectTransform;
                 UiKit.Fill(body);
                 _smithBodies[i] = body.gameObject;
@@ -73,9 +74,9 @@ namespace DungeonCrawlers.Game
 
         private EquipmentRow AddEquipmentRow(int page, int index, Sprite icon, Action buy, Action use)
         {
-            const float useWidth = 112f, height = 72f;
+            const float useWidth = 112f, height = 74f;
             Transform body = _smithBodies[page].transform;
-            float y = -244f - index * 77f;
+            float y = -228f - index * 79f;
             var row = new EquipmentRow { Buy = AddRow(body, new Vector2(SmithLeft, y), new Vector2(SmithWidth - useWidth - 6f, height), 22, 18, buy) };
             row.Icon = _kit.Portrait(row.Buy.Button.transform, "Icon");
             row.Icon.sprite = icon;
@@ -98,7 +99,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < SmithPages.Length; i++)
             {
                 _smithBodies[i].SetActive(i == _smithPage);
-                _smithTabs[i].color = i == _smithPage ? UiKit.Gold : Color.white;
+                ShowTab(_smithTabs[i], i == _smithPage);
             }
 
             _smithDots[0].enabled = _profile.HasUpgrade(_chosen);

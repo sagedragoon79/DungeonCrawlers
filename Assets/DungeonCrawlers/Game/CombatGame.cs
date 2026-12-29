@@ -197,7 +197,7 @@ namespace DungeonCrawlers.Game
         {
             _inTown = true;
             NewSim();
-            _hud.Menus.ShowMain(_profile);
+            _hud.Menus.ShowMain();
         }
 
         public void Pause()

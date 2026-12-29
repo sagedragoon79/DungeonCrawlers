@@ -62,7 +62,7 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Opens the sound screen from the main menu.</summary>
-        public void ShowMusic() => ShowMusic(() => Open(_mainScreen, _play, 0f));
+        public void ShowMusic() => ShowMusic(ShowMain);
 
         private void ShowMusic(Action leave)
         {
@@ -72,10 +72,9 @@ namespace DungeonCrawlers.Game
 
         private void BuildMusicScreen()
         {
-            _musicScreen = Screen("Music screen", 1f);
-            Heading(_musicScreen, 40, -28f).text = "Sound";
-            SmallButton(_musicScreen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f), () => _leaveMusic());
-            _songPlaying = Heading(_musicScreen, 24, -84f);
+            _musicScreen = Room("Music screen", "Sound", false);
+            BackButton(_musicScreen, () => _leaveMusic());
+            _songPlaying = Heading(_musicScreen, 24, -90f);
             _songPlaying.color = UiKit.Gold;
 
             for (int i = 0; i < GenreButtons; i++)
@@ -95,8 +94,8 @@ namespace DungeonCrawlers.Game
                 _songs[i] = button.GetComponentInChildren<Text>();
             }
 
-            _songsBack = SmallButton(_musicScreen.transform, Top, "<", new Vector2(-588f, -272f), new Vector2(72f, 330f), () => TurnSongPage(-1));
-            _songsOn = SmallButton(_musicScreen.transform, Top, ">", new Vector2(588f, -272f), new Vector2(72f, 330f), () => TurnSongPage(1));
+            _songsBack = IconButton(_musicScreen.transform, Top, "Left", new Vector2(-588f, -272f), new Vector2(72f, 330f), () => TurnSongPage(-1));
+            _songsOn = IconButton(_musicScreen.transform, Top, "Right", new Vector2(588f, -272f), new Vector2(72f, 330f), () => TurnSongPage(1));
             _songPage = _kit.Label(_musicScreen.transform, 22, TextAnchor.MiddleCenter);
             _songPage.color = UiKit.Muted;
             UiKit.Place(_songPage.rectTransform, Top, new Vector2(588f, -236f), new Vector2(100f, 32f));
@@ -110,15 +109,15 @@ namespace DungeonCrawlers.Game
         /// <returns>The label between a button for less and one for more.</returns>
         private Text AddVolume(float x, Action<int> change)
         {
-            AddVolumeButton("-", x - 135f, () => change(-1));
-            AddVolumeButton("+", x + 135f, () => change(1));
+            AddVolumeButton("Minus", x - 135f, () => change(-1));
+            AddVolumeButton("Plus", x + 135f, () => change(1));
             Text label = _kit.Label(_musicScreen.transform, 24, TextAnchor.MiddleCenter);
             UiKit.Place(label.rectTransform, Bottom, new Vector2(x, 14f), new Vector2(190f, 72f));
             return label;
         }
 
-        private void AddVolumeButton(string text, float x, Action onClick) =>
-            SmallButton(_musicScreen.transform, Bottom, text, new Vector2(x, 14f), new Vector2(72f, 72f), () =>
+        private void AddVolumeButton(string icon, float x, Action onClick) =>
+            IconButton(_musicScreen.transform, Bottom, icon, new Vector2(x, 14f), new Vector2(72f, 72f), () =>
             {
                 onClick();
                 RefreshTown();

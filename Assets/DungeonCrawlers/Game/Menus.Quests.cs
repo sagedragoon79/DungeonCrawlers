@@ -16,8 +16,7 @@ namespace DungeonCrawlers.Game
         {
             public Row Row;
             public Text Reward;
-            public RectTransform Progress;
-            public Image ProgressFill;
+            public PixelFrame Progress;
         }
 
         /// <summary>A hero of the party with the title they go by.</summary>
@@ -57,16 +56,13 @@ namespace DungeonCrawlers.Game
 
         private void BuildQuestScreen()
         {
-            _questScreen = Screen("Quest screen", 1f);
-            Heading(_questScreen, 40, -28f).text = "Quest board";
-            SmallButton(_questScreen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f), () => _leaveQuests());
-            _questGold = _kit.Label(_questScreen.transform, 28, TextAnchor.MiddleRight);
-            _questGold.color = UiKit.Gold;
-            UiKit.Place(_questGold.rectTransform, TopRight, new Vector2(-24f, -20f), new Vector2(260f, 60f));
+            _questScreen = Room("Quest screen", "Quest board", false);
+            BackButton(_questScreen, () => _leaveQuests());
+            _questGold = AddPurse(_questScreen);
 
             for (int i = 0; i < _questRows.Length; i++) _questRows[i] = AddQuestRow(i);
-            SmallButton(_questScreen.transform, Top, "<", new Vector2(-588f, -96f), new Vector2(72f, 440f), () => TurnQuestPage(-1));
-            _questNext = SmallButton(_questScreen.transform, Top, ">", new Vector2(588f, -96f), new Vector2(72f, 440f), () => TurnQuestPage(1));
+            IconButton(_questScreen.transform, Top, "Left", new Vector2(-588f, -96f), new Vector2(72f, 440f), () => TurnQuestPage(-1));
+            _questNext = IconButton(_questScreen.transform, Top, "Right", new Vector2(588f, -96f), new Vector2(72f, 440f), () => TurnQuestPage(1));
             _questPage = Heading(_questScreen, 22, -546f);
             _questPage.color = UiKit.Muted;
 
@@ -105,12 +101,9 @@ namespace DungeonCrawlers.Game
             Text reward = _kit.Label(row.Button.transform, 20, TextAnchor.UpperLeft, true);
             UiKit.Place(reward.rectTransform, TopLeft, left + new Vector2(0f, -72f), new Vector2(506f, 50f));
 
-            Image back = _kit.Box(row.Button.transform, "Progress back", new Color(0.12f, 0.1f, 0.18f));
-            UiKit.Place(back.rectTransform, Bottom, new Vector2(0f, 6f), new Vector2(506f, 8f));
-            Image fill = _kit.Box(back.transform, "Progress", UiKit.Gold);
-            UiKit.Fill(fill.rectTransform);
-            fill.rectTransform.pivot = new Vector2(0f, 0.5f);
-            return new QuestRow { Row = row, Reward = reward, Progress = fill.rectTransform, ProgressFill = fill };
+            PixelFrame progress = _kit.Bar(row.Button.transform, "Progress", UiKit.Gold);
+            UiKit.Place((RectTransform)progress.transform.parent, Bottom, new Vector2(0f, 12f), new Vector2(500f, 12f));
+            return new QuestRow { Row = row, Reward = reward, Progress = progress };
         }
 
         private int QuestPages => (_questList.Length + QuestRows - 1) / QuestRows;
@@ -130,7 +123,8 @@ namespace DungeonCrawlers.Game
 
         private void RefreshQuests()
         {
-            _questGold.text = _questRun == null ? GoldText : "";
+            _questGold.transform.parent.gameObject.SetActive(_questRun == null);
+            _questGold.text = GoldText;
             _questPage.text = $"Page {_page + 1} of {QuestPages}     {Quest.All.Count(_profile.IsClaimed)} of {Quest.All.Count} done";
             for (int i = 0; i < _questRows.Length; i++)
             {
@@ -138,7 +132,7 @@ namespace DungeonCrawlers.Game
                 // An empty place stays on screen, so a gamepad always has somewhere to go.
                 bool isUsed = index < _questList.Length;
                 QuestRow row = _questRows[i];
-                row.Progress.parent.gameObject.SetActive(isUsed);
+                row.Progress.transform.parent.gameObject.SetActive(isUsed);
                 if (isUsed) DrawQuest(row, _questList[index]);
                 else row.Row.Title.text = row.Row.Body.text = row.Row.Cost.text = row.Reward.text = "";
             }
@@ -164,8 +158,8 @@ namespace DungeonCrawlers.Game
             row.Row.Body.color = isClaimed ? UiKit.Muted : Color.white;
             row.Reward.text = DescribeReward(quest);
             row.Reward.color = isClaimed ? UiKit.Muted : UiKit.Gold;
-            row.Progress.localScale = new Vector3((float)progress / quest.Target, 1f, 1f);
-            row.ProgressFill.color = isClaimed ? Done : UiKit.Gold;
+            row.Progress.Filled = (float)progress / quest.Target;
+            row.Progress.color = isClaimed ? Done : UiKit.Gold;
 
             Text status = row.Row.Cost;
             bool isLost = _questRun != null && !isDone && quest.IsLostIn(_questRun);
