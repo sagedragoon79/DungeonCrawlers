@@ -81,7 +81,7 @@ namespace DungeonCrawlers.Game
             if (_open == _upgradeScreen && _shownLevel == sim.Level && _shownShrine == null) return;
             _shownShrine = null;
             _shownLevel = sim.Level;
-            _upgradeTitle.text = "Choose an upgrade for this run";
+            SetRibbon(_upgradeTitle, "Choose an upgrade for this run");
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 bool offered = i < sim.Choices.Count;
@@ -112,9 +112,9 @@ namespace DungeonCrawlers.Game
         {
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
-            _endTitle.text = won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen";
+            SetRibbon(_endTitle, won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen");
             PlaySound(won ? SoundKind.Victory : SoundKind.Defeat);
-            _endTitle.color = won ? UiKit.Gold : new Color(1f, 0.45f, 0.4f);
+            _endTitle.color = won ? UiKit.Gold : Color.white;
             string boss = sim.Config.Dungeon.BossName;
             string opened = openedDepth ? $"{Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open! " : "";
             string story = sim.BossesBeaten > 0 ? DescribeBosses(sim, opened)
@@ -188,10 +188,8 @@ namespace DungeonCrawlers.Game
         private void BuildUpgradeScreen()
         {
             _upgradeScreen = Screen("Upgrade screen", 0.6f);
-            _upgradeTitle = Heading(_upgradeScreen, 40, -70f);
-            _upgradeTitle.color = UiKit.Gold;
-            SmallButton(_upgradeScreen.transform, TopRight, "Pause", new Vector2(-20f, -24f), new Vector2(120f, 60f),
-                () => PauseClicked?.Invoke());
+            _upgradeTitle = Ribbon(_upgradeScreen, "", -76f);
+            AddPauseButton(_upgradeScreen);
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 int index = i;
@@ -202,7 +200,7 @@ namespace DungeonCrawlers.Game
                         UpgradeChosen?.Invoke(index);
                     });
                 Text hint = _kit.Label(_upgrades[i].Button.transform, 22, TextAnchor.LowerCenter);
-                UiKit.Place(hint.rectTransform, Bottom, new Vector2(0f, 16f), new Vector2(322f, 60f));
+                UiKit.Place(hint.rectTransform, Bottom, new Vector2(0f, 20f), new Vector2(314f, 60f));
                 _upgrades[i].Hint = hint;
             }
         }
@@ -211,11 +209,11 @@ namespace DungeonCrawlers.Game
         {
             _endScreen = Screen("End screen", 0.9f);
             // The fight stays visible around the results, but not behind the numbers.
-            Image panel = _kit.Box(_endScreen.transform, "Results", new Color(0.08f, 0.07f, 0.12f, 0.92f));
-            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -36f), new Vector2(1080f, 540f));
-            _endTitle = Heading(_endScreen, 56, -60f);
-            _endDetails = Heading(_endScreen, 28, -140f);
-            _endTechniques = Heading(_endScreen, 24, -454f);
+            PixelFrame panel = _kit.Frame(_endScreen.transform, "Results", _kit.Ui.Panel);
+            UiKit.Place(panel.rectTransform, Top, new Vector2(0f, -40f), new Vector2(1080f, 536f));
+            _endTitle = Ribbon(_endScreen, "", -20f);
+            _endDetails = Heading(_endScreen, 28, -92f);
+            _endTechniques = Heading(_endScreen, 24, -440f);
             _endTechniques.horizontalOverflow = HorizontalWrapMode.Wrap;
             _endTechniques.rectTransform.sizeDelta = new Vector2(1040f, 110f);
             _endTechniques.color = UiKit.Gold;
@@ -223,64 +221,19 @@ namespace DungeonCrawlers.Game
             for (int column = 0; column < TotalColumns.Length; column++)
             {
                 Text cell = _kit.Label(_endScreen.transform, 28, TextAnchor.UpperCenter);
-                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -244f - row * 42f), new Vector2(160f, 40f));
+                UiKit.Place(cell.rectTransform, Top, new Vector2((column - 2.5f) * 170f, -214f - row * 42f), new Vector2(160f, 40f));
                 cell.text = row == 0 ? TotalColumns[column] : "";
                 cell.color = UiKit.Muted;
                 _totals[row, column] = cell;
             }
 
-            _again = TextButton(_endScreen.transform, "", new Vector2(-170f, 60f), 300f, () => StartClicked?.Invoke());
-            TextButton(_endScreen.transform, "Back to town", new Vector2(170f, 60f), 300f, () => TownClicked?.Invoke());
+            _again = TextButton(_endScreen.transform, "", new Vector2(-170f, 52f), 300f, () => StartClicked?.Invoke(), _kit.Ui.Primary);
+            TextButton(_endScreen.transform, "Back to town", new Vector2(170f, 52f), 300f, () => TownClicked?.Invoke());
             _againLabel = _again.GetComponentInChildren<Text>();
             _endQuests = _kit.Label(_endScreen.transform, 24, TextAnchor.MiddleCenter);
             _endQuests.color = UiKit.Gold;
-            UiKit.Place(_endQuests.rectTransform, Bottom, new Vector2(0f, 14f), new Vector2(1200f, 36f));
+            UiKit.Place(_endQuests.rectTransform, Bottom, new Vector2(0f, 10f), new Vector2(1200f, 36f));
         }
 
-        private GameObject Screen(string label, float darkness)
-        {
-            Image shade = _kit.Box(transform, label, new Color(0.04f, 0.03f, 0.07f, darkness));
-            // Blocks the fight buttons underneath.
-            shade.raycastTarget = true;
-            UiKit.Fill(shade.rectTransform);
-            shade.gameObject.SetActive(false);
-            return shade.gameObject;
-        }
-
-        private Text Heading(GameObject screen, int size, float y)
-        {
-            Text label = _kit.Label(screen.transform, size, TextAnchor.UpperCenter);
-            UiKit.Place(label.rectTransform, Top, new Vector2(0f, y), new Vector2(1100f, 60f));
-            return label;
-        }
-
-        private Card AddCard(Transform parent, float x, Vector2 size, int bodySize, Action onClick)
-        {
-            Button button = _kit.MenuButton(parent, Centre, new Vector2(x, 0f), size, onClick);
-            var card = new Card
-            {
-                Button = button,
-                Portrait = _kit.Portrait(button.transform, "Portrait"),
-                Title = _kit.Label(button.transform, 32, TextAnchor.UpperCenter),
-                Subtitle = _kit.Label(button.transform, 22, TextAnchor.UpperCenter),
-                Body = _kit.Label(button.transform, bodySize, TextAnchor.UpperCenter, true)
-            };
-            card.Subtitle.color = UiKit.Muted;
-            float width = size.x - 28f;
-            UiKit.Place(card.Portrait.rectTransform, Top, new Vector2(0f, -16f), new Vector2(84f, 84f));
-            UiKit.Place(card.Title.rectTransform, Top, new Vector2(0f, -106f), new Vector2(width, 40f));
-            UiKit.Place(card.Subtitle.rectTransform, Top, new Vector2(0f, -146f), new Vector2(width, 30f));
-            UiKit.Place(card.Body.rectTransform, Top, new Vector2(0f, -188f), new Vector2(width, size.y - 200f));
-            return card;
-        }
-
-        private Button TextButton(Transform parent, string text, Vector2 offset, float width, Action onClick)
-        {
-            Button button = _kit.MenuButton(parent, Bottom, offset, new Vector2(width, 84f), onClick);
-            Text label = _kit.Label(button.transform, 32, TextAnchor.MiddleCenter);
-            UiKit.Fill(label.rectTransform);
-            label.text = text;
-            return button;
-        }
     }
 }

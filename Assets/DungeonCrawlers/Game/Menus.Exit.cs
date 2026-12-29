@@ -46,11 +46,8 @@ namespace DungeonCrawlers.Game
         private void BuildExitScreen()
         {
             _exitScreen = Screen("Exit screen", 0.7f);
-            Text title = Heading(_exitScreen, 40, -70f);
-            title.color = UiKit.Gold;
-            title.text = "The way out!";
-            SmallButton(_exitScreen.transform, TopRight, "Pause", new Vector2(-20f, -24f), new Vector2(120f, 60f),
-                () => PauseClicked?.Invoke());
+            Ribbon(_exitScreen, "The way out!", -64f);
+            AddPauseButton(_exitScreen);
             var size = new Vector2(420f, 430f);
             _leaveCard = AddCard(_exitScreen.transform, -225f, size, 26, () => LeaveDungeonClicked?.Invoke());
             _deeperCard = AddCard(_exitScreen.transform, 225f, size, 26, () => GoDeeperClicked?.Invoke());

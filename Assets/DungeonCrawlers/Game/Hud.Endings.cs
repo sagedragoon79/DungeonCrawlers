@@ -78,8 +78,8 @@ namespace DungeonCrawlers.Game
         {
             // Setting the same text again costs nothing.
             _bossName.text = title;
-            _bossFill.localScale = new Vector3(Mathf.Clamp01(filled), 1f, 1f);
-            _bossFillImage.color = color;
+            _bossFill.Filled = filled;
+            _bossFill.color = color;
         }
 
         private static float WardenHealth(CombatSim sim)

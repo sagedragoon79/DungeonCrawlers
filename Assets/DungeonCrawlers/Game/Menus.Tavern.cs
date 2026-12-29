@@ -19,8 +19,8 @@ namespace DungeonCrawlers.Game
 
         private void BuildTavernScreen()
         {
-            _tavernScreen = Screen("Tavern screen", 1f);
-            _tavernGold = AddHeader(_tavernScreen, "Tavern");
+            _tavernScreen = Room("Tavern screen", "Tavern");
+            _tavernGold = AddHeader(_tavernScreen);
             for (int i = 0; i < _offers.Length; i++)
             {
                 int index = i;

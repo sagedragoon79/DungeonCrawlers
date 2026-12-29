@@ -28,16 +28,15 @@ namespace DungeonCrawlers.Game
 
         private void BuildGuildScreen()
         {
-            _guildScreen = Screen("Guild screen", 1f);
-            _guildGold = AddHeader(_guildScreen, "Guild hall");
+            _guildScreen = Room("Guild screen", "Guild hall");
+            _guildGold = AddHeader(_guildScreen);
             for (int i = 0; i < GuildPages.Length; i++)
             {
                 int page = i;
                 Button tab = SmallButton(_guildScreen.transform, Top, GuildPages[i], new Vector2((i - 0.5f) * 432f, -96f),
                     new Vector2(428f, 44f), () => ShowGuildPage(page));
                 _guildTabs[i] = tab.GetComponentInChildren<Text>();
-                _guildDots[i] = _kit.Box(tab.transform, "News", UiKit.Gold, _kit.Art.Circle);
-                UiKit.Place(_guildDots[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), Vector2.one * 12f);
+                _guildDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-20f, 0f));
                 RectTransform body = _kit.Box(_guildScreen.transform, GuildPages[i], Color.clear).rectTransform;
                 UiKit.Fill(body);
                 _guildBodies[i] = body.gameObject;
@@ -70,7 +69,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < GuildPages.Length; i++)
             {
                 _guildBodies[i].SetActive(i == _guildPage);
-                _guildTabs[i].color = i == _guildPage ? UiKit.Gold : Color.white;
+                ShowTab(_guildTabs[i], i == _guildPage);
             }
 
             _guildDots[0].enabled = CanImprove;

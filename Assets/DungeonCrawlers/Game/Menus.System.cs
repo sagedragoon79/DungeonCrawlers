@@ -8,8 +8,6 @@ namespace DungeonCrawlers.Game
     // The main menu, the pause menu and the question asked before a run is given up.
     public sealed partial class Menus
     {
-        private readonly Image[] _mainPortraits = new Image[CombatSim.PartySize];
-        private readonly Text[] _mainNames = new Text[CombatSim.PartySize];
         private GameObject _mainScreen;
         private GameObject _pauseScreen;
         private GameObject _confirmScreen;
@@ -24,6 +22,9 @@ namespace DungeonCrawlers.Game
         private Action _declined;
         private string _keptText;
 
+        private const float MainMargin = 96f;
+        private static readonly Color TitleGold = new Color32(0xfe, 0xae, 0x34, 0xff);
+
         public event Action MainMenuClicked;
         public event Action PauseClicked;
         public event Action ResumeClicked;
@@ -33,17 +34,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Apple does not want apps to close themselves, so an iPhone or iPad gets no quit button.</summary>
         private static bool CanQuit => Application.platform != RuntimePlatform.IPhonePlayer;
 
-        public void ShowMain(Profile profile)
-        {
-            for (int i = 0; i < _mainPortraits.Length; i++)
-            {
-                HeroProgress hero = profile.Party[i];
-                _mainPortraits[i].sprite = PortraitOf(hero);
-                _mainNames[i].text = $"{Profile.NameOf(hero)}\n<color=#ffd966>{Profile.EpithetOf(hero)}</color>";
-            }
-
-            Open(_mainScreen, _play, 0f);
-        }
+        public void ShowMain() => Open(_mainScreen, _play, 0f);
 
         public void ShowPause(CombatSim sim)
         {
@@ -81,31 +72,16 @@ namespace DungeonCrawlers.Game
 
         private void BuildSystemScreens()
         {
-            _mainScreen = Screen("Main menu", 1f);
-            Text title = Heading(_mainScreen, 80, -90f);
-            title.text = GameName;
-            title.color = UiKit.Gold;
-            for (int i = 0; i < _mainPortraits.Length; i++)
-            {
-                _mainPortraits[i] = _kit.Portrait(_mainScreen.transform, "Portrait");
-                UiKit.Place(_mainPortraits[i].rectTransform, Top, new Vector2((i - 1.5f) * 190f, -218f), new Vector2(112f, 112f));
-                _mainNames[i] = _kit.Label(_mainScreen.transform, 22, TextAnchor.UpperCenter);
-                UiKit.Place(_mainNames[i].rectTransform, Top, new Vector2((i - 1.5f) * 190f, -334f), new Vector2(186f, 60f));
-            }
-
-            _play = TextButton(_mainScreen.transform, "Play", new Vector2(0f, 220f), 400f, () => TownClicked?.Invoke());
-            TextButton(_mainScreen.transform, "Sound", new Vector2(0f, 116f), 400f, ShowMusic);
-            if (CanQuit) TextButton(_mainScreen.transform, "Quit game", new Vector2(0f, 12f), 400f, () => QuitClicked?.Invoke());
-
+            BuildMainScreen();
             _pauseScreen = Screen("Pause screen", 0.8f);
-            Heading(_pauseScreen, 56, -70f).text = "Paused";
-            _pauseDetails = Heading(_pauseScreen, 28, -140f);
-            _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke());
-            TextButton(_pauseScreen.transform, "Team techniques", new Vector2(-420f, 292f), 270f,
-                () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause));
-            TextButton(_pauseScreen.transform, "Party traits", new Vector2(-140f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause));
-            TextButton(_pauseScreen.transform, "Quests", new Vector2(140f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause));
-            TextButton(_pauseScreen.transform, "Sound", new Vector2(420f, 292f), 270f, () => ShowMusic(OpenPause));
+            Ribbon(_pauseScreen, "Paused", -64f);
+            _pauseDetails = Heading(_pauseScreen, 28, -132f);
+            _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke(), _kit.Ui.Primary);
+            TextButton(_pauseScreen.transform, "Techniques", new Vector2(-420f, 292f), 270f,
+                () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause), null, "Link");
+            TextButton(_pauseScreen.transform, "Party traits", new Vector2(-140f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause), null, "Gem");
+            TextButton(_pauseScreen.transform, "Quests", new Vector2(140f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause), null, "Scroll");
+            TextButton(_pauseScreen.transform, "Sound", new Vector2(420f, 292f), 270f, () => ShowMusic(OpenPause), null, "Sound");
             TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,
                 () => Ask("Leave this run?", $"The party returns to town. {_keptText}", "Leave", () => LeaveClicked?.Invoke(), OpenPause));
             if (CanQuit)
@@ -113,12 +89,51 @@ namespace DungeonCrawlers.Game
                     () => Ask("Quit the game?", $"This run ends here. {_keptText}", "Quit", () => QuitClicked?.Invoke(), OpenPause));
 
             _confirmScreen = Screen("Confirm screen", 0.9f);
-            _confirmTitle = Heading(_confirmScreen, 56, -200f);
-            _confirmDetails = Heading(_confirmScreen, 28, -290f);
-            _stay = TextButton(_confirmScreen.transform, "Cancel", new Vector2(-170f, 240f), 300f, () => _declined());
-            Button confirm = TextButton(_confirmScreen.transform, "", new Vector2(170f, 240f), 300f, () => _confirmed());
+            GameObject middle = Middle(_confirmScreen);
+            PixelFrame panel = _kit.Frame(middle.transform, "Question", _kit.Ui.Panel);
+            UiKit.Place(panel.rectTransform, Centre, new Vector2(0f, 0f), new Vector2(960f, 340f));
+            _confirmTitle = Ribbon(middle, "", -168f);
+            _confirmDetails = Heading(middle, 28, -262f);
+            _stay = TextButton(middle.transform, "Cancel", new Vector2(-170f, 222f), 300f, () => _declined());
+            Button confirm = TextButton(middle.transform, "", new Vector2(170f, 222f), 300f, () => _confirmed(), _kit.Ui.Danger);
             _confirmLabel = confirm.GetComponentInChildren<Text>();
         }
+
+        /// <summary>The picture keeps its left side dark for the name of the game and the buttons.</summary>
+        private void BuildMainScreen()
+        {
+            _mainScreen = Screen("Main menu", 1f);
+            if (_kit.Ui.MainMenu != null) _kit.Cover(_mainScreen.transform, _kit.Ui.MainMenu);
+            string[] words = GameName.Split(' ');
+            for (int i = 0; i < words.Length; i++)
+            {
+                Text word = _kit.Label(_mainScreen.transform, 116, TextAnchor.UpperLeft);
+                UiKit.Place(word.rectTransform, TopLeft, new Vector2(MainMargin, -28f - i * 100f), new Vector2(560f, 134f));
+                word.text = words[i];
+                word.color = TitleGold;
+                Outline outline = word.gameObject.AddComponent<Outline>();
+                outline.effectColor = Night;
+                outline.effectDistance = new Vector2(5f, -5f);
+                Shadow edge = word.gameObject.AddComponent<Shadow>();
+                edge.effectColor = Night;
+                edge.effectDistance = new Vector2(0f, -7f);
+            }
+
+            float bottom = CanQuit ? 220f : 116f;
+            _play = MainButton("Play", bottom, () => TownClicked?.Invoke(), _kit.Ui.Primary, "Swords");
+            MainButton("Sound", bottom - 98f, ShowMusic, null, "Sound");
+            if (CanQuit) MainButton("Quit game", bottom - 196f, () => QuitClicked?.Invoke(), null, "Door");
+        }
+
+        private Button MainButton(string text, float y, Action onClick, UiSkin skin, string icon)
+        {
+            Button button = TextButton(_mainScreen.transform, text, Vector2.zero, 360f, onClick, skin, icon);
+            UiKit.Place((RectTransform)button.transform, Vector2.zero, new Vector2(MainMargin, y), new Vector2(360f, 84f));
+            return button;
+        }
+
+        private void AddPauseButton(GameObject screen) =>
+            IconButton(screen.transform, TopRight, "Pause", new Vector2(-20f, -24f), new Vector2(84f, 72f), () => PauseClicked?.Invoke());
 
         private void OpenPause() => Open(_pauseScreen, _resume, 0f);
 
@@ -132,7 +147,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Starts on the harmless answer, so pressing twice by accident loses nothing.</summary>
         private void Ask(string title, string details, string action, Action confirmed, Action declined)
         {
-            _confirmTitle.text = title;
+            SetRibbon(_confirmTitle, title);
             _confirmDetails.text = details;
             _confirmLabel.text = action;
             _confirmed = confirmed;

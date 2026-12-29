@@ -16,8 +16,6 @@ namespace DungeonCrawlers.Game
         private const float PrestigeWidth = 740f;
         private const float PrestigeGap = 7f;
         private const int HeroRows = 9;
-        private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
-        private static readonly Vector2 TopRight = Vector2.one;
         private static readonly Color CannotAfford = new Color(1f, 0.5f, 0.45f);
         private static readonly Color Done = new Color(0.55f, 0.9f, 0.55f);
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
@@ -54,7 +52,7 @@ namespace DungeonCrawlers.Game
             public Text Gold;
             public Text Name;
             public Text Details;
-            public RectTransform Experience;
+            public PixelFrame Experience;
         }
 
         private readonly Card[] _places = new Card[8];
@@ -71,6 +69,7 @@ namespace DungeonCrawlers.Game
         private HeroPanel _training;
         private HeroButton[] _gateClasses;
         private Text _townGold;
+        private Text _gateGold;
         private Text _prestigeTitle;
         private Text _gateSummary;
         private Text _techniqueCount;
@@ -160,12 +159,10 @@ namespace DungeonCrawlers.Game
 
         private void BuildTownScreen()
         {
-            _townScreen = Screen("Town screen", 1f);
-            Heading(_townScreen, 44, -40f).text = "Town";
-            SmallButton(_townScreen.transform, TopLeft, "Main menu", new Vector2(24f, -20f), new Vector2(170f, 60f),
-                () => MainMenuClicked?.Invoke());
-            _townGold = Heading(_townScreen, 28, -100f);
-            _townGold.color = UiKit.Gold;
+            _townScreen = Room("Town screen", "Town");
+            _kit.WithIcon(SmallButton(_townScreen.transform, TopLeft, "Menu", new Vector2(24f, -12f), new Vector2(150f, 60f),
+                () => MainMenuClicked?.Invoke()), "Back");
+            _townGold = AddPurse(_townScreen);
             AddPlace(0, _kit.Art.TownGate, "Dungeon gate", () => Show(_gateScreen, _start));
             AddPlace(1, _kit.Art.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
             AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
@@ -179,9 +176,9 @@ namespace DungeonCrawlers.Game
         private void AddPlace(int index, Sprite picture, string title, Action onClick)
         {
             // Two rows of four.
-            var size = new Vector2(290f, 264f);
+            var size = new Vector2(280f, 288f);
             _places[index] = AddCard(_townScreen.transform, 0f, size, 20, onClick);
-            UiKit.Place((RectTransform)_places[index].Button.transform, Top, new Vector2((index % 4 - 1.5f) * 302f, -148f - index / 4 * 276f), size);
+            UiKit.Place((RectTransform)_places[index].Button.transform, Top, new Vector2((index % 4 - 1.5f) * 290f, -108f - index / 4 * 300f), size);
             _places[index].Portrait.sprite = picture;
             _places[index].Title.text = title;
         }
@@ -227,14 +224,14 @@ namespace DungeonCrawlers.Game
 
         private void BuildGateScreen()
         {
-            _gateScreen = Screen("Gate screen", 1f);
-            AddHeader(_gateScreen, "Choose your party");
+            _gateScreen = Room("Gate screen", "Choose your party");
+            _gateGold = AddHeader(_gateScreen);
             for (int i = 0; i < _slots.Length; i++)
             {
                 int index = i;
                 float x = (i - 1.5f) * 272f;
-                _slotFrames[i] = _kit.Box(_gateScreen.transform, "Chosen slot", UiKit.Gold);
-                UiKit.Place(_slotFrames[i].rectTransform, Top, new Vector2(x, -96f), new Vector2(264f, 208f));
+                _slotFrames[i] = ChosenFrame(_gateScreen.transform, "Chosen slot");
+                UiKit.Place(_slotFrames[i].rectTransform, Top, new Vector2(x, -94f), new Vector2(268f, 212f));
                 _slots[i] = AddCard(_gateScreen.transform, 0f, new Vector2(256f, 200f), 19, () => ChooseSlot(index));
                 UiKit.Place((RectTransform)_slots[i].Button.transform, Top, new Vector2(x, -100f), new Vector2(256f, 200f));
                 _slotTraits[i] = AddTraitNames(_slots[i], 256f);
@@ -248,9 +245,9 @@ namespace DungeonCrawlers.Game
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
             UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(1060f, 110f));
 
-            _shallower = SmallButton(_gateScreen.transform, Bottom, "<", new Vector2(-548f, 32f), new Vector2(64f, 84f),
+            _shallower = IconButton(_gateScreen.transform, Bottom, "Left", new Vector2(-548f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(-1));
-            _deeper = SmallButton(_gateScreen.transform, Bottom, ">", new Vector2(-276f, 32f), new Vector2(64f, 84f),
+            _deeper = IconButton(_gateScreen.transform, Bottom, "Right", new Vector2(-276f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(1));
             _depth = _kit.Label(_gateScreen.transform, 30, TextAnchor.MiddleCenter);
             UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-412f, 74f), new Vector2(200f, 40f));
@@ -261,7 +258,7 @@ namespace DungeonCrawlers.Game
             _dungeon.color = UiKit.Gold;
             UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
             _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(-98f, 32f), 268f,
-                () => StartClicked?.Invoke());
+                () => StartClicked?.Invoke(), _kit.Ui.Primary);
             _start.GetComponentInChildren<Text>().fontSize = 28;
             _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(126f, 32f), new Vector2(164f, 84f),
                     () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start)))
@@ -306,6 +303,7 @@ namespace DungeonCrawlers.Game
 
         private void RefreshGate()
         {
+            _gateGold.text = GoldText;
             PartyTraits traits = TraitsInTown;
             for (int i = 0; i < _slots.Length; i++)
             {
@@ -354,7 +352,7 @@ namespace DungeonCrawlers.Game
         private void DrawClass(HeroButton button, HeroClass heroClass, HeroProgress hero, bool isChosen)
         {
             int count = _profile.CountOf(heroClass);
-            button.Frame.color = isChosen ? UiKit.Gold : Color.clear;
+            button.Frame.color = isChosen ? Color.white : Color.clear;
             button.Portrait.sprite = _kit.Art.Hero(heroClass, hero?.People);
             button.Portrait.color = hero != null ? Color.white : count > 0 ? new Color(0.5f, 0.5f, 0.5f) : Color.black;
             button.Name.text = heroClass.ToString();
@@ -389,7 +387,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _prestiges.Length; i++)
             {
                 int index = i;
-                _prestiges[i] = AddRow(body, new Vector2(320f, -562f), new Vector2(PrestigeWidth, 130f), 20, 18,
+                _prestiges[i] = AddRow(body, new Vector2(320f, -562f), new Vector2(PrestigeWidth, 142f), 20, 17,
                     () => ClickPrestige(PrestigeClass.For(_chosen.Type)[index]));
             }
 
@@ -519,7 +517,7 @@ namespace DungeonCrawlers.Game
 
         // Shared pieces
 
-        private string GoldText => $"{_profile.Gold:N0} gold";
+        private string GoldText => _profile.Gold.ToString("N0");
 
         private void ShowGoldCost(Text label, bool isFinished, int cost) =>
             ShowCost(label, isFinished, $"{cost:N0} gold", _profile.Gold >= cost);
@@ -539,22 +537,10 @@ namespace DungeonCrawlers.Game
             label.color = UiKit.Muted;
         }
 
-        /// <summary>The title, the way back to town and the gold.</summary>
-        private Text AddHeader(GameObject screen, string title)
-        {
-            Heading(screen, 40, -28f).text = title;
-            SmallButton(screen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f),
-                () => Show(_townScreen, _places[0].Button));
-            Text gold = _kit.Label(screen.transform, 28, TextAnchor.MiddleRight);
-            gold.color = UiKit.Gold;
-            UiKit.Place(gold.rectTransform, TopRight, new Vector2(-24f, -20f), new Vector2(260f, 60f));
-            return gold;
-        }
-
         private HeroPanel AddHeroPanel(string title)
         {
-            GameObject screen = Screen(title + " screen", 1f);
-            Text gold = AddHeader(screen, title);
+            GameObject screen = Room(title + " screen", title);
+            Text gold = AddHeader(screen);
             RectTransform body = _kit.Box(screen.transform, "Body", Color.clear).rectTransform;
             UiKit.Place(body, Top, Vector2.zero, new Vector2(1080f, 720f));
 
@@ -567,12 +553,8 @@ namespace DungeonCrawlers.Game
             panel.Details = _kit.Label(body, 22, TextAnchor.UpperLeft);
             panel.Details.color = UiKit.Muted;
             UiKit.Place(panel.Details.rectTransform, TopLeft, new Vector2(320f, -140f), new Vector2(560f, 30f));
-            Image back = _kit.Box(body, "Experience back", new Color(0.3f, 0.28f, 0.4f));
-            UiKit.Place(back.rectTransform, TopLeft, new Vector2(320f, -172f), new Vector2(740f, 12f));
-            Image fill = _kit.Box(back.transform, "Experience", new Color(0.35f, 0.85f, 1f));
-            UiKit.Fill(fill.rectTransform);
-            fill.rectTransform.pivot = new Vector2(0f, 0.5f);
-            panel.Experience = fill.rectTransform;
+            panel.Experience = _kit.Bar(body, "Experience", new Color(0.35f, 0.85f, 1f));
+            UiKit.Place((RectTransform)panel.Experience.transform.parent, TopLeft, new Vector2(320f, -172f), new Vector2(740f, 16f));
             return panel;
         }
 
@@ -583,7 +565,7 @@ namespace DungeonCrawlers.Game
             panel.Name.text = $"{Profile.NameOf(_chosen)}, {_profile.TitleOf(_chosen)}";
             panel.Name.color = HeroInfo.For(_chosen.Type).Color;
             float progress = _chosen.Level >= HeroLevels.Max ? 1f : (float)_chosen.Experience / HeroLevels.ExperienceForNext(_chosen.Level);
-            panel.Experience.localScale = new Vector3(progress, 1f, 1f);
+            panel.Experience.Filled = progress;
         }
 
         /// <summary>One page of the roster. When not everyone fits, the last row turns the page.</summary>
@@ -626,7 +608,7 @@ namespace DungeonCrawlers.Game
 
         private void DrawHero(HeroButton button, HeroProgress hero, bool isChosen, bool hasNews)
         {
-            button.Frame.color = isChosen ? UiKit.Gold : Color.clear;
+            button.Frame.color = isChosen ? Color.white : Color.clear;
             button.Portrait.sprite = PortraitOf(hero);
             button.Name.text = $"{Profile.NameOf(hero)}\n<size=18>{hero.People.Name} {hero.Class}</size>";
             // White, because some class colours disappear on the highlight. The portrait shows the class.
@@ -643,7 +625,7 @@ namespace DungeonCrawlers.Game
             {
                 int index = i;
                 Vector2 position = offset + (isColumn ? new Vector2(0f, -i * cell.y) : new Vector2((i - (buttons.Length - 1) * 0.5f) * cell.x, 0f));
-                Image frame = _kit.Box(parent, "Class", UiKit.Gold);
+                Image frame = ChosenFrame(parent, "Class");
                 UiKit.Place(frame.rectTransform, Top, position, cell - new Vector2(4f, 4f));
                 Button button = _kit.MenuButton(frame.transform, Centre, Vector2.zero, cell - new Vector2(10f, 10f), () => onClick(index));
 
@@ -651,10 +633,10 @@ namespace DungeonCrawlers.Game
                 {
                     Button = button,
                     Frame = frame,
-                    Portrait = _kit.Portrait(button.transform, "Portrait"),
+                    Portrait = isColumn ? _kit.Face(button.transform, "Portrait") : _kit.Portrait(button.transform, "Portrait"),
                     Name = _kit.Label(button.transform, isColumn ? 22 : 18, isColumn ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter),
                     Level = _kit.Label(button.transform, isColumn ? 20 : 18, isColumn ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter),
-                    Dot = _kit.Box(button.transform, "News", UiKit.Gold, _kit.Art.Circle)
+                    Dot = _kit.Badge(button.transform, isColumn ? new Vector2(1f, 0.5f) : TopRight, isColumn ? new Vector2(-14f, 0f) : Vector2.one * -10f)
                 };
                 item.Level.color = UiKit.Muted;
                 if (isColumn)
@@ -663,14 +645,12 @@ namespace DungeonCrawlers.Game
                     UiKit.Place(item.Portrait.rectTransform, left, new Vector2(6f, 0f), Vector2.one * 42f);
                     UiKit.Place(item.Name.rectTransform, left, new Vector2(56f, 0f), new Vector2(140f, 50f));
                     UiKit.Place(item.Level.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(80f, 44f));
-                    UiKit.Place(item.Dot.rectTransform, new Vector2(1f, 0.5f), new Vector2(-8f, 0f), Vector2.one * 12f);
                 }
                 else
                 {
                     UiKit.Place(item.Portrait.rectTransform, Top, Vector2.zero, Vector2.one * 60f);
                     UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -56f), new Vector2(cell.x - 10f, 24f));
                     UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -78f), new Vector2(cell.x - 10f, 22f));
-                    UiKit.Place(item.Dot.rectTransform, TopRight, new Vector2(-6f, -6f), Vector2.one * 12f);
                 }
 
                 buttons[i] = item;
@@ -679,31 +659,5 @@ namespace DungeonCrawlers.Game
             return buttons;
         }
 
-        private Row AddRow(Transform parent, Vector2 offset, Vector2 size, int titleSize, int bodySize, Action onClick)
-        {
-            Button button = _kit.MenuButton(parent, TopLeft, offset, size, onClick);
-            var row = new Row
-            {
-                Button = button,
-                Title = _kit.Label(button.transform, titleSize, TextAnchor.UpperLeft),
-                Body = _kit.Label(button.transform, bodySize, TextAnchor.UpperLeft, true),
-                Cost = _kit.Label(button.transform, titleSize - 4, TextAnchor.UpperRight)
-            };
-            float margin = size.y * 0.1f, width = size.x - 28f, titleHeight = titleSize * 1.3f;
-            UiKit.Place(row.Title.rectTransform, TopLeft, new Vector2(14f, -margin), new Vector2(width, titleHeight));
-            UiKit.Place(row.Body.rectTransform, TopLeft, new Vector2(14f, -margin - titleHeight - 4f),
-                new Vector2(width, size.y - margin - titleHeight - 6f));
-            UiKit.Place(row.Cost.rectTransform, TopRight, new Vector2(-14f, -margin), new Vector2(width * 0.4f, titleHeight));
-            return row;
-        }
-
-        private Button SmallButton(Transform parent, Vector2 corner, string text, Vector2 offset, Vector2 size, Action onClick)
-        {
-            Button button = _kit.MenuButton(parent, corner, offset, size, onClick);
-            Text label = _kit.Label(button.transform, 24, TextAnchor.MiddleCenter);
-            UiKit.Fill(label.rectTransform);
-            label.text = text;
-            return button;
-        }
     }
 }

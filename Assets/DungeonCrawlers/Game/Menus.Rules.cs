@@ -34,6 +34,7 @@ namespace DungeonCrawlers.Game
         private GameObject _templeScreen;
         private GameObject _oathScreen;
         private Text _fortuneGold;
+        private Text _templeGold;
         private Text _newOmens;
         private Text _oathReward;
 
@@ -58,8 +59,8 @@ namespace DungeonCrawlers.Game
 
         private void BuildRuleScreens()
         {
-            _fortuneScreen = Screen("Fortune screen", 1f);
-            _fortuneGold = AddHeader(_fortuneScreen, "Fortune teller");
+            _fortuneScreen = Room("Fortune screen", "Fortune teller");
+            _fortuneGold = AddHeader(_fortuneScreen);
             Explain(_fortuneScreen, "Take one omen for the next run, or none. Afterwards three new ones are drawn.");
             for (int i = 0; i < _omens.Length; i++)
             {
@@ -70,8 +71,8 @@ namespace DungeonCrawlers.Game
             _newOmens = TextButton(_fortuneScreen.transform, "", new Vector2(0f, 56f), 520f, () => Try(_profile.BuyNewOmens()))
                 .GetComponentInChildren<Text>();
 
-            _templeScreen = Screen("Temple screen", 1f);
-            AddHeader(_templeScreen, "Temple");
+            _templeScreen = Room("Temple screen", "Temple");
+            _templeGold = AddHeader(_templeScreen);
             Explain(_templeScreen, "Pray to one god, or none. On every second level, one of your cards is theirs and helps the whole party.");
             for (int i = 0; i < _patrons.Length; i++)
             {
@@ -90,9 +91,8 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(_gifts[i].rectTransform, Top, place - new Vector2(0f, 38f), new Vector2(590f, 88f));
             }
 
-            _oathScreen = Screen("Oath screen", 1f);
-            Heading(_oathScreen, 40, -28f).text = "Oaths";
-            SmallButton(_oathScreen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f), () => Show(_gateScreen, _start));
+            _oathScreen = Room("Oath screen", "Oaths");
+            BackButton(_oathScreen, () => Show(_gateScreen, _start));
             Explain(_oathScreen, "Swear as many as you dare. They hold for every run until you take them back.");
             for (int i = 0; i < _oaths.Length; i++) _oaths[i] = AddOathRow(i);
             _oathReward = Heading(_oathScreen, 28, -620f);
@@ -110,7 +110,7 @@ namespace DungeonCrawlers.Game
         {
             var size = new Vector2(396f, height);
             var position = new Vector2((index - 1) * 412f, -140f);
-            Image frame = _kit.Box(screen.transform, "Chosen rule", UiKit.Gold);
+            Image frame = ChosenFrame(screen.transform, "Chosen rule");
             UiKit.Place(frame.rectTransform, Top, position + new Vector2(0f, 5f), size + new Vector2(10f, 10f));
             Card card = AddCard(screen.transform, 0f, size, bodySize, onClick);
             UiKit.Place((RectTransform)card.Button.transform, Top, position, size);
@@ -121,7 +121,7 @@ namespace DungeonCrawlers.Game
         {
             var size = new Vector2(534f, 138f);
             var position = new Vector2(index % 2 == 0 ? -276f : 276f, -144f - index / 2 * 156f);
-            Image frame = _kit.Box(_oathScreen.transform, "Sworn oath", UiKit.Gold);
+            Image frame = ChosenFrame(_oathScreen.transform, "Sworn oath");
             UiKit.Place(frame.rectTransform, Top, position + new Vector2(0f, 5f), size + new Vector2(10f, 10f));
             RunRule oath = RunRule.Oaths[index];
             Row row = AddRow(_oathScreen.transform, Vector2.zero, size, 25, 21, () => Try(_profile.SwitchOath(oath)));
@@ -161,6 +161,7 @@ namespace DungeonCrawlers.Game
 
         private void RefreshPatrons()
         {
+            _templeGold.text = GoldText;
             for (int i = 0; i < _patrons.Length; i++)
             {
                 RunRule patron = RunRule.Patrons[i];

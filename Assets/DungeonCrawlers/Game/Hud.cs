@@ -18,10 +18,10 @@ namespace DungeonCrawlers.Game
         private const float BossBarWidth = 460f;
         /// <summary>As many as four different classes can learn.</summary>
         private const int TechniqueRows = 6;
-        private const float HealthBar = 162f;
+        private const float HealthBar = 168f;
 
         /// <summary>Leaves room for a trinket.</summary>
-        private const float ShortHealthBar = 126f;
+        private const float ShortHealthBar = 124f;
 
         /// <summary>Letters that fit side by side in a round ability button.</summary>
         private const int LongestLine = 10;
@@ -39,18 +39,21 @@ namespace DungeonCrawlers.Game
         private static readonly Vector2[] AutoOffsets =
             { new Vector2(112f, -104f), new Vector2(112f, 104f), new Vector2(-112f, -104f), new Vector2(-112f, 104f) };
 
-        /// <summary>Hides pointers and fights behind the banner, which would make its text hard to read.</summary>
-        private static readonly Color BannerBack = new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.95f);
+        /// <summary>Lets a little of the fight through what is always there.</summary>
+        private static readonly Color PlateBack = new Color(1f, 1f, 1f, 0.85f);
 
         private static readonly Color PhoenixOrange = new Color(1f, 0.6f, 0.25f);
 
-        /// <summary>Still easy to recognise. The light behind a working trinket shows the difference.</summary>
+        /// <summary>Still easy to recognise. The golden frame of a working trinket shows the difference.</summary>
         private static readonly Color TrinketAsleep = new Color(1f, 1f, 1f, 0.8f);
+        private static readonly Color SlotAsleep = new Color(0.45f, 0.45f, 0.6f);
+        private static readonly Color Fallen = new Color(0.35f, 0.35f, 0.45f);
 
         private sealed class AbilityButton
         {
             public Image Ring;
             public Image Portrait;
+            /// <summary>Lies over the face like the hand of a clock, until the ability is ready again.</summary>
             public Image Shade;
             public Text Name;
             public Image AutoPortrait;
@@ -66,19 +69,19 @@ namespace DungeonCrawlers.Game
         }
 
         private readonly Image[] _portraits = new Image[CombatSim.PartySize];
-        private readonly Image[] _heroBars = new Image[CombatSim.PartySize];
+        private readonly PixelFrame[] _heroBars = new PixelFrame[CombatSim.PartySize];
         private readonly RectTransform[] _healthBacks = new RectTransform[CombatSim.PartySize];
 
-        /// <summary>At the end of the health bar, lit up while the trinket works where the hero stands now.</summary>
+        /// <summary>At the end of the health bar, in gold while the trinket works where the hero stands now.</summary>
         private readonly Image[] _trinkets = new Image[CombatSim.PartySize];
-        private readonly Image[] _trinketLights = new Image[CombatSim.PartySize];
+        private readonly Image[] _trinketSlots = new Image[CombatSim.PartySize];
         private readonly Text[] _heroLevels = new Text[CombatSim.PartySize];
         private readonly AbilityButton[] _abilities = new AbilityButton[CombatSim.PartySize];
 
         /// <summary>Beside each hero's health, saying what their ability did. Above the hero it would cover the fight.</summary>
         private readonly Text[] _heroNews = new Text[CombatSim.PartySize];
         private readonly float[] _heroNewsUntil = new float[CombatSim.PartySize];
-        private readonly Image[] _techniqueBars = new Image[TechniqueRows];
+        private readonly PixelFrame[] _techniqueBars = new PixelFrame[TechniqueRows];
         private readonly Text[] _techniqueNames = new Text[TechniqueRows];
 
         /// <summary>Names a team technique as it starts, and then says what it did.</summary>
@@ -98,18 +101,20 @@ namespace DungeonCrawlers.Game
         private RectTransform _safeArea;
         private Rect _appliedSafeArea;
         private GameObject _fight;
-        private Text _status;
+        private Text _clock;
+        private Text _kills;
+        private Text _gold;
         private Text _boosts;
         private Image _boostsBack;
         private Text _performance;
         private Text _formation;
+        private Image _formationIcon;
         private Text _autoCast;
         private Text _fillRoom;
-        private RectTransform _experience;
+        private PixelFrame _experience;
         private GameObject _bossBar;
         private Text _bossName;
-        private RectTransform _bossFill;
-        private Image _bossFillImage;
+        private PixelFrame _bossFill;
         private RectTransform _stickBase;
         private RectTransform _stickKnob;
         private float _nextTextUpdate;
@@ -132,7 +137,8 @@ namespace DungeonCrawlers.Game
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
-            scaler.matchWidthOrHeight = 1f;
+            // At least 1280 by 720 units on every screen, so nothing is cut off on a squarer one like a Steam Deck.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             gameObject.AddComponent<GraphicRaycaster>();
 
             var events = new GameObject("Event system", typeof(EventSystem));
@@ -168,7 +174,8 @@ namespace DungeonCrawlers.Game
                 Trinket trinket = sim.Heroes[i].Trinket;
                 _trinkets[i].enabled = trinket != null;
                 if (trinket != null) _trinkets[i].sprite = _kit.Art.Trinkets[(int)trinket.Kind];
-                _healthBacks[i].sizeDelta = _heroBars[i].rectTransform.sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 24f);
+                _trinketSlots[i].enabled = trinket != null;
+                _healthBacks[i].sizeDelta = new Vector2(trinket != null ? ShortHealthBar : HealthBar, 28f);
                 string signature = HeroInfo.NameOfButton(sim.Heroes[i].Stats);
                 bool isLong = signature.Length > LongestLine;
                 _abilities[i].Name.text = isLong ? InTwoLines(signature) : signature;
@@ -318,11 +325,12 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _heroBars.Length; i++)
             {
                 Hero hero = sim.Heroes[i];
-                _heroBars[i].rectTransform.localScale = new Vector3(hero.Health / hero.Stats.MaxHealth, 1f, 1f);
+                _heroBars[i].Filled = hero.Health / hero.Stats.MaxHealth;
+                _portraits[i].color = hero.IsDown ? Fallen : Color.white;
                 DrawAbility(_abilities[i], hero, isSilent);
                 bool works = sim.TrinketWorks(i);
                 _trinkets[i].color = works ? Color.white : TrinketAsleep;
-                _trinketLights[i].enabled = works;
+                _trinketSlots[i].color = works ? UiKit.Gold : SlotAsleep;
                 _heroNews[i].enabled = Time.time < _heroNewsUntil[i];
             }
 
@@ -330,7 +338,7 @@ namespace DungeonCrawlers.Game
             DrawCallout(_techniqueCallout);
             DrawCallout(_pickupCallout);
             _captiveBanner.gameObject.SetActive(Time.time < _captiveUntil);
-            _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
+            _experience.Filled = (float)sim.Experience / sim.ExperienceForNextLevel;
             DrawBossBar(sim);
             DrawMiniMap(sim);
             AskForTune(sim);
@@ -339,29 +347,37 @@ namespace DungeonCrawlers.Game
             if (Time.unscaledTime < _nextTextUpdate) return;
             _nextTextUpdate = Time.unscaledTime + 0.25f;
             _frames.Refresh();
-            _status.text = $"{UiKit.Clock(sim.Time)}   {sim.Kills} kills   {(int)sim.Gold:N0} gold";
+            _clock.text = UiKit.Clock(sim.Time);
+            _kills.text = $"{sim.Kills:N0}";
+            _gold.text = $"{(int)sim.Gold:N0}";
             _boosts.text = (SackText(sim) + KeyText(sim) + BoostText(sim)).TrimEnd();
             _boostsBack.gameObject.SetActive(_boosts.text.Length > 0);
             _boostsBack.rectTransform.sizeDelta = new Vector2(_boosts.preferredWidth + 24f, 34f);
             for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
-            _fillRoom.text = sim.FillRoom ? "Stress test: on" : "Stress test: off";
+            _fillRoom.text = sim.FillRoom ? "Stress test\non" : "Stress test\noff";
             _formation.text = $"Formation\n{sim.Formation}";
+            _formationIcon.sprite = _kit.Ui.Icon(sim.Formation.ToString());
             _autoCast.text = isSilent ? "Silenced"
-                : sim.AutoCast ? "Auto-cast: all"
-                : Array.Exists(sim.Heroes, h => h.AutoCast) ? "Auto-cast: some" : "Auto-cast: off";
+                : sim.AutoCast ? "Auto: all"
+                : Array.Exists(sim.Heroes, h => h.AutoCast) ? "Auto: some" : "Auto: off";
         }
 
-        private static void DrawAbility(AbilityButton button, Hero hero, bool isSilent)
+        private void DrawAbility(AbilityButton button, Hero hero, bool isSilent)
         {
             bool ready = hero.SignatureReady;
             Color ring = HeroInfo.For(hero.Class).Color;
-            ring.a = ready ? 1f : 0.35f;
+            if (!ready) ring = Color.Lerp(ring, UiKit.Ink, 0.6f);
             // A pulsing white ring means this is a good moment to press it.
-            if (hero.SignatureUseful) ring = Color.Lerp(ring, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.time * 12f));
+            float pulse = hero.SignatureUseful ? Mathf.Sin(Time.time * 12f) : -1f;
+            ring = Color.Lerp(ring, Color.white, 0.5f + 0.5f * pulse);
             button.Ring.color = ring;
-            button.Ring.transform.localScale = Vector3.one * (hero.SignatureUseful ? 1.08f : 1f);
+            // The hero hops along. Growing would make the pixels of the ring uneven.
+            button.Portrait.rectTransform.anchoredPosition = new Vector2(0f, pulse > 0f ? 20f : 16f);
+            // As large as the face, which is drawn in whole pixels.
+            float scale = transform.localScale.x;
+            button.Shade.rectTransform.sizeDelta = button.Shade.sprite.rect.size * (PixelFrame.ZoomAt(scale) / scale);
             button.Shade.fillAmount = hero.IsDown ? 1f : Mathf.Clamp01(hero.SignatureWait / hero.Stats.SignatureCooldown);
             button.Name.color = ready ? Color.white : UiKit.Muted;
             bool isAuto = hero.AutoCast && !isSilent;
@@ -381,11 +397,11 @@ namespace DungeonCrawlers.Game
                 TeamTechnique team = sim.Techniques[i];
                 bool standing = !sim.Heroes[team.First].IsDown && !sim.Heroes[team.Second].IsDown;
                 // Darkened, because some techniques are nearly as white as their names.
-                Color color = Color.Lerp(TechniqueInfo.ColorOf(team.Technique.Kind), Color.black, 0.5f);
-                color.a = !standing ? 0.15f : team.IsActive ? 0.95f : 0.5f;
+                Color color = Color.Lerp(TechniqueInfo.ColorOf(team.Technique.Kind), Color.black, 0.45f);
+                color.a = !standing ? 0.2f : team.IsActive ? 1f : 0.7f;
                 _techniqueBars[i].color = color;
                 float filled = team.IsActive ? 1f : 1f - Mathf.Clamp01(team.Wait / team.Technique.Cooldown);
-                _techniqueBars[i].rectTransform.localScale = new Vector3(filled, 1f, 1f);
+                _techniqueBars[i].Filled = filled;
                 _techniqueNames[i].text = team.Technique.Name;
                 _techniqueNames[i].color = standing ? Color.white : UiKit.Muted;
             }
@@ -451,39 +467,36 @@ namespace DungeonCrawlers.Game
             var middleLeft = new Vector2(0f, 0.5f);
             for (int i = 0; i < _heroBars.Length; i++)
             {
-                Image row = _kit.Box(_fight.transform, "Hero row", UiKit.Panel);
-                UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -24f - i * 46f), new Vector2(220f, 42f));
-                _portraits[i] = _kit.Portrait(row.transform, "Portrait");
-                UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(36f, 36f));
+                Image row = _kit.Frame(_fight.transform, "Hero row", _kit.Ui.Plate, PlateBack);
+                UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -22f - i * 47f), new Vector2(224f, 45f));
+                _portraits[i] = _kit.Face(row.transform, "Portrait");
+                UiKit.Place(_portraits[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(38f, 37f));
 
-                Image back = _kit.Box(row.transform, "Health back", new Color(0f, 0f, 0f, 0.6f));
-                UiKit.Place(back.rectTransform, middleLeft, new Vector2(48f, 0f), new Vector2(HealthBar, 24f));
-                _healthBacks[i] = back.rectTransform;
-                _trinketLights[i] = _kit.Box(row.transform, "Trinket light", new Color(1f, 0.85f, 0.4f, 0.4f));
-                UiKit.Place(_trinketLights[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-3f, 0f), new Vector2(38f, 38f));
+                _heroBars[i] = _kit.Bar(row.transform, "Health", Color.white);
+                _healthBacks[i] = (RectTransform)_heroBars[i].transform.parent;
+                UiKit.Place(_healthBacks[i], middleLeft, new Vector2(48f, 0f), new Vector2(HealthBar, 28f));
+                _trinketSlots[i] = _kit.Frame(row.transform, "Trinket slot", _kit.Ui.Slot);
+                UiKit.Place(_trinketSlots[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(40f, 37f));
                 _trinkets[i] = _kit.Portrait(row.transform, "Trinket");
-                UiKit.Place(_trinkets[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(36f, 36f));
-                _heroBars[i] = _kit.Box(back.transform, "Health", Color.white);
-                UiKit.Place(_heroBars[i].rectTransform, middleLeft, Vector2.zero, new Vector2(HealthBar, 24f));
-                _heroLevels[i] = _kit.Label(back.transform, 18, TextAnchor.MiddleCenter);
+                UiKit.Place(_trinkets[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-8f, 0f), new Vector2(32f, 32f));
+                _heroLevels[i] = _kit.Label(_healthBacks[i], 18, TextAnchor.MiddleCenter);
                 _heroLevels[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_heroLevels[i].rectTransform);
 
                 _heroNews[i] = _kit.Label(row.transform, 22, TextAnchor.MiddleLeft);
                 _heroNews[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
-                UiKit.Place(_heroNews[i].rectTransform, middleLeft, new Vector2(230f, 0f), new Vector2(180f, 32f));
+                UiKit.Place(_heroNews[i].rectTransform, middleLeft, new Vector2(234f, 0f), new Vector2(180f, 32f));
                 _covers.Add(row);
                 _covers.Add(_heroNews[i]);
             }
 
             for (int i = 0; i < TechniqueRows; i++)
             {
-                Image row = _kit.Box(_fight.transform, "Technique row", UiKit.Panel);
-                UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -214f - i * 36f), new Vector2(220f, 32f));
-                _covers.Add(row);
-                _techniqueBars[i] = _kit.Box(row.transform, "Ready", Color.white);
-                UiKit.Place(_techniqueBars[i].rectTransform, middleLeft, new Vector2(4f, 0f), new Vector2(212f, 24f));
-                _techniqueNames[i] = _kit.Label(row.transform, 19, TextAnchor.MiddleCenter);
+                _techniqueBars[i] = _kit.Bar(_fight.transform, "Technique", Color.white);
+                var row = (RectTransform)_techniqueBars[i].transform.parent;
+                UiKit.Place(row, new Vector2(0f, 1f), new Vector2(16f, -216f - i * 34f), new Vector2(224f, 30f));
+                _covers.Add(row.GetComponent<Image>());
+                _techniqueNames[i] = _kit.Label(row, 19, TextAnchor.MiddleCenter);
                 _techniqueNames[i].gameObject.AddComponent<Outline>().effectColor = Color.black;
                 UiKit.Fill(_techniqueNames[i].rectTransform);
             }
@@ -494,60 +507,69 @@ namespace DungeonCrawlers.Game
             var top = new Vector2(0.5f, 1f);
 
             // The experience bar runs along the whole top edge.
-            Image experienceBack = _kit.Box(_fight.transform, "Experience back", new Color(0f, 0f, 0f, 0.6f));
-            experienceBack.rectTransform.anchorMin = new Vector2(0f, 1f);
-            experienceBack.rectTransform.anchorMax = experienceBack.rectTransform.pivot = Vector2.one;
-            experienceBack.rectTransform.offsetMin = new Vector2(0f, -12f);
-            experienceBack.rectTransform.offsetMax = Vector2.zero;
-            _experience = _kit.Box(experienceBack.transform, "Experience", new Color(0.35f, 0.85f, 1f)).rectTransform;
-            UiKit.Fill(_experience);
-            _experience.pivot = new Vector2(0f, 0.5f);
+            _experience = _kit.Bar(_fight.transform, "Experience", new Color(0.35f, 0.85f, 1f));
+            var experienceBack = (RectTransform)_experience.transform.parent;
+            experienceBack.anchorMin = new Vector2(0f, 1f);
+            experienceBack.anchorMax = experienceBack.pivot = Vector2.one;
+            experienceBack.offsetMin = new Vector2(0f, -14f);
+            experienceBack.offsetMax = Vector2.zero;
 
-            Image statusBack = _kit.Box(_fight.transform, "Status back", UiKit.Panel);
-            UiKit.Place(statusBack.rectTransform, top, new Vector2(0f, -18f), new Vector2(520f, 46f));
-            _covers.Add(statusBack);
-            _status = _kit.Label(_fight.transform, 32, TextAnchor.UpperCenter);
-            _status.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_status.rectTransform, top, new Vector2(0f, -22f), new Vector2(500f, 44f));
+            Image status = _kit.Frame(_fight.transform, "Status", _kit.Ui.Plate, PlateBack);
+            UiKit.Place(status.rectTransform, top, new Vector2(0f, -20f), new Vector2(432f, 44f));
+            _covers.Add(status);
+            _clock = AddNumber(status.transform, "Clock", 12f);
+            _kills = AddNumber(status.transform, "Skull", 142f);
+            _gold = AddNumber(status.transform, "Coin", 274f);
+            _gold.color = UiKit.Gold;
 
-            Image bossBack = _kit.Box(_fight.transform, "Boss bar", UiKit.Panel);
-            UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -68f), new Vector2(BossBarWidth + 12f, 54f));
+            Image bossBack = _kit.Frame(_fight.transform, "Boss bar", _kit.Ui.Plate, PlateBack);
+            UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -67f), new Vector2(BossBarWidth + 16f, 56f));
             _bossBar = bossBack.gameObject;
             _covers.Add(bossBack);
             _bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
-            UiKit.Place(_bossName.rectTransform, top, new Vector2(0f, -2f), new Vector2(BossBarWidth, 28f));
-            _bossFillImage = _kit.Box(bossBack.transform, "Boss health", BossRed);
-            _bossFill = _bossFillImage.rectTransform;
-            UiKit.Place(_bossFill, Vector2.zero, new Vector2(6f, 6f), new Vector2(BossBarWidth, 16f));
+            UiKit.Place(_bossName.rectTransform, top, new Vector2(0f, -3f), new Vector2(BossBarWidth, 28f));
+            _bossFill = _kit.Bar(bossBack.transform, "Boss health", BossRed);
+            UiKit.Place((RectTransform)_bossFill.transform.parent, Vector2.zero, new Vector2(8f, 7f), new Vector2(BossBarWidth, 20f));
 
             // Just below the boss bar.
-            _boostsBack = _kit.Box(_fight.transform, "Boosts back", UiKit.Panel);
-            UiKit.Place(_boostsBack.rectTransform, top, new Vector2(0f, -124f), new Vector2(500f, 34f));
+            _boostsBack = _kit.Frame(_fight.transform, "Boosts back", _kit.Ui.Plate, PlateBack);
+            UiKit.Place(_boostsBack.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
             _boostsBack.gameObject.SetActive(false);
             _covers.Add(_boostsBack);
             _boosts = _kit.Label(_fight.transform, 24, TextAnchor.UpperCenter);
             _boosts.color = UiKit.Gold;
             _boosts.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -126f), new Vector2(500f, 34f));
+            UiKit.Place(_boosts.rectTransform, top, new Vector2(0f, -129f), new Vector2(500f, 34f));
 
             // High enough for a shrine, and wide enough for the longest dungeon and boss.
-            _captiveBanner = _kit.Box(_fight.transform, "Captive banner", BannerBack);
-            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -164f), new Vector2(580f, 52f));
+            _captiveBanner = _kit.Frame(_fight.transform, "Captive banner", _kit.Ui.Panel);
+            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -163f), new Vector2(604f, 60f));
             _covers.Add(_captiveBanner);
             _captivePortrait = _kit.Portrait(_captiveBanner.transform, "Portrait");
-            UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), Vector2.one * 48f);
+            UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), Vector2.one * 48f);
             _captiveNews = _kit.Label(_captiveBanner.transform, 22, TextAnchor.MiddleCenter);
             _captiveNews.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_captiveNews.rectTransform, new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(516f, 34f));
+            UiKit.Place(_captiveNews.rectTransform, new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(516f, 34f));
 
             _performance = _kit.Label(_fight.transform, 18, TextAnchor.UpperRight);
             _performance.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -144f), new Vector2(260f, 44f));
+            UiKit.Place(_performance.rectTransform, Vector2.one, new Vector2(-20f, -92f), new Vector2(260f, 44f));
             _covers.Add(_performance);
-            CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(120f, 60f), 24,
-                () => PauseClicked?.Invoke())).text = "Pause";
-            _fillRoom = CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -92f), new Vector2(180f, 46f), 18,
+            Text pause = CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(76f, 60f), 24,
+                () => PauseClicked?.Invoke()));
+            _kit.Icon(pause.transform.parent, "Pause", Vector2.one * 0.5f, new Vector2(0f, 1f));
+            _fillRoom = CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-104f, -24f), new Vector2(140f, 60f), 18,
                 () => FillRoomClicked?.Invoke()));
+        }
+
+        /// <summary>An icon and the number that belongs to it.</summary>
+        private Text AddNumber(Transform plate, string icon, float x)
+        {
+            var middleLeft = new Vector2(0f, 0.5f);
+            _kit.Icon(plate, icon, middleLeft, new Vector2(x, 0f));
+            Text number = UiKit.Lift(_kit.Label(plate, 28, TextAnchor.MiddleLeft));
+            UiKit.Place(number.rectTransform, middleLeft, new Vector2(x + 40f, 1f), new Vector2(112f, 36f));
+            return number;
         }
 
         private void BuildButtons()
@@ -555,28 +577,31 @@ namespace DungeonCrawlers.Game
             var bottomRight = new Vector2(1f, 0f);
             var middle = new Vector2(0.5f, 0.5f);
             float edge = 20f + AbilitySpread;
-            Sprite circle = _kit.Art.Fit(_kit.Art.Circle, AbilitySize / SpriteSheet.PixelsPerUnit);
             for (int i = 0; i < _abilities.Length; i++)
             {
                 int index = i;
-                Image ring = _kit.Box(_fight.transform, "Ability", Color.white, circle);
-                ring.raycastTarget = true;
-                _covers.Add(ring);
-                ring.gameObject.AddComponent<PressButton>().Pressed += () => AbilityClicked?.Invoke(index);
-                UiKit.Place(ring.rectTransform, bottomRight, new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
+                PixelImage face = _kit.Portrait(_fight.transform, "Ability");
+                face.sprite = _kit.Ui.Face;
+                face.IsCloseUp = true;
+                face.raycastTarget = true;
+                _covers.Add(face);
+                face.gameObject.AddComponent<PressButton>().Pressed += () => AbilityClicked?.Invoke(index);
+                UiKit.Place(face.rectTransform, bottomRight, new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
                     Vector2.one * AbilitySize);
 
-                Image face = _kit.Box(ring.transform, "Face", new Color(0.14f, 0.12f, 0.2f), circle);
-                UiKit.Place(face.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
-                Image portrait = _kit.Portrait(ring.transform, "Portrait");
+                Image portrait = _kit.Portrait(face.transform, "Portrait");
                 UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 16f), Vector2.one * 56f);
-                Image shade = _kit.Box(ring.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), circle);
-                UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * (AbilitySize - 10f));
+                Image shade = _kit.Box(face.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), _kit.Ui.Face);
+                UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * 96f);
                 shade.type = Image.Type.Filled;
                 shade.fillMethod = Image.FillMethod.Radial360;
                 shade.fillOrigin = (int)Image.Origin360.Top;
                 shade.fillClockwise = false;
-                Text label = _kit.Label(ring.transform, 16, TextAnchor.MiddleCenter);
+                PixelImage ring = _kit.Portrait(face.transform, "Ring");
+                ring.sprite = _kit.Ui.Ring;
+                ring.IsCloseUp = true;
+                UiKit.Place(ring.rectTransform, middle, Vector2.zero, Vector2.one * AbilitySize);
+                Text label = UiKit.Lift(_kit.Label(face.transform, 16, TextAnchor.MiddleCenter));
                 label.lineSpacing = 0.85f;
                 UiKit.Place(label.rectTransform, middle, new Vector2(0f, -21f), new Vector2(AbilitySize, 24f));
 
@@ -584,9 +609,9 @@ namespace DungeonCrawlers.Game
                 Vector2 centre = new Vector2(-edge - AbilitySize * 0.5f, edge + AbilitySize * 0.5f) + AutoOffsets[i];
                 Text auto = CoverButton(_kit.FightButton(_fight.transform, bottomRight, centre + new Vector2(autoSize.x, -autoSize.y) * 0.5f,
                     autoSize, 18, () => HeroAutoCastClicked?.Invoke(index)));
-                auto.rectTransform.offsetMin = new Vector2(36f, 0f);
-                Image autoPortrait = _kit.Portrait(auto.transform.parent, "Portrait");
-                UiKit.Place(autoPortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0f), Vector2.one * 36f);
+                auto.rectTransform.offsetMin = new Vector2(42f, 4f);
+                Image autoPortrait = _kit.Face(auto.transform.parent, "Portrait");
+                UiKit.Place(autoPortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(6f, 1f), Vector2.one * 36f);
 
                 _abilities[i] = new AbilityButton
                 {
@@ -594,10 +619,19 @@ namespace DungeonCrawlers.Game
                 };
             }
 
-            _formation = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-360f, 20f), new Vector2(170f, 84f), 24,
+            _formation = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-350f, 20f), new Vector2(184f, 84f), 24,
                 () => FormationClicked?.Invoke()));
+            _formationIcon = AddFightIcon(_formation, "Diamond");
             _autoCast = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-20f, 356f), new Vector2(170f, 56f), 20,
                 () => AutoCastClicked?.Invoke()));
+            AddFightIcon(_autoCast, "Gear");
+        }
+
+        private Image AddFightIcon(Text label, string icon)
+        {
+            label.rectTransform.offsetMin = new Vector2(46f, 2f);
+            label.rectTransform.offsetMax = new Vector2(-6f, 0f);
+            return _kit.Icon(label.transform.parent, icon, new Vector2(0f, 0.5f), new Vector2(14f, 1f));
         }
 
         private static RectTransform NewLayer(Transform parent, string label)

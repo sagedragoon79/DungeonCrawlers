@@ -30,6 +30,11 @@ namespace DungeonCrawlers.Game
             }
         }
 
+        /// <summary>
+        /// Draws the pixels as large as those of the frames around, which only leaves the head of a hero in a small box.
+        /// </summary>
+        public bool IsCloseUp { get; set; }
+
         private float ScreenScale => canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
 
         private void Update()
@@ -50,6 +55,7 @@ namespace DungeonCrawlers.Game
             float fit = Mathf.Min(box.width / pixels.x, box.height / pixels.y) * _drawnScale;
             int zoom = Mathf.Max(1, Mathf.RoundToInt(fit));
             if (zoom > 1 && zoom > fit * MaxOverhang) zoom--;
+            if (IsCloseUp) zoom = PixelFrame.ZoomAt(_drawnScale);
 
             Vector2 shown = pixels;
             if (_cropFocus.HasValue)

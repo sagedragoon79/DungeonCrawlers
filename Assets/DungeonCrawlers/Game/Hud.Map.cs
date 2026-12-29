@@ -8,7 +8,7 @@ namespace DungeonCrawlers.Game
     public sealed partial class Hud
     {
         /// <summary>The free space between the text at the top right and the buttons below.</summary>
-        private static readonly Vector2 MiniMapSize = new Vector2(180f, 108f);
+        private static readonly Vector2 MiniMapSize = new Vector2(180f, 140f);
         private const float MiniMapSeconds = 0.1f;
 
         private static readonly Color32 Unknown = new Color32(0, 0, 0, 0);
@@ -34,7 +34,7 @@ namespace DungeonCrawlers.Game
 
         private void BuildMiniMap()
         {
-            _miniMapBack = _kit.Box(_fight.transform, "Small map", UiKit.Panel);
+            _miniMapBack = _kit.Frame(_fight.transform, "Small map", _kit.Ui.Panel);
             _covers.Add(_miniMapBack);
             var child = new GameObject("Map", typeof(RectTransform));
             child.transform.SetParent(_miniMapBack.transform, false);
@@ -92,7 +92,7 @@ namespace DungeonCrawlers.Game
             _miniMap.texture = _miniMapTexture;
             float scale = Mathf.Min(MiniMapSize.x / map.Width, MiniMapSize.y / map.Height);
             Vector2 size = new Vector2(map.Width, map.Height) * scale;
-            UiKit.Place(_miniMapBack.rectTransform, Vector2.one, new Vector2(-20f, -192f), size + Vector2.one * 8f);
+            UiKit.Place(_miniMapBack.rectTransform, Vector2.one, new Vector2(-20f, -142f), size + Vector2.one * 20f);
             UiKit.Place(_miniMap.rectTransform, Vector2.one * 0.5f, Vector2.zero, size);
         }
 

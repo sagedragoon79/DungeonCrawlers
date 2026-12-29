@@ -15,7 +15,7 @@ namespace DungeonCrawlers.Game
             if (_open == _upgradeScreen && _shownShrine == shrine) return;
             _shownShrine = shrine;
             bool isAltar = shrine.Kind == ShrineKind.Altar;
-            _upgradeTitle.text = isAltar ? "Choose a blessing for this run" : "The idol offers cursed gold";
+            SetRibbon(_upgradeTitle, isAltar ? "Choose a blessing for this run" : "The idol offers cursed gold");
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 bool offered = i < (isAltar ? shrine.Blessings.Count : sim.Config.Bargains.Length + 1);

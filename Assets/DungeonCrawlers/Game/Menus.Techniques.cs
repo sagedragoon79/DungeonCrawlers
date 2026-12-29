@@ -84,30 +84,27 @@ namespace DungeonCrawlers.Game
 
         private void BuildTechniqueScreens()
         {
-            _techniqueScreen = Screen("Technique screen", 0.96f);
-            Heading(_techniqueScreen, 40, -28f).text = "Team techniques";
+            _techniqueScreen = Room("Technique screen", "Team techniques");
             _techniqueHint = Heading(_techniqueScreen, 24, -96f);
-            _techniqueBack = SmallButton(_techniqueScreen.transform, TopLeft, "Back", new Vector2(24f, -20f), new Vector2(150f, 60f),
-                () => _leaveTechniques());
+            _techniqueBack = BackButton(_techniqueScreen, () => _leaveTechniques());
             for (int i = 0; i < _techniqueRows.Length; i++) _techniqueRows[i] = AddTechniqueRow(i);
 
             _learnedScreen = Screen("Learned screen", 0.75f);
             // Solid, because the party stands right behind the text.
-            Image panel = _kit.Box(_learnedScreen.transform, "Technique", new Color(0.08f, 0.07f, 0.12f));
+            GameObject middle = Middle(_learnedScreen);
+            PixelFrame panel = _kit.Frame(middle.transform, "Technique", _kit.Ui.Panel);
             UiKit.Place(panel.rectTransform, Centre, Vector2.zero, new Vector2(940f, 610f));
-            Text title = Heading(_learnedScreen, 40, -90f);
-            title.text = "New team technique!";
-            title.color = UiKit.Gold;
-            _learnedFirst = _kit.Portrait(_learnedScreen.transform, "First hero");
+            Ribbon(middle, "New team technique!", -34f);
+            _learnedFirst = _kit.Portrait(middle.transform, "First hero");
             UiKit.Place(_learnedFirst.rectTransform, Top, new Vector2(-90f, -160f), Vector2.one * 128f);
-            _learnedSecond = _kit.Portrait(_learnedScreen.transform, "Second hero");
+            _learnedSecond = _kit.Portrait(middle.transform, "Second hero");
             UiKit.Place(_learnedSecond.rectTransform, Top, new Vector2(90f, -160f), Vector2.one * 128f);
-            _learnedName = Heading(_learnedScreen, 60, -304f);
-            _learnedRecipe = Heading(_learnedScreen, 26, -388f);
+            _learnedName = Heading(middle, 60, -304f);
+            _learnedRecipe = Heading(middle, 26, -388f);
             _learnedRecipe.color = UiKit.Muted;
-            _learnedBody = _kit.Label(_learnedScreen.transform, 28, TextAnchor.UpperCenter, true);
+            _learnedBody = _kit.Label(middle.transform, 28, TextAnchor.UpperCenter, true);
             UiKit.Place(_learnedBody.rectTransform, Top, new Vector2(0f, -436f), new Vector2(860f, 110f));
-            _learnedContinue = TextButton(_learnedScreen.transform, "Continue", new Vector2(0f, 80f), 400f, () => TechniqueSeen?.Invoke());
+            _learnedContinue = TextButton(middle.transform, "Continue", new Vector2(0f, 80f), 400f, () => TechniqueSeen?.Invoke(), _kit.Ui.Primary);
         }
 
         /// <summary>The hero of this class in the party, which stays the same for the whole run.</summary>
@@ -132,7 +129,7 @@ namespace DungeonCrawlers.Game
         private TechniqueRow AddTechniqueRow(int index)
         {
             var size = new Vector2(530f, 164f);
-            Image panel = _kit.Box(_techniqueScreen.transform, "Technique", new Color(0.2f, 0.18f, 0.3f));
+            PixelFrame panel = _kit.Frame(_techniqueScreen.transform, "Technique", _kit.Ui.Row);
             UiKit.Place(panel.rectTransform, Top, new Vector2(index % 2 == 0 ? -273f : 273f, -150f - index / 2 * 178f), size);
             var row = new TechniqueRow
             {

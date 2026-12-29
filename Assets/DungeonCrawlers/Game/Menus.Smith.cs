@@ -48,8 +48,7 @@ namespace DungeonCrawlers.Game
                 Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -192f),
                     new Vector2(width - 8f, 44f), () => ShowSmithPage(page));
                 _smithTabs[i] = tab.GetComponentInChildren<Text>();
-                _smithDots[i] = _kit.Box(tab.transform, "News", UiKit.Gold, _kit.Art.Circle);
-                UiKit.Place(_smithDots[i].rectTransform, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), Vector2.one * 12f);
+                _smithDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-20f, 0f));
                 RectTransform body = _kit.Box(_smith.Body, SmithPages[i], Color.clear).rectTransform;
                 UiKit.Fill(body);
                 _smithBodies[i] = body.gameObject;
@@ -98,7 +97,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < SmithPages.Length; i++)
             {
                 _smithBodies[i].SetActive(i == _smithPage);
-                _smithTabs[i].color = i == _smithPage ? UiKit.Gold : Color.white;
+                ShowTab(_smithTabs[i], i == _smithPage);
             }
 
             _smithDots[0].enabled = _profile.HasUpgrade(_chosen);
