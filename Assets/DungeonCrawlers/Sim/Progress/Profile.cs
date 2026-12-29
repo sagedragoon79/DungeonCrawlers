@@ -21,9 +21,7 @@ namespace DungeonCrawlers.Sim
         private const int MaxRecruitLevel = 15;
 
         private const int FirstPrestigeChange = 10000;
-
-        /// <summary>The price stops growing here, before it no longer fits in a number.</summary>
-        private const int MostDoublings = 16;
+        private const int DearestPrestigeChange = 100000;
 
         /// <summary>There is one hero of every race and class to find.</summary>
         public static int HeroesInTheWorld => AllClasses.Length * Race.All.Count;
@@ -198,9 +196,15 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
-        /// <summary>What this hero pays for the next change of prestige class, twice as much as for the one before.</summary>
-        public static int PrestigeChangeCost(HeroProgress hero) =>
-            FirstPrestigeChange << Math.Clamp(hero.PrestigeChanges, 0, MostDoublings);
+        /// <summary>What this hero pays for the next change of prestige class: twice as much as for the one before, up to a limit.</summary>
+        public static int PrestigeChangeCost(HeroProgress hero) => PrestigeChangeCostAfter(hero.PrestigeChanges);
+
+        public static int PrestigeChangeCostAfter(int changes)
+        {
+            int cost = FirstPrestigeChange;
+            for (int i = 0; i < changes && cost < DearestPrestigeChange; i++) cost *= 2;
+            return Math.Min(cost, DearestPrestigeChange);
+        }
 
         /// <summary>True when starting over with this prestige class would change anything, whatever it costs.</summary>
         public bool IsPrestigeChange(HeroProgress hero, PrestigeClass prestige)

@@ -81,7 +81,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Id of the one the hero took on top of <see cref="Prestige"/>, or empty.</summary>
         public string SecondPrestige = "";
 
-        /// <summary>How often the hero has paid to change prestige class. Each time makes the next one dearer.</summary>
+        /// <summary>How often the hero has paid to change prestige class. Each time makes the next one dearer, up to a limit.</summary>
         public int PrestigeChanges;
 
         /// <summary>The player uses this hero's signature ability, instead of leaving it to auto-cast.</summary>

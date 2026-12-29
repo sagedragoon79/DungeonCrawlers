@@ -493,7 +493,7 @@ namespace DungeonCrawlers.Game
         {
             HeroProgress hero = _chosen;
             PrestigeClass first = _profile.PrestigeOf(hero), second = _profile.SecondPrestigeOf(hero);
-            int cost = Profile.PrestigeChangeCost(hero);
+            int cost = Profile.PrestigeChangeCost(hero), next = Profile.PrestigeChangeCostAfter(hero.PrestigeChanges + 1);
             string name = Profile.NameOf(hero);
             string change = choice == first ? $"Gives up {second.Name} and stays {first.Name}."
                 : second == null ? $"Gives up {first.Name}."
@@ -507,7 +507,7 @@ namespace DungeonCrawlers.Game
             }
 
             Ask(choice == first ? $"Start {name} over as {choice.Name}?" : $"Change {name} to {choice.Name}?",
-                $"{change}{again}\nThis costs {cost:N0} gold. The next change costs twice as much.", "Change",
+                $"{change}{again}\nThis costs {cost:N0} gold. The next change costs {next:N0}.", "Change",
                 () =>
                 {
                     _profile.ChangePrestige(hero, choice);
