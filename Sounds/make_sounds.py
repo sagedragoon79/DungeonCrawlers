@@ -559,6 +559,38 @@ def Buy():
     return mix(*((i * 0.05, 0.6, coin(f)) for i, f in enumerate((2300, 2900, 2600))), (0.13, 0.6, thump(200, 100, 0.08)), (0.15, 0.35, coin(3400)))
 
 
+def chime(note):
+    """A singing stone: a bell with a hum below it, so a small speaker still tells the five apart."""
+    pitch = 440 * 2 ** (note / 12)
+    return room(mix((0, 0.9, bell(pitch, 1.0, curve=4)), (0, 0.35, tone(pitch / 2, 0.7, "triangle") * fade(0.7, 0.01)), (0, 0.2, bell(pitch * 2, 0.5, GLASS))), 0.7, 0.2)
+
+
+def Chime1():
+    return chime(-5)
+
+
+def Chime2():
+    return chime(0)
+
+
+def Chime3():
+    return chime(3)
+
+
+def Chime4():
+    return chime(7)
+
+
+def Chime5():
+    return chime(12)
+
+
+def Solved():
+    """The five stones run upwards into a chord, while something heavy rises from the floor."""
+    run = [(i * 0.08, 0.5, bell(440 * 2 ** (note / 12), 0.8)) for i, note in enumerate((-5, 0, 3, 7, 12))]
+    return room(mix(*run, (0.42, 0.7, chord([0, 7, 12, 16, 19], 1.2, 0.03)), (0.4, 0.6, thump(110, 45, 0.4))), 1.0, 0.22)
+
+
 def Technique():
     brass = mix(*((at, 0.7, horn(440 * 2 ** (note / 12), length, 2600)) for at, note, length in ((0, -14, 0.2), (0.14, -7, 0.2), (0.28, -2, 0.9), (0.28, 2, 0.9))))
     return room(mix((0, 0.9, brass), (0.28, 0.5, chord([10, 14, 17, 22], 0.9, 0.04)), (0.28, 0.7, thump(120, 45, 0.4))), 0.8, 0.2)

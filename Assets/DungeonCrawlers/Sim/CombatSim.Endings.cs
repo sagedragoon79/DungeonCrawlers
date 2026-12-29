@@ -104,6 +104,7 @@ namespace DungeonCrawlers.Sim
             _grid = new SpatialGrid(Config.RoomHalfSize, GridCellSize);
             _grid.Rebuild(_enemies, EnemyCount);
             PlacePillars();
+            PlacePuzzle();
             PartyPosition = PreviousPartyPosition = Vector2.Zero;
             _trail = NewTrail();
             for (int i = 0; i < PartySize; i++)
@@ -265,7 +266,7 @@ namespace DungeonCrawlers.Sim
             {
                 case EscapeDanger.FallingStones:
                     for (int i = 0; i < 2; i++)
-                        AddEruption(NearParty(2f + 4f * i), Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds);
+                        AddEruption(NearParty(2f + 4f * i), Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds, HurtBy.Escape);
                     break;
 
                 case EscapeDanger.Hatching:
@@ -281,13 +282,13 @@ namespace DungeonCrawlers.Sim
                     {
                         Vector2 point = middle + along * (i - (CrackLength - 1) * 0.5f);
                         if (ClampToWalls(point, 0f) == point)
-                            AddEruption(point, Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds + 0.12f * i);
+                            AddEruption(point, Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds + 0.12f * i, HurtBy.Escape);
                     }
 
                     break;
 
                 case EscapeDanger.Flood:
-                    for (int i = 0; i < 2; i++) AddPool(NearParty(3f + 4f * i), Config.BossPoolDamage);
+                    for (int i = 0; i < 2; i++) AddPool(NearParty(3f + 4f * i), Config.BossPoolDamage, HurtBy.Escape);
                     break;
 
                 default:
@@ -300,7 +301,7 @@ namespace DungeonCrawlers.Sim
                         float x = start + (i - VolleyShots / 2) * VolleyGap;
                         var from = new Vector2(x, side * (Config.RoomHalfSize.Y - 0.3f));
                         if (Map != null) from.Y = PartyPosition.Y + side * Map.Reach(new Vector2(x, PartyPosition.Y), side, VolleyReach);
-                        if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage * Config.MarkedDamageScale);
+                        if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage * Config.MarkedDamageScale, HurtBy.Escape);
                     }
 
                     break;

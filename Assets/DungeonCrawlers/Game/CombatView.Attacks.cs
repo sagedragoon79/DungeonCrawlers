@@ -1,0 +1,383 @@
+using System;
+using System.Collections.Generic;
+using DungeonCrawlers.Sim;
+using UnityEngine;
+
+namespace DungeonCrawlers.Game
+{
+    // The attacks of enemies and bosses, and the marks on the floor that warn of them. The bright outline says how far a
+    // danger reaches, the fill how soon it comes, and what is drawn inside only what it is.
+    public sealed partial class CombatView
+    {
+        /// <summary>What is drawn inside a marked area, just below its outline.</summary>
+        private const int MarkOrder = DangerEdgeOrder - 1;
+
+        /// <summary>For shots, which spin and flicker faster than anybody walks.</summary>
+        private const float ShotFramesPerSecond = 12f;
+
+        /// <summary>Of the arrowheads that run along the way of a charge.</summary>
+        private const float LaneFramesPerSecond = 14f;
+
+        /// <summary>Rocks and fireballs come into view this long before they land, and fall this many units per second.</summary>
+        private const float FallSeconds = 0.4f;
+        private const float FallSpeed = 15f;
+
+        /// <summary>An enemy that bites or strikes jumps forward and back within this time.</summary>
+        private const float LungeSeconds = 0.22f;
+
+        /// <summary>How far it jumps, as a share of its radius.</summary>
+        private const float LungeReach = 0.6f;
+
+        private const int MostSwipes = 4;
+
+        /// <summary>Between two clouds of dust behind somebody who charges, and between two sparks a boss gathers.</summary>
+        private const float WakeSeconds = 0.05f;
+        private const float GatherSeconds = 0.06f;
+
+        private static readonly Color GlowingCracks = new Color(1f, 0.55f, 0.15f, 0.85f);
+        private static readonly Color BoneCracks = new Color(0.92f, 0.83f, 0.67f);
+        private static readonly Color MudRipple = new Color(0.62f, 0.9f, 0.3f);
+        private static readonly Color SummonPurple = new Color(0.71f, 0.33f, 0.53f);
+        private static readonly Color SwipeColor = new Color(1f, 0.72f, 0.66f);
+
+        private readonly List<SpriteRenderer> _hazardMarks = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _falling = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _dashLanes = new List<SpriteRenderer>();
+        private SpriteRenderer _bossFill;
+        private SpriteRenderer _bossLane;
+        private SimEvent _bossAttack;
+
+        /// <summary>In the fight's own time.</summary>
+        private float _bossAttackAt;
+        private float _nextGather;
+        private float _nextWake;
+
+        private Sprite Flicker(Sprite[] frames, float framesPerSecond, int offset = 0) =>
+            frames[((int)(_time * framesPerSecond) + offset) % frames.Length];
+
+        private void DrawEnemyShots(CombatSim sim, float blend)
+        {
+            ReadOnlySpan<EnemyShot> shots = sim.EnemyShots;
+            Match(_enemyShots, shots.Length, null, "Enemy shot", EffectOrder + 5);
+            for (int i = 0; i < shots.Length; i++)
+            {
+                EnemyShot shot = shots[i];
+                // Only a boss's shots go through heroes.
+                Sprite[] frames = shot.Slow > 0f ? _art.Attacks.Web
+                    : shot.Pierces ? _art.Attacks.BossShot(sim.Config.Dungeon.Kind) : _art.Attacks.Arrow;
+                _enemyShots[i].sprite = Flicker(frames, ShotFramesPerSecond, i);
+                _enemyShots[i].transform.SetPositionAndRotation(
+                    Vector2.Lerp(shot.PreviousPosition.ToUnity(), shot.Position.ToUnity(), blend),
+                    Quaternion.Euler(0f, 0f, Degrees(shot.Velocity.ToUnity())));
+            }
+        }
+
+        /// <summary>A pale circle shows the size of what is coming, and a second one fills it as time runs out.</summary>
+        private void DrawHazards(CombatSim sim)
+        {
+            ReadOnlySpan<Hazard> hazards = sim.Hazards;
+            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 3);
+            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 4);
+            Match(_hazardEdges, hazards.Length, _art.Ring, "Hazard edge", DangerEdgeOrder);
+            int marks = 0, falling = 0;
+            for (int i = 0; i < hazards.Length; i++)
+            {
+                Hazard hazard = hazards[i];
+                bool warns = hazard.Warning > 0f;
+                Vector2 position = hazard.Position.ToUnity();
+                _hazards[i].transform.position = _hazardWarnings[i].transform.position = position;
+                _hazardEdges[i].enabled = _hazardWarnings[i].enabled = warns;
+                if (!warns && hazard.Type == HazardType.Pool)
+                {
+                    DrawPool(_hazards[i], hazard, i, sim.Config.PoolRadius);
+                    continue;
+                }
+
+                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? PoolGreen : Danger;
+                color.a = warns ? 0.25f : 0.38f * Mathf.Clamp01(hazard.Life * 2f);
+                _hazards[i].color = color;
+                _hazards[i].sprite = _hazardWarnings[i].sprite = _art.Fit(_art.Circle, hazard.Radius);
+                _hazards[i].transform.localScale = Vector3.one * hazard.Radius;
+                if (!warns) continue;
+
+                float done = 1f - hazard.Warning / hazard.WarningSeconds;
+                color.a = 0.35f;
+                DrawRound(_hazardEdges[i], position, hazard.Radius, color);
+                _hazardWarnings[i].color = color;
+                _hazardWarnings[i].transform.localScale = Vector3.one * (hazard.Radius * done);
+                if (hazard.IsStar) continue;
+                DrawMark(sim, hazard, done, ref marks);
+                DrawFalling(sim, hazard, ref falling);
+            }
+
+            Match(_hazardMarks, marks, null, "Hazard mark", MarkOrder);
+            Match(_falling, falling, null, "Falling", ParticleOrder);
+        }
+
+        private void DrawPool(SpriteRenderer view, in Hazard pool, int index, float drawnRadius)
+        {
+            view.sprite = Flicker(_art.Attacks.Pool, 5f, index);
+            view.color = new Color(1f, 1f, 1f, 0.8f * Mathf.Clamp01(pool.Life * 2f));
+            view.transform.localScale = Vector3.one * (pool.Radius / drawnRadius);
+            StirPool(pool);
+        }
+
+        /// <summary>Cracks that spread as time runs out, or rings on the mud over something that is coming up.</summary>
+        private void DrawMark(CombatSim sim, in Hazard hazard, float done, ref int marks)
+        {
+            bool isMud = hazard.Type == HazardType.Pool || IsUnderground(sim) && Mathf.Approximately(hazard.Radius, sim.Config.BossSurfaceRadius);
+            Sprite[] frames = isMud ? _art.Attacks.Ripple(hazard.Radius) : _art.Attacks.Cracks(hazard.Radius);
+            // Falling rocks have not touched the floor yet.
+            if (frames == null || !isMud && StonesFall(sim)) return;
+            SpriteRenderer mark = Next(_hazardMarks, ref marks, "Hazard mark", MarkOrder);
+            mark.sprite = isMud ? Flicker(frames, 9f) : frames[Mathf.Min((int)(done * frames.Length), frames.Length - 1)];
+            mark.color = isMud ? Faded(MudRipple, 0.8f) : IsBoneRing(sim, hazard.Radius) ? BoneCracks : GlowingCracks;
+            mark.transform.position = hazard.Position.ToUnity();
+        }
+
+        /// <summary>The Bone King's rings, which bring up bones instead of fire.</summary>
+        private static bool IsBoneRing(CombatSim sim, float radius) =>
+            !sim.IsEscaping && sim.Config.Dungeon.Kind == DungeonKind.Crypt && Mathf.Approximately(radius, sim.Config.BossRingRadius);
+
+        /// <summary>Rocks from the ceiling and the fireballs of imps are seen on their way down.</summary>
+        private void DrawFalling(CombatSim sim, in Hazard hazard, ref int falling)
+        {
+            if (hazard.Type != HazardType.Eruption || hazard.Warning > FallSeconds) return;
+            bool isRock = StonesFall(sim);
+            if (!isRock && !Mathf.Approximately(hazard.Radius, sim.Config.Imp.LobRadius)) return;
+            SpriteRenderer view = Next(_falling, ref falling, "Falling", ParticleOrder);
+            Vector2 position = hazard.Position.ToUnity() + new Vector2(0f, hazard.Warning * FallSpeed);
+            view.sprite = Flicker(isRock ? _art.Attacks.Boulder : _art.Attacks.Fireball, ShotFramesPerSecond);
+            view.sortingOrder = BehindHeroes(position, ParticleOrder);
+            view.transform.position = position;
+        }
+
+        private SpriteRenderer Next(List<SpriteRenderer> pool, ref int used, string label, int order)
+        {
+            if (used == pool.Count) pool.Add(NewRenderer(null, label, order));
+            return pool[used++];
+        }
+
+        /// <summary>The outline of a dangerous circle, with teeth where one was drawn for its size.</summary>
+        private void DrawRound(SpriteRenderer edge, Vector2 position, float radius, Color color)
+        {
+            Sprite drawn = _art.Attacks.Edge(radius);
+            if (drawn == null)
+            {
+                DrawEdge(edge, _art.Ring, position, Quaternion.identity, radius, color);
+                return;
+            }
+
+            edge.enabled = true;
+            edge.sprite = drawn;
+            edge.color = EdgeColor(color);
+            edge.transform.SetPositionAndRotation(position, Quaternion.identity);
+            edge.transform.localScale = Vector3.one;
+        }
+
+        /// <summary>A circle before the boss fires in all directions, a lane before it charges, a cone before a fan.</summary>
+        private void DrawBossWarning(CombatSim sim)
+        {
+            // The mark for a spiral stays on, because the shots keep coming from there.
+            bool burst = sim.BossAction == BossAction.WarnBurst || sim.BossAction == BossAction.Spiral;
+            bool fan = sim.BossAction == BossAction.WarnFan;
+            bool charge = sim.BossAction == BossAction.WarnCharge;
+            _bossWarning.enabled = _bossFill.enabled = (burst || charge || fan) && !sim.IsOver;
+            _bossLane.enabled = charge && !sim.IsOver;
+            foreach (SpriteRenderer edge in _bossEdges) edge.enabled = false;
+            if (!_bossWarning.enabled) return;
+
+            float done = Mathf.Clamp01((_time - _bossAttackAt) / sim.Config.BossWarningSeconds);
+            Color color = Danger;
+            color.a = 0.3f + 0.08f * Mathf.Sin(Time.time * 25f);
+            _bossWarning.color = _bossFill.color = color;
+            Vector2 position = _bossAttack.Position.ToUnity();
+            float radius = _bossAttack.Radius;
+            if (burst || fan) GatherPower(sim, position, done);
+            if (burst)
+            {
+                Place(_bossWarning, _art.Circle, position, Quaternion.identity, radius, radius);
+                Place(_bossFill, _art.Circle, position, Quaternion.identity, radius, radius * done);
+                DrawRound(_bossEdges[0], position, radius, color);
+                return;
+            }
+
+            Vector2 direction = _bossAttack.Direction.ToUnity();
+            Quaternion rotation = Quaternion.Euler(0f, 0f, Degrees(direction));
+            if (fan)
+            {
+                Place(_bossWarning, _art.Cone, position, rotation, radius, radius);
+                Place(_bossFill, _art.Cone, position, rotation, radius, radius * done);
+                DrawEdge(_bossEdges[0], _art.ConeEdge, position, rotation, radius, color);
+                return;
+            }
+
+            float width = sim.Config.Boss.Radius * 2f;
+            Vector2 middle = position + direction * (radius * 0.5f);
+            _bossWarning.sprite = _bossFill.sprite = _art.Square;
+            _bossWarning.transform.SetPositionAndRotation(middle, rotation);
+            _bossWarning.transform.localScale = new Vector3(radius, width, 1f);
+            _bossFill.transform.SetPositionAndRotation(position + direction * (radius * done * 0.5f), rotation);
+            _bossFill.transform.localScale = new Vector3(radius * done, width, 1f);
+            DrawLane(_bossLane, _art.Attacks.Lane, middle, rotation, radius, width);
+            _bossLane.color = Faded(Danger, 0.75f);
+            DrawLaneEdges(middle, direction, rotation, radius, width, color);
+        }
+
+        private void Place(SpriteRenderer area, Sprite shape, Vector2 position, Quaternion rotation, float fullRadius, float radius)
+        {
+            // The drawing for the full size, even while it grows, so its outline does not jump.
+            area.sprite = _art.Fit(shape, fullRadius);
+            area.transform.SetPositionAndRotation(position, rotation);
+            area.transform.localScale = Vector3.one * radius;
+        }
+
+        private void DrawLane(SpriteRenderer lane, Sprite[] frames, Vector2 middle, Quaternion rotation, float length, float width)
+        {
+            float drawnWidth = frames[0].rect.height / SpriteSheet.PixelsPerUnit;
+            lane.sprite = Flicker(frames, LaneFramesPerSecond);
+            lane.drawMode = SpriteDrawMode.Tiled;
+            lane.size = new Vector2(length, drawnWidth);
+            lane.transform.SetPositionAndRotation(middle, rotation);
+            lane.transform.localScale = new Vector3(1f, width / drawnWidth, 1f);
+        }
+
+        private void DrawLaneEdges(Vector2 middle, Vector2 direction, Quaternion rotation, float length, float width, Color color)
+        {
+            const float line = 3f / SpriteSheet.PixelsPerUnit;
+            for (int i = 0; i < _bossEdges.Length; i++)
+            {
+                // Two long sides, then the two ends.
+                bool isSide = i < 2;
+                float end = i % 2 == 0 ? 0.5f : -0.5f;
+                Vector2 offset = isSide ? Vector2.Perpendicular(direction) * (end * (width - line)) : direction * (end * (length - line));
+                SpriteRenderer edge = _bossEdges[i];
+                edge.enabled = true;
+                edge.sprite = _art.Square;
+                edge.color = EdgeColor(color);
+                edge.transform.SetPositionAndRotation(middle + offset, rotation);
+                edge.transform.localScale = isSide ? new Vector3(length, line, 1f) : new Vector3(line, width, 1f);
+            }
+        }
+
+        /// <summary>What a boss's shots are made of.</summary>
+        private static Element ShotElementOf(DungeonKind kind)
+        {
+            switch (kind)
+            {
+                case DungeonKind.Caverns: return Element.Smoke;
+                case DungeonKind.Forge: return Element.Fire;
+                case DungeonKind.Marsh: return Element.Nature;
+                case DungeonKind.Sanctum: return Element.Shadow;
+                default: return Element.Bone;
+            }
+        }
+
+        /// <summary>Sparks fly to the boss from all sides before it shoots.</summary>
+        private void GatherPower(CombatSim sim, Vector2 position, float done)
+        {
+            if (done >= 1f || _time < _nextGather) return;
+            _nextGather = _time + GatherSeconds;
+            const float seconds = 0.35f;
+            Vector2 way = OnCircle(UnityEngine.Random.Range(0f, 360f)) * (sim.Config.Boss.Radius * 2.2f);
+            Play(Fx.Spark(ShotElementOf(sim.Config.Dungeon.Kind)), position + way, seconds, velocity: way * (-0.75f / seconds), isMinor: true);
+        }
+
+        /// <param name="direction">Zero when the shots go in all directions.</param>
+        private void AddBossShot(CombatSim sim, Vector2 position, Vector2 direction, float radius)
+        {
+            Element element = ShotElementOf(sim.Config.Dungeon.Kind);
+            if (sim.BossAction == BossAction.Spiral)
+            {
+                // Many times a second.
+                Play(Fx.Puff(element), position + UnityEngine.Random.insideUnitCircle * (radius * 0.6f), 0.25f, isMinor: true);
+                return;
+            }
+
+            if (direction != Vector2.zero)
+            {
+                for (int i = -1; i <= 1; i++) Play(Fx.Burst(element), position + OnCircle(Degrees(direction) + i * 35f) * radius, 0.35f);
+                return;
+            }
+
+            Wave(position, Color.Lerp(Danger, Color.white, 0.3f), 0.3f, radius, radius * 2f);
+            Circle(Fx.Burst(element), position, 6, radius, 0.35f, 0f);
+        }
+
+        /// <summary>Whoever strikes jumps at the hero, and whoever shoots is pushed back a little.</summary>
+        private static Vector2 Lunge(CombatSim sim, in Enemy enemy, Vector2 position)
+        {
+            EnemyStats stats = sim.Config.StatsFor(enemy.Type);
+            float since = stats.AttackCooldown - enemy.AttackCooldown;
+            if (since < 0f || since >= LungeSeconds || stats.IsRooted || enemy.Action != EnemyAction.Walk || enemy.Type == EnemyType.Goblin) return Vector2.zero;
+            Vector2 way = NearestHero(sim, position) - position;
+            float reach = enemy.Radius * (stats.ShootRange > 0f ? -0.3f : LungeReach) * Mathf.Sin(since / LungeSeconds * Mathf.PI);
+            return way.normalized * reach;
+        }
+
+        private static Vector2 NearestHero(CombatSim sim, Vector2 position)
+        {
+            Vector2 nearest = position;
+            float best = float.MaxValue;
+            foreach (Hero hero in sim.Heroes)
+            {
+                float distance = (hero.Position.ToUnity() - position).sqrMagnitude;
+                if (hero.IsDown || distance >= best) continue;
+                best = distance;
+                nearest = hero.Position.ToUnity();
+            }
+
+            return nearest;
+        }
+
+        /// <summary>Claw marks where an enemy has struck in this step.</summary>
+        private void AddSwipes(CombatSim sim)
+        {
+            bool isAnyoneHurt = false;
+            foreach (SimEvent simEvent in sim.Events) isAnyoneHurt |= simEvent.Type == SimEventType.HeroHurt;
+            if (!isAnyoneHurt) return;
+            int swipes = 0;
+            foreach (Enemy enemy in sim.Enemies)
+            {
+                EnemyStats stats = sim.Config.StatsFor(enemy.Type);
+                // Counts down from here in the next step.
+                if (enemy.AttackCooldown != stats.AttackCooldown || stats.ShootRange > 0f || stats.Damage <= 0f || stats.IsRooted) continue;
+                Vector2 position = enemy.Position.ToUnity(), way = NearestHero(sim, position) - position;
+                // A dash can also end without hitting anybody.
+                if (way.magnitude > enemy.Radius + sim.Config.HeroRadius + 0.2f) continue;
+                Play(_art.Attacks.Swipe, position + way * 0.85f, 0.2f, tint: SwipeColor, angle: Degrees(way), order: ParticleOrder + 1, isMinor: true);
+                if (++swipes == MostSwipes) return;
+            }
+        }
+
+        /// <summary>Arrows show where a boar or a mimic will run, and dust flies behind it.</summary>
+        private void DrawDash(CombatSim sim, in Enemy enemy, Vector2 position, ref int lanes)
+        {
+            EnemyStats stats = sim.Config.StatsFor(enemy.Type);
+            if (stats.DashRange <= 0f || enemy.FreezeTime > 0f || enemy.StopTime > 0f) return;
+            Vector2 direction = enemy.DashDirection.ToUnity();
+            Vector2 feet = position + new Vector2(0f, -enemy.Radius * 0.7f);
+            bool isRunning = enemy.Action == EnemyAction.Dash;
+            if (UnityEngine.Random.value < _frameSeconds / (isRunning ? WakeSeconds : WakeSeconds * 3f))
+                Play(Fx.Puff(Element.Dust), feet - direction * (enemy.Radius * 0.7f), 0.35f, velocity: direction * -1.5f, order: OrderFor(position) - 1, isMinor: true);
+            if (isRunning) return;
+
+            float length = sim.Config.DashSpeed * sim.Config.DashSeconds;
+            float done = 1f - Mathf.Clamp01(enemy.ActionTime / sim.Config.WindUpSeconds);
+            SpriteRenderer lane = Next(_dashLanes, ref lanes, "Dash lane", MarkOrder);
+            Sprite[] frames = _art.Attacks.DashLane;
+            DrawLane(lane, frames, position + direction * (length * 0.5f), Quaternion.Euler(0f, 0f, Degrees(direction)), length, frames[0].rect.height / SpriteSheet.PixelsPerUnit);
+            lane.color = Faded(EdgeColor(Danger), 0.45f + 0.5f * done);
+        }
+
+        /// <summary>Dust behind a boss that charges.</summary>
+        private void DrawBossWake(CombatSim sim, Vector2 position, float radius)
+        {
+            if (sim.BossAction != BossAction.Charge || _time < _nextWake) return;
+            _nextWake = _time + WakeSeconds;
+            Vector2 direction = _bossAttack.Direction.ToUnity();
+            Vector2 side = Vector2.Perpendicular(direction) * (UnityEngine.Random.Range(-0.7f, 0.7f) * radius);
+            Play(Fx.Burst(Element.Dust), position - direction * (radius * 0.7f) + side, 0.4f, order: OrderFor(position) - 1);
+        }
+    }
+}

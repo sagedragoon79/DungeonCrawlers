@@ -85,6 +85,7 @@ namespace DungeonCrawlers.Sim
             SpringPosition = null;
             _den = null;
             _lookedFrom = -1;
+            Puzzle = null;
             Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
             if (Map == null) return;
 
@@ -102,7 +103,7 @@ namespace DungeonCrawlers.Sim
             MapRoom treasury = null, secret = null;
             foreach (MapRoom room in Map.Rooms)
             {
-                if (room.Kind == RoomKind.Chamber) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
+                if (room.Kind == RoomKind.Chamber && room != Map.PuzzleRoom) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
                 if (room.Kind == RoomKind.Treasury) treasury = room;
                 if (room.Kind == RoomKind.Secret) secret = room;
             }
@@ -176,6 +177,7 @@ namespace DungeonCrawlers.Sim
             UpdateSpring();
             UpdateSleepers();
             UpdateTraps();
+            UpdatePuzzle();
         }
 
         private void LookAround()
@@ -531,11 +533,11 @@ namespace DungeonCrawlers.Sim
             for (int h = 0; h < PartySize; h++)
             {
                 if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;
-                HurtHero(h, damage);
+                HurtHero(h, damage, HurtBy.Trap);
                 if (holds) WebTime = MathF.Max(WebTime, Config.TrapHoldSeconds);
             }
 
-            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage);
+            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage, HurtBy.Trap);
         }
 
         // Finding the way
@@ -606,10 +608,11 @@ namespace DungeonCrawlers.Sim
             for (int attempt = 0; attempt < 30; attempt++)
             {
                 MapRoom room = Map.Rooms[(int)(random.Next() * Map.Rooms.Count)];
-                if (room.Kind == RoomKind.Treasury || room.Kind == RoomKind.Secret) continue;
+                if (room.Kind == RoomKind.Treasury || room.Kind == RoomKind.Secret || room == Map.PuzzleRoom) continue;
                 point = ClampToRoom(SpotIn(room, random), 1.5f);
                 if (Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
                 if (CageIsHere && Vector2.Distance(Cage.Position, point) < apart) continue;
+                if (Puzzle != null && !Puzzle.IsOver && Puzzle.DistanceTo(point) < apart) continue;
                 if (_shrines.Exists(s => Vector2.Distance(s.Position, point) < apart) || _unseenShrines.Exists(s => Vector2.Distance(s.Position, point) < apart)) continue;
                 if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart) && _unseenChests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
             }

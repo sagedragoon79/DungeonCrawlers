@@ -36,6 +36,19 @@ namespace DungeonCrawlers.Game
                     AddSlam(position, 2.5f, Danger);
                     return true;
 
+                case SimEventType.BossShot:
+                    AddBossShot(sim, position, simEvent.Direction.ToUnity(), simEvent.Radius);
+                    return true;
+
+                case SimEventType.BossCharged:
+                    Fill(Fx.Burst(Element.Dust), position, simEvent.Radius, 4, 0.45f, 0.05f);
+                    return true;
+
+                case SimEventType.BossSummoned:
+                    Wave(position, SummonPurple, 0.6f, simEvent.Radius, simEvent.Radius * 3f);
+                    Circle(Fx.ShadowFlame, position, 8, simEvent.Radius * 1.5f, 0.6f, 0.15f);
+                    return true;
+
                 case SimEventType.BossDazed:
                     Vector2 front = position + simEvent.Direction.ToUnity() * simEvent.Radius;
                     Play(Fx.Burst(Element.Dust), front, 0.5f);
@@ -120,6 +133,7 @@ namespace DungeonCrawlers.Game
                 _bossShield.transform.localScale = Vector3.one * size;
             }
 
+            DrawBossWake(sim, position, radius);
             if (Time.time < _nextBossAura) return;
             _nextBossAura = Time.time + BossAuraSeconds;
             _bossAuraTurn++;

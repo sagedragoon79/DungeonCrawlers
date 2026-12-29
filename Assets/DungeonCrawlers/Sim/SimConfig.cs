@@ -352,6 +352,61 @@ namespace DungeonCrawlers.Sim
         public float SpringThirst = 0.75f;
         public float SpringReach = 2.2f;
 
+        /// <summary>What comes up when a puzzle is solved.</summary>
+        public ChestStats PuzzleChest = new ChestStats { LockSeconds = 2f, Coins = 8, Boosts = 2, IsGolden = true };
+
+        /// <summary>How many monsters come for a mistake, and how close.</summary>
+        public int PuzzleAmbush = 8;
+        public float PuzzleAmbushDistance = 5f;
+
+        /// <summary>How much faster it goes with a hero who knows about such things.</summary>
+        public float PuzzleHelp = 2f;
+
+        /// <summary>A puzzle that waits for the party starts over when they are this far away.</summary>
+        public float PuzzleLeaveDistance = 8f;
+
+        public float PlateReach = 0.6f;
+        public float PlateSeconds = 0.8f;
+
+        /// <summary>Half the size of the ring of singing stones.</summary>
+        public Vector2 StoneRing = new Vector2(3.4f, 2.3f);
+        public float StoneReach = 0.8f;
+        public float NoteSeconds = 0.6f;
+        public int ShortTune = 4;
+        public int LongTune = 5;
+        public int LongTuneDepth = 6;
+
+        /// <summary>The third wrong step is the last.</summary>
+        public int StoneMistakes = 3;
+
+        /// <summary>How long the party waits on the slab to hear the tune again, and until a scout sees the next stone.</summary>
+        public float TuneAgainSeconds = 1.5f;
+        public float StoneHintSeconds = 3f;
+
+        public float MirrorReach = 1f;
+        public float MirrorSeconds = 0.8f;
+
+        /// <summary>How many mirrors the light has to meet on its way to the crystal, and how many more only lead it astray.</summary>
+        public int MirrorsToCrystal = 6;
+        public int FalseMirrors = 2;
+
+        /// <summary>At the start at least this many mirrors stand wrong.</summary>
+        public int FewestMirrorTurns = 4;
+
+        /// <summary>The way of the light from the lamp to the crystal, and the least between two mirrors, all in cells.</summary>
+        public int ShortestLight = 45;
+        public int LongestLight = 80;
+        public int MirrorsApart = 4;
+
+        public float RiddleReach = 1.9f;
+
+        /// <summary>The riddles and kinds of puzzles the player has met in earlier runs, the latest last. These come up again as late as possible.</summary>
+        public string[] RiddlesHeard = System.Array.Empty<string>();
+        public string[] PuzzlesMet = System.Array.Empty<string>();
+
+        /// <summary>How many wrong answers a learned party can rule out. One wrong answer always stays.</summary>
+        public int MostRuledOut = 2;
+
         /// <summary>How close the party gets to sleeping monsters before they wake up.</summary>
         public float WakeDistance = 4.5f;
 

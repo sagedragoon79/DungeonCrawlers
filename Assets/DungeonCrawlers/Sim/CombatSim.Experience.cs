@@ -27,15 +27,21 @@ namespace DungeonCrawlers.Sim
         /// <summary>The upgrade cards on offer. They wait while a shrine has an <see cref="Offer"/>.</summary>
         public IReadOnlyList<UpgradeChoice> Choices => _choices;
 
-        /// <summary>The run waits for <see cref="Choose"/>, because of upgrade cards or a shrine.</summary>
-        public bool IsChoosing => _choices.Count > 0 || Offer != null;
+        /// <summary>The run waits for <see cref="Choose"/>, because of upgrade cards, a shrine or a riddle.</summary>
+        public bool IsChoosing => _choices.Count > 0 || Offer != null || Question != null;
 
-        /// <summary>Answers a shrine if one is waiting, and otherwise takes one of the <see cref="Choices"/>.</summary>
+        /// <summary>Answers a shrine or a riddle if one is waiting, and otherwise takes one of the <see cref="Choices"/>.</summary>
         public void Choose(int choiceIndex)
         {
             if (Offer != null)
             {
                 Answer(choiceIndex);
+                return;
+            }
+
+            if (Question != null)
+            {
+                AnswerRiddle(choiceIndex);
                 return;
             }
 

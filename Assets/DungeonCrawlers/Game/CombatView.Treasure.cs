@@ -217,10 +217,16 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Points from the party to the nearest chest, cage or shrine that still waits, if that is not on screen.</summary>
+        /// <summary>Points from the party to the nearest chest, cage, shrine or puzzle that still waits, if that is not on screen.</summary>
         private void DrawLockPointer(CombatSim sim)
         {
             if (PointToSurprise(sim)) return;
+            if (StandsInPuzzle(sim))
+            {
+                _lockPointer.Hide();
+                return;
+            }
+
             Locked nearest = null;
             float best = float.MaxValue;
             foreach (Locked target in _locks)
@@ -238,6 +244,13 @@ namespace DungeonCrawlers.Game
                 return;
             }
 
+            Puzzle puzzle = sim.Puzzle;
+            if (puzzle != null && puzzle.IsFound && !puzzle.IsOver && sim.WalkTo(PlaceOf(puzzle)) < best && !sim.IsOver && !IsOnScreen(PlaceOf(puzzle).ToUnity()))
+            {
+                PointToLock(PlaceOf(puzzle).ToUnity(), _art.PuzzleMark);
+                return;
+            }
+
             if (nearest == null || sim.IsOver || IsOnScreen(nearest.Position.ToUnity()))
             {
                 _lockPointer.Hide();
@@ -248,6 +261,9 @@ namespace DungeonCrawlers.Game
                 : nearest is CrackedWall ? _art.Rubble : nearest is MapDoor ? _art.Padlock : _captive.sprite;
             PointToLock(MapInfo.InFrontOf(nearest, sim).ToUnity(), icon);
         }
+
+        /// <summary>Where the party has something to do.</summary>
+        private static System.Numerics.Vector2 PlaceOf(Puzzle puzzle) => puzzle is MirrorPuzzle mirrors ? mirrors.LastLit : puzzle.Position;
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
             : target is Shrine shrine ? ShrineInfo.ColorOf(shrine.Kind)

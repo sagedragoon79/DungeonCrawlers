@@ -21,9 +21,7 @@ namespace DungeonCrawlers.Sim
         private const int MaxRecruitLevel = 15;
 
         private const int FirstPrestigeChange = 10000;
-
-        /// <summary>The price stops growing here, before it no longer fits in a number.</summary>
-        private const int MostDoublings = 16;
+        private const int DearestPrestigeChange = 100000;
 
         /// <summary>There is one hero of every race and class to find.</summary>
         public static int HeroesInTheWorld => AllClasses.Length * Race.All.Count;
@@ -198,9 +196,15 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
-        /// <summary>What this hero pays for the next change of prestige class, twice as much as for the one before.</summary>
-        public static int PrestigeChangeCost(HeroProgress hero) =>
-            FirstPrestigeChange << Math.Clamp(hero.PrestigeChanges, 0, MostDoublings);
+        /// <summary>What this hero pays for the next change of prestige class: twice as much as for the one before, up to a limit.</summary>
+        public static int PrestigeChangeCost(HeroProgress hero) => PrestigeChangeCostAfter(hero.PrestigeChanges);
+
+        public static int PrestigeChangeCostAfter(int changes)
+        {
+            int cost = FirstPrestigeChange;
+            for (int i = 0; i < changes && cost < DearestPrestigeChange; i++) cost *= 2;
+            return Math.Min(cost, DearestPrestigeChange);
+        }
 
         /// <summary>True when starting over with this prestige class would change anything, whatever it costs.</summary>
         public bool IsPrestigeChange(HeroProgress hero, PrestigeClass prestige)
@@ -418,6 +422,8 @@ namespace DungeonCrawlers.Sim
 
         // Runs
 
+        private const int PuzzlesToRemember = 8;
+
         /// <summary>Starts a run with the chosen party and depth.</summary>
         /// <param name="config">Changed by this call, so pass a new one each time.</param>
         public CombatSim StartRun(SimConfig config, int seed)
@@ -437,6 +443,8 @@ namespace DungeonCrawlers.Sim
             _runHeroes = Party.ToArray();
             _keptGold = _keptStones = _keptItems = 0;
             config.Luck *= LuckOfParty;
+            config.RiddlesHeard = Data.Riddles.ToArray();
+            config.PuzzlesMet = Data.Puzzles.ToArray();
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
         }
 
@@ -494,6 +502,7 @@ namespace DungeonCrawlers.Sim
             _keptGold = gold;
             for (; _keptStones < run.RuneStones.Count; _keptStones++) Raise(Data.RuneStones, run.RuneStones[_keptStones].Id);
             KeepItems(run);
+            KeepPuzzles(run);
 
             for (int i = 0; i < _runHeroes.Length; i++)
             {
@@ -518,6 +527,13 @@ namespace DungeonCrawlers.Sim
             if (!run.IsOver || _offersRenewed) return;
             _offersRenewed = true;
             RenewOffers();
+        }
+
+        /// <summary>So that the next runs bring other ones.</summary>
+        private void KeepPuzzles(CombatSim run)
+        {
+            Data.Riddles = new List<string>(run.RiddlesHeard);
+            Data.Puzzles = run.Config.PuzzlesMet.Concat(run.Puzzles.Where(p => p.IsFound).Select(p => p.Kind.ToString())).TakeLast(PuzzlesToRemember).ToList();
         }
 
         /// <summary>Gives a hero the next number of their class and a place in town.</summary>

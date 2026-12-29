@@ -188,6 +188,7 @@ namespace DungeonCrawlers.Tests
             Run(sim, 5f, s => s.Events.Any(e => e.Type == SimEventType.WardenCleaved));
             Assert.That(sim.Time - raised, Is.EqualTo(sim.Config.WardenCleaveWarning).Within(0.05f));
             foreach (Hero hero in sim.Heroes) Assert.That(hero.Health, Is.LessThan(hero.Stats.MaxHealth * 0.7f), hero.Class.ToString());
+            Assert.That(sim.Heroes.All(h => h.HealthLostTo(HurtBy.WardenScythe) > 0f));
         }
 
         [Test]
@@ -216,6 +217,10 @@ namespace DungeonCrawlers.Tests
             });
             Run(sim, 12f, s => s.Heroes.Any(h => h.IsDown));
             Assert.That(sim.Heroes.Any(h => h.IsDown), Is.EqualTo(kills));
+            if (!kills) return;
+            Hero touched = sim.Heroes.First(h => h.IsDown);
+            Assert.That(touched.Falls.Last().By, Is.EqualTo(HurtBy.WardenTouch));
+            Assert.That(touched.HealthLostTo(HurtBy.WardenTouch), Is.GreaterThan(1f));
         }
 
         [Test]

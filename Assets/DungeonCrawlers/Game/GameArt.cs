@@ -22,9 +22,13 @@ namespace DungeonCrawlers.Game
         private static readonly int[] ShapeRadii = { 1, 2, 3, 4, 6 };
 
         private readonly SpriteSheet _sheet = new SpriteSheet("sprites");
+        private readonly SpriteSheet _puzzleSheet = new SpriteSheet("puzzles");
 
         /// <summary>Everything that flashes, burns and bursts.</summary>
         public readonly EffectArt Effects = new EffectArt();
+
+        /// <summary>What enemies throw, and the marks on the floor that warn of it.</summary>
+        public readonly AttackArt Attacks = new AttackArt();
 
         /// <summary>Four walking frames each, indexed by <see cref="Sim.EnemyType"/>. The boss has its own list.</summary>
         public readonly Sprite[][] Enemies;
@@ -70,6 +74,24 @@ namespace DungeonCrawlers.Game
         /// <summary>Full, and empty.</summary>
         public readonly Sprite[] Spring;
 
+        /// <summary>Up and down.</summary>
+        public readonly Sprite[] Plate;
+
+        /// <summary>In the middle of the singing stones: dull and shining. The stones themselves are the same.</summary>
+        public readonly Sprite[] Slab;
+        public readonly Sprite[][] SongStones;
+
+        /// <summary>Leaning like a backslash and like a slash.</summary>
+        public readonly Sprite[] Mirror;
+        public readonly Sprite Lamp;
+
+        /// <summary>Dark, and full of light.</summary>
+        public readonly Sprite[] Crystal;
+
+        /// <summary>Asleep, talking, and silent for good.</summary>
+        public readonly Sprite[] StoneFace;
+        public readonly Sprite PuzzleMark;
+
         /// <summary>Over the heads of sleeping monsters.</summary>
         public readonly Sprite Sleep;
 
@@ -112,8 +134,6 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
         public readonly Sprite Arrow;
-        public readonly Sprite EnemyShot;
-        public readonly Sprite WebShot;
 
         /// <summary>White, to be coloured in.</summary>
         public readonly Sprite Note;
@@ -206,6 +226,14 @@ namespace DungeonCrawlers.Game
             GateSide = _sheet.One("GateSide");
             GateBroken = _sheet.One("GateBroken");
             Spring = _sheet.Frames("Spring");
+            Plate = _puzzleSheet.Frames("Plate");
+            Slab = _puzzleSheet.Frames("Slab");
+            SongStones = Enumerable.Range(0, StonePuzzle.StoneCount).Select(i => _puzzleSheet.Frames("Song/" + i)).ToArray();
+            Mirror = _puzzleSheet.Frames("Mirror");
+            Lamp = _puzzleSheet.One("Lamp");
+            Crystal = _puzzleSheet.Frames("Crystal");
+            StoneFace = _puzzleSheet.Frames("Face");
+            PuzzleMark = _puzzleSheet.One("PuzzleMark");
             Sleep = _sheet.One("Sleep");
             Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();
@@ -229,8 +257,6 @@ namespace DungeonCrawlers.Game
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");
             Arrow = _sheet.One("Arrow");
-            EnemyShot = _sheet.One("EnemyShot");
-            WebShot = _sheet.One("WebShot");
             Note = _sheet.One("Note");
             Pointer = _sheet.One("Pointer");
             Gate = _sheet.One("Gate");

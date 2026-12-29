@@ -3,12 +3,13 @@
     pip install numpy pillow
     cd Art && python3 build.py
 
-Writes sprites.png and sprites.txt, and the same pair for effects. Each line of the text file is one row of animation frames:
+Writes sprites.png and sprites.txt, and the same pair for effects, puzzles and the attacks of enemies. Each line of the text file is one row of animation frames:
 name, x and y of the first frame from the top left, width, height, pivot x and y from the bottom left, number of frames.
 Frames stand next to each other with two empty pixels between them."""
 import os
 import numpy as np
 from PIL import Image
+import attacks
 import effects
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
@@ -16,11 +17,12 @@ from equipment import RUNES,TRINKETS
 from items import ITEMS
 from monsters import BOSSES,COMPANIONS,ENEMIES,EYES,asleep,bear
 from passages import PASSAGES,TRAPS,spring,walltop
+from puzzles import FEET,PUZZLES
 from rules import PLACES,RULES,STAR,STAR_PIVOT
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,mimic,pillar,totem,wall
 from surprises import SURPRISES,crackedwall,goblin
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
-SIZE=2048; EFFECT_ROWS=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
+SIZE=2048; EFFECT_ROWS=1024; PUZZLE_SIZE=512; ATTACK_SIZE=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
 
 def image(g):
     a=np.zeros(g.shape+(4,),np.uint8); f=g>=0; a[f,:3]=PAL[g[f]]; a[f,3]=255; return a
@@ -49,11 +51,11 @@ add('Spring',[spring().g,spring(True).g])
 add('Totem',[totem().g],(16,4)); add('Enemy/Goblin',[goblin(f).g for f in range(4)]); add('Enemy/Mimic',[mimic(f).g for f in range(4)]); add('GoblinLoot',[goblin(f,True).g for f in range(4)],(16,16)); add('CrackedWall',[crackedwall().g],(16,80))
 
 loose=[e for e in heroes.EDGES if e[4]<e[5]]; assert not loose,f'ears that do not touch the head: {loose}'
-def pack(file,strips,rows):
-    sheet=np.zeros((rows,SIZE,4),np.uint8); lines=[]; x=y=row=0
+def pack(file,strips,rows,size=SIZE):
+    sheet=np.zeros((rows,size,4),np.uint8); lines=[]; x=y=row=0
     for name,frames,(px,py),tiled in sorted(strips,key=lambda s:-s[1][0].shape[0]):
         h,w=frames[0].shape[:2]; width=(w+GAP)*len(frames)
-        if x+width>SIZE: x=0; y+=row; row=0
+        if x+width>size: x=0; y+=row; row=0
         assert y+h+GAP<=rows,'the sheet is full'
         row=max(row,h+GAP); lines.append(f'{name} {x+1} {y+1} {w} {h} {px:g} {py:g} {len(frames)}')
         for g in frames:
@@ -66,3 +68,5 @@ def pack(file,strips,rows):
     print(file,len(lines),'rows of frames,',sum(len(s[1]) for s in strips),'sprites, sheet filled down to',y+row)
 pack('sprites',strips,SIZE)
 pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith(('Ray/','Streak/'))) for n,f,p in effects.all_effects()],EFFECT_ROWS)
+pack('puzzles',[(n,[s.g for s in f],FEET.get(n) or (f[0].w/2,f[0].h/2),False) for n,f in PUZZLES.items()],PUZZLE_SIZE,PUZZLE_SIZE)
+pack('attacks',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n.endswith('Lane')) for n,f,p in attacks.all_attacks()],ATTACK_SIZE,ATTACK_SIZE)

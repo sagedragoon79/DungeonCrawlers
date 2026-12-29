@@ -14,7 +14,7 @@ namespace DungeonCrawlers.Game
         {
             SimEventType.SignatureEnded, SimEventType.TechniqueEnded, SimEventType.HeroLevelUp, SimEventType.ChestHelped,
             SimEventType.WallHelped, SimEventType.ShrineHelped, SimEventType.WardenTouched, SimEventType.RuneFound,
-            SimEventType.SleepersFound, SimEventType.EggLaid, SimEventType.TechniqueStarted
+            SimEventType.SleepersFound, SimEventType.EggLaid, SimEventType.TechniqueStarted, SimEventType.PuzzleHelped
         };
 
         public static SoundKind Of(CombatSim sim, in SimEvent simEvent)
@@ -34,6 +34,8 @@ namespace DungeonCrawlers.Game
                 case SimEventType.PickupTaken: return (PickupType)simEvent.Subject == PickupType.Coins ? SoundKind.Coins : SoundKind.Pickup;
                 case SimEventType.ItemDropped: return (Rarity)simEvent.Subject >= Rarity.Rare ? SoundKind.RareItem : SoundKind.Item;
                 case SimEventType.EnemyDied: return simEvent.Radius > BigRadius ? SoundKind.Bones : SoundKind.Death;
+                case SimEventType.StoneSang:
+                case SimEventType.StoneStruck: return SoundKind.Chime1 + simEvent.Subject;
                 case SimEventType.ShrineCharged:
                     return sim.Shrines[simEvent.Subject].Kind == ShrineKind.Altar ? SoundKind.Prayer : SoundKind.Curse;
                 case SimEventType.SurpriseStarted:
@@ -81,6 +83,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.Encore: return SoundKind.Music;
                 case SimEventType.RuneReleased:
                 case SimEventType.RuleStruck:
+                case SimEventType.FigureDone:
                 case SimEventType.PatronHelped: return SoundKind.Rune;
 
                 case SimEventType.HeroHurt: return SoundKind.Hurt;
@@ -117,6 +120,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ChestAppeared:
                 case SimEventType.CageAppeared:
                 case SimEventType.ShrineAppeared:
+                case SimEventType.PuzzleFound:
                 case SimEventType.KeyFound:
                 case SimEventType.DoorFound:
                 case SimEventType.SecretFound:
@@ -131,6 +135,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.DoorOpened:
                 case SimEventType.CageOpened: return SoundKind.Door;
                 case SimEventType.GateFell:
+                case SimEventType.MirrorTurned:
                 case SimEventType.GateRose: return SoundKind.Gate;
                 case SimEventType.GateBroken:
                 case SimEventType.ChestSmashed:
@@ -139,17 +144,21 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ChestTrapSprung:
                 case SimEventType.TrapSprung: return SoundKind.Trap;
                 case SimEventType.ChestTrapDisarmed:
+                case SimEventType.PlatePressed:
                 case SimEventType.TrapDisarmed: return SoundKind.Disarm;
                 case SimEventType.SpringUsed: return SoundKind.Water;
                 case SimEventType.MimicWoke: return SoundKind.Roar;
                 case SimEventType.GoblinGrabbed:
                 case SimEventType.GoblinEscaped: return SoundKind.Goblin;
                 case SimEventType.SoulFreed:
+                case SimEventType.RiddleAsked:
                 case SimEventType.SoulRose: return SoundKind.Soul;
                 case SimEventType.TorchLit:
                 case SimEventType.TorchPassed: return SoundKind.Torch;
                 case SimEventType.DungeonWoke:
+                case SimEventType.PuzzleFailed:
                 case SimEventType.SleepersWoke: return SoundKind.Alarm;
+                case SimEventType.PuzzleSolved: return SoundKind.Solved;
                 default: return SoundKind.None;
             }
         }

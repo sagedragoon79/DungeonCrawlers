@@ -89,6 +89,14 @@ namespace DungeonCrawlers.Game
         Alarm,
         Rune,
 
+        // Puzzles. One chime for each singing stone, from low to high
+        Chime1,
+        Chime2,
+        Chime3,
+        Chime4,
+        Chime5,
+        Solved,
+
         // Menus
         Click,
         Choose,

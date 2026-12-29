@@ -251,7 +251,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent)) continue;
+                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent) || ReadPuzzleEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {
@@ -333,6 +333,7 @@ namespace DungeonCrawlers.Game
             _experience.localScale = new Vector3(Mathf.Clamp01((float)sim.Experience / sim.ExperienceForNextLevel), 1f, 1f);
             DrawBossBar(sim);
             DrawMiniMap(sim);
+            AskForTune(sim);
 
             // Building strings every frame would create garbage for no visible gain.
             if (Time.unscaledTime < _nextTextUpdate) return;

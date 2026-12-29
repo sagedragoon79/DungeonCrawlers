@@ -105,6 +105,7 @@ namespace DungeonCrawlers.Game
             _key.enabled = _keyGlow.enabled = !isOneRoom && sim.KeyIsHere && sim.KeyIsFound;
             DrawTraps(sim);
             DrawSpring(sim);
+            DrawPuzzle(sim);
             DrawSleepers(sim);
             if (isOneRoom)
             {
@@ -388,7 +389,7 @@ namespace DungeonCrawlers.Game
                 ring.a = 0.45f;
                 PlaceShape(_trapWarnings[i], _art.Circle, position, Mathf.Lerp(0.3f, 1f, grown) * sim.Config.TrapRadius, ring);
                 _trapEdges[i].enabled = false;
-                if (trap.Warning > 0f) DrawEdge(_trapEdges[i], _art.Ring, position, Quaternion.identity, sim.Config.TrapRadius, ring);
+                if (trap.Warning > 0f) DrawRound(_trapEdges[i], position, sim.Config.TrapRadius, ring);
 
                 bool showProgress = trap.IsFound && !trap.IsDisarmed && trap.Progress > 0f;
                 _trapBacks[i].enabled = _trapFills[i].enabled = showProgress;

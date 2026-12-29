@@ -3,6 +3,7 @@ using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
@@ -48,6 +49,9 @@ namespace DungeonCrawlers.Game
         private CanvasGroup _group;
         private GameObject _open;
         private Button _firstButton;
+
+        /// <summary>No button is highlighted until a stick or key is used, because it would look like a hint.</summary>
+        private bool _waitsForKeys;
         private float _guardUntil;
         private int _shownLevel;
 
@@ -64,6 +68,7 @@ namespace DungeonCrawlers.Game
             BuildSystemScreens();
             BuildTown();
             BuildUpgradeScreen();
+            BuildRiddleScreen();
             BuildExitScreen();
             BuildEndScreen();
             BuildTechniqueScreens();
@@ -152,13 +157,14 @@ namespace DungeonCrawlers.Game
             EventSystem.current.SetSelectedGameObject(null);
         }
 
-        private void Open(GameObject screen, Button first, float guardSeconds)
+        private void Open(GameObject screen, Button first, float guardSeconds, bool waitsForKeys = false)
         {
             if (_open != null) _open.SetActive(false);
             EventSystem.current.SetSelectedGameObject(null);
             _open = screen;
             _open.SetActive(true);
             _firstButton = first;
+            _waitsForKeys = waitsForKeys;
             _guardUntil = Time.unscaledTime + guardSeconds;
             _group.interactable = guardSeconds <= 0f;
         }
@@ -168,7 +174,15 @@ namespace DungeonCrawlers.Game
             if (_open == null || Time.unscaledTime < _guardUntil) return;
             _group.interactable = true;
             // Tapping the background clears the selection, which would leave a gamepad with nothing to move.
-            if (EventSystem.current.currentSelectedGameObject == null) _firstButton.Select();
+            if (!_waitsForKeys && EventSystem.current.currentSelectedGameObject == null) _firstButton.Select();
+        }
+
+        /// <summary>After the event system has dealt with the same push of the stick, or it would skip the first button.</summary>
+        private void LateUpdate()
+        {
+            if (_open == null || !_waitsForKeys || !_group.interactable || EventSystem.current.currentSelectedGameObject != null) return;
+            if (EventSystem.current.currentInputModule is InputSystemUIInputModule module && module.move?.action != null
+                && module.move.action.ReadValue<Vector2>().sqrMagnitude > 0.25f) _firstButton.Select();
         }
 
         private void BuildUpgradeScreen()

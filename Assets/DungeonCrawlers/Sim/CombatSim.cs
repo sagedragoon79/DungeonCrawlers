@@ -61,6 +61,8 @@ namespace DungeonCrawlers.Sim
             _surpriseRandom = new SimRandom(seed ^ 0x60B1);
             _mapRandom = new SimRandom(seed ^ 0x4D9B);
             _secretRandom = new SimRandom(seed ^ 0x1E8D);
+            _puzzleRandom = new SimRandom(seed ^ 0x52F7);
+            RiddlesHeard = new List<string>(config.RiddlesHeard);
             BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
@@ -78,6 +80,7 @@ namespace DungeonCrawlers.Sim
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
             PlacePillars();
+            PlacePuzzle();
         }
 
         private PathTrail NewTrail() => new PathTrail(PartyPosition, -Vector2.UnitX, Config.SnakeSpacing * PartySize);
@@ -104,7 +107,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// Advances the run by <see cref="StepSeconds"/>. Does nothing once the run is over or while a
-        /// level-up choice, a shrine or a decision at the gate is waiting.
+        /// level-up choice, a shrine, a riddle or a decision at the gate is waiting.
         /// </summary>
         /// <param name="move">Stick direction. Length is clamped to 1.</param>
         public void Step(Vector2 move)
@@ -190,6 +193,7 @@ namespace DungeonCrawlers.Sim
             }
 
             Vector2 wanted = threat.LengthSquared() > 0.04f ? threat : _nearby.Count == 0 ? move : Vector2.Zero;
+            if (FacingOnPlates() is float facing) wanted = new Vector2(MathF.Cos(facing), MathF.Sin(facing));
             if (wanted.LengthSquared() < 0.01f) return;
 
             float turn = MathF.IEEERemainder(MathF.Atan2(wanted.Y, wanted.X) - Facing, MathF.PI * 2f);
@@ -345,7 +349,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <param name="biter">Index of the enemy that has to touch the hero for this, or -1.</param>
-        private void HurtHero(int index, float damage, int biter = -1)
+        private void HurtHero(int index, float damage, HurtBy source, int biter = -1)
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
@@ -372,13 +376,13 @@ namespace DungeonCrawlers.Sim
                 damage = Block(hero, damage, TauntDamageTaken(hero));
             }
 
-            hero.Health -= damage;
+            hero.LoseHealth(damage, source);
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
-            if (hero.Health <= 0f) Fall(index);
+            if (hero.Health <= 0f) Fall(index, source);
         }
 
         /// <summary>A hero without health goes down, unless something keeps them on their feet.</summary>
-        private void Fall(int index)
+        private void Fall(int index, HurtBy source)
         {
             if (CheatsGrave(index) || CheatsDeath(index)) return;
             Hero hero = Heroes[index];
@@ -387,6 +391,7 @@ namespace DungeonCrawlers.Sim
             hero.ReviveProgress = 0f;
             hero.TauntTime = hero.RallyTime = hero.GuardTime = hero.FrenzyTime = 0f;
             HeroesFallen++;
+            hero.AddFall(source, Time);
             Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
             if (Array.TrueForAll(Heroes, h => h.IsDown) && !Rise()) Outcome = RunOutcome.Lost;

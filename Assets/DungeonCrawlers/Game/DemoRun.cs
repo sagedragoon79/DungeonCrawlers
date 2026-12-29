@@ -19,10 +19,11 @@ namespace DungeonCrawlers.Game
         /// <summary>How long the demo looks at each dungeon before its boss comes.</summary>
         private const float TourSeconds = 14f;
         /// <summary>Enough to see a trap and a side room before the boss of a dungeon comes, and for the first one also its doors.</summary>
-        private const float ExploreSeconds = 45f;
-        private const float LongExploreSeconds = 140f;
+        private const float ExploreSeconds = 60f;
+        private const float LongExploreSeconds = 155f;
         /// <summary>More than enough to walk to a shrine and charge it.</summary>
         private const float ShrineSeconds = 14f;
+        private static readonly int PuzzleKinds = Enum.GetValues(typeof(PuzzleKind)).Length;
         private const float StressWarmupSeconds = 5f;
         private const float StressSeconds = 10f;
 
@@ -546,7 +547,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < Dungeon.All.Count; i++)
             {
                 Profile.ChangeDepth(Dungeon.All.Count + 1 + i - Profile.Data.ChosenDepth);
-                _game.StartRun();
+                yield return StartWithPuzzle((PuzzleKind)(i % PuzzleKinds));
                 CombatSim sim = _game.Sim;
                 sim.AutoCast = true;
                 // Champions are rare in play, but the demo has to show them.
@@ -560,6 +561,20 @@ namespace DungeonCrawlers.Game
 
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
             _touring = _explores = false;
+        }
+
+        /// <summary>Puzzles are random, so this starts over until the right one comes, and every kind is seen in every demo.</summary>
+        private IEnumerator StartWithPuzzle(PuzzleKind kind)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                _game.StartRun();
+                if (_game.Sim.Puzzle?.Kind == kind) yield break;
+                // The next one needs another seed, which is the time.
+                yield return new WaitForSecondsRealtime(0.02f);
+            }
+
+            Debug.LogWarning($"DEMO found no dungeon with this puzzle: {kind}");
         }
 
         /// <param name="seesDoors">Also shows the key, the locked door and a secret passage, which look the same everywhere.</param>
@@ -581,6 +596,7 @@ namespace DungeonCrawlers.Game
                 break;
             }
 
+            yield return ShowPuzzle(sim, kind);
             if (sim.SpringPosition is System.Numerics.Vector2 spring)
             {
                 yield return WalkTo(spring, () => DistanceTo(sim, spring) < 2.5f);
@@ -604,6 +620,32 @@ namespace DungeonCrawlers.Game
                 yield return PlayUntil(() => sim.Time >= shown);
                 yield return Capture(door.IsSecret ? "SecretPassage" : "Treasury");
             }
+        }
+
+        /// <summary>The puzzle of the floor when it is found, and then a riddle with its answers on screen or a tune that plays.</summary>
+        private IEnumerator ShowPuzzle(CombatSim sim, string kind)
+        {
+            Puzzle puzzle = sim.Puzzle;
+            if (puzzle == null) yield break;
+            if (puzzle is PlatePuzzle plates) sim.Formation = plates.Figure;
+            _takesCards = false;
+            float start = sim.Time;
+            yield return WalkTo(puzzle.Position, () =>
+            {
+                // Upgrade cards may come on the way.
+                if (sim.IsChoosing && sim.Question == null) TakeFirstCard();
+                return sim.Question != null || puzzle.IsOver || sim.Time > start + 30f || DistanceTo(sim, puzzle.Position) < 1f;
+            });
+            _takesCards = true;
+            // Otherwise the party would walk in circles again before the picture.
+            _spot = puzzle.Position;
+            float end = sim.Time + 1f;
+            // A menu needs a moment to open, and the clock of the run stands still behind it.
+            if (sim.Question != null) yield return new WaitForSecondsRealtime(1f);
+            else yield return PlayUntil(() => sim.Time >= end);
+            _spot = null;
+            yield return Capture("Puzzle" + kind + puzzle.Kind);
+            if (sim.Question != null) _game.ChooseUpgrade(sim.Question.Answers.Count);
         }
 
         /// <summary>The monsters around the key. They sleep deeper than in play, so the party can stand among them, away from the buttons.</summary>
@@ -801,6 +843,8 @@ namespace DungeonCrawlers.Game
                 _goal = chest;
                 float limit = sim.Time + 30f;
                 yield return PlayUntil(() => sim.Time >= limit || (secret == ChestSecret.Trap ? chest.DisarmProgress >= 0.5f : chest.IsAwake));
+                // Every hit makes a monster flash red, and the mimic should be seen in its own colours.
+                if (secret == ChestSecret.Mimic) HoldFire(sim);
                 float shown = sim.Time + (secret == ChestSecret.Mimic ? sim.Config.WindUpSeconds + 0.35f : 0f);
                 yield return PlayUntil(() => sim.Time >= shown);
                 yield return Capture(secret == ChestSecret.Trap ? "TrappedChest" : "Mimic");
@@ -1047,7 +1091,7 @@ namespace DungeonCrawlers.Game
 
                 if (sim.IsChoosing && _takesCards)
                 {
-                    if (!_shownCards && sim.Offer == null)
+                    if (!_shownCards && sim.Offer == null && sim.Question == null)
                     {
                         _shownCards = true;
                         yield return new WaitForSecondsRealtime(1f);

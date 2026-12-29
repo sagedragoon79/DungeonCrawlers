@@ -158,6 +158,25 @@ Not every chest is what it seems:
 
 Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on the floor for 25 seconds until you walk over them: **Potion** heals, **Might**, **Haste** and **Shield** last eight seconds, **Magnet** pulls in every gem, and **Hourglass** makes all abilities ready.
 
+## Puzzles
+
+Every floor has a puzzle, in a side room or, for the mirrors, across several rooms. Nobody has to solve it, but a solved one brings up a golden chest that
+opens quickly and is never trapped or a mimic. Every party can solve every puzzle, and some heroes make it easier.
+
+| Puzzle | What to do | A mistake | Who helps |
+| --- | --- | --- | --- |
+| Dancing plates | Stand on all four plates at once. Three patterns come up in turn: one for Diamond, one for Square, one for Snake | None possible | Cleric, Druid, Shaman: hold still for half as long |
+| Singing stones | Step on the slab, listen to the tune, then walk over the stones in the same order. Four notes, five from depth 6 | Monsters come, and the third mistake ends it | Anyone who scouts: the next stone glimmers |
+| Light and mirrors | Follow the light of the lamp through several rooms and stand still beside a mirror to turn it, until the light falls on the crystal. Two mirrors lead nowhere. The small map shows the light and the mirrors seen so far | None possible | Paladin, Fighter, Barbarian: turn mirrors twice as fast |
+| Stone face | Answer a riddle. The run waits, and the party can walk away and come back | Monsters come, and the face falls silent | Wizard, Warlock, Bard: each rules out a wrong answer, two at most |
+
+Monsters keep coming in the meantime. Each floor of a run has another kind of puzzle, and
+kinds from the last runs come up less often. The numbers are in `SimConfig.cs` beside `PuzzleChest`.
+
+Riddles come in twelve kinds. The written ones are in `Sim/Riddle.Written.cs`, one line each. `Sim/Riddle.Made.cs` makes
+new ones every time: sums, sequences, liars, hidden words, orders, and questions about the run and the dungeons. The save
+remembers which ones a player has heard, so nothing comes back before the rest of its kind has been asked.
+
 ## Shrines
 
 Two shrines stand in the side rooms of a dungeon. Stay inside the ring to charge one. The fight then waits while you choose.
@@ -359,7 +378,7 @@ Gold is worth 25% more with each depth down to 10, and 15% more after that. The 
 
 - **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
 - **Blacksmith:** heroes put on the loot from the dungeons here. Gold improves items and buys mystery ones, runes and trinkets.
-- **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class. Skills can be forgotten for free, but changing to another prestige class costs that hero 10,000 gold the first time and twice as much each time after. A second prestige class is given up with the change, and can be chosen again for free.
+- **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class. Skills can be forgotten for free, but changing to another prestige class costs that hero 10,000 gold the first time and twice as much each time after, up to 100,000. A second prestige class is given up with the change, and can be chosen again for free.
 - **Guild hall:** gold buys improvements that help every party, and great works that cost a fortune.
 - **Tavern:** gold hires new heroes.
 - **Quest board:** goals for your runs, with rewards to collect.

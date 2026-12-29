@@ -124,6 +124,7 @@ namespace DungeonCrawlers.Game
 
                 if (Sim.IsOver && !_runFinished) FinishRun();
                 else if (Sim.Offer != null) _hud.Menus.ShowOffer(Sim);
+                else if (Sim.Question != null) _hud.Menus.ShowRiddle(Sim);
                 else if (Sim.IsChoosing) _hud.Menus.ShowUpgrades(Sim);
                 else if (Sim.AtGate) _hud.Menus.ShowExit(Sim);
             }
