@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using DungeonCrawlers.Sim;
 using UnityEngine;
 
@@ -557,10 +559,34 @@ namespace DungeonCrawlers.Game
                 float captureAt = sim.Config.BossSeconds + 8f;
                 yield return PlayUntil(() => sim.Time >= captureAt && (HasWarning(sim) || sim.Time >= captureAt + 8f));
                 yield return Capture("Dungeon" + sim.Config.Dungeon.Kind);
+                yield return CaptureCharges(sim);
             }
 
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
             _touring = _explores = false;
+        }
+
+        /// <summary>The lane of a boss that is about to charge, and of a boar where there are any. Skips what doesn't come soon.</summary>
+        private IEnumerator CaptureCharges(CombatSim sim)
+        {
+            bool BossAims() => sim.BossAction == BossAction.WarnCharge && ToBoss(sim).magnitude < 5f;
+            _meetsBoss = true;
+            float limit = sim.Time + 15f;
+            yield return PlayUntil(() => sim.Time >= limit || BossAims());
+            if (BossAims())
+            {
+                float middle = sim.Time + sim.Config.BossWarningSeconds * 0.5f;
+                yield return PlayUntil(() => sim.Time >= middle);
+                yield return Capture("Charge" + sim.Config.Dungeon.Kind);
+            }
+
+            _meetsBoss = false;
+            bool IsAiming(Enemy enemy) => enemy.Type == EnemyType.Boar && enemy.Action == EnemyAction.WindUp && enemy.ActionTime < sim.Config.WindUpSeconds * 0.5f;
+            bool BoarAims() => ToEnemy(sim, IsAiming).magnitude is > 0f and < 5f;
+            if (ToEnemy(sim, e => e.Type == EnemyType.Boar) == Vector2.zero) yield break;
+            limit = sim.Time + 15f;
+            yield return PlayUntil(() => sim.Time >= limit || BoarAims());
+            if (BoarAims()) yield return Capture("ChargeBoar");
         }
 
         /// <summary>Puzzles are random, so this starts over until the right one comes, and every kind is seen in every demo.</summary>
@@ -645,7 +671,68 @@ namespace DungeonCrawlers.Game
             else yield return PlayUntil(() => sim.Time >= end);
             _spot = null;
             yield return Capture("Puzzle" + kind + puzzle.Kind);
-            if (sim.Question != null) _game.ChooseUpgrade(sim.Question.Answers.Count);
+            if (sim.Question == null) yield break;
+            yield return ShowLongRiddles(sim);
+            _game.ChooseUpgrade(sim.Question.Answers.Count);
+        }
+
+        /// <summary>
+        /// The longest riddle in small and in large type, to see whether they fit. Play has no way to ask for one, so
+        /// this reaches into the puzzle, and puts back what it found.
+        /// </summary>
+        private IEnumerator ShowLongRiddles(CombatSim sim)
+        {
+            const BindingFlags hidden = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            // The menu uses large type up to this many letters.
+            const int largeType = 130;
+            RiddlePuzzle puzzle = sim.Question;
+            MethodInfo choose = typeof(Riddle).GetMethod("Choose", hidden);
+            PropertyInfo asked = typeof(RiddlePuzzle).GetProperty(nameof(RiddlePuzzle.Riddle), hidden);
+            if (choose == null || asked == null || !(puzzle.Answers is List<string> answers) || !(puzzle.RuledOut is List<(int Hero, string Answer)> ruledOut))
+            {
+                Debug.LogWarning("DEMO cannot show the longest riddles");
+                yield break;
+            }
+
+            var random = new SimRandom(7);
+            var heard = new List<string>();
+            Riddle small = null, large = null;
+            for (int i = 0; i < 1000; i++)
+            {
+                var riddle = (Riddle)choose.Invoke(null, new object[] { sim, heard, random });
+                int length = riddle.Question.Length;
+                if (length > largeType && length > (small?.Question.Length ?? 0)) small = riddle;
+                if (length <= largeType && length > (large?.Question.Length ?? 0)) large = riddle;
+            }
+
+            (Riddle riddle, string[] answers, (int, string)[] ruledOut) before = (puzzle.Riddle, answers.ToArray(), ruledOut.ToArray());
+            foreach ((Riddle riddle, string label) in new[] { (small, "RiddleLongest"), (large, "RiddleLargeType") })
+            {
+                if (riddle == null) continue;
+                asked.SetValue(puzzle, riddle);
+                answers.Clear();
+                answers.AddRange(riddle.Wrong);
+                answers.Add(riddle.Answer);
+                ruledOut.Clear();
+                if (label == "RiddleLongest")
+                {
+                    // With what two heroes know, there is the most to read.
+                    ruledOut.Add((0, riddle.Wrong[0]));
+                    ruledOut.Add((2, riddle.Wrong[1]));
+                    answers.RemoveRange(0, 2);
+                }
+
+                // The game opens it again at once, with the new words.
+                _game.Menus.Close();
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Capture(label);
+            }
+
+            asked.SetValue(puzzle, before.riddle);
+            answers.Clear();
+            answers.AddRange(before.answers);
+            ruledOut.Clear();
+            ruledOut.AddRange(before.ruledOut);
         }
 
         /// <summary>The monsters around the key. They sleep deeper than in play, so the party can stand among them, away from the buttons.</summary>
