@@ -47,8 +47,8 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < SmithPages.Length; i++)
             {
                 int page = i;
-                Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -176f),
-                    new Vector2(width - 8f, 44f), () => ShowSmithPage(page));
+                Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -168f),
+                    new Vector2(width - 8f, 54f), () => ShowSmithPage(page));
                 _smithTabs[i] = tab.GetComponentInChildren<Text>();
                 _smithDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-20f, 0f));
                 RectTransform body = _kit.Box(_smith.Body, SmithPages[i], Color.clear).rectTransform;
@@ -116,7 +116,7 @@ namespace DungeonCrawlers.Game
         private void RefreshRunes()
         {
             _smith.Details.text = _chosen.Runes.Count == 0 ? "Bosses leave rune stones behind. Carve them into the weapon."
-                : $"{_profile.SetRunes(_chosen).Count()} of {_profile.Sockets(_chosen)} runes in the weapon. Better weapons hold up to 3.";
+                : $"{_profile.SetRunes(_chosen).Count()} of {_profile.Sockets(_chosen)} runes in the weapon. Better ones hold up to 3.";
             for (int i = 0; i < _runes.Length; i++)
             {
                 Rune rune = Rune.All[i];

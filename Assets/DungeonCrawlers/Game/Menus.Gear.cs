@@ -94,6 +94,8 @@ namespace DungeonCrawlers.Game
                 _bonusLabels[i] = _bonuses[i].GetComponentInChildren<Text>();
                 _bonusLabels[i].fontSize = 16;
                 _bonusLabels[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                _bonusLabels[i].rectTransform.offsetMin += new Vector2(10f, 0f);
+                _bonusLabels[i].rectTransform.offsetMax -= new Vector2(10f, 0f);
             }
 
             _itemPower = ItemLine(panel, 17, -210f, 40f);
@@ -101,6 +103,8 @@ namespace DungeonCrawlers.Game
             _wear = ItemAction(panel, 0, 0, 3, WearOrTakeOff);
             _sell = ItemAction(panel, 0, 1, 3, SellItem);
             _disenchant = ItemAction(panel, 0, 2, 3, DisenchantItem);
+            // A set piece gives two things, which need the room.
+            _disenchant.GetComponentInChildren<Text>().fontSize = 16;
             _reforge = ItemAction(panel, 1, 0, 2, () => Work(_profile.Reforge(ShownItem)));
             _reroll = ItemAction(panel, 1, 1, 2, () => Work(_profile.Reroll(ShownItem, _bonus, _chosen)));
 
@@ -385,7 +389,7 @@ namespace DungeonCrawlers.Game
             }
 
             if (item == null) return;
-            SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : $"Wear\nBinds to {Profile.NameOf(_chosen)}", !isWorn && _profile.GainFrom(_chosen, item) > 0f ? UiKit.Gold : Color.white);
+            SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : "Wear\nand bind", !isWorn && _profile.GainFrom(_chosen, item) > 0f ? UiKit.Gold : Color.white);
             SetAction(_sell, _selling == (object)item ? "Sell for good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
             SetAction(_disenchant, _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} {(item.ItemSet == null ? "essence" : "ess., shard")}", Color.white);
             bool canGrow = item.Level < _profile.SmithLevel;

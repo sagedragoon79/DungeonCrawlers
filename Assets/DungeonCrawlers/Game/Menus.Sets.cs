@@ -18,7 +18,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _pieces.Length; i++)
             {
                 ItemSlot slot = Slots[i];
-                _pieces[i] = AddEquipmentRow(3, i, null, () => Try(_profile.MakePiece(_chosen, slot) != null), () => UsePiece(slot));
+                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(slot), () => UsePiece(slot));
             }
 
             PixelFrame panel = _kit.Frame(body, "Set", _kit.Ui.Panel);
@@ -37,10 +37,14 @@ namespace DungeonCrawlers.Game
             return label;
         }
 
+        private void MakePiece(ItemSlot slot) => Try(_profile.MakePiece(_chosen, slot) != null);
+
+        /// <summary>The button beside a piece makes it, puts it on or takes it off.</summary>
         private void UsePiece(ItemSlot slot)
         {
             Item piece = _profile.PieceFor(_chosen, slot);
-            Try(piece != null && (_profile.WornBy(_chosen, slot) == piece ? _profile.TakeOff(_chosen, slot) : _profile.Wear(_chosen, piece)));
+            if (piece == null) MakePiece(slot);
+            else Try(_profile.WornBy(_chosen, slot) == piece ? _profile.TakeOff(_chosen, slot) : _profile.Wear(_chosen, piece));
         }
 
         private void RefreshSet()
@@ -62,9 +66,10 @@ namespace DungeonCrawlers.Game
                     : $"{ItemInfo.Describe(piece)}, {(isWorn ? "worn" : "in the bag")}";
                 row.Cost.text = piece != null ? "" : $"{_profile.RelicShards}/{Profile.ShardsForPiece} shards";
                 row.Cost.color = _profile.CanMakePiece(_chosen, slot) ? UiKit.Gold : CannotAfford;
-                _pieces[i].Use.gameObject.SetActive(piece != null);
-                _pieces[i].UseLabel.text = isWorn ? "Worn" : "Wear";
-                _pieces[i].UseLabel.color = isWorn ? Done : Color.white;
+                bool canMake = _profile.CanMakePiece(_chosen, slot);
+                _pieces[i].Use.gameObject.SetActive(piece != null || canMake);
+                _pieces[i].UseLabel.text = isWorn ? "Worn" : canMake ? "Make" : "Wear";
+                _pieces[i].UseLabel.color = isWorn ? Done : canMake ? UiKit.Gold : Color.white;
             }
 
             _setName.text = $"{set.Name}, {worn} of {ItemSet.FullCount} worn";

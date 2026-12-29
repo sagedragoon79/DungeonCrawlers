@@ -265,7 +265,10 @@ namespace DungeonCrawlers.Game
             Profile.WearBest();
             Profile.Data.Gold = 1080000;
             _game.Menus.OpenPlace(1);
-            // The charm is a legendary one, so its power can be read.
+            // A legendary charm, so its power can be read.
+            Item charm = ItemRoller.Make(new SimRandom(7), 10, veteran.Type, ItemSlot.Charm, Rarity.Legendary);
+            Profile.Data.Bag.Add(charm);
+            Profile.Wear(veteran, charm);
             _game.Menus.ChooseSlot(ItemSlot.Charm);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Legendary");
