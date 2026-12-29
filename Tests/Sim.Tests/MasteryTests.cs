@@ -91,8 +91,22 @@ namespace DungeonCrawlers.Tests
             Assert.That(Profile.PrestigeChangeCost(other), Is.EqualTo(10000), "every hero has their own price");
             Assert.That(hero.Level, Is.EqualTo(30));
             Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void AChangeOfPrestigeClassNeverCostsMoreThanAHundredThousand()
+        {
+            Assert.That(Enumerable.Range(0, 7).Select(Profile.PrestigeChangeCostAfter),
+                Is.EqualTo(new[] { 10000, 20000, 40000, 80000, 100000, 100000, 100000 }));
+
+            Profile profile = Rich(gold: 100000);
+            HeroProgress hero = profile.Party[0];
+            // Someone who changed often before there was a limit.
+            hero.PrestigeChanges = 9;
+            Assert.That(profile.ChangePrestige(hero, PrestigeClass.For(hero.Type)[1]));
+            Assert.That(profile.Gold, Is.Zero);
             hero.PrestigeChanges = int.MaxValue;
-            Assert.That(Profile.PrestigeChangeCost(hero), Is.GreaterThan(1000000), "it never overflows");
+            Assert.That(Profile.PrestigeChangeCost(hero), Is.EqualTo(100000));
         }
 
         [Test]

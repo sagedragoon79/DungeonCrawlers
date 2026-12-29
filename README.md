@@ -374,7 +374,7 @@ Gold is worth 25% more with each depth down to 10, and 15% more after that. The 
 
 - **Dungeon gate:** choose the party and the depth. Beating its boss opens the next depth, where enemies are tougher and rewards are better.
 - **Blacksmith:** heroes put on the loot from the dungeons here. Gold improves items and buys mystery ones, runes and trinkets.
-- **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class. Skills can be forgotten for free, but changing to another prestige class costs that hero 10,000 gold the first time and twice as much each time after. A second prestige class is given up with the change, and can be chosen again for free.
+- **Training hall:** each level gives a skill point for permanent skills. From level 5, two points let a hero start every run with one of their upgrades. From level 10, a hero can take a prestige class. Skills can be forgotten for free, but changing to another prestige class costs that hero 10,000 gold the first time and twice as much each time after, up to 100,000. A second prestige class is given up with the change, and can be chosen again for free.
 - **Guild hall:** gold buys improvements that help every party, and great works that cost a fortune.
 - **Tavern:** gold hires new heroes.
 - **Quest board:** goals for your runs, with rewards to collect.
