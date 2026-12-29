@@ -34,6 +34,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Items nobody wears, in the order they were found.</summary>
         public List<Item> Bag = new List<Item>();
 
+        /// <summary>What disenchanted items leave behind. Not in saves from before 2026-12-30.</summary>
+        public int Essence;
+
         /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
         public List<HeroProgress> Offers = new List<HeroProgress>();
 

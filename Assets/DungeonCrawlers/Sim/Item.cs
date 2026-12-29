@@ -59,8 +59,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>How often the blacksmith has changed a bonus. It gets dearer each time.</summary>
         public int Rerolls;
 
+        /// <summary>The class and number of the hero who put it on first, such as "Ranger 2". Empty while it is anyone's.</summary>
+        public string BoundTo = "";
+
         /// <summary>The player has not looked at it yet.</summary>
         public bool IsNew;
+
+        public bool IsBound => !string.IsNullOrEmpty(BoundTo);
 
         /// <returns>Null for a kind of item this version of the game does not have.</returns>
         public ItemBase Kind => ItemBase.Find(Base);

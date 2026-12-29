@@ -55,7 +55,12 @@ namespace DungeonCrawlers.Sim
                 if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
             foreach (HeroProgress hero in Known)
                 if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
-            foreach (HeroProgress hero in Known) TradeOldGear(hero);
+            foreach (HeroProgress hero in Known)
+            {
+                TradeOldGear(hero);
+                BindWorn(hero);
+            }
+
             Data.Version = SaveData.CurrentVersion;
 
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);

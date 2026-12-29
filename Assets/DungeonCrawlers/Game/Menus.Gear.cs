@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
@@ -39,10 +40,12 @@ namespace DungeonCrawlers.Game
         private Text _itemPower;
         private Button _wear;
         private Button _sell;
+        private Button _disenchant;
         private Button _reforge;
         private Button _reroll;
         private Button _wearBest;
         private Button _sellRest;
+        private Button _disenchantRest;
         private Button _mystery;
 
         private ItemSlot _itemSlot;
@@ -54,7 +57,7 @@ namespace DungeonCrawlers.Game
         /// <summary>The random bonus the smith would change, or -1.</summary>
         private int _bonus = -1;
 
-        /// <summary>What a second press on the same button would sell.</summary>
+        /// <summary>What a second press on the same button would sell or disenchant.</summary>
         private object _selling;
 
         private void BuildGearPage(Transform body)
@@ -96,14 +99,16 @@ namespace DungeonCrawlers.Game
             _itemPower = ItemLine(panel, 17, -210f, 40f);
             _itemPower.horizontalOverflow = HorizontalWrapMode.Wrap;
             _itemPower.color = ItemInfo.ColorOf(Rarity.Legendary);
-            _wear = ItemAction(panel, 0, WearOrTakeOff);
-            _sell = ItemAction(panel, 1, SellItem);
-            _reforge = ItemAction(panel, 2, () => Work(_profile.Reforge(ShownItem)));
-            _reroll = ItemAction(panel, 3, () => Work(_profile.Reroll(ShownItem, _bonus, _chosen)));
+            _wear = ItemAction(panel, 0, 0, 3, WearOrTakeOff);
+            _sell = ItemAction(panel, 0, 1, 3, SellItem);
+            _disenchant = ItemAction(panel, 0, 2, 3, DisenchantItem);
+            _reforge = ItemAction(panel, 1, 0, 2, () => Work(_profile.Reforge(ShownItem)));
+            _reroll = ItemAction(panel, 1, 1, 2, () => Work(_profile.Reroll(ShownItem, _bonus, _chosen)));
 
             _wearBest = BottomAction(body, 0, WearBest);
             _sellRest = BottomAction(body, 1, SellRest);
-            _mystery = BottomAction(body, 2, BuyMystery);
+            _disenchantRest = BottomAction(body, 2, DisenchantRest);
+            _mystery = BottomAction(body, 3, BuyMystery);
         }
 
         private Text ItemLine(Transform panel, int size, float y, float height)
@@ -113,19 +118,20 @@ namespace DungeonCrawlers.Game
             return label;
         }
 
-        private Button ItemAction(Transform panel, int index, Action onClick)
+        /// <param name="count">How many buttons share the row.</param>
+        private Button ItemAction(Transform panel, int row, int column, int count, Action onClick)
         {
-            const float half = (ItemWidth - 30f) / 2f;
-            Button button = SmallButton(panel, TopLeft, "", new Vector2(12f + index % 2 * (half + 6f), -252f - index / 2 * 54f), new Vector2(half, 52f), onClick);
-            button.GetComponentInChildren<Text>().fontSize = 18;
+            float width = (ItemWidth - 24f - 6f * (count - 1)) / count;
+            Button button = SmallButton(panel, TopLeft, "", new Vector2(12f + column * (width + 6f), -252f - row * 54f), new Vector2(width, 52f), onClick);
+            button.GetComponentInChildren<Text>().fontSize = 17;
             return button;
         }
 
         private Button BottomAction(Transform body, int index, Action onClick)
         {
-            const float width = (SmithWidth - 12f) / 3f;
+            const float width = (SmithWidth - 18f) / 4f;
             Button button = SmallButton(body, TopLeft, "", new Vector2(SmithLeft + index * (width + 6f), -663f), new Vector2(width, 52f), onClick);
-            button.GetComponentInChildren<Text>().fontSize = 19;
+            button.GetComponentInChildren<Text>().fontSize = 18;
             return button;
         }
 
@@ -216,6 +222,15 @@ namespace DungeonCrawlers.Game
             Work(_profile.Sell(item));
         }
 
+        private void DisenchantItem()
+        {
+            Item item = _item;
+            if (item == null || item.Quality >= Rarity.Rare && !IsSure(_disenchant)) return;
+            _item = null;
+            _bonus = -1;
+            Work(_profile.Disenchant(item));
+        }
+
         private void WearBest()
         {
             ForgetItem();
@@ -227,6 +242,13 @@ namespace DungeonCrawlers.Game
             if (_profile.Leftovers.Count == 0 || !IsSure(_sellRest)) return;
             ForgetItem();
             Work(_profile.SellLeftovers());
+        }
+
+        private void DisenchantRest()
+        {
+            if (_profile.Leftovers.Count == 0 || !IsSure(_disenchantRest)) return;
+            ForgetItem();
+            Work(_profile.DisenchantLeftovers());
         }
 
         private void BuyMystery()
@@ -262,13 +284,13 @@ namespace DungeonCrawlers.Game
 
         /// <summary>What a hero could wear in one place, the best first.</summary>
         private Item[] BagOf(HeroProgress hero, ItemSlot slot) =>
-            _profile.Bag.Where(i => i.Slot == slot && i.Kind.IsFor(hero.Type)).OrderByDescending(i => i.WorthFor(hero.Type)).ToArray();
+            _profile.Bag.Where(i => i.Slot == slot && _profile.CanWear(hero, i)).OrderByDescending(i => i.WorthFor(hero.Type)).ToArray();
 
         private static int BagPerPage(int items) => items <= BagRows ? BagRows : BagRows - 1;
 
         private void RefreshGear()
         {
-            _smith.Details.text = $"Green is better than what is worn, red is worse. Bag: {_profile.Bag.Count()} of {Profile.BagSize}.";
+            _smith.Details.text = $"Wearing gear binds it. Bag: {_profile.Bag.Count()} of {Profile.BagSize}. Essence: {_profile.Essence:N0}.";
             // It may have been sold to make room.
             if (_item != null && !_profile.CanWear(_chosen, _item)) _item = null;
             for (int i = 0; i < _worn.Length; i++)
@@ -285,12 +307,16 @@ namespace DungeonCrawlers.Game
             RefreshBag();
             RefreshItem();
 
-            int leftovers = _profile.Leftovers.Count, price = _profile.MysteryPrice;
+            IReadOnlyList<Item> spare = _profile.Leftovers;
+            int leftovers = spare.Count, price = _profile.MysteryPrice;
             bool canImprove = _profile.Party.Any(_profile.HasUpgrade);
-            SetAction(_wearBest, "Party wears the best", canImprove ? UiKit.Gold : UiKit.Muted);
-            SetAction(_sellRest, leftovers == 0 ? "Nothing to clear out"
+            SetAction(_wearBest, "Wear the best\nBinds to the wearer", canImprove ? UiKit.Gold : UiKit.Muted);
+            SetAction(_sellRest, leftovers == 0 ? "Nothing to sell"
                 : _selling == (object)_sellRest ? $"Sell {leftovers} for good?"
-                : $"Sell {leftovers} spare items\n{_profile.Leftovers.Sum(Profile.SellPrice):N0} gold", leftovers == 0 ? UiKit.Muted : Color.white);
+                : $"Sell {leftovers} spare items\n{spare.Sum(Profile.SellPrice):N0} gold", leftovers == 0 ? UiKit.Muted : Color.white);
+            SetAction(_disenchantRest, leftovers == 0 ? "Nothing to\ndisenchant"
+                : _selling == (object)_disenchantRest ? $"Destroy {leftovers}\nfor good?"
+                : $"Disenchant {leftovers}\n{spare.Sum(Profile.EssenceFrom):N0} essence", leftovers == 0 ? UiKit.Muted : Color.white);
             SetAction(_mystery, $"Mystery {_itemSlot.ToString().ToLowerInvariant()}\n{price:N0} gold", _profile.Gold >= price ? UiKit.Gold : CannotAfford);
         }
 
@@ -340,8 +366,8 @@ namespace DungeonCrawlers.Game
             Item item = ShownItem;
             bool isWorn = item != null && _item == null;
             foreach (Button button in new[] { _wear, _reforge, _reroll }) button.gameObject.SetActive(item != null);
-            _sell.gameObject.SetActive(item != null && !isWorn);
-            _itemKind.text = item == null ? "Pick one from the bag, or buy a mystery item." : ItemInfo.Describe(item) + (isWorn ? ", worn" : "");
+            foreach (Button button in new[] { _sell, _disenchant }) button.gameObject.SetActive(item != null && !isWorn);
+            _itemKind.text = item == null ? "Pick one from the bag, or buy a mystery item." : ItemInfo.Describe(item) + (isWorn ? ", worn" : item.IsBound ? $", {Profile.NameOf(_chosen)}'s" : "");
             _itemName.text = item == null ? $"No {_itemSlot.ToString().ToLowerInvariant()}" : item.Name;
             _itemName.color = item == null ? UiKit.Muted : ItemInfo.ColorOf(item.Quality);
             _itemMain.text = item == null ? "" : $"{item.MainText}\n<size=16>{ItemInfo.Extras(item)}</size>";
@@ -358,15 +384,15 @@ namespace DungeonCrawlers.Game
             }
 
             if (item == null) return;
-            SetAction(_wear, isWorn ? "Take off" : "Wear", !isWorn && _profile.GainFrom(_chosen, item) > 0f ? UiKit.Gold : Color.white);
+            SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : $"Wear\nBinds to {Profile.NameOf(_chosen)}", !isWorn && _profile.GainFrom(_chosen, item) > 0f ? UiKit.Gold : Color.white);
             SetAction(_sell, _selling == (object)item ? "Sell for good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
+            SetAction(_disenchant, _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} essence", Color.white);
             bool canGrow = item.Level < _profile.SmithLevel;
-            SetAction(_reforge, canGrow ? $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold" : "Best level for now",
+            SetAction(_reforge, canGrow ? $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} ess." : "Best level for now",
                 !canGrow ? UiKit.Muted : _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);
-            int price = Profile.RerollPrice(item);
             _reroll.gameObject.SetActive(item.Affixes.Count > 0);
-            SetAction(_reroll, _bonus < 0 ? "Press a bonus\nto change it" : $"Change this bonus\n{price:N0} gold",
-                _bonus < 0 ? UiKit.Muted : _profile.Gold >= price ? UiKit.Gold : CannotAfford);
+            SetAction(_reroll, _bonus < 0 ? "Press a bonus\nto change it" : $"Change this bonus\n{Profile.RerollPrice(item):N0} gold, {Profile.RerollEssence(item):N0} ess.",
+                _bonus < 0 ? UiKit.Muted : _profile.CanReroll(item, _bonus) ? UiKit.Gold : CannotAfford);
         }
 
         private static void SetAction(Button button, string text, Color color)

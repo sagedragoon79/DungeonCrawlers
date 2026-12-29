@@ -38,28 +38,33 @@ namespace DungeonCrawlers.Sim
         /// <summary>Leaves out items this version of the game does not know. They stay in the save.</summary>
         public static IEnumerable<Item> WornItems(HeroProgress hero) => hero.Items.Where(i => i.Kind != null);
 
-        public bool CanWear(HeroProgress hero, Item item) => Data.Bag.Contains(item) && item.Kind != null && item.Kind.IsFor(hero.Type);
+        /// <summary>An item that someone else has worn stays theirs.</summary>
+        public bool CanWear(HeroProgress hero, Item item) =>
+            Data.Bag.Contains(item) && item.Kind != null && item.Kind.IsFor(hero.Type) && (!item.IsBound || item.BoundTo == KeyOf(hero));
 
         /// <summary>How much better an item is than what the hero has in its place. Below zero it is worse.</summary>
         public float GainFrom(HeroProgress hero, Item item) =>
             item.WorthFor(hero.Type) - (WornBy(hero, item.Slot)?.WorthFor(hero.Type) ?? 0f);
 
-        /// <summary>Puts on an item from the bag. What the hero wore goes into the bag.</summary>
+        /// <summary>Puts on an item from the bag, which binds it to the hero. What the hero wore goes into the bag.</summary>
         public bool Wear(HeroProgress hero, Item item)
         {
             if (!CanWear(hero, item)) return false;
             TakeOff(hero, item.Slot);
             Data.Bag.Remove(item);
             hero.Items.Add(item);
+            item.BoundTo = KeyOf(hero);
             item.IsNew = false;
             return true;
         }
 
+        /// <summary>The item goes into the bag, but only the same hero can put it on again.</summary>
         public bool TakeOff(HeroProgress hero, ItemSlot slot)
         {
             Item worn = WornBy(hero, slot);
             if (worn == null) return false;
             hero.Items.Remove(worn);
+            worn.BoundTo = KeyOf(hero);
             Data.Bag.Add(worn);
             return true;
         }
@@ -87,7 +92,7 @@ namespace DungeonCrawlers.Sim
                     if (gain > best.Gain) best = (hero, item, gain);
                 }
 
-                // Every change makes the party better in total, so this ends.
+                // Each hero takes their best at once, so nothing is bound only to be replaced.
                 if (!Wear(best.Hero, best.Item)) return changes;
                 changes++;
             }
@@ -104,9 +109,12 @@ namespace DungeonCrawlers.Sim
             return true;
         }
 
-        /// <summary>What nobody in the party would be better off with. Legendary items are left for the player to decide.</summary>
+        /// <summary>
+        /// What nobody in the party, nor the hero it belongs to, would be better off with. Legendary items are left for the
+        /// player to decide.
+        /// </summary>
         public IReadOnlyList<Item> Leftovers =>
-            Bag.Where(i => i.Quality != Rarity.Legendary && !Party.Any(h => CanWear(h, i) && GainFrom(h, i) > 0f)).ToArray();
+            Bag.Where(i => i.Quality != Rarity.Legendary && !(i.IsBound ? Known : Party).Any(h => CanWear(h, i) && GainFrom(h, i) > 0f)).ToArray();
 
         /// <returns>False when there is nothing to sell.</returns>
         public bool SellLeftovers()
@@ -139,7 +147,8 @@ namespace DungeonCrawlers.Sim
         public static int RerollPrice(Item item) =>
             (int)MathF.Min(1e9f, Prices.RoundDown(RerollCost * PriceAt(item.Level) * MathF.Pow(RerollGrowth, Math.Min(item.Rerolls, 30))));
 
-        public bool CanReroll(Item item, int affix) => affix >= 0 && affix < item.Affixes.Count && Gold >= RerollPrice(item);
+        public bool CanReroll(Item item, int affix) =>
+            affix >= 0 && affix < item.Affixes.Count && Gold >= RerollPrice(item) && Data.Essence >= RerollEssence(item);
 
         /// <summary>Swaps one bonus of an item for another random one.</summary>
         /// <param name="affix">Index in <see cref="Item.Affixes"/>.</param>
@@ -148,6 +157,7 @@ namespace DungeonCrawlers.Sim
         {
             if (!CanReroll(item, affix)) return false;
             Data.Gold -= RerollPrice(item);
+            Data.Essence -= RerollEssence(item);
             item.Rerolls++;
             // Rolled while the old one is still there, so it is always a different one.
             item.Affixes[affix] = ItemRoller.RollAffix(_random, item, hero.Type);
@@ -156,13 +166,14 @@ namespace DungeonCrawlers.Sim
 
         public int ReforgePrice(Item item) => Prices.RoundDown(ReforgeCost * ReforgeFactors[(int)item.Quality] * PriceAt(SmithLevel));
 
-        public bool CanReforge(Item item) => item.Level < SmithLevel && Gold >= ReforgePrice(item);
+        public bool CanReforge(Item item) => item.Level < SmithLevel && Gold >= ReforgePrice(item) && Data.Essence >= ReforgeEssence(item);
 
         /// <summary>Raises an item to the level of the deepest dungeon that is open.</summary>
         public bool Reforge(Item item)
         {
             if (!CanReforge(item)) return false;
             Data.Gold -= ReforgePrice(item);
+            Data.Essence -= ReforgeEssence(item);
             item.RaiseTo(SmithLevel);
             return true;
         }

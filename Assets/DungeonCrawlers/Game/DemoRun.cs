@@ -75,6 +75,7 @@ namespace DungeonCrawlers.Game
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
             foreach (Rune rune in Rune.All) Profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 2 });
+            Profile.Data.Essence = 40;
             var random = new SimRandom(7);
             for (int i = 0; i < Profile.Party.Length; i++)
             {

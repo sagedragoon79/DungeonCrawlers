@@ -421,11 +421,14 @@ Enemies, champions, chests, goblins and bosses drop weapons, armour and charms w
 
 Deeper dungeons and deeper floors drop better items. There are 17 kinds, and each class uses only some of them: a Ranger shoots a bow or crossbow. Most drops suit someone in the party.
 
-The blacksmith's page shows how much better or worse each item in the bag is for the chosen hero. "Party wears the best" dresses all four heroes at once. The blacksmith can also:
+The blacksmith's page shows how much better or worse each item in the bag is for the chosen hero. "Wear the best" dresses all four heroes at once. The blacksmith can also:
 
 - change one bonus of an item for another random one, for a higher price each time;
 - reforge an old favourite to the level of the deepest open dungeon;
-- sell a mystery item of the chosen kind, which is at least magic.
+- sell a mystery item of the chosen kind, which is at least magic;
+- disenchant items into essence. Changing a bonus and reforging cost essence as well as gold. A reforge takes about as much as two items of the same rarity hold.
+
+An item belongs to the first hero who puts it on. That hero can take it off and wear it again, but nobody else can: it can only be sold or disenchanted. What heroes wore in older saves is theirs too.
 
 The bag holds 60 items. When it is full, the least valuable one is sold. Gear from before there was loot becomes an item with the hero's name that is at least as good, and keeps its runes.
 

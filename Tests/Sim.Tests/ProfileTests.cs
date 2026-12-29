@@ -542,6 +542,7 @@ namespace DungeonCrawlers.Tests
             }
 
             profile.WearBest();
+            profile.DisenchantLeftovers();
             // Half goes into new items for the weakest slot, the rest into the bonuses of what they wear.
             int budget = profile.Gold / 2;
             while (profile.MysteryPrice <= profile.Gold - budget)
