@@ -417,7 +417,8 @@ Enemies, champions, chests, goblins and bosses drop weapons, armour and charms w
 | Common | White | Only what every item of its kind has |
 | Magic | Blue | 1 or 2 random ones |
 | Rare | Yellow | 3 or 4 random ones |
-| Legendary | Orange | 3 random ones and a power of its own, such as a star that falls on the biggest crowd |
+| Set | Purple | 3 or 4 random ones, all numbers 12% bigger than on a rare item, and what the pieces of a class set do together |
+| Legendary | Orange | 3 or 4 random ones, all numbers 24% bigger than on a rare item, and a power of its own, such as a star that falls on the biggest crowd |
 
 Deeper dungeons and deeper floors drop better items. There are 17 kinds, and each class uses only some of them: a Ranger shoots a bow or crossbow. Most drops suit someone in the party.
 
@@ -431,6 +432,26 @@ The blacksmith's page shows how much better or worse each item in the bag is for
 An item belongs to the first hero who puts it on. That hero can take it off and wear it again, but nobody else can: it can only be sold or disenchanted. What heroes wore in older saves is theirs too.
 
 The bag holds 60 items. When it is full, the least valuable one is sold. Gear from before there was loot becomes an item with the hero's name that is at least as good, and keeps its runes.
+
+### Class sets
+
+Every class has a set of three items: a weapon, armour and a charm. Only that class can wear them. Two pieces give a small bonus, and all three change how the class fights. The numbers are in `SimConfig`, and the rules in `CombatSim.Sets.cs`.
+
+| Class | Set | Two pieces | All three |
+| --- | --- | --- | --- |
+| Paladin | Dawnguard | Health +12% | The button ability also shields the whole party, which takes 35% less damage for 4 seconds. |
+| Ranger | Thousand Quills | Attack speed +8% | Every fourth attack also shoots in all directions. |
+| Wizard | Threefold Star | Power of abilities +15% | Every third attack splits into three, and the two new shots hit twice as hard. |
+| Cleric | Overflowing Grace | Healing +15% | Healing that nobody needs becomes holy fire around the Cleric. |
+| Rogue | Night's Edge | Critical damage +30% | Every critical hit brings the button ability back 0.9 seconds sooner. |
+| Druid | Wildheart | Ability recharge +12% | Every fourth attack roots everyone around its target and heals the party by 2%. |
+| Warlock | Soulbinder | Damage and healing +8% | Every sixth cursed enemy that dies rises and fights for the Warlock for 8 seconds. |
+| Barbarian | Red Harvest | Damage returned as health +0.5% | Every kill makes the Barbarian hit 3% harder, up to 75%. It lasts until 4 seconds pass without one. |
+| Fighter | Unbroken Line | Damage blocked +7% | Every third attack also strikes everyone around the Fighter and throws them back. |
+| Bard | Grand Finale | Ability recharge +12% | The button ability also readies everyone's automatic ability, and the party attacks 15% faster for 5 seconds. |
+| Shaman | Storm Circle | Damage and healing +8% | Every fourth attack calls lightning down on five enemies around the party. |
+
+From item level 10 on, every boss and the Gravewarden can leave a piece for someone in the party, with a chance of 40% that grows to 80% deeper down. This roll is separate from all other loot. A set piece that is disenchanted also leaves a relic shard, and three shards make a missing piece.
 
 ### Trinkets
 

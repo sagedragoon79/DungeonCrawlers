@@ -81,6 +81,33 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void SetPiecesAreBetweenRareAndLegendary()
+        {
+            foreach (ItemSlot slot in AllSlots)
+            foreach (int level in new[] { 10, 16, 25 })
+            {
+                float Average(Rarity rarity) => Enumerable.Range(1, 200).Average(seed =>
+                    Make(HeroClass.Ranger, slot, rarity, level, seed).Bonuses.Sum(b => b.Affix.WorthOf(b.Value)));
+                float rare = Average(Rarity.Rare), set = Average(Rarity.Set), legendary = Average(Rarity.Legendary);
+                Assert.That(set, Is.GreaterThan(rare * 1.02f));
+                Assert.That(legendary, Is.GreaterThan(set * 1.05f));
+            }
+        }
+
+        [Test]
+        public void OldLegendaryItemsGetTheBetterNumbersOnce()
+        {
+            var item = new Item { Base = "bow", Name = "Kingsbane", Rarity = "Legendary", Level = 10, Main = 50, Implicit = 5, Power = "kingsbane" };
+            item.Affixes.Add(new Rank { Id = Affix.Health.Id, Value = 10 });
+            var profile = new Profile();
+            profile.Data.Bag.Add(item);
+            profile = new Profile(profile.Data);
+            Assert.That((item.Main, item.Implicit, item.Affixes[0].Value), Is.EqualTo((62, 6, 12)));
+            profile = new Profile(profile.Data);
+            Assert.That(item.Main, Is.EqualTo(62));
+        }
+
+        [Test]
         public void EveryBonusDoesWhatItSays()
         {
             foreach (Affix affix in Affix.All.Where(a => a != Affix.Luck))
@@ -101,7 +128,7 @@ namespace DungeonCrawlers.Tests
                 return Enumerable.Range(0, 5000).Count(i => ItemRoller.RollRarity(random, Rarity.Common, luck) >= Rarity.Rare);
             }
 
-            Assert.That(Good(1f), Is.InRange(1100, 1400));
+            Assert.That(Good(1f), Is.InRange(1050, 1350));
             Assert.That(Good(1.5f), Is.GreaterThan(Good(1f) * 1.35f));
 
             var profile = new Profile();
@@ -215,7 +242,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.CanReforge(item), Is.False);
             Assert.That(profile.Disenchant(item), Is.False, "not while someone wears it");
 
-            foreach (Rarity rarity in Enum.GetValues(typeof(Rarity)))
+            foreach (Rarity rarity in new[] { Rarity.Common, Rarity.Magic, Rarity.Rare, Rarity.Legendary })
                 for (int i = 0; i < 4; i++) profile.Data.Bag.Add(Make(hero.Type, ItemSlot.Charm, rarity, 20, i));
             int worth = profile.Bag.Sum(Profile.EssenceFrom), gold = profile.Gold;
             foreach (Item spare in profile.Bag.ToArray()) Assert.That(profile.Disenchant(spare));
@@ -285,7 +312,7 @@ namespace DungeonCrawlers.Tests
             string[] bonuses = item.Affixes.Select(a => a.Id).ToArray();
             Assert.That(profile.Reforge(item));
             Assert.That(item.Level, Is.EqualTo(20));
-            Assert.That(item.Main, Is.EqualTo(Item.MainAt(ItemSlot.Weapon, 20)).Within(1));
+            Assert.That(item.Main, Is.EqualTo(Item.MainAt(ItemSlot.Weapon, 20) * 1.24f).Within(2));
             Assert.That(item.WorthFor(HeroClass.Bard), Is.GreaterThan(before * 1.4f));
             Assert.That(item.Affixes.Select(a => a.Id), Is.EqualTo(bonuses));
             Assert.That(profile.Reforge(item), Is.False, "it is as good as it gets for now");

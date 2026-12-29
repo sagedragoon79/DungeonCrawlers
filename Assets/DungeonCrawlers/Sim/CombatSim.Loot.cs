@@ -41,10 +41,26 @@ namespace DungeonCrawlers.Sim
 
         private int LootLevel => Math.Clamp(Config.Depth + Floor - 1, 1, Item.MaxLevel);
 
-        private void DropItem(Vector2 position, Rarity atLeast = Rarity.Common)
+        private void DropItem(Vector2 position, Rarity atLeast = Rarity.Common) =>
+            Place(ItemRoller.Drop(_lootRandom, LootLevel, Wearers, atLeast, Config.Luck), position);
+
+        /// <summary>Set pieces have a chance of their own, so luck and the odds of other items do not change it.</summary>
+        private void MaybeDropSetPiece(Vector2 position)
         {
-            if (_wearers.Count == 0) _wearers.AddRange(Heroes.Select(h => h.Class));
-            Item item = ItemRoller.Drop(_lootRandom, LootLevel, _wearers, atLeast, Config.Luck);
+            if (_lootRandom.Next() < Config.SetPieceChanceAt(LootLevel)) Place(ItemRoller.DropSetPiece(_lootRandom, LootLevel, Wearers), position);
+        }
+
+        private IReadOnlyList<HeroClass> Wearers
+        {
+            get
+            {
+                if (_wearers.Count == 0) _wearers.AddRange(Heroes.Select(h => h.Class));
+                return _wearers;
+            }
+        }
+
+        private void Place(Item item, Vector2 position)
+        {
             float angle = _lootRandom.Angle();
             position = ClampToRoom(position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 0.7f, 0.5f);
             _itemDrops.Add(new ItemDrop(item, position));

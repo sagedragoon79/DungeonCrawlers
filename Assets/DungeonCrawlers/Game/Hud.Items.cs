@@ -15,6 +15,12 @@ namespace DungeonCrawlers.Game
         {
             if (simEvent.Type != SimEventType.ItemTaken) return false;
             Item item = sim.FoundItems[simEvent.Subject];
+            if (item.ItemSet != null)
+            {
+                ShowBanner(_kit.Art.Items[item.Base], ItemInfo.ColorOf(item.Quality), $"{item.ItemSet.Class} set: {item.Name}!");
+                return true;
+            }
+
             if (item.Quality == Rarity.Legendary)
             {
                 ShowBanner(_kit.Art.Items[item.Base], ItemInfo.ColorOf(item.Quality), $"Legendary {item.Kind.Name.ToLowerInvariant()}: {item.Name}!");

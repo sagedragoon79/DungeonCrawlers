@@ -11,7 +11,7 @@ namespace DungeonCrawlers.Game
     {
         private const float SmithLeft = 320f;
         private const float SmithWidth = 740f;
-        private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets" };
+        private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets", "Class set" };
 
         /// <summary>A rune or trinket to buy, with a button beside it to use it or put it away.</summary>
         private sealed class EquipmentRow
@@ -57,6 +57,7 @@ namespace DungeonCrawlers.Game
             }
 
             BuildGearPage(_smithBodies[0].transform);
+            BuildSetPage(_smithBodies[3].transform);
             for (int i = 0; i < _runes.Length; i++)
             {
                 Rune rune = Rune.All[i];
@@ -105,9 +106,11 @@ namespace DungeonCrawlers.Game
             _smithDots[0].enabled = _profile.HasUpgrade(_chosen);
             _smithDots[1].enabled = CanCarve(_chosen);
             _smithDots[2].enabled = NeedsTrinket(_chosen);
+            _smithDots[3].enabled = CanMakePiece(_chosen);
             if (_smithPage == 0) RefreshGear();
             else if (_smithPage == 1) RefreshRunes();
-            else RefreshTrinkets();
+            else if (_smithPage == 2) RefreshTrinkets();
+            else RefreshSet();
         }
 
         private void RefreshRunes()
@@ -154,7 +157,7 @@ namespace DungeonCrawlers.Game
             row.UseLabel.color = isUsed ? Done : Color.white;
         }
 
-        private bool HasSmithNews(HeroProgress hero) => _profile.HasUpgrade(hero) || CanCarve(hero) || NeedsTrinket(hero);
+        private bool HasSmithNews(HeroProgress hero) => _profile.HasUpgrade(hero) || CanCarve(hero) || NeedsTrinket(hero) || CanMakePiece(hero);
 
         private bool CanCarve(HeroProgress hero) => Rune.All.Any(r => _profile.CanCarve(hero, r));
 

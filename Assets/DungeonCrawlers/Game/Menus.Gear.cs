@@ -98,7 +98,6 @@ namespace DungeonCrawlers.Game
 
             _itemPower = ItemLine(panel, 17, -210f, 40f);
             _itemPower.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _itemPower.color = ItemInfo.ColorOf(Rarity.Legendary);
             _wear = ItemAction(panel, 0, 0, 3, WearOrTakeOff);
             _sell = ItemAction(panel, 0, 1, 3, SellItem);
             _disenchant = ItemAction(panel, 0, 2, 3, DisenchantItem);
@@ -371,7 +370,9 @@ namespace DungeonCrawlers.Game
             _itemName.text = item == null ? $"No {_itemSlot.ToString().ToLowerInvariant()}" : item.Name;
             _itemName.color = item == null ? UiKit.Muted : ItemInfo.ColorOf(item.Quality);
             _itemMain.text = item == null ? "" : $"{item.MainText}\n<size=16>{ItemInfo.Extras(item)}</size>";
-            _itemPower.text = item?.LegendaryPower?.Description ?? "";
+            _itemPower.text = item?.LegendaryPower?.Description
+                ?? (item?.ItemSet == null ? "" : $"{item.ItemSet.Name}, {Profile.PiecesWorn(_chosen)} of {ItemSet.FullCount} worn. The Class set page tells what it does.");
+            _itemPower.color = ItemInfo.ColorOf(item?.Quality ?? Rarity.Common);
             if (item == null || _bonus >= item.Affixes.Count) _bonus = -1;
             for (int i = 0; i < _bonuses.Length; i++)
             {
@@ -386,7 +387,7 @@ namespace DungeonCrawlers.Game
             if (item == null) return;
             SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : $"Wear\nBinds to {Profile.NameOf(_chosen)}", !isWorn && _profile.GainFrom(_chosen, item) > 0f ? UiKit.Gold : Color.white);
             SetAction(_sell, _selling == (object)item ? "Sell for good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
-            SetAction(_disenchant, _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} essence", Color.white);
+            SetAction(_disenchant, _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} {(item.ItemSet == null ? "essence" : "ess., shard")}", Color.white);
             bool canGrow = item.Level < _profile.SmithLevel;
             SetAction(_reforge, canGrow ? $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} ess." : "Best level for now",
                 !canGrow ? UiKit.Muted : _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);

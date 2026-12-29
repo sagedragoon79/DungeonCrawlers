@@ -17,7 +17,7 @@ namespace DungeonCrawlers.Sim
         private const float EssenceGrowth = 0.1f;
 
         // Indexed by rarity.
-        private static readonly float[] EssenceInside = { 1f, 2f, 5f, 15f };
+        private static readonly float[] EssenceInside = { 1f, 2f, 5f, 15f, 15f };
 
         public int Essence => Data.Essence;
 
@@ -33,6 +33,7 @@ namespace DungeonCrawlers.Sim
         {
             if (!Data.Bag.Remove(item)) return false;
             Data.Essence += EssenceFrom(item);
+            if (item.ItemSet != null) Data.RelicShards++;
             return true;
         }
 

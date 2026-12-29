@@ -38,6 +38,20 @@ namespace DungeonCrawlers.Sim
         public readonly IReadOnlyList<LegendaryPower> Powers;
         private readonly int _powers;
 
+        /// <summary>The set the hero wears all pieces of, or null.</summary>
+        public readonly ItemSet Set;
+
+        /// <summary>Recent kills of a Red Harvest, and the seconds until they are forgotten.</summary>
+        public int Harvest;
+        internal float HarvestTime;
+
+        /// <summary>Healing that an Overflowing Grace has not turned into fire yet, and the seconds until it does.</summary>
+        internal float WastedHealing;
+        internal float GraceWait;
+
+        /// <summary>Cursed enemies that have died since a Soulbinder last raised one.</summary>
+        internal int SoulsBound;
+
         /// <summary>Automatic attacks in this run.</summary>
         internal int Attacks;
 
@@ -153,6 +167,7 @@ namespace DungeonCrawlers.Sim
             TrinketRank = setup.TrinketRank;
             Powers = setup.Powers.ToArray();
             foreach (LegendaryPower power in Powers) _powers |= 1 << (int)power.Kind;
+            Set = setup.Set;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
@@ -220,6 +235,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Index of the hero whose curse this is.</summary>
         public int CursedBy;
 
+        /// <summary>It died under a curse, which has burst since.</summary>
+        internal bool WasCursed;
+
         /// <summary>A Wraith that was a soul. It is worth little and leaves no soul of its own.</summary>
         public bool IsRisen;
 
@@ -268,6 +286,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Raised ones crumble when their seconds run out.</summary>
         public bool IsRaised;
         public float Life;
+
+        /// <summary>Raised by a Soulbinder and not by a button.</summary>
+        public bool IsBound;
     }
 
     /// <summary>An arrow or bolt that hurts heroes.</summary>
@@ -561,6 +582,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>A legendary item did something. Subject is the <see cref="PowerKind"/>.</summary>
         PowerReleased,
+
+        /// <summary>A full set of items did something. Subject is the index of the hero.</summary>
+        SetReleased,
 
         /// <summary>Subject is the index of the shrine.</summary>
         ShrineAppeared,

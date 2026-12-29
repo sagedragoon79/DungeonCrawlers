@@ -95,6 +95,7 @@ namespace DungeonCrawlers.Sim
                 hero.SignatureWait = hero.Stats.SignatureCooldown;
                 MaybeDouble(hero);
                 ReleaseCharmPower(hero);
+                ReleaseSetAbility(i);
                 // These do all their work at once; the others keep going.
                 bool instant = hero.Stats.SignatureDuration <= 0f || hero.Stats.Signature == Signature.Blizzard || hero.Stats.Signature == Signature.ShadowStrike ||
                                hero.Stats.Signature == Signature.Encore || hero.Stats.Signature == Signature.Blastnova;
@@ -503,6 +504,7 @@ namespace DungeonCrawlers.Sim
 
                 ReleaseRunes(h, target, at);
                 ReleaseWeaponPower(h, at);
+                ReleaseSetAttack(h, at);
             }
         }
 
@@ -822,7 +824,7 @@ namespace DungeonCrawlers.Sim
             if (enemy.Health <= 0f) return 0f;
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
-            damage *= PatronDamage(hero, enemy) * LegendaryDamage(hero, enemy);
+            damage *= PatronDamage(hero, enemy) * LegendaryDamage(hero, enemy) * HarvestDamage(hero);
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
@@ -835,6 +837,7 @@ namespace DungeonCrawlers.Sim
             if (critChance > 0f && _random.Next() < critChance)
             {
                 damage *= stats.CritDamage;
+                HastenNight(hero);
                 Emit(SimEventType.CriticalHit, enemy.Position, Vector2.Zero, enemy.Radius, heroIndex);
             }
 
@@ -861,6 +864,7 @@ namespace DungeonCrawlers.Sim
                     ref Enemy enemy = ref _enemies[i];
                     if (enemy.Health > 0f || enemy.CurseTime <= 0f) continue;
                     enemy.CurseTime = 0f;
+                    enemy.WasCursed = true;
                     burst = true;
                     HeroStats stats = Heroes[enemy.CursedBy].Stats;
                     Emit(SimEventType.CurseBurst, enemy.Position, Vector2.Zero, stats.CurseRadius, enemy.CursedBy);

@@ -9,7 +9,10 @@ namespace DungeonCrawlers.Sim
         Common,
         Magic,
         Rare,
-        Legendary
+        Legendary,
+
+        /// <summary>Part of an <see cref="ItemSet"/>. Never rolled, only dropped by bosses or made from shards.</summary>
+        Set
     }
 
     /// <summary>
@@ -56,11 +59,17 @@ namespace DungeonCrawlers.Sim
         /// <summary>Id of a <see cref="LegendaryPower"/>, or empty.</summary>
         public string Power = "";
 
+        /// <summary>Id of the <see cref="Sim.ItemSet"/> it is a piece of, or empty.</summary>
+        public string Set = "";
+
         /// <summary>How often the blacksmith has changed a bonus. It gets dearer each time.</summary>
         public int Rerolls;
 
         /// <summary>The class and number of the hero who put it on first, such as "Ranger 2". Empty while it is anyone's.</summary>
         public string BoundTo = "";
+
+        /// <summary>Its numbers already include <see cref="StrengthOf"/>. False for items from before 2026-12-30.</summary>
+        public bool IsTempered;
 
         /// <summary>The player has not looked at it yet.</summary>
         public bool IsNew;
@@ -77,6 +86,12 @@ namespace DungeonCrawlers.Sim
         /// <returns>Null for an item without one.</returns>
         public LegendaryPower LegendaryPower => LegendaryPower.Find(Power);
 
+        /// <returns>Null for an item without one.</returns>
+        public ItemSet ItemSet => ItemSet.Find(Set);
+
+        /// <summary>Whether a hero of a class can use it. Set pieces are for one class only.</summary>
+        public bool IsFor(HeroClass heroClass) => Kind.IsFor(heroClass) && (ItemSet == null || ItemSet.Class == heroClass);
+
         /// <summary>The bonuses this version of the game knows.</summary>
         public IEnumerable<(Affix Affix, int Value)> KnownAffixes =>
             Affixes.Select(a => (Affix: Affix.Find(a.Id), a.Value)).Where(a => a.Affix != null);
@@ -88,7 +103,7 @@ namespace DungeonCrawlers.Sim
         public IEnumerable<(Affix Affix, int Value)> Bonuses =>
             new[] { (MainAffix(Slot), Main), (Kind.Implicit, Implicit) }.Concat(KnownAffixes);
 
-        /// <summary>One number to compare items for a hero of a class. About as much as this many percent of damage.</summary>
+        /// <summary>One number to compare items for a hero of a class. About as much as this many percent of damage. Leaves out what the pieces of a set do together.</summary>
         public float WorthFor(HeroClass heroClass) =>
             Bonuses.Where(b => b.Affix.IsFor(heroClass)).Sum(b => b.Affix.WorthOf(b.Value)) +
             (LegendaryPower == null ? 0f : PowerWorth) + SocketWorth * Math.Max(0, Sockets - 1);
@@ -101,6 +116,22 @@ namespace DungeonCrawlers.Sim
             slot == ItemSlot.Weapon ? Affix.Power : slot == ItemSlot.Armour ? Affix.Health : Affix.Recharge;
 
         private static string MainEffect(ItemSlot slot) => MainAffix(slot).Effect;
+
+        /// <summary>How much bigger every number is than on a rare item of the same level. Set pieces are halfway to legendary.</summary>
+        private static float StrengthOf(Rarity rarity) => rarity == Sim.Rarity.Legendary ? 1.24f : rarity == Sim.Rarity.Set ? 1.12f : 1f;
+
+        /// <summary>The value of a new bonus on this item.</summary>
+        internal int Strengthen(int value) => (int)MathF.Round(value * StrengthOf(Quality));
+
+        /// <summary>Gives an item the numbers its rarity deserves, once.</summary>
+        internal void Temper()
+        {
+            if (IsTempered) return;
+            IsTempered = true;
+            Main = Strengthen(Main);
+            Implicit = Strengthen(Implicit);
+            foreach (Rank rank in Affixes) rank.Value = Strengthen(rank.Value);
+        }
 
         /// <summary>Makes an old favourite as strong as if it came from deeper down. Every roll stays as good as it was.</summary>
         internal void RaiseTo(int level)

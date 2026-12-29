@@ -37,6 +37,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>What disenchanted items leave behind. Not in saves from before 2026-12-30.</summary>
         public int Essence;
 
+        /// <summary>What disenchanted set pieces leave behind as well. The blacksmith makes missing pieces from them.</summary>
+        public int RelicShards;
+
         /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
         public List<HeroProgress> Offers = new List<HeroProgress>();
 

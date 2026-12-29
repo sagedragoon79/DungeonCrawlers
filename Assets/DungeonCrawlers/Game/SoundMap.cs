@@ -33,6 +33,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.TechniqueHit: return Of(sim.Techniques[simEvent.Subject].Technique.Kind);
                 case SimEventType.PickupTaken: return (PickupType)simEvent.Subject == PickupType.Coins ? SoundKind.Coins : SoundKind.Pickup;
                 case SimEventType.ItemDropped: return (Rarity)simEvent.Subject >= Rarity.Rare ? SoundKind.RareItem : SoundKind.Item;
+                case SimEventType.SetReleased: return OfSet(sim.Heroes[simEvent.Subject].Class);
                 case SimEventType.EnemyDied: return simEvent.Radius > BigRadius ? SoundKind.Bones : SoundKind.Death;
                 case SimEventType.StoneSang:
                 case SimEventType.StoneStruck: return SoundKind.Chime1 + simEvent.Subject;
@@ -41,6 +42,20 @@ namespace DungeonCrawlers.Game
                 case SimEventType.SurpriseStarted:
                     return (SurpriseKind)simEvent.Subject == SurpriseKind.TreasureGoblin ? SoundKind.Goblin : SoundKind.Alarm;
                 default: return Of(simEvent.Type);
+            }
+        }
+
+        private static SoundKind OfSet(HeroClass heroClass)
+        {
+            switch (heroClass)
+            {
+                case HeroClass.Paladin:
+                case HeroClass.Cleric: return SoundKind.Holy;
+                case HeroClass.Druid: return SoundKind.Nature;
+                case HeroClass.Warlock: return SoundKind.Shadow;
+                case HeroClass.Bard: return SoundKind.Music;
+                case HeroClass.Shaman: return SoundKind.Zap;
+                default: return SoundKind.Arcane;
             }
         }
 
