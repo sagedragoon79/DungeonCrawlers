@@ -11,7 +11,6 @@ namespace DungeonCrawlers.Game
 
         /// <summary>In pixels of the picture, counted from the bottom left.</summary>
         private static readonly Vector2[] Torches = { new Vector2(124f, 905f), new Vector2(1274f, 905f) };
-        private static readonly Vector2[] Eyes = { new Vector2(2237f, 984f), new Vector2(2388f, 1001f) };
         private static readonly Color Fire = new Color(1f, 0.55f, 0.15f), Ember = new Color(1f, 0.7f, 0.25f), Rage = new Color(1f, 0.1f, 0.08f);
 
         private CoverImage _picture;
@@ -39,8 +38,10 @@ namespace DungeonCrawlers.Game
             // A slow breath, and now and then a flare.
             float flare = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(time * 0.9f)), 12f);
             float rage = 0.2f + 0.1f * Mathf.Sin(time * 2.4f) + 0.35f * flare;
-            foreach (Vector2 eye in Eyes)
+            Vector2 look = MovingPicture.Look(time);
+            foreach (Vector2 pupil in MovingPicture.Pupils)
             {
+                Vector2 eye = pupil + look;
                 AddLight(mesh, eye, 95f + 45f * flare, Rage, rage);
                 AddLight(mesh, eye, 30f, Ember, rage * 0.6f);
             }

@@ -15,7 +15,10 @@ namespace DungeonCrawlers.Game
 
         /// <summary>In pixels of the picture, counted from the bottom left like everything here.</summary>
         private static readonly Rect[] Flames = { new Rect(58f, 864f, 132f, 230f), new Rect(1208f, 864f, 132f, 230f) };
-        private static readonly Rect[] Eyes = { new Rect(2181f, 938f, 104f, 92f), new Rect(2338f, 957f, 104f, 92f) };
+
+        /// <summary>The middle of each pupil, and how far the picture bends around it. Beyond that starts the bone.</summary>
+        internal static readonly Vector2[] Pupils = { new Vector2(2237f, 984f), new Vector2(2388f, 1001f) };
+        private const float PupilReach = 38f;
 
         private CoverImage _picture;
 
@@ -39,7 +42,8 @@ namespace DungeonCrawlers.Game
             float time = Time.unscaledTime;
             for (int i = 0; i < Flames.Length; i++) AddPlace(mesh, Flames[i], spot => Flicker(spot, time + i * 37f));
             Vector2 look = Look(time);
-            foreach (Rect eye in Eyes) AddPlace(mesh, eye, spot => Turn(spot, look));
+            foreach (Vector2 pupil in Pupils)
+                AddPlace(mesh, new Rect(pupil - Vector2.one * PupilReach, Vector2.one * (2f * PupilReach)), spot => Turn(spot, look));
         }
 
         /// <param name="bend">How far the picture moves at a spot of the place, which is 1 wide and 1 high. Also in pixels.</param>
@@ -74,7 +78,7 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Holds still for a while, then glances somewhere else, mostly down at the heroes.</summary>
-        private static Vector2 Look(float time)
+        internal static Vector2 Look(float time)
         {
             const float hold = 2.3f;
             float turn = time / hold;
@@ -83,13 +87,13 @@ namespace DungeonCrawlers.Game
             return Vector2.Lerp(Target(glance - 1), Target(glance), moved);
         }
 
-        private static Vector2 Target(int glance) => new Vector2(9f * Mathf.Sin(glance * 2.4f) - 3f, 4f * Mathf.Sin(glance * 1.7f + 1f) - 3f);
+        private static Vector2 Target(int glance) => new Vector2(7f * Mathf.Sin(glance * 2.4f) - 2f, 3f * Mathf.Sin(glance * 1.7f + 1f) - 2f);
 
         private static Vector2 Turn(Vector2 spot, Vector2 look)
         {
-            // Only the inside of the socket moves, not the bone around it.
-            float inside = Mathf.Max(0f, 1f - ((spot - Vector2.one * 0.5f) * 2f).sqrMagnitude);
-            return look * Mathf.Min(1f, inside * 1.5f);
+            // The pupil moves as a whole. Around it the picture bends less and less.
+            float away = ((spot - Vector2.one * 0.5f) * 2f).magnitude;
+            return look * Mathf.SmoothStep(1f, 0f, (away - 0.35f) / 0.65f);
         }
     }
 }
