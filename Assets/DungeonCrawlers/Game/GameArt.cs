@@ -27,6 +27,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Everything that flashes, burns and bursts.</summary>
         public readonly EffectArt Effects = new EffectArt();
 
+        /// <summary>What enemies throw, and the marks on the floor that warn of it.</summary>
+        public readonly AttackArt Attacks = new AttackArt();
+
         /// <summary>Four walking frames each, indexed by <see cref="Sim.EnemyType"/>. The boss has its own list.</summary>
         public readonly Sprite[][] Enemies;
 
@@ -131,8 +134,6 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
         public readonly Sprite Arrow;
-        public readonly Sprite EnemyShot;
-        public readonly Sprite WebShot;
 
         /// <summary>White, to be coloured in.</summary>
         public readonly Sprite Note;
@@ -256,8 +257,6 @@ namespace DungeonCrawlers.Game
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");
             Arrow = _sheet.One("Arrow");
-            EnemyShot = _sheet.One("EnemyShot");
-            WebShot = _sheet.One("WebShot");
             Note = _sheet.One("Note");
             Pointer = _sheet.One("Pointer");
             Gate = _sheet.One("Gate");
