@@ -9,8 +9,24 @@ namespace DungeonCrawlers.Game
     // danger reaches, the fill how soon it comes, and what is drawn inside only what it is.
     public sealed partial class CombatView
     {
+        // Pictures from one sheet are drawn together only while nothing from another comes between them. So everything from
+        // the attack sheet that lies on the floor has its place right next to each other.
+
+        /// <summary>Above the pale circles and below the marks.</summary>
+        private const int PoolOrder = GroundOrder + 4;
+
         /// <summary>What is drawn inside a marked area, just below its outline.</summary>
-        private const int MarkOrder = DangerEdgeOrder - 1;
+        private const int MarkOrder = DangerEdgeOrder - 2;
+        private const int RoundEdgeOrder = DangerEdgeOrder - 1;
+
+        /// <summary>Dust that somebody kicks up. Not between the characters, where every cloud would be drawn on its own.</summary>
+        private const int DustOrder = BacklightOrder;
+
+        /// <summary>What falls from above, next to the shots.</summary>
+        private const int FallingOrder = EffectOrder + 4;
+
+        /// <summary>The share that is left of the party's effects where a boss is about to charge.</summary>
+        private const float LaneFade = 0.3f;
 
         /// <summary>For shots, which spin and flicker faster than anybody walks.</summary>
         private const float ShotFramesPerSecond = 12f;
@@ -34,6 +50,7 @@ namespace DungeonCrawlers.Game
         private const float WakeSeconds = 0.05f;
         private const float GatherSeconds = 0.06f;
 
+        private static readonly Color LaneArrows = new Color(1f, 0.86f, 0.5f);
         private static readonly Color GlowingCracks = new Color(1f, 0.55f, 0.15f, 0.85f);
         private static readonly Color BoneCracks = new Color(0.92f, 0.83f, 0.67f);
         private static readonly Color MudRipple = new Color(0.62f, 0.9f, 0.3f);
@@ -85,6 +102,7 @@ namespace DungeonCrawlers.Game
                 Hazard hazard = hazards[i];
                 bool warns = hazard.Warning > 0f;
                 Vector2 position = hazard.Position.ToUnity();
+                _hazards[i].sortingOrder = GroundOrder + 3;
                 _hazards[i].transform.position = _hazardWarnings[i].transform.position = position;
                 _hazardEdges[i].enabled = _hazardWarnings[i].enabled = warns;
                 if (!warns && hazard.Type == HazardType.Pool)
@@ -111,11 +129,12 @@ namespace DungeonCrawlers.Game
             }
 
             Match(_hazardMarks, marks, null, "Hazard mark", MarkOrder);
-            Match(_falling, falling, null, "Falling", ParticleOrder);
+            Match(_falling, falling, null, "Falling", FallingOrder);
         }
 
         private void DrawPool(SpriteRenderer view, in Hazard pool, int index, float drawnRadius)
         {
+            view.sortingOrder = PoolOrder;
             view.sprite = Flicker(_art.Attacks.Pool, 5f, index);
             view.color = new Color(1f, 1f, 1f, 0.8f * Mathf.Clamp01(pool.Life * 2f));
             view.transform.localScale = Vector3.one * (pool.Radius / drawnRadius);
@@ -145,10 +164,10 @@ namespace DungeonCrawlers.Game
             if (hazard.Type != HazardType.Eruption || hazard.Warning > FallSeconds) return;
             bool isRock = StonesFall(sim);
             if (!isRock && !Mathf.Approximately(hazard.Radius, sim.Config.Imp.LobRadius)) return;
-            SpriteRenderer view = Next(_falling, ref falling, "Falling", ParticleOrder);
+            SpriteRenderer view = Next(_falling, ref falling, "Falling", FallingOrder);
             Vector2 position = hazard.Position.ToUnity() + new Vector2(0f, hazard.Warning * FallSpeed);
             view.sprite = Flicker(isRock ? _art.Attacks.Boulder : _art.Attacks.Fireball, ShotFramesPerSecond);
-            view.sortingOrder = BehindHeroes(position, ParticleOrder);
+            view.sortingOrder = BehindHeroes(position, FallingOrder);
             view.transform.position = position;
         }
 
@@ -169,6 +188,7 @@ namespace DungeonCrawlers.Game
             }
 
             edge.enabled = true;
+            edge.sortingOrder = RoundEdgeOrder;
             edge.sprite = drawn;
             edge.color = EdgeColor(color);
             edge.transform.SetPositionAndRotation(position, Quaternion.identity);
@@ -186,10 +206,12 @@ namespace DungeonCrawlers.Game
             _bossLane.enabled = charge && !sim.IsOver;
             foreach (SpriteRenderer edge in _bossEdges) edge.enabled = false;
             if (!_bossWarning.enabled) return;
+            // Lanes lie above every other mark, circles and cones among them.
+            _bossWarning.sortingOrder = _bossFill.sortingOrder = charge ? LaneOrder : GroundOrder + 4;
 
             float done = Mathf.Clamp01((_time - _bossAttackAt) / sim.Config.BossWarningSeconds);
             Color color = Danger;
-            color.a = 0.3f + 0.08f * Mathf.Sin(Time.time * 25f);
+            color.a = (charge ? 0.5f : 0.3f) + 0.08f * Mathf.Sin(Time.time * 25f);
             _bossWarning.color = _bossFill.color = color;
             Vector2 position = _bossAttack.Position.ToUnity();
             float radius = _bossAttack.Radius;
@@ -220,7 +242,7 @@ namespace DungeonCrawlers.Game
             _bossFill.transform.SetPositionAndRotation(position + direction * (radius * done * 0.5f), rotation);
             _bossFill.transform.localScale = new Vector3(radius * done, width, 1f);
             DrawLane(_bossLane, _art.Attacks.Lane, middle, rotation, radius, width);
-            _bossLane.color = Faded(Danger, 0.75f);
+            _bossLane.color = LaneArrows;
             DrawLaneEdges(middle, direction, rotation, radius, width, color);
         }
 
@@ -253,11 +275,19 @@ namespace DungeonCrawlers.Game
                 Vector2 offset = isSide ? Vector2.Perpendicular(direction) * (end * (width - line)) : direction * (end * (length - line));
                 SpriteRenderer edge = _bossEdges[i];
                 edge.enabled = true;
+                edge.sortingOrder = LaneOrder + 2;
                 edge.sprite = _art.Square;
                 edge.color = EdgeColor(color);
                 edge.transform.SetPositionAndRotation(middle + offset, rotation);
                 edge.transform.localScale = isSide ? new Vector3(length, line, 1f) : new Vector3(line, width, 1f);
             }
+        }
+
+        private bool IsInBossLane(Vector2 position)
+        {
+            Vector2 way = _bossAttack.Direction.ToUnity(), to = position - _bossAttack.Position.ToUnity();
+            float along = Vector2.Dot(to, way), aside = Vector2.Dot(to, Vector2.Perpendicular(way));
+            return along > 0f && along < _bossAttack.Radius && Mathf.Abs(aside) < _bossFill.transform.localScale.y * 0.5f;
         }
 
         /// <summary>What a boss's shots are made of.</summary>
@@ -334,7 +364,8 @@ namespace DungeonCrawlers.Game
         private void AddSwipes(CombatSim sim)
         {
             bool isAnyoneHurt = false;
-            foreach (SimEvent simEvent in sim.Events) isAnyoneHurt |= simEvent.Type == SimEventType.HeroHurt;
+            // Counted, because a second foreach over this list would leave garbage in every step.
+            for (int i = 0; i < sim.Events.Count && !isAnyoneHurt; i++) isAnyoneHurt = sim.Events[i].Type == SimEventType.HeroHurt;
             if (!isAnyoneHurt) return;
             int swipes = 0;
             foreach (Enemy enemy in sim.Enemies)
@@ -345,7 +376,7 @@ namespace DungeonCrawlers.Game
                 Vector2 position = enemy.Position.ToUnity(), way = NearestHero(sim, position) - position;
                 // A dash can also end without hitting anybody.
                 if (way.magnitude > enemy.Radius + sim.Config.HeroRadius + 0.2f) continue;
-                Play(_art.Attacks.Swipe, position + way * 0.85f, 0.2f, tint: SwipeColor, angle: Degrees(way), order: ParticleOrder + 1, isMinor: true);
+                Play(_art.Attacks.Swipe, position + way * 0.85f, 0.2f, tint: SwipeColor, angle: Degrees(way), order: FallingOrder, isMinor: true);
                 if (++swipes == MostSwipes) return;
             }
         }
@@ -359,15 +390,15 @@ namespace DungeonCrawlers.Game
             Vector2 feet = position + new Vector2(0f, -enemy.Radius * 0.7f);
             bool isRunning = enemy.Action == EnemyAction.Dash;
             if (UnityEngine.Random.value < _frameSeconds / (isRunning ? WakeSeconds : WakeSeconds * 3f))
-                Play(Fx.Puff(Element.Dust), feet - direction * (enemy.Radius * 0.7f), 0.35f, velocity: direction * -1.5f, order: OrderFor(position) - 1, isMinor: true);
+                Play(Fx.Puff(Element.Dust), feet - direction * (enemy.Radius * 0.7f), 0.35f, velocity: direction * -1.5f, order: DustOrder, isMinor: true);
             if (isRunning) return;
 
             float length = sim.Config.DashSpeed * sim.Config.DashSeconds;
             float done = 1f - Mathf.Clamp01(enemy.ActionTime / sim.Config.WindUpSeconds);
-            SpriteRenderer lane = Next(_dashLanes, ref lanes, "Dash lane", MarkOrder);
+            SpriteRenderer lane = Next(_dashLanes, ref lanes, "Dash lane", LaneOrder + 1);
             Sprite[] frames = _art.Attacks.DashLane;
             DrawLane(lane, frames, position + direction * (length * 0.5f), Quaternion.Euler(0f, 0f, Degrees(direction)), length, frames[0].rect.height / SpriteSheet.PixelsPerUnit);
-            lane.color = Faded(EdgeColor(Danger), 0.45f + 0.5f * done);
+            lane.color = Color.Lerp(EdgeColor(Danger), LaneArrows, done);
         }
 
         /// <summary>Dust behind a boss that charges.</summary>
@@ -377,7 +408,7 @@ namespace DungeonCrawlers.Game
             _nextWake = _time + WakeSeconds;
             Vector2 direction = _bossAttack.Direction.ToUnity();
             Vector2 side = Vector2.Perpendicular(direction) * (UnityEngine.Random.Range(-0.7f, 0.7f) * radius);
-            Play(Fx.Burst(Element.Dust), position - direction * (radius * 0.7f) + side, 0.4f, order: OrderFor(position) - 1);
+            Play(Fx.Burst(Element.Dust), position - direction * (radius * 0.7f) + side, 0.4f, order: DustOrder);
         }
     }
 }

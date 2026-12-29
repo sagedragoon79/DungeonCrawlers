@@ -110,7 +110,7 @@ def lane(length,wide,frames):
     out=[]; y,x=np.mgrid[:wide,:length]+.5; ay=np.abs(y-wide/2); thick=length*.36
     for f in range(frames):
         d=(x+ay*.62-f*length/frames)%length; ok=ay<wide/2-max(2,wide*.1); a=blank(length,wide)
-        shade(a,ok&(d<thick+1),110); shade(a,ok&(d<thick),255); out.append(a)
+        shade(a,ok&((d<thick+2)|(d>length-2)),40); shade(a,ok&(d<thick),255); out.append(a)
     return out
 def pool():
     """Poison that seethes. Dark, because pools pile up, with a bright rim that shows where it ends."""

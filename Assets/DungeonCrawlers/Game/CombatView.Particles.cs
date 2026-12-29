@@ -23,7 +23,7 @@ namespace DungeonCrawlers.Game
         private const int ParticleOrder = EffectOrder + 1;
 
         /// <summary>Behind every character, for light that would hide them.</summary>
-        private const int BacklightOrder = GroundOrder + 8;
+        private const int BacklightOrder = LaneOrder + 4;
 
         private struct Particle
         {
@@ -57,6 +57,10 @@ namespace DungeonCrawlers.Game
             /// <summary>No part of the picture is further away than this.</summary>
             public float Size;
             public bool IsBlade;
+            public Color Tint;
+
+            /// <summary>Almost clear, because a boss is about to charge through it.</summary>
+            public bool IsFaded;
         }
 
         private readonly List<Particle> _particles = new List<Particle>();
@@ -105,7 +109,7 @@ namespace DungeonCrawlers.Game
                 FramesPerSecond = framesPerSecond,
                 Frame = delay <= 0f ? 0 : -1,
                 Along = length > 0f ? OnCircle(angle) * length : isBlade ? OnCircle(angle) : Vector2.zero,
-                Order = order, Middle = middle, Reach = reach, IsBlade = isBlade,
+                Tint = view.color, Order = order, Middle = middle, Reach = reach, IsBlade = isBlade,
                 Size = isBlade ? rect.width * units : length * 0.5f + middle.magnitude + reach.magnitude,
                 Yields = (length > 0f || Mathf.Max(rect.width, rect.height) >= HidingPixels)
             });
@@ -140,6 +144,13 @@ namespace DungeonCrawlers.Game
                         particle.Position += particle.Velocity * seconds;
                         particle.Renderer.transform.position = particle.Position;
                     }
+                }
+
+                bool isInLane = _bossLane.enabled && IsInBossLane(particle.Position + particle.Middle);
+                if (isInLane != particle.IsFaded)
+                {
+                    particle.IsFaded = isInLane;
+                    particle.Renderer.color = isInLane ? Faded(particle.Tint, particle.Tint.a * LaneFade) : particle.Tint;
                 }
 
                 if (particle.Yields && particle.Age >= 0f) KeepBehindHeroes(ref particle);
