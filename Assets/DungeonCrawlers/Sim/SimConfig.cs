@@ -386,7 +386,23 @@ namespace DungeonCrawlers.Sim
         public float MirrorReach = 1f;
         public float MirrorSeconds = 0.8f;
 
+        /// <summary>How many mirrors the light has to meet on its way to the crystal, and how many more only lead it astray.</summary>
+        public int MirrorsToCrystal = 6;
+        public int FalseMirrors = 2;
+
+        /// <summary>At the start at least this many mirrors stand wrong.</summary>
+        public int FewestMirrorTurns = 4;
+
+        /// <summary>The way of the light from the lamp to the crystal, and the least between two mirrors, all in cells.</summary>
+        public int ShortestLight = 45;
+        public int LongestLight = 80;
+        public int MirrorsApart = 4;
+
         public float RiddleReach = 1.9f;
+
+        /// <summary>The riddles and kinds of puzzles the player has met in earlier runs, the latest last. These come up again as late as possible.</summary>
+        public string[] RiddlesHeard = System.Array.Empty<string>();
+        public string[] PuzzlesMet = System.Array.Empty<string>();
 
         /// <summary>How many wrong answers a learned party can rule out. One wrong answer always stays.</summary>
         public int MostRuledOut = 2;

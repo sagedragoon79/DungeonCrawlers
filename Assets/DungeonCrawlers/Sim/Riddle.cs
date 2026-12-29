@@ -1,62 +1,144 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DungeonCrawlers.Sim
 {
-    /// <summary>What a stone face asks. Exactly one answer is right.</summary>
-    public sealed class Riddle
+    /// <summary>What sort of thinking a riddle wants. The faces ask for another sort each time.</summary>
+    public enum RiddleKind
     {
+        /// <summary>"I have teeth but never eat." What am I?</summary>
+        WhatAmI,
+
+        /// <summary>The obvious answer is wrong.</summary>
+        Trick,
+
+        /// <summary>The last word of a verse is missing.</summary>
+        Rhyme,
+
+        /// <summary>One word with two meanings, or hidden in another.</summary>
+        Wordplay,
+
+        /// <summary>One of four does not belong.</summary>
+        OddOneOut,
+
+        /// <summary>About the monsters, bosses, peoples and heroes of the game.</summary>
+        Lore,
+
+        // The rest are made up on the spot, so they are never the same twice.
+
+        /// <summary>A little arithmetic with a story.</summary>
+        Numbers,
+
+        /// <summary>What comes next?</summary>
+        Sequence,
+
+        /// <summary>Some of them lie.</summary>
+        Liars,
+
+        /// <summary>Who came first, and who came last?</summary>
+        Order,
+
+        /// <summary>A word that has crumbled, or was written in a secret way.</summary>
+        Inscription,
+
+        /// <summary>About what this party has done in this run.</summary>
+        Journey
+    }
+
+    /// <summary>What a stone face asks. Exactly one answer is right.</summary>
+    public sealed partial class Riddle
+    {
+        /// <summary>The kinds asked last that do not come up again yet.</summary>
+        private const int KindsToRest = 6;
+
+        public readonly RiddleKind Kind;
         public readonly string Question;
         public readonly string Answer;
         public readonly IReadOnlyList<string> Wrong;
 
-        private Riddle(string question, string answer, params string[] wrong)
+        /// <summary>The answers are names, so they keep their capital letter inside a sentence.</summary>
+        public bool HasNames { get; private set; }
+
+        private Riddle(RiddleKind kind, string question, string answer, params string[] wrong)
         {
+            Kind = kind;
             Question = question;
             Answer = answer;
             Wrong = wrong;
         }
 
-        public static readonly IReadOnlyList<Riddle> All = new[]
+        /// <summary>One written riddle, or a way to make up any number of them.</summary>
+        private sealed class Source
         {
-            new Riddle("I speak only when spoken to, and always have the last word.", "An echo", "A parrot", "A judge", "A ghost"),
-            new Riddle("The more you take of me, the more you leave behind.", "Footsteps", "Gold", "Time", "Breath"),
-            new Riddle("Feed me and I live. Give me a drink and I die.", "Fire", "A plant", "A wolf", "Rust"),
-            new Riddle("I grow when you take from me, and shrink when you fill me.", "A hole", "A purse", "A candle", "A beard"),
-            new Riddle("I have teeth but never eat, and I fear a tangle.", "A comb", "A saw", "A wolf", "A key"),
-            new Riddle("I follow you all day and leave you when the light goes out.", "Your shadow", "Your hunger", "Your dog", "Your name"),
-            new Riddle("It belongs to you, but your friends use it far more than you do.", "Your name", "Your sword", "Your purse", "Your shadow"),
-            new Riddle("I run all day and never tire. I have a bed and never sleep.", "A river", "A horse", "The wind", "A clock"),
-            new Riddle("I am tall when I am young and short when I am old.", "A candle", "A tree", "A mountain", "A king"),
-            new Riddle("Whoever makes me sells me. Whoever buys me does not need me. Whoever needs me never sees me.", "A coffin", "A crown", "A sword", "A map"),
-            new Riddle("I have cities without houses, forests without trees and rivers without water.", "A map", "A dream", "A desert", "A ruin"),
-            new Riddle("I must be broken before anyone can use me.", "An egg", "A plate", "A sword", "A boot"),
-            new Riddle("Say my name and I am gone.", "Silence", "A ghost", "A demon", "A dragon"),
-            new Riddle("I have one eye and cannot see, but I mend what is torn.", "A needle", "A cyclops", "A storm", "A healer"),
-            new Riddle("I fly without wings and weep without eyes.", "A cloud", "A bat", "An arrow", "A banshee"),
-            new Riddle("I get wetter the more I dry.", "A towel", "A well", "A desert", "A sword"),
-            new Riddle("I have a neck but no head, and I wear a cork for a hat.", "A bottle", "A swan", "A headless knight", "A lute"),
-            new Riddle("I can be cracked, told, played and made, and a bard has a hundred of me.", "A joke", "A nut", "A lute", "A crown"),
-            new Riddle("I guard the house but never bark, and only one small friend can open my mouth.", "A lock", "A dog", "A gargoyle", "A knight"),
-            new Riddle("I come once in a minute, twice in a moment, and never in a thousand years.", "The letter M", "A heartbeat", "A blink", "Good luck"),
-            new Riddle("Two brothers live side by side and never see each other.", "Your eyes", "Two kings", "The sun and moon", "Two rivers"),
-            new Riddle("Light as a feather, yet the strongest giant cannot hold me for long.", "Breath", "A cloud", "An apple", "A spear"),
-            new Riddle("I am always coming but never arrive.", "Tomorrow", "The tide", "Winter", "The tax man"),
-            new Riddle("I am full of holes, and still I hold water.", "A sponge", "A sieve", "A net", "A broken cup"),
-            new Riddle("You can keep me only after giving me to someone.", "Your word", "Your gold", "Your sword", "Your coat"),
-            new Riddle("I have a hundred legs and cannot stand. I sweep all day and own no floor.", "A broom", "A centipede", "A spider", "A table"),
-            new Riddle("The day I am born I am a sliver. In two weeks I am whole. In four I am gone.", "The moon", "A mayfly", "A loaf of bread", "A wound"),
-            new Riddle("I climb the chimney, but never come back down it.", "Smoke", "A thief", "A stone", "A cat"),
-            new Riddle("I bite without teeth, whistle without lips, and nobody has ever seen my face.", "The wind", "A snake", "A ghost", "A flute"),
-            new Riddle("Turn me on my side and I am everything. Cut me in half and I am nothing.", "The number 8", "A coin", "A snake", "A ring"),
-            new Riddle("I have a face and two hands, but no arms and no legs.", "A clock", "A mermaid", "A statue", "A doll"),
-            new Riddle("I have leaves but no branches, and a spine but no bones.", "A book", "A tree", "A fern", "A snake"),
-            new Riddle("White as a bone, I fall without a sound. Hold me and I am water.", "Snow", "A feather", "Milk", "A pearl"),
-            new Riddle("Door one hides a fire, door two a lion that has not eaten for three years, door three a pit of blades. Which is safest?",
-                "Door two", "Door one", "Door three", "None of them"),
-            new Riddle("Four heroes share one torch and four loaves. Each hero takes one, and one loaf is still in the bag. How?",
-                "One took the whole bag", "One hero was a ghost", "A baker joined them", "They ate the torch"),
-            new Riddle("A dwarf has more than three coins and fewer than nine. He can share them evenly with one friend or with two. How many?",
-                "Six", "Four", "Five", "Eight")
-        };
+            /// <summary>Kept in save files. It starts with the name of the kind.</summary>
+            public readonly string Id;
+            public readonly RiddleKind Kind;
+
+            /// <summary>Gives null when there is nothing to ask, such as about a run that has only begun.</summary>
+            public readonly Func<CombatSim, SimRandom, Riddle> Make;
+
+            public Source(RiddleKind kind, string name, Func<CombatSim, SimRandom, Riddle> make)
+            {
+                Id = $"{kind}-{name}";
+                Kind = kind;
+                Make = make;
+            }
+        }
+
+        // Built when it is first needed, because the lists in the other files may not be there before.
+        private static ILookup<RiddleKind, Source> Sources => _sources ??=
+            Written.Select(r => new Source(r.Kind, Mark(r.Question), (sim, random) => r)).Concat(Makers).ToLookup(s => s.Kind);
+
+        private static ILookup<RiddleKind, Source> _sources;
+
+        /// <summary>Ids of everything there is to ask.</summary>
+        internal static IEnumerable<string> Ids => Sources.SelectMany(s => s).Select(s => s.Id);
+
+        /// <summary>Something the party has not heard for as long as possible.</summary>
+        /// <param name="asked">Ids of the riddles asked so far, the latest last. The new one is added.</param>
+        internal static Riddle Choose(CombatSim sim, List<string> asked, SimRandom random)
+        {
+            var resting = new HashSet<string>(Enumerable.Reverse(asked).Select(id => id.Split('-')[0]).Distinct().Take(KindsToRest));
+            // Those that rest only come up if nobody else has anything to ask.
+            foreach (IGrouping<RiddleKind, Source> kind in Shuffle(Sources, random).OrderBy(k => resting.Contains(k.Key.ToString()) ? 1 : 0))
+            foreach (Source source in Shuffle(kind, random).OrderBy(s => asked.LastIndexOf(s.Id)))
+            {
+                Riddle riddle = source.Make(sim, random);
+                if (riddle == null) continue;
+                // Only the last time counts, so the list never grows longer than the book.
+                asked.Remove(source.Id);
+                asked.Add(source.Id);
+                return riddle;
+            }
+
+            throw new InvalidOperationException("The faces have nothing to ask.");
+        }
+
+        private static List<T> Shuffle<T>(IEnumerable<T> items, SimRandom random)
+        {
+            List<T> list = items.ToList();
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int other = Pick(random, i + 1);
+                (list[i], list[other]) = (list[other], list[i]);
+            }
+
+            return list;
+        }
+
+        private static int Pick(SimRandom random, int count) => (int)(random.Next() * count);
+        private static T Pick<T>(SimRandom random, IReadOnlyList<T> items) => items[Pick(random, items.Count)];
+
+        /// <summary>Both ends included.</summary>
+        private static int Between(SimRandom random, int least, int most) => least + Pick(random, most - least + 1);
+
+        /// <summary>A short mark that stays the same on every device and in every version, unlike string.GetHashCode.</summary>
+        private static string Mark(string text)
+        {
+            uint mark = 2166136261;
+            foreach (char letter in text) mark = unchecked((mark ^ letter) * 16777619);
+            return mark.ToString("x8");
+        }
     }
 }

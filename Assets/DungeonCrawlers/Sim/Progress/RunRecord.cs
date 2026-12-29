@@ -29,7 +29,7 @@ namespace DungeonCrawlers.Sim
         public int MimicsMet;
         public int DoorsOpened;
 
-        /// <summary>One for each floor, such as "Mirrors: solved", "found", "lost" or "not found".</summary>
+        /// <summary>One for each floor, such as "Mirrors: solved", "found", "lost" or "not found". A riddle comes with its kind and question.</summary>
         public List<string> Puzzles = new List<string>();
 
         /// <summary>How far down the run went, and what came of it. The hoard only counts in a run that was won.</summary>
@@ -112,7 +112,7 @@ namespace DungeonCrawlers.Sim
                 ChestTrapsSprung = run.ChestTrapsSprung,
                 MimicsMet = run.MimicsMet,
                 DoorsOpened = run.DoorsOpened,
-                Puzzles = run.Puzzles.Select(p => $"{p.Kind}: {(p.IsSolved ? "solved" : p.IsBroken ? "lost" : p.IsFound ? "found" : "not found")}").ToList(),
+                Puzzles = run.Puzzles.Select(Describe).ToList(),
                 BoostsTaken = run.BoostsTaken,
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,
@@ -174,6 +174,12 @@ namespace DungeonCrawlers.Sim
                 });
 
             return record;
+        }
+
+        private static string Describe(Puzzle puzzle)
+        {
+            string result = $"{puzzle.Kind}: {(puzzle.IsSolved ? "solved" : puzzle.IsBroken ? "lost" : puzzle.IsFound ? "found" : "not found")}";
+            return puzzle is RiddlePuzzle asked && asked.Riddle != null ? $"{result}, {asked.Riddle.Kind}, {asked.Riddle.Question}" : result;
         }
 
         private static string Describe(Item item) => $"{item.Rarity} {item.Name} {item.Level}";

@@ -95,7 +95,6 @@ namespace DungeonCrawlers.Sim
             _toParty.Lead(Vector2.Zero);
             FurnishRooms();
             SetTraps();
-            PlacePuzzle();
         }
 
         private void FurnishRooms()
@@ -613,6 +612,7 @@ namespace DungeonCrawlers.Sim
                 point = ClampToRoom(SpotIn(room, random), 1.5f);
                 if (Vector2.Distance(point, PartyPosition) < Config.MinChestDistance) continue;
                 if (CageIsHere && Vector2.Distance(Cage.Position, point) < apart) continue;
+                if (Puzzle != null && !Puzzle.IsOver && Puzzle.DistanceTo(point) < apart) continue;
                 if (_shrines.Exists(s => Vector2.Distance(s.Position, point) < apart) || _unseenShrines.Exists(s => Vector2.Distance(s.Position, point) < apart)) continue;
                 if (_chests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart) && _unseenChests.TrueForAll(c => Vector2.Distance(c.Position, point) >= apart)) break;
             }

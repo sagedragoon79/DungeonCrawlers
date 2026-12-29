@@ -37,6 +37,12 @@ namespace DungeonCrawlers.Sim
         public bool IsOver => IsSolved || IsBroken;
         public int Mistakes { get; internal set; }
 
+        /// <summary>How far a place is from the closest part of it.</summary>
+        public virtual float DistanceTo(Vector2 place) => Vector2.Distance(place, Position);
+
+        /// <summary>Where its chest comes up.</summary>
+        internal virtual Vector2 ChestPlace => Position;
+
         /// <summary>Heroes whose help has been announced.</summary>
         internal readonly HashSet<int> Helpers = new HashSet<int>();
 
@@ -179,20 +185,24 @@ namespace DungeonCrawlers.Sim
         internal Mirror(Vector2 position) => Position = position;
     }
 
-    /// <summary>A lamp, four mirrors that can be turned, and a crystal that wants the light.</summary>
+    /// <summary>
+    /// A lamp whose light runs through several rooms, mirrors that can be turned, and a crystal far away that wants the light.
+    /// Everything stands in the middle of a cell of the map.
+    /// </summary>
     public sealed class MirrorPuzzle : Puzzle
     {
-        public const int MirrorCount = 4;
-        private const int Columns = 4;
-        private const int Rows = 3;
+        /// <summary>The most tries to find a good way for the light. Most take a fraction of this.</summary>
+        private const int Tries = 1500;
 
-        /// <summary>So few turns that luck would do are not worth a puzzle.</summary>
-        private const int FewestTurns = 2;
+        /// <summary>How far the parts lie apart at least, across and up together. More than any one room.</summary>
+        private const int LeastSpan = 28;
 
-        /// <summary>How far apart the things stand.</summary>
-        private static readonly Vector2 Spacing = new Vector2(2.4f, 2.1f);
+        /// <summary>Enough good ways to choose the one that leads furthest.</summary>
+        private const int GoodWays = 6;
 
-        public Vector2 Lamp { get; }
+        private static readonly (int X, int Y)[] Ways = { (1, 0), (0, 1), (-1, 0), (0, -1) };
+
+        public Vector2 Lamp => Position;
         public Vector2 Crystal { get; }
         public IReadOnlyList<Mirror> Mirrors { get; }
 
@@ -200,103 +210,270 @@ namespace DungeonCrawlers.Sim
         public IReadOnlyList<Vector2> Light => _light;
         private readonly List<Vector2> _light = new List<Vector2>();
 
-        // Places are numbered along the rows, from the lower left corner.
+        /// <summary>The lamp, or the last mirror that the light reaches. This is where the party has something to do.</summary>
+        public Vector2 LastLit => _light[Math.Max(0, _light.Count - 2)];
+
+        /// <summary>The chest comes up beside the crystal, where the party is not standing in its light.</summary>
+        internal override Vector2 ChestPlace => Crystal - new Vector2(0f, 1.6f);
+
+        private readonly DungeonMap _map;
+        private readonly Func<int, bool> _isSolid;
         private readonly int _lamp;
         private readonly int _crystal;
-        private readonly int[] _mirrors;
         private readonly (int X, int Y) _aim;
+        private readonly Dictionary<int, Mirror> _mirrorAt = new Dictionary<int, Mirror>();
 
-        /// <summary>Which way the light flies when it hits nothing more.</summary>
-        internal Vector2 Heading { get; private set; }
-
-        internal MirrorPuzzle(Vector2 position, SimRandom random) : base(PuzzleKind.Mirrors, position)
+        private MirrorPuzzle(DungeonMap map, Plan plan, Func<int, bool> isSolid) : base(PuzzleKind.Mirrors, map.CentreOf(plan.Lamp))
         {
-            // Most ways to place the things make no puzzle, and about one in fifteen makes a good one.
-            int start;
-            do
+            _map = map;
+            _isSolid = isSolid;
+            _lamp = plan.Lamp;
+            _crystal = plan.Crystal;
+            _aim = plan.Aim;
+            Crystal = map.CentreOf(plan.Crystal);
+            var mirrors = new List<Mirror>();
+            foreach (int cell in plan.Mirrors)
             {
-                int[] places = Enumerable.Range(0, Columns * Rows).ToArray();
-                for (int i = 0; i < MirrorCount + 2; i++)
-                {
-                    int other = i + Pick(random, places.Length - i);
-                    (places[i], places[other]) = (places[other], places[i]);
-                }
-
-                _lamp = places[0];
-                _crystal = places[1];
-                _mirrors = places.Skip(2).Take(MirrorCount).ToArray();
-                _aim = random.Next() < 0.5f ? (_lamp % Columns < Columns / 2 ? 1 : -1, 0) : (0, _lamp / Columns < Rows / 2 ? 1 : -1);
-                start = Pick(random, 1 << MirrorCount);
-            } while (!IsGood(start));
-
-            Lamp = PlaceOf(_lamp);
-            Crystal = PlaceOf(_crystal);
-            Mirrors = _mirrors.Select((place, i) => new Mirror(PlaceOf(place)) { IsRising = (start >> i & 1) != 0 }).ToArray();
-        }
-
-        private Vector2 PlaceOf(int place) =>
-            Position + new Vector2(place % Columns - (Columns - 1) * 0.5f, place / Columns - (Rows - 1) * 0.5f) * Spacing;
-
-        /// <summary>It can be solved, but not without some thought: enough mirrors matter, and enough stand wrong.</summary>
-        private bool IsGood(int start)
-        {
-            int solutions = 0;
-            for (int turned = 0; turned < 1 << MirrorCount; turned++)
-            {
-                if (!Follow(turned, null)) continue;
-                solutions++;
-                int wrong = 0;
-                for (int i = 0; i < MirrorCount; i++) wrong += (turned ^ start) >> i & 1;
-                if (wrong < FewestTurns) return false;
+                var mirror = new Mirror(map.CentreOf(cell));
+                mirrors.Add(mirror);
+                _mirrorAt.Add(cell, mirror);
             }
 
-            // Each mirror that does not matter doubles the number.
-            return solutions == 1 || solutions == 2;
+            Mirrors = mirrors;
         }
+
+        public override float DistanceTo(Vector2 place)
+        {
+            float nearest = Math.Min(base.DistanceTo(place), Vector2.Distance(place, Crystal));
+            foreach (Mirror mirror in Mirrors) nearest = Math.Min(nearest, Vector2.Distance(place, mirror.Position));
+            return nearest;
+        }
+
+        // Building
+
+        /// <summary>One way for the light, while it is being laid out.</summary>
+        private sealed class Plan
+        {
+            public int Lamp;
+            public int Crystal;
+            public (int X, int Y) Aim;
+            public readonly List<int> Mirrors = new List<int>();
+
+            /// <summary>Which way the light leaves each mirror when that one is turned wrong.</summary>
+            public readonly List<(int X, int Y)> Astray = new List<(int X, int Y)>();
+
+            /// <summary>Every cell the light runs through.</summary>
+            public readonly HashSet<int> Lit = new HashSet<int>();
+        }
+
+        /// <param name="mayStand">Whether something may stand in a cell: the party can get there, and nothing else is close.</param>
+        /// <returns>Null if the map has no room for it.</returns>
+        internal static MirrorPuzzle Lay(DungeonMap map, SimConfig config, SimRandom random, Func<int, bool> mayStand, Func<int, bool> isSolid)
+        {
+            var free = new HashSet<int>();
+            var clear = new HashSet<int>();
+            var lamps = new List<int>();
+            CellRect room = map.PuzzleRoom.Cells;
+            for (int i = 0; i < map.Width * map.Height; i++)
+            {
+                if (map.IsFloor(i) && !isSolid(i)) clear.Add(i);
+                if (!mayStand(i)) continue;
+                free.Add(i);
+                int x = i % map.Width, y = i / map.Width;
+                if (x >= room.X && x < room.Right && y >= room.Y && y < room.Top) lamps.Add(i);
+            }
+
+            var anywhere = free.ToList();
+            for (int mirrors = config.MirrorsToCrystal; mirrors > 1 && free.Count > 0; mirrors--)
+            foreach (List<int> starts in new[] { lamps, anywhere })
+            {
+                // Best if it begins in the room that is kept free for puzzles.
+                if (starts.Count == 0) continue;
+                var good = new List<Plan>();
+                for (int i = 0; i < Tries && good.Count < GoodWays; i++)
+                    if (FindWay(map, config, random, clear, free, starts[Pick(random, starts.Count)], mirrors) is Plan plan) good.Add(plan);
+
+                foreach (Plan plan in good.OrderByDescending(p => Vector2.Distance(map.CentreOf(p.Lamp), map.CentreOf(p.Crystal))))
+                {
+                    AddDecoys(map, config, random, clear, free, plan);
+                    var puzzle = new MirrorPuzzle(map, plan, isSolid);
+                    if (puzzle.Muddle(Math.Min(config.FewestMirrorTurns, mirrors), random)) return puzzle;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Turns every mirror one way or the other, until enough of them stand wrong.</summary>
+        /// <returns>False if the light finds a short cut however they stand.</returns>
+        private bool Muddle(int fewestTurns, SimRandom random)
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                foreach (Mirror mirror in Mirrors) mirror.IsRising = random.Next() < 0.5f;
+                if (ToTurn().Count < fewestTurns) continue;
+                Shine();
+                return true;
+            }
+
+            return false;
+        }
+
+        private static Plan FindWay(DungeonMap map, SimConfig config, SimRandom random, HashSet<int> clear, HashSet<int> free, int lamp, int mirrors)
+        {
+            var plan = new Plan { Lamp = lamp, Aim = Ways[Pick(random, Ways.Length)] };
+            var places = new List<int> { lamp };
+            (int X, int Y) way = plan.Aim;
+            int from = lamp, length = 0;
+            for (int i = 0; i <= mirrors; i++)
+            {
+                List<int> open = PlacesOn(map, config, clear, free, places, plan.Lit, from, way);
+                if (open.Count == 0) return null;
+                // Rather further away than close by.
+                int next = open[Math.Max(Pick(random, open.Count), Pick(random, open.Count))];
+                for (int cell = from; cell != next;)
+                {
+                    cell += way.X + way.Y * map.Width;
+                    plan.Lit.Add(cell);
+                    length++;
+                }
+
+                if (length > config.LongestLight) return null;
+                places.Add(next);
+                from = next;
+                if (i == mirrors) break;
+                plan.Mirrors.Add(next);
+                (int X, int Y) left = (way.Y, way.X), right = (-way.Y, -way.X);
+                bool isLeft = random.Next() < 0.5f;
+                way = isLeft ? left : right;
+                plan.Astray.Add(isLeft ? right : left);
+            }
+
+            plan.Crystal = from;
+            int span = places.Max(p => p % map.Width) - places.Min(p => p % map.Width) + places.Max(p => p / map.Width) - places.Min(p => p / map.Width);
+            return length < config.ShortestLight || span < LeastSpan ? null : plan;
+        }
+
+        /// <summary>Places along a straight line, the closest first. They end at a wall, or at something that already stands there.</summary>
+        private static List<int> PlacesOn(DungeonMap map, SimConfig config, HashSet<int> clear, HashSet<int> free, List<int> taken, HashSet<int> lit, int from, (int X, int Y) way)
+        {
+            var found = new List<int>();
+            for (int steps = 1, cell = from + way.X + way.Y * map.Width; clear.Contains(cell) && !taken.Contains(cell); steps++, cell += way.X + way.Y * map.Width)
+            {
+                if (steps < config.MirrorsApart || !free.Contains(cell) || lit.Contains(cell)) continue;
+                Vector2 place = map.CentreOf(cell);
+                if (taken.TrueForAll(t => Vector2.Distance(map.CentreOf(t), place) >= config.MirrorsApart)) found.Add(cell);
+            }
+
+            return found;
+        }
+
+        /// <summary>Mirrors that catch the light when another one is turned wrong, so that it does not always end at a wall.</summary>
+        private static void AddDecoys(DungeonMap map, SimConfig config, SimRandom random, HashSet<int> clear, HashSet<int> free, Plan plan)
+        {
+            var taken = new List<int>(plan.Mirrors) { plan.Lamp, plan.Crystal };
+            int left = config.FalseMirrors;
+            int first = Pick(random, plan.Astray.Count);
+            for (int i = 0; i < plan.Astray.Count && left > 0; i++)
+            {
+                int from = (first + i) % plan.Astray.Count;
+                List<int> open = PlacesOn(map, config, clear, free, taken, plan.Lit, plan.Mirrors[from], plan.Astray[from]);
+                if (open.Count == 0) continue;
+                int place = open[Pick(random, open.Count)];
+                taken.Add(place);
+                plan.Mirrors.Add(place);
+                left--;
+            }
+        }
+
+        // Light
 
         /// <summary>Lets the light run through the mirrors as they stand.</summary>
         /// <returns>True if it falls on the crystal.</returns>
         internal bool Shine()
         {
-            int turned = 0;
-            for (int i = 0; i < MirrorCount; i++)
-                if (Mirrors[i].IsRising) turned |= 1 << i;
             _light.Clear();
             _light.Add(Lamp);
-            return Follow(turned, _light);
-        }
-
-        internal void EndLight(Vector2 at) => _light.Add(at);
-
-        private bool Follow(int turned, List<Vector2> path)
-        {
-            int x = _lamp % Columns, y = _lamp / Columns;
-            (int dx, int dy) = _aim;
-            // Light never runs in circles here, because it would have to come out of the lamp again.
+            (int X, int Y) way = _aim;
+            int cell = _lamp;
+            // Light never runs in circles, because it would have to come out of the lamp again.
             while (true)
             {
-                x += dx;
-                y += dy;
-                Heading = new Vector2(dx, dy);
-                if (x < 0 || y < 0 || x >= Columns || y >= Rows) return false;
-                int place = y * Columns + x;
-                if (place == _lamp) return false;
-                int mirror = Array.IndexOf(_mirrors, place);
-                if (mirror < 0 && place != _crystal) continue;
-                path?.Add(PlaceOf(place));
-                if (place == _crystal) return true;
-                (dx, dy) = (turned >> mirror & 1) != 0 ? (dy, dx) : (-dy, -dx);
+                int next = cell + way.X + way.Y * _map.Width;
+                if (!LetsLightThrough(next) || next == _lamp)
+                {
+                    // Up to the wall, half a cell further.
+                    _light.Add(_map.CentreOf(cell) + new Vector2(way.X, way.Y) * 0.499f);
+                    return false;
+                }
+
+                cell = next;
+                if (cell == _crystal)
+                {
+                    _light.Add(Crystal);
+                    return true;
+                }
+
+                if (!_mirrorAt.TryGetValue(cell, out Mirror mirror)) continue;
+                _light.Add(mirror.Position);
+                way = Reflect(way, mirror.IsRising);
+            }
+        }
+
+        private bool LetsLightThrough(int cell) => _map.IsFloor(cell) && !_isSolid(cell);
+
+        private static (int X, int Y) Reflect((int X, int Y) way, bool isRising) => isRising ? (way.Y, way.X) : (-way.Y, -way.X);
+
+        /// <summary>The fewest mirrors that have to be turned, in the order the light reaches them.</summary>
+        internal List<Mirror> ToTurn()
+        {
+            List<Mirror> best = null;
+            Follow(_lamp, _aim, new Dictionary<Mirror, bool>(), new List<Mirror>());
+            return best;
+
+            void Follow(int cell, (int X, int Y) way, Dictionary<Mirror, bool> met, List<Mirror> turned)
+            {
+                if (best != null && turned.Count >= best.Count) return;
+                while (true)
+                {
+                    cell += way.X + way.Y * _map.Width;
+                    if (!LetsLightThrough(cell) || cell == _lamp) return;
+                    if (cell == _crystal)
+                    {
+                        best = new List<Mirror>(turned);
+                        return;
+                    }
+
+                    if (!_mirrorAt.TryGetValue(cell, out Mirror mirror)) continue;
+                    if (met.TryGetValue(mirror, out bool isRising))
+                    {
+                        way = Reflect(way, isRising);
+                        continue;
+                    }
+
+                    foreach (bool turn in new[] { false, true })
+                    {
+                        met[mirror] = mirror.IsRising != turn;
+                        if (turn) turned.Add(mirror);
+                        Follow(cell, Reflect(way, met[mirror]), met, turned);
+                        if (turn) turned.RemoveAt(turned.Count - 1);
+                        met.Remove(mirror);
+                    }
+
+                    return;
+                }
             }
         }
     }
 
     public sealed class RiddlePuzzle : Puzzle
     {
-        public readonly Riddle Riddle;
+        /// <summary>Chosen when the party first hears it. Null before that.</summary>
+        public Riddle Riddle { get; private set; }
 
         /// <summary>What there is to choose from, without what the party knows to be wrong.</summary>
         public IReadOnlyList<string> Answers => _answers;
-        private readonly List<string> _answers;
+        private readonly List<string> _answers = new List<string>();
 
         /// <summary>Who knew better, and which answer they ruled out.</summary>
         public IReadOnlyList<(int Hero, string Answer)> RuledOut => _ruledOut;
@@ -308,11 +485,18 @@ namespace DungeonCrawlers.Sim
         /// <summary>What the party has answered, or null.</summary>
         internal string Said;
 
-        internal RiddlePuzzle(Vector2 position, SimRandom random) : base(PuzzleKind.Riddle, position)
+        /// <summary>A stone face stays where it is, so its chest comes up in front of it.</summary>
+        internal override Vector2 ChestPlace => Position - new Vector2(0f, 2f);
+
+        internal RiddlePuzzle(Vector2 position) : base(PuzzleKind.Riddle, position)
         {
-            Riddle = Riddle.All[Pick(random, Riddle.All.Count)];
-            _answers = new List<string>(Riddle.Wrong);
-            _answers.Insert(Pick(random, _answers.Count + 1), Riddle.Answer);
+        }
+
+        internal void Ask(Riddle riddle, SimRandom random)
+        {
+            Riddle = riddle;
+            _answers.AddRange(riddle.Wrong);
+            _answers.Insert(Pick(random, _answers.Count + 1), riddle.Answer);
         }
 
         internal void RuleOut(int hero, SimRandom random)

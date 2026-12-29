@@ -10,6 +10,9 @@ namespace DungeonCrawlers.Game
     {
         private const int MostAnswers = 4;
 
+        /// <summary>Letters that fit in large type. Riddles about liars need more.</summary>
+        private const int LongQuestion = 130;
+
         private readonly Button[] _answers = new Button[MostAnswers];
         private readonly Text[] _answerLabels = new Text[MostAnswers];
         private GameObject _riddleScreen;
@@ -21,8 +24,9 @@ namespace DungeonCrawlers.Game
             if (_open == _riddleScreen) return;
             RiddlePuzzle puzzle = sim.Question;
             _riddleText.text = puzzle.Riddle.Question;
+            _riddleText.fontSize = puzzle.Riddle.Question.Length > LongQuestion ? 27 : 36;
             _riddleHint.text = puzzle.RuledOut.Count == 0 ? "" : string.Join("     ",
-                puzzle.RuledOut.Select(r => $"{sim.Heroes[r.Hero].Class}: \"Not {char.ToLowerInvariant(r.Answer[0])}{r.Answer.Substring(1)}.\""));
+                puzzle.RuledOut.Select(r => $"{sim.Heroes[r.Hero].Class}: \"Not {(puzzle.Riddle.HasNames ? r.Answer : char.ToLowerInvariant(r.Answer[0]) + r.Answer.Substring(1))}.\""));
             for (int i = 0; i < _answers.Length; i++)
             {
                 bool isOffered = i < puzzle.Answers.Count;

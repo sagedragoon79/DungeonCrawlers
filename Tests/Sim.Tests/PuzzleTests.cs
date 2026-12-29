@@ -57,6 +57,7 @@ namespace DungeonCrawlers.Tests
             for (float end = sim.Time + seconds; sim.Time < end && !sim.Puzzle.IsOver;)
             {
                 if (sim.Question != null) sim.Choose(sim.Question.Answers.ToList().IndexOf(sim.Question.Riddle.Answer));
+                else if (sim.IsChoosing) sim.Choose(0);
                 sim.Step(solver(sim));
             }
         }
@@ -68,7 +69,7 @@ namespace DungeonCrawlers.Tests
         {
             CombatSim sim = Quiet(kind, seed, dungeon);
             Assert.That(sim.Puzzle.Kind, Is.EqualTo(kind));
-            Solve(sim);
+            Solve(sim, 150f);
             Assert.That(sim.Puzzle.IsSolved);
             Assert.That(sim.Puzzle.Mistakes, Is.Zero);
             Assert.That(Count(sim, SimEventType.PuzzleSolved), Is.EqualTo(1));
@@ -230,22 +231,24 @@ namespace DungeonCrawlers.Tests
         // Mirrors
 
         [Test]
-        public void MirrorsNeedSomeThoughtAndNeverStartSolved()
+        public void TheLightLeadsThroughSeveralRooms([Values] DungeonKind dungeon, [Range(1, 20)] int seed)
         {
-            var random = new SimRandom(7);
-            for (int i = 0; i < 500; i++)
-            {
-                var puzzle = new MirrorPuzzle(Vector2.Zero, random);
-                Assert.That(puzzle.Shine(), Is.False);
-                foreach (Mirror mirror in puzzle.Mirrors)
-                {
-                    mirror.IsRising = !mirror.IsRising;
-                    Assert.That(puzzle.Shine(), Is.False, "one turn is enough");
-                    mirror.IsRising = !mirror.IsRising;
-                }
+            CombatSim sim = Quiet(PuzzleKind.Mirrors, seed, dungeon);
+            Assert.That(sim.Puzzle.Kind, Is.EqualTo(PuzzleKind.Mirrors), "there is room for it");
+            var puzzle = (MirrorPuzzle)sim.Puzzle;
+            Assert.That(puzzle.Shine(), Is.False);
+            Assert.That(puzzle.ToTurn().Count, Is.GreaterThanOrEqualTo(sim.Config.FewestMirrorTurns));
+            Vector2[] parts = puzzle.Mirrors.Select(m => m.Position).Append(puzzle.Lamp).Append(puzzle.Crystal).ToArray();
+            for (int i = 0; i < parts.Length; i++)
+            for (int k = 0; k < i; k++) Assert.That(Vector2.Distance(parts[i], parts[k]), Is.GreaterThanOrEqualTo(sim.Config.MirrorsApart));
 
-                Assert.That(puzzle.Mirrors.Select(m => m.Position).Append(puzzle.Lamp).Append(puzzle.Crystal).Distinct().Count(), Is.EqualTo(6));
-            }
+            foreach (Mirror mirror in puzzle.ToTurn()) mirror.IsRising = !mirror.IsRising;
+            Assert.That(puzzle.Shine());
+            Assert.That(puzzle.Light.Count, Is.GreaterThanOrEqualTo(6), "a lamp, four mirrors or more, and the crystal");
+            float length = puzzle.Light.Zip(puzzle.Light.Skip(1), Vector2.Distance).Sum();
+            Assert.That(length, Is.InRange(sim.Config.ShortestLight * 0.6f, sim.Config.LongestLight + 1f));
+            float span = parts.Max(p => p.X) - parts.Min(p => p.X) + parts.Max(p => p.Y) - parts.Min(p => p.Y);
+            Assert.That(span, Is.GreaterThanOrEqualTo(28f), "further than any one room");
         }
 
         [Test]
@@ -272,17 +275,128 @@ namespace DungeonCrawlers.Tests
 
         // The riddle
 
+        private static void Check(Riddle riddle)
+        {
+            Assert.That(riddle.Wrong.Append(riddle.Answer), Is.Unique, riddle.Question);
+            Assert.That(riddle.Wrong.Count, Is.EqualTo(3), riddle.Question);
+            Assert.That(riddle.Question.Length, Is.LessThanOrEqualTo(255), riddle.Question);
+            Assert.That(riddle.Wrong.Append(riddle.Answer).Max(a => a.Length), Is.LessThanOrEqualTo(26), riddle.Question);
+        }
+
         [Test]
         public void RiddlesHaveFourDifferentAnswers()
         {
-            Assert.That(Riddle.All.Select(r => r.Question), Is.Unique);
-            foreach (Riddle riddle in Riddle.All)
+            Assert.That(Riddle.Written.Select(r => r.Question).Where(q => !q.StartsWith("Three belong")), Is.Unique);
+            Assert.That(Riddle.Ids, Is.Unique);
+            foreach (Riddle riddle in Riddle.Written)
             {
-                Assert.That(riddle.Wrong.Append(riddle.Answer), Is.Unique, riddle.Question);
-                Assert.That(riddle.Wrong.Count, Is.EqualTo(3), riddle.Question);
+                Check(riddle);
                 Assert.That(riddle.Question.Length, Is.LessThanOrEqualTo(130), riddle.Question);
-                Assert.That(riddle.Wrong.Append(riddle.Answer).Max(a => a.Length), Is.LessThanOrEqualTo(24), riddle.Question);
             }
+        }
+
+        [Test]
+        public void TheFacesAskEverythingBeforeTheyAskAnythingAgain()
+        {
+            CombatSim sim = AtTheFace();
+            var random = new SimRandom(5);
+            var asked = new List<string>();
+            var last = new Dictionary<string, int>();
+            var kinds = new List<RiddleKind>();
+            var perKind = Riddle.Ids.GroupBy(id => id.Split('-')[0]).ToDictionary(g => g.Key, g => g.Count());
+            for (int i = 0; i < 4000; i++)
+            {
+                Riddle riddle = Riddle.Choose(sim, asked, random);
+                Check(riddle);
+                string id = asked[^1];
+                if (last.TryGetValue(id, out int before) && riddle.Kind != RiddleKind.Journey)
+                    Assert.That(kinds.Skip(before + 1).Count(k => k == riddle.Kind), Is.GreaterThanOrEqualTo(perKind[riddle.Kind.ToString()] - 1), riddle.Question);
+                last[id] = i;
+                Assert.That(kinds.TakeLast(6), Has.None.EqualTo(riddle.Kind));
+                kinds.Add(riddle.Kind);
+            }
+
+            Assert.That(asked, Is.Unique);
+            Assert.That(kinds.Distinct().Count(), Is.EqualTo(Enum.GetValues(typeof(RiddleKind)).Length));
+        }
+
+        [Test]
+        public void HiddenWordsFitOnlyOneAnswer()
+        {
+            string Bare(string word) => new string(word.ToUpperInvariant().Where(l => !"AEIOU".Contains(l)).ToArray());
+            string Sorted(string word) => new string(word.ToUpperInvariant().OrderBy(l => l).ToArray());
+            CombatSim sim = AtTheFace();
+            var random = new SimRandom(9);
+            var asked = new List<string>();
+            for (int i = 0; i < 3000; i++)
+            {
+                Riddle riddle = Riddle.Choose(sim, asked, random);
+                if (riddle.Kind != RiddleKind.Inscription) continue;
+                Assert.That(riddle.Wrong.Append(riddle.Answer).Select(Bare), Is.Unique);
+                Assert.That(riddle.Wrong.Append(riddle.Answer).Select(Sorted), Is.Unique);
+            }
+        }
+
+        [Test]
+        public void TheNextRunBringsSomethingElse()
+        {
+            var profile = new Profile();
+            var heard = new List<string>();
+            PuzzleKind? before = null;
+            for (int run = 1; run <= 12; run++)
+            {
+                SimConfig config = With(DungeonKind.Crypt, new MapPlan().Puzzles);
+                CombatSim sim = profile.StartRun(config, run);
+                Assert.That(sim.Puzzle.Kind, Is.Not.EqualTo(before));
+                before = sim.Puzzle.Kind;
+                sim.Puzzle.IsFound = true;
+                if (sim.Puzzle is RiddlePuzzle puzzle)
+                {
+                    puzzle.Ask(Riddle.Choose(sim, sim.RiddlesHeard, new SimRandom(run)), new SimRandom(run));
+                    heard.Add(puzzle.Riddle.Question);
+                    Assert.That(RunRecord.Of(sim, profile, DateTime.Now).Puzzles[0], Does.StartWith("Riddle: found, ").And.EndsWith(puzzle.Riddle.Question));
+                }
+
+                // Saving often must not count anything twice.
+                profile.Keep(sim);
+                profile.Keep(sim);
+                Assert.That(profile.Data.Riddles.Count, Is.EqualTo(heard.Count));
+                Assert.That(profile.Data.Puzzles.Count, Is.EqualTo(Math.Min(run, 8)));
+            }
+
+            Assert.That(heard.Count, Is.GreaterThan(1));
+            Assert.That(heard, Is.Unique);
+        }
+
+        [Test, Explicit("Prints how big the mirror puzzles are, and how long they take to lay out.")]
+        public void MirrorReport([Values] DungeonKind dungeon)
+        {
+            CombatSim[] sims = Enumerable.Range(1, 200).Select(seed => Quiet(PuzzleKind.Mirrors, seed, dungeon)).ToArray();
+            MirrorPuzzle[] all = sims.Select(s => s.Puzzle).OfType<MirrorPuzzle>().ToArray();
+            string Spread(Func<MirrorPuzzle, float> measure) => string.Join(" ", all.Select(measure).OrderBy(v => v).Where((v, i) => i == 0 || i == all.Length / 10 || i == all.Length / 2 || i == all.Length - 1).Select(v => $"{v:0}"));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int seed = 1; seed <= 40; seed++) Quiet(PuzzleKind.Mirrors, seed, dungeon);
+            double with = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            for (int seed = 1; seed <= 40; seed++) Quiet(PuzzleKind.Riddle, seed, dungeon);
+            float[] seconds = sims.Where(s => s.Puzzle is MirrorPuzzle).Select(s =>
+            {
+                Solve(s, 200f);
+                return s.Puzzle.IsSolved ? s.Time : 999f;
+            }).ToArray();
+            string mirrors = Spread(p => p.Mirrors.Count);
+            TestContext.WriteLine($"REPORT {dungeon}: {all.Length} of 200, mirrors {mirrors}, from lamp to crystal {Spread(p => Vector2.Distance(p.Lamp, p.Crystal))}, " +
+                $"solved in {seconds.Min():0} to {seconds.Max():0}, on average {seconds.Average():0} seconds; {(with - clock.Elapsed.TotalMilliseconds) / 40:0.0} ms");
+        }
+
+        [Test, Explicit("Prints riddles, to read them.")]
+        public void RiddleReport()
+        {
+            CombatSim sim = AtTheFace();
+            var random = new SimRandom(3);
+            var asked = new List<string>();
+            foreach (Riddle riddle in Enumerable.Range(0, 1500).Select(i => Riddle.Choose(sim, asked, random)).Where(r => !Riddle.Written.Contains(r)).GroupBy(r => r.Kind).SelectMany(g => g.Take(14)))
+                TestContext.WriteLine($"REPORT {riddle.Kind}: {riddle.Question} -> {riddle.Answer} | {string.Join(", ", riddle.Wrong)}");
         }
 
         private static CombatSim AtTheFace(HeroClass[] party = null)

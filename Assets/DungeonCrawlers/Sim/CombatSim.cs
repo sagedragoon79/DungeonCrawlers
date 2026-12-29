@@ -62,6 +62,7 @@ namespace DungeonCrawlers.Sim
             _mapRandom = new SimRandom(seed ^ 0x4D9B);
             _secretRandom = new SimRandom(seed ^ 0x1E8D);
             _puzzleRandom = new SimRandom(seed ^ 0x52F7);
+            RiddlesHeard = new List<string>(config.RiddlesHeard);
             BuildMap();
             _grid = new SpatialGrid(config.RoomHalfSize, GridCellSize);
             _enemies = new Enemy[config.MaxEnemies];
@@ -79,6 +80,7 @@ namespace DungeonCrawlers.Sim
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             CallCompanions();
             PlacePillars();
+            PlacePuzzle();
         }
 
         private PathTrail NewTrail() => new PathTrail(PartyPosition, -Vector2.UnitX, Config.SnakeSpacing * PartySize);
