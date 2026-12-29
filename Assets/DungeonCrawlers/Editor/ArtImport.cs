@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DungeonCrawlers.Editor
 {
-    /// <summary>Imports the sprite sheet without the blur and compression that would spoil pixel art.</summary>
+    /// <summary>Imports the sprite sheets without the blur and compression that would spoil pixel art.</summary>
     public sealed class ArtImport : AssetPostprocessor
     {
         private const string Folder = "Assets/DungeonCrawlers/Resources/Art/";
@@ -15,13 +15,15 @@ namespace DungeonCrawlers.Editor
             importer.textureType = TextureImporterType.Default;
             // A .meta file with only a GUID is read as one from an old Unity version, which makes the sheet a cubemap.
             importer.textureShape = TextureImporterShape.Texture2D;
-            importer.filterMode = FilterMode.Point;
+            // The main menu is a painting and has to look smooth at every size. All else is pixel art.
+            bool isPainted = assetPath.Substring(Folder.Length).StartsWith("mainmenu");
+            importer.filterMode = isPainted ? FilterMode.Trilinear : FilterMode.Point;
             importer.wrapMode = TextureWrapMode.Clamp;
-            importer.mipmapEnabled = false;
+            importer.mipmapEnabled = isPainted;
             importer.npotScale = TextureImporterNPOTScale.None;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.textureCompression = isPainted ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.alphaIsTransparency = true;
-            importer.maxTextureSize = 2048;
+            importer.maxTextureSize = isPainted ? 4096 : 2048;
         }
     }
 }

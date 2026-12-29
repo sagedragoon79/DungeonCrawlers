@@ -71,8 +71,11 @@ namespace DungeonCrawlers.Game
         public readonly Sprite Beam;
         public readonly Sprite Glow;
 
-        /// <summary>The picture of the main menu, or null. It can be any size and is cut to fill the screen.</summary>
+        /// <summary>The picture of the main menu, which is cut to fill the screen.</summary>
         public readonly Texture2D MainMenu = Resources.Load<Texture2D>("Art/mainmenu");
+
+        /// <summary>What lies on that picture: "Play", "Sound", "Quit", "Name" and "Glow". Art/mainmenu.py makes both.</summary>
+        public readonly SpriteSheet MainMenuParts = new SpriteSheet("mainmenu-parts");
 
         public UiArt()
         {

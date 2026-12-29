@@ -25,6 +25,9 @@ namespace DungeonCrawlers.Game
         private readonly Font _body = Resources.Load<Font>("Fonts/Body");
         private readonly Font _title = Resources.Load<Font>("Fonts/Title");
 
+        /// <summary>Smooth, to go with the painted main menu.</summary>
+        public readonly Font Painted = Resources.Load<Font>("Fonts/Painted");
+
         public UiKit(GameArt art) => Art = art;
 
         public GameArt Art { get; }
@@ -185,12 +188,30 @@ namespace DungeonCrawlers.Game
         public Button MenuButton(Transform parent, Vector2 corner, Vector2 offset, Vector2 size, Action onClick, UiSkin skin = null)
         {
             PixelFrame image = Frame(parent, "Menu button", Ui.Button);
-            image.raycastTarget = true;
             Place(image.rectTransform, corner, offset, size);
+            Button button = Clickable(image, onClick);
+            Dress(button, skin ?? Ui.Button);
+            return button;
+        }
+
+        /// <summary>A button of the main menu, which is one whole painting. Its looks are usual, focused and pressed.</summary>
+        /// <param name="shine">How far the painting reaches past the button, which is not part of what can be touched.</param>
+        public Button PaintedButton(Transform parent, string label, Sprite[] looks, Vector2 corner, Vector2 offset, Vector2 size, float shine, Action onClick)
+        {
+            Image image = Box(parent, label, Color.white, looks[0]);
+            Place(image.rectTransform, corner, offset - Vector2.one * shine, size + Vector2.one * (2f * shine));
+            image.raycastPadding = Vector4.one * shine;
+            Button button = Clickable(image, onClick);
+            button.spriteState = new SpriteState { highlightedSprite = looks[1], selectedSprite = looks[1], pressedSprite = looks[2] };
+            return button;
+        }
+
+        private Button Clickable(Image image, Action onClick)
+        {
+            image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.SpriteSwap;
-            Dress(button, skin ?? Ui.Button);
             button.onClick.AddListener(() =>
             {
                 onClick();
