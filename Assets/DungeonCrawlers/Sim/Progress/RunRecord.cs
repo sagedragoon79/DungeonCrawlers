@@ -22,6 +22,11 @@ namespace DungeonCrawlers.Sim
         public int ChestsOpened;
         public int SecretsFound;
         public int TrapsDisarmed;
+
+        /// <summary>Those of the disarmed traps that were on chests. Runs before 2026-12-29 do not have these three.</summary>
+        public int ChestTrapsDisarmed;
+        public int ChestTrapsSprung;
+        public int MimicsMet;
         public int DoorsOpened;
 
         /// <summary>One for each floor, such as "Mirrors: solved", "found", "lost" or "not found".</summary>
@@ -103,6 +108,9 @@ namespace DungeonCrawlers.Sim
                 ChestsOpened = run.ChestsOpened,
                 SecretsFound = run.SecretsFound,
                 TrapsDisarmed = run.TrapsDisarmed,
+                ChestTrapsDisarmed = run.ChestTrapsDisarmed,
+                ChestTrapsSprung = run.ChestTrapsSprung,
+                MimicsMet = run.MimicsMet,
                 DoorsOpened = run.DoorsOpened,
                 Puzzles = run.Puzzles.Select(p => $"{p.Kind}: {(p.IsSolved ? "solved" : p.IsBroken ? "lost" : p.IsFound ? "found" : "not found")}").ToList(),
                 BoostsTaken = run.BoostsTaken,
@@ -151,6 +159,9 @@ namespace DungeonCrawlers.Sim
                     Healed = hero.HealthRestored,
                     Blocked = hero.DamageBlocked,
                     Frozen = hero.EnemiesFrozen,
+                    HurtBy = ((HurtBy[])Enum.GetValues(typeof(HurtBy))).Where(s => hero.HealthLostTo(s) > 0f)
+                        .OrderByDescending(hero.HealthLostTo).Select(s => new HurtRecord { Source = s.ToString(), HealthLost = hero.HealthLostTo(s) }).ToList(),
+                    Falls = hero.Falls.Select(f => new FallRecord { Source = f.By.ToString(), At = f.At }).ToList(),
                     AutoCast = hero.AutoCast,
                     DownAtEnd = hero.IsDown
                 });
@@ -181,6 +192,24 @@ namespace DungeonCrawlers.Sim
     }
 
     [Serializable]
+    public sealed class HurtRecord
+    {
+        /// <summary>The name of a <see cref="Sim.HurtBy"/>.</summary>
+        public string Source;
+        public float HealthLost;
+    }
+
+    [Serializable]
+    public sealed class FallRecord
+    {
+        /// <summary>The name of a <see cref="Sim.HurtBy"/>.</summary>
+        public string Source;
+
+        /// <summary>Seconds into the run.</summary>
+        public float At;
+    }
+
+    [Serializable]
     public sealed class HeroRecord
     {
         public string Name;
@@ -206,6 +235,12 @@ namespace DungeonCrawlers.Sim
         public float Healed;
         public float Blocked;
         public int Frozen;
+
+        /// <summary>Health lost to each source after everything that was blocked, the worst first.</summary>
+        public List<HurtRecord> HurtBy = new List<HurtRecord>();
+
+        /// <summary>What brought the hero down, once for each time.</summary>
+        public List<FallRecord> Falls = new List<FallRecord>();
 
         /// <summary>As it was when the run ended.</summary>
         public bool AutoCast;

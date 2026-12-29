@@ -9,6 +9,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Separate, so these do not change the treasure or the map.</summary>
         private readonly SimRandom _secretRandom;
 
+        /// <summary>Also part of <see cref="TrapsDisarmed"/>.</summary>
+        public int ChestTrapsDisarmed { get; private set; }
+
+        public int ChestTrapsSprung { get; private set; }
+        public int MimicsMet { get; private set; }
+
         private Chest NewChest(ChestStats stats, Vector2 position)
         {
             // Always two rolls, so changing one chance does not change what the next chest is.
@@ -36,13 +42,15 @@ namespace DungeonCrawlers.Sim
             chest.DisarmProgress = 1f;
             chest.TrapIsDisarmed = true;
             TrapsDisarmed++;
+            ChestTrapsDisarmed++;
             Emit(SimEventType.ChestTrapDisarmed, chest.Position, Vector2.Zero, Config.ChestBlastRadius, _chests.IndexOf(chest));
         }
 
         private void SpringChest(Chest chest)
         {
             float damage = Config.ChestBlastDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1));
-            AddEruption(chest.Position, Config.ChestBlastRadius, damage, Config.ChestBlastWarning);
+            AddEruption(chest.Position, Config.ChestBlastRadius, damage, Config.ChestBlastWarning, HurtBy.ChestTrap);
+            ChestTrapsSprung++;
             Emit(SimEventType.ChestTrapSprung, chest.Position, Vector2.Zero, Config.ChestBlastRadius, _chests.IndexOf(chest));
         }
 
@@ -54,6 +62,7 @@ namespace DungeonCrawlers.Sim
             AddEnemy(EnemyType.Mimic, chest.Position);
             ref Enemy mimic = ref _enemies[EnemyCount - 1];
             chest.MimicId = mimic.Id;
+            MimicsMet++;
             // It attacks at once, but like any lunge this one can be dodged.
             mimic.Action = EnemyAction.WindUp;
             mimic.ActionTime = Config.WindUpSeconds;

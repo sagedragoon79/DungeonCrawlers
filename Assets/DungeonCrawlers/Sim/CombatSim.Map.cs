@@ -534,11 +534,11 @@ namespace DungeonCrawlers.Sim
             for (int h = 0; h < PartySize; h++)
             {
                 if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;
-                HurtHero(h, damage);
+                HurtHero(h, damage, HurtBy.Trap);
                 if (holds) WebTime = MathF.Max(WebTime, Config.TrapHoldSeconds);
             }
 
-            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage);
+            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage, HurtBy.Trap);
         }
 
         // Finding the way

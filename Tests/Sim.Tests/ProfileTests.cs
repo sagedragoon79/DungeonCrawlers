@@ -84,6 +84,38 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void ARecordSaysWhatHurtTheHeroesAndBroughtThemDown()
+        {
+            var profile = new Profile(new SaveData { DeepestDepth = 8, ChosenDepth = 8 });
+            CombatSim run = profile.StartRun(new SimConfig(), 3);
+            Bots.PlayCasually(run, 3);
+            Assert.That(run.Outcome, Is.EqualTo(RunOutcome.Lost));
+
+            // Written and read again, as the file is.
+            var options = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+            string line = System.Text.Json.JsonSerializer.Serialize(RunRecord.Of(run, profile, System.DateTime.Now), options);
+            RunRecord record = System.Text.Json.JsonSerializer.Deserialize<RunRecord>(line, options);
+            Assert.That(record.Heroes.Sum(h => h.Falls.Count), Is.EqualTo(run.HeroesFallen));
+            foreach (HeroRecord hero in record.Heroes)
+            {
+                Assert.That(hero.Falls, Is.Not.Empty);
+                Assert.That(hero.HurtBy, Is.Not.Empty.And.Ordered.Descending.By(nameof(HurtRecord.HealthLost)));
+                Assert.That(hero.Falls.Select(f => f.Source).Distinct(), Is.SubsetOf(hero.HurtBy.Select(h => h.Source)));
+                Assert.That(hero.Falls.All(f => f.At > 0f && f.At <= run.Time));
+            }
+        }
+
+        [Test]
+        public void ARunRecordedBeforeThatStillReads()
+        {
+            const string line = "{\"EndedAt\":\"2026-12-27T14:05:00\",\"Result\":\"Lost\",\"Depth\":17,\"Seconds\":1235.0,\"TrapsDisarmed\":2," +
+                                "\"Heroes\":[{\"Name\":\"Pip\",\"Class\":\"Rogue\",\"Damage\":10.5,\"DownAtEnd\":true}]}";
+            var record = System.Text.Json.JsonSerializer.Deserialize<RunRecord>(line, new System.Text.Json.JsonSerializerOptions { IncludeFields = true });
+            Assert.That((record.Depth, record.TrapsDisarmed, record.ChestTrapsDisarmed, record.MimicsMet), Is.EqualTo((17, 2, 0, 0)));
+            Assert.That((record.Heroes[0].Damage, record.Heroes[0].HurtBy.Count, record.Heroes[0].Falls.Count), Is.EqualTo((10.5f, 0, 0)));
+        }
+
+        [Test]
         public void LeavingInTheMiddleIsRecordedAsQuit()
         {
             var profile = new Profile();

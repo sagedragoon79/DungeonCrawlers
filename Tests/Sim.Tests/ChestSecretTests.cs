@@ -70,7 +70,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(wait, Is.EqualTo(sim.Config.ChestDisarmSeconds).Within(0.1f));
             Assert.That(chest.Progress, Is.EqualTo(lockBefore));
             PlayUntil(sim, () => chest.IsOpen);
-            Assert.That((sim.ChestsOpened, sim.TrapsDisarmed, sim.Hazards.Length), Is.EqualTo((1, 1, 0)));
+            Assert.That((sim.ChestsOpened, sim.TrapsDisarmed, sim.ChestTrapsDisarmed, sim.Hazards.Length), Is.EqualTo((1, 1, 1, 0)));
         }
 
         [Test]
@@ -103,6 +103,8 @@ namespace DungeonCrawlers.Tests
                 for (int i = 0; i < 90; i++) sim.Step(runs ? away : -away);
                 float left = sim.Heroes.Sum(h => h.Health);
                 Assert.That(left, runs ? Is.GreaterThan(full * 0.95f) : Is.LessThan(full * 0.9f));
+                Assert.That(sim.ChestTrapsSprung, Is.EqualTo(1));
+                if (!runs) Assert.That(sim.Heroes.Sum(h => h.HealthLostTo(HurtBy.ChestTrap)), Is.GreaterThan(0f));
             }
         }
 
@@ -117,7 +119,8 @@ namespace DungeonCrawlers.Tests
             Assert.That((chest.IsOpen, chest.IsAwake, sim.ChestsOpened, sim.EnemyCount), Is.EqualTo((true, true, 0, 1)));
             PlayUntil(sim, () => sim.Heroes.Sum(h => h.Health) < full - 5f, false, 3f);
             PlayUntil(sim, () => Has(sim, SimEventType.ChestOpened), false, 60f);
-            Assert.That((sim.ChestsOpened, sim.EnemyCount), Is.EqualTo((1, 0)));
+            Assert.That((sim.ChestsOpened, sim.EnemyCount, sim.MimicsMet), Is.EqualTo((1, 0, 1)));
+            Assert.That(sim.Heroes.Sum(h => h.HealthLostTo(HurtBy.Mimic)), Is.GreaterThan(5f));
             Assert.That(sim.Pickups.Length, Is.EqualTo(3 + sim.Config.MimicCoins + 1));
             Assert.That(sim.ItemDrops.Any(d => d.Item.Quality >= Rarity.Rare));
         }

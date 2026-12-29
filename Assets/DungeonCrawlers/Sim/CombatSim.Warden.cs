@@ -60,7 +60,7 @@ namespace DungeonCrawlers.Sim
                 Vector2 place = Heroes[i].Position;
                 if (!IsInReach(warden, place, Config.WardenCleaveReach)) continue;
                 if (Vector2.Dot(DirectionTo(warden.Position, place), warden.DashDirection) < widest) continue;
-                HurtHero(i, Config.WardenCleaveDamage * Config.MarkedDamageScale);
+                HurtHero(i, Config.WardenCleaveDamage * Config.MarkedDamageScale, HurtBy.WardenScythe);
             }
         }
 
@@ -72,8 +72,8 @@ namespace DungeonCrawlers.Sim
             if (!Touches(warden, hero.Position, Config.HeroRadius + TouchReach)) return;
             _touchedUntil[index] = Time + TouchWait;
             Emit(SimEventType.WardenTouched, hero.Position, Vector2.Zero, 1f, index);
-            hero.Health = 0f;
-            Fall(index);
+            hero.LoseHealth(hero.Health, HurtBy.WardenTouch);
+            Fall(index, HurtBy.WardenTouch);
         }
     }
 }

@@ -347,7 +347,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <param name="biter">Index of the enemy that has to touch the hero for this, or -1.</param>
-        private void HurtHero(int index, float damage, int biter = -1)
+        private void HurtHero(int index, float damage, HurtBy source, int biter = -1)
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
@@ -374,13 +374,13 @@ namespace DungeonCrawlers.Sim
                 damage = Block(hero, damage, TauntDamageTaken(hero));
             }
 
-            hero.Health -= damage;
+            hero.LoseHealth(damage, source);
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
-            if (hero.Health <= 0f) Fall(index);
+            if (hero.Health <= 0f) Fall(index, source);
         }
 
         /// <summary>A hero without health goes down, unless something keeps them on their feet.</summary>
-        private void Fall(int index)
+        private void Fall(int index, HurtBy source)
         {
             if (CheatsGrave(index) || CheatsDeath(index)) return;
             Hero hero = Heroes[index];
@@ -389,6 +389,7 @@ namespace DungeonCrawlers.Sim
             hero.ReviveProgress = 0f;
             hero.TauntTime = hero.RallyTime = hero.GuardTime = hero.FrenzyTime = 0f;
             HeroesFallen++;
+            hero.AddFall(source, Time);
             Unrest = 0f;
             Emit(SimEventType.HeroDowned, hero.Position, Vector2.Zero, 0f, index);
             if (Array.TrueForAll(Heroes, h => h.IsDown) && !Rise()) Outcome = RunOutcome.Lost;

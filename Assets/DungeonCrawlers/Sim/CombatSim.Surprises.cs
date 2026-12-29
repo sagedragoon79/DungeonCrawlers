@@ -339,7 +339,7 @@ namespace DungeonCrawlers.Sim
             float damage = Config.EruptionDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) *
                 (1f + Config.VaultRubbleGrowth * (_vaultTime - Config.VaultCalmSeconds));
             foreach (Hero hero in Heroes)
-                if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, damage / PartySize, Config.EruptionWarningSeconds);
+                if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, damage / PartySize, Config.EruptionWarningSeconds, HurtBy.Dungeon);
         }
 
         /// <returns>True when this step broke through.</returns>
