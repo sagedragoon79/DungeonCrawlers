@@ -713,13 +713,14 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Open, or closed only by the bars of a gate.</summary>
         public bool IsFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && (_open[Index(x, y)] || _barred[Index(x, y)]);
+        internal bool IsFloor(int index) => index >= 0 && (_open[index] || _barred[index]);
         internal bool IsFloorAt(Vector2 position) => CellAt(position) is var cell && cell >= 0 && (_open[cell] || _barred[cell]);
         internal bool IsBarred(int index) => _barred[index];
         public bool IsOpenAt(Vector2 position) => IsOpen(CellAt(position));
 
         /// <summary>The party has seen this cell at some time.</summary>
         public bool IsExplored(int x, int y) => _explored[Index(x, y)];
-        internal bool IsExploredAt(Vector2 position) => CellAt(position) is var cell && cell >= 0 && _explored[cell];
+        public bool IsExploredAt(Vector2 position) => CellAt(position) is var cell && cell >= 0 && _explored[cell];
 
         /// <summary>The party sees this cell right now.</summary>
         public bool IsVisible(int x, int y) => _visible[Index(x, y)];

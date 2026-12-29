@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -124,6 +125,22 @@ namespace DungeonCrawlers.Sim
         public float HealthRestored;
         public float DamageBlocked;
         public int EnemiesFrozen;
+        private readonly float[] _healthLost = new float[Enum.GetValues(typeof(HurtBy)).Length];
+        private readonly List<HeroFall> _falls = new List<HeroFall>();
+
+        /// <summary>Every time the hero went down, in order.</summary>
+        public IReadOnlyList<HeroFall> Falls => _falls;
+
+        public float HealthLostTo(HurtBy source) => _healthLost[(int)source];
+
+        internal void LoseHealth(float amount, HurtBy source)
+        {
+            // Not what a blow had left over.
+            _healthLost[(int)source] += Math.Clamp(amount, 0f, Math.Max(0f, Health));
+            Health -= amount;
+        }
+
+        internal void AddFall(HurtBy source, float time) => _falls.Add(new HeroFall(source, time));
 
         public Hero(HeroSetup setup)
         {
@@ -268,6 +285,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>A boss's shots go through heroes and hit everyone in their way once.</summary>
         public bool Pierces;
 
+        internal HurtBy Source;
+
         /// <summary>One bit for each hero it has hit.</summary>
         internal int HeroesHit;
     }
@@ -305,6 +324,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds until it starts to hurt, out of <see cref="WarningSeconds"/>.</summary>
         public float Warning;
         public float WarningSeconds;
+
+        internal HurtBy Source;
 
         /// <summary>Falls from the sky and hurts enemies too.</summary>
         public bool IsStar;

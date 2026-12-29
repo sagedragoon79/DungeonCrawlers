@@ -422,7 +422,7 @@ namespace DungeonCrawlers.Tests
                         goal = stones.IsListening ? stones.Stones[stones.Tune[stones.Notes]] : stones.Position;
                         break;
                     case MirrorPuzzle mirrors:
-                        goal = NextMirror(mirrors);
+                        goal = mirrors.ToTurn()[0].Position;
                         break;
                     case RiddlePuzzle riddle:
                         goal = riddle.Position;
@@ -431,26 +431,6 @@ namespace DungeonCrawlers.Tests
 
                 return goal == null || Vector2.Distance(sim.PartyPosition, goal.Value) < 0.06f ? Vector2.Zero : Toward(sim, goal.Value);
             };
-        }
-
-        private static Vector2 NextMirror(MirrorPuzzle puzzle)
-        {
-            bool[] before = puzzle.Mirrors.Select(m => m.IsRising).ToArray();
-            Vector2[] light = puzzle.Light.ToArray();
-            int best = 0, fewest = int.MaxValue;
-            for (int turned = 0; turned < 1 << MirrorPuzzle.MirrorCount; turned++)
-            {
-                int turns = BitOperations.PopCount((uint)turned);
-                for (int i = 0; i < before.Length; i++) puzzle.Mirrors[i].IsRising = before[i] ^ (turned >> i & 1) != 0;
-                if (!puzzle.Shine() || turns >= fewest) continue;
-                fewest = turns;
-                best = turned;
-            }
-
-            for (int i = 0; i < before.Length; i++) puzzle.Mirrors[i].IsRising = before[i];
-            puzzle.Shine();
-            if (puzzle.Light.Count < light.Length) puzzle.EndLight(light[^1]);
-            return puzzle.Mirrors[BitOperations.TrailingZeroCount(best)].Position;
         }
 
         /// <summary>Shows a party every room before its first step, except that it still has to find secrets and traps.</summary>

@@ -422,6 +422,8 @@ namespace DungeonCrawlers.Sim
 
         // Runs
 
+        private const int PuzzlesToRemember = 8;
+
         /// <summary>Starts a run with the chosen party and depth.</summary>
         /// <param name="config">Changed by this call, so pass a new one each time.</param>
         public CombatSim StartRun(SimConfig config, int seed)
@@ -441,6 +443,8 @@ namespace DungeonCrawlers.Sim
             _runHeroes = Party.ToArray();
             _keptGold = _keptStones = _keptItems = 0;
             config.Luck *= LuckOfParty;
+            config.RiddlesHeard = Data.Riddles.ToArray();
+            config.PuzzlesMet = Data.Puzzles.ToArray();
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
         }
 
@@ -498,6 +502,7 @@ namespace DungeonCrawlers.Sim
             _keptGold = gold;
             for (; _keptStones < run.RuneStones.Count; _keptStones++) Raise(Data.RuneStones, run.RuneStones[_keptStones].Id);
             KeepItems(run);
+            KeepPuzzles(run);
 
             for (int i = 0; i < _runHeroes.Length; i++)
             {
@@ -522,6 +527,13 @@ namespace DungeonCrawlers.Sim
             if (!run.IsOver || _offersRenewed) return;
             _offersRenewed = true;
             RenewOffers();
+        }
+
+        /// <summary>So that the next runs bring other ones.</summary>
+        private void KeepPuzzles(CombatSim run)
+        {
+            Data.Riddles = new List<string>(run.RiddlesHeard);
+            Data.Puzzles = run.Config.PuzzlesMet.Concat(run.Puzzles.Where(p => p.IsFound).Select(p => p.Kind.ToString())).TakeLast(PuzzlesToRemember).ToList();
         }
 
         /// <summary>Gives a hero the next number of their class and a place in town.</summary>

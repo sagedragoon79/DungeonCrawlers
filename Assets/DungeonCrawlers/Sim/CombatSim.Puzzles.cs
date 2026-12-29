@@ -18,6 +18,9 @@ namespace DungeonCrawlers.Sim
         private readonly SimRandom _puzzleRandom;
         private readonly List<Puzzle> _puzzles = new List<Puzzle>();
 
+        /// <summary>Ids of the riddles the player has met, in this run and before, the latest last.</summary>
+        public List<string> RiddlesHeard { get; }
+
         /// <summary>The puzzles of all floors so far.</summary>
         public IReadOnlyList<Puzzle> Puzzles => _puzzles;
 
@@ -40,7 +43,11 @@ namespace DungeonCrawlers.Sim
             if (kinds.Count == 0) return;
             List<PuzzleKind> fresh = kinds.Where(k => !_puzzles.Exists(p => p.Kind == k)).ToList();
             if (fresh.Count > 0) kinds = fresh;
-            Puzzle = NewPuzzle(kinds[(int)(_puzzleRandom.Next() * kinds.Count)], Map.PuzzleRoom.Middle);
+            // Those of the last runs stay away as long as there are two others to choose from.
+            foreach (string met in Config.PuzzlesMet.Reverse())
+                if (kinds.Count > 2) kinds.RemoveAll(k => k.ToString() == met);
+            PuzzleKind kind = kinds[(int)(_puzzleRandom.Next() * kinds.Count)];
+            Puzzle = NewPuzzle(kind, Map.PuzzleRoom.Middle) ?? NewPuzzle(PuzzleKind.Riddle, Map.PuzzleRoom.Middle);
             _puzzles.Add(Puzzle);
         }
 
@@ -50,11 +57,36 @@ namespace DungeonCrawlers.Sim
             {
                 case PuzzleKind.Plates: return new PlatePuzzle(position, Config, _puzzleRandom);
                 case PuzzleKind.Stones: return new StonePuzzle(position, Config, _puzzleRandom);
-                case PuzzleKind.Mirrors:
-                    var mirrors = new MirrorPuzzle(position, _puzzleRandom);
-                    Shine(mirrors);
-                    return mirrors;
-                default: return new RiddlePuzzle(position, _puzzleRandom);
+                case PuzzleKind.Mirrors: return MirrorPuzzle.Lay(Map, Config, _puzzleRandom, MayStand, IsUnderPillar);
+                default: return new RiddlePuzzle(position);
+            }
+        }
+
+        /// <summary>No light gets through there.</summary>
+        private bool IsUnderPillar(int cell)
+        {
+            Vector2 place = Map.CentreOf(cell);
+            return _pillars.Exists(p => Vector2.Distance(p.Position, place) < p.Radius + 0.3f);
+        }
+
+        /// <summary>Whether a lamp, mirror or crystal may stand in a cell. The party has to get there without a key or a secret.</summary>
+        private bool MayStand(int cell)
+        {
+            const float apart = 2.5f, start = 4f;
+            if (Map.Clearance(cell) < 2 || float.IsInfinity(_toParty.DistanceFrom(Map.CentreOf(cell)))) return false;
+            Vector2 place = Map.CentreOf(cell);
+            // Nobody should have to turn a mirror among sleeping monsters.
+            if (_den != null && IsIn(_den.Cells)) return false;
+            // Turning a mirror should not open a chest or wake a shrine as well.
+            float ring = Config.ChestRadius + Config.MirrorReach + 1f;
+            if (_unseenChests.Exists(c => Vector2.Distance(c.Position, place) < ring) || _unseenShrines.Exists(c => Vector2.Distance(c.Position, place) < ring)) return false;
+            return place.Length() > start && !_pillars.Exists(p => Vector2.Distance(p.Position, place) < p.Radius + 1.5f) && !IsTaken(place) && !_traps.Exists(t => Vector2.Distance(t.Position, place) < Config.TrapRadius + apart)
+                   && !Map.Gates.Any(g => Vector2.Distance(g.Position, place) < apart + 1f);
+
+            bool IsIn(CellRect cells)
+            {
+                Vector2 corner = Map.MinOf(cells);
+                return place.X >= corner.X && place.Y >= corner.Y && place.X <= corner.X + cells.Width && place.Y <= corner.Y + cells.Height;
             }
         }
 
@@ -63,7 +95,7 @@ namespace DungeonCrawlers.Sim
             if (Puzzle == null || Puzzle.IsOver) return;
             if (!Puzzle.IsFound)
             {
-                if (!Map.IsExploredAt(Puzzle.Position)) return;
+                if (!Map.IsExploredAt(Puzzle.Position) && !(Puzzle is MirrorPuzzle far && far.Mirrors.Any(m => Map.IsExploredAt(m.Position)))) return;
                 Puzzle.IsFound = true;
                 Emit(SimEventType.PuzzleFound, Puzzle.Position, Vector2.Zero, 1f, (int)Puzzle.Kind);
             }
@@ -91,9 +123,7 @@ namespace DungeonCrawlers.Sim
         {
             Puzzle.IsSolved = true;
             Emit(SimEventType.PuzzleSolved, Puzzle.Position, Vector2.Zero, 2.5f, (int)Puzzle.Kind);
-            // A stone face stays where it is, so its chest comes up in front of it.
-            Vector2 place = Puzzle.Kind == PuzzleKind.Riddle ? Puzzle.Position - new Vector2(0f, 2f) : Puzzle.Position;
-            _chests.Add(new Chest(Config.PuzzleChest, ClampToRoom(place, 1f)));
+            _chests.Add(new Chest(Config.PuzzleChest, ClampToRoom(Puzzle.ChestPlace, 1f)));
             Emit(SimEventType.ChestAppeared, _chests[_chests.Count - 1].Position, Vector2.Zero, 1f, _chests.Count - 1);
         }
 
@@ -223,6 +253,8 @@ namespace DungeonCrawlers.Sim
 
         private void UpdateMirrors(MirrorPuzzle puzzle)
         {
+            // Mirrors stand in the way through the dungeon, and nobody wants to turn one in passing.
+            bool isStanding = Vector2.Distance(PartyPosition, PreviousPartyPosition) < StepSeconds;
             for (int i = 0; i < puzzle.Mirrors.Count; i++)
             {
                 Mirror mirror = puzzle.Mirrors[i];
@@ -234,26 +266,15 @@ namespace DungeonCrawlers.Sim
                     continue;
                 }
 
+                if (!isStanding) continue;
                 mirror.Progress += StepSeconds / Config.MirrorSeconds * (HasPuzzleHelp() ? Config.PuzzleHelp : 1f);
                 if (mirror.Progress < 1f) continue;
                 mirror.Progress = 0f;
                 mirror.IsResting = true;
                 mirror.IsRising = !mirror.IsRising;
                 Emit(SimEventType.MirrorTurned, mirror.Position, Vector2.Zero, 1f, i);
-                if (Shine(puzzle)) Solve();
+                if (puzzle.Shine()) Solve();
             }
-        }
-
-        private bool Shine(MirrorPuzzle puzzle)
-        {
-            if (puzzle.Shine()) return true;
-            // It goes on to the next wall.
-            Vector2 end = puzzle.Light[puzzle.Light.Count - 1];
-            // Small steps, so that it does not stop visibly short of it.
-            Vector2 step = puzzle.Heading / 16f;
-            for (int i = 0; i < 320 && Map.IsFloorAt(end + step); i++) end += step;
-            puzzle.EndLight(end);
-            return false;
         }
 
         // The riddle
@@ -270,6 +291,7 @@ namespace DungeonCrawlers.Sim
             float distance = Vector2.Distance(puzzle.Position, PartyPosition);
             if (distance > Config.RiddleReach + RiddleRelease) puzzle.IsPutOff = false;
             if (distance > Config.RiddleReach || puzzle.IsPutOff || IsChoosing) return;
+            if (puzzle.Riddle == null) puzzle.Ask(Riddle.Choose(this, RiddlesHeard, _puzzleRandom), _puzzleRandom);
             for (int i = 0; i < PartySize && puzzle.RuledOut.Count < Config.MostRuledOut; i++)
                 if (Puzzle.Helps(puzzle.Kind, Heroes[i]) && IsFirstOfClass(i) && puzzle.Helpers.Add(i)) puzzle.RuleOut(i, _puzzleRandom);
             Question = puzzle;

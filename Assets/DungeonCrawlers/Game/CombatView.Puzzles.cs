@@ -10,6 +10,9 @@ namespace DungeonCrawlers.Game
         /// <summary>From its middle to a little past its outermost parts.</summary>
         private const float PuzzleRadius = 5f;
 
+        /// <summary>From a single mirror, because these stand far apart.</summary>
+        private const float MirrorRadius = 2f;
+
         private const float BeamWidth = 6f / SpriteSheet.PixelsPerUnit;
 
         private readonly List<SpriteRenderer> _puzzleParts = new List<SpriteRenderer>();
@@ -24,7 +27,7 @@ namespace DungeonCrawlers.Game
 
         /// <summary>The party is busy with it. Anything drawn between its parts would be in the way.</summary>
         private static bool StandsInPuzzle(CombatSim sim) =>
-            sim.Puzzle != null && !sim.Puzzle.IsOver && (sim.PartyPosition - sim.Puzzle.Position).Length() < PuzzleRadius;
+            sim.Puzzle != null && !sim.Puzzle.IsOver && sim.Puzzle.DistanceTo(sim.PartyPosition) < (sim.Puzzle is MirrorPuzzle ? MirrorRadius : PuzzleRadius);
 
         private void DrawPuzzle(CombatSim sim)
         {

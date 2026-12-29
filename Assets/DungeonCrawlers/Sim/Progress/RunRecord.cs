@@ -22,9 +22,14 @@ namespace DungeonCrawlers.Sim
         public int ChestsOpened;
         public int SecretsFound;
         public int TrapsDisarmed;
+
+        /// <summary>Those of the disarmed traps that were on chests. Runs before 2026-12-29 do not have these three.</summary>
+        public int ChestTrapsDisarmed;
+        public int ChestTrapsSprung;
+        public int MimicsMet;
         public int DoorsOpened;
 
-        /// <summary>One for each floor, such as "Mirrors: solved", "found", "lost" or "not found".</summary>
+        /// <summary>One for each floor, such as "Mirrors: solved", "found", "lost" or "not found". A riddle comes with its kind and question.</summary>
         public List<string> Puzzles = new List<string>();
 
         /// <summary>How far down the run went, and what came of it. The hoard only counts in a run that was won.</summary>
@@ -103,8 +108,11 @@ namespace DungeonCrawlers.Sim
                 ChestsOpened = run.ChestsOpened,
                 SecretsFound = run.SecretsFound,
                 TrapsDisarmed = run.TrapsDisarmed,
+                ChestTrapsDisarmed = run.ChestTrapsDisarmed,
+                ChestTrapsSprung = run.ChestTrapsSprung,
+                MimicsMet = run.MimicsMet,
                 DoorsOpened = run.DoorsOpened,
-                Puzzles = run.Puzzles.Select(p => $"{p.Kind}: {(p.IsSolved ? "solved" : p.IsBroken ? "lost" : p.IsFound ? "found" : "not found")}").ToList(),
+                Puzzles = run.Puzzles.Select(Describe).ToList(),
                 BoostsTaken = run.BoostsTaken,
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,
@@ -151,6 +159,9 @@ namespace DungeonCrawlers.Sim
                     Healed = hero.HealthRestored,
                     Blocked = hero.DamageBlocked,
                     Frozen = hero.EnemiesFrozen,
+                    HurtBy = ((HurtBy[])Enum.GetValues(typeof(HurtBy))).Where(s => hero.HealthLostTo(s) > 0f)
+                        .OrderByDescending(hero.HealthLostTo).Select(s => new HurtRecord { Source = s.ToString(), HealthLost = hero.HealthLostTo(s) }).ToList(),
+                    Falls = hero.Falls.Select(f => new FallRecord { Source = f.By.ToString(), At = f.At }).ToList(),
                     AutoCast = hero.AutoCast,
                     DownAtEnd = hero.IsDown
                 });
@@ -163,6 +174,12 @@ namespace DungeonCrawlers.Sim
                 });
 
             return record;
+        }
+
+        private static string Describe(Puzzle puzzle)
+        {
+            string result = $"{puzzle.Kind}: {(puzzle.IsSolved ? "solved" : puzzle.IsBroken ? "lost" : puzzle.IsFound ? "found" : "not found")}";
+            return puzzle is RiddlePuzzle asked && asked.Riddle != null ? $"{result}, {asked.Riddle.Kind}, {asked.Riddle.Question}" : result;
         }
 
         private static string Describe(Item item) => $"{item.Rarity} {item.Name} {item.Level}";
@@ -178,6 +195,24 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Damage dealt, or for a Dawn Aegis health restored and damage blocked.</summary>
         public float Total;
+    }
+
+    [Serializable]
+    public sealed class HurtRecord
+    {
+        /// <summary>The name of a <see cref="Sim.HurtBy"/>.</summary>
+        public string Source;
+        public float HealthLost;
+    }
+
+    [Serializable]
+    public sealed class FallRecord
+    {
+        /// <summary>The name of a <see cref="Sim.HurtBy"/>.</summary>
+        public string Source;
+
+        /// <summary>Seconds into the run.</summary>
+        public float At;
     }
 
     [Serializable]
@@ -206,6 +241,12 @@ namespace DungeonCrawlers.Sim
         public float Healed;
         public float Blocked;
         public int Frozen;
+
+        /// <summary>Health lost to each source after everything that was blocked, the worst first.</summary>
+        public List<HurtRecord> HurtBy = new List<HurtRecord>();
+
+        /// <summary>What brought the hero down, once for each time.</summary>
+        public List<FallRecord> Falls = new List<FallRecord>();
 
         /// <summary>As it was when the run ended.</summary>
         public bool AutoCast;

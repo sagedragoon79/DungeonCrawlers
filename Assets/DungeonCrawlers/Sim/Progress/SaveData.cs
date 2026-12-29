@@ -55,6 +55,12 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Ids of the oaths the party has sworn.</summary>
         public List<string> Oaths = new List<string>();
+
+        /// <summary>Ids of the riddles the player has heard, the latest last. Not in saves from before 2026-12-29.</summary>
+        public List<string> Riddles = new List<string>();
+
+        /// <summary>The kinds of the last few puzzles the party has found, the latest last.</summary>
+        public List<string> Puzzles = new List<string>();
     }
 
     /// <summary>One hero and everything that hero has earned. Two heroes of the same class share nothing.</summary>

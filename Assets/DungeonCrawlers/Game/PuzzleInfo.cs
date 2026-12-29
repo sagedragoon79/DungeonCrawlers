@@ -22,7 +22,7 @@ namespace DungeonCrawlers.Game
             {
                 case PuzzleKind.Plates: return "Four plates! Which formation fits on them?";
                 case PuzzleKind.Stones: return "Singing stones! Step on the slab and listen.";
-                case PuzzleKind.Mirrors: return "Turn the mirrors to light up the crystal!";
+                case PuzzleKind.Mirrors: return "Follow the light! Mirrors lead to a crystal.";
                 default: return "A stone face! It has a riddle for you.";
             }
         }

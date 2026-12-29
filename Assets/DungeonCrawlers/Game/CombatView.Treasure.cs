@@ -245,9 +245,9 @@ namespace DungeonCrawlers.Game
             }
 
             Puzzle puzzle = sim.Puzzle;
-            if (puzzle != null && puzzle.IsFound && !puzzle.IsOver && sim.WalkTo(puzzle.Position) < best && !sim.IsOver && !IsOnScreen(puzzle.Position.ToUnity()))
+            if (puzzle != null && puzzle.IsFound && !puzzle.IsOver && sim.WalkTo(PlaceOf(puzzle)) < best && !sim.IsOver && !IsOnScreen(PlaceOf(puzzle).ToUnity()))
             {
-                PointToLock(puzzle.Position.ToUnity(), _art.PuzzleMark);
+                PointToLock(PlaceOf(puzzle).ToUnity(), _art.PuzzleMark);
                 return;
             }
 
@@ -261,6 +261,9 @@ namespace DungeonCrawlers.Game
                 : nearest is CrackedWall ? _art.Rubble : nearest is MapDoor ? _art.Padlock : _captive.sprite;
             PointToLock(MapInfo.InFrontOf(nearest, sim).ToUnity(), icon);
         }
+
+        /// <summary>Where the party has something to do.</summary>
+        private static System.Numerics.Vector2 PlaceOf(Puzzle puzzle) => puzzle is MirrorPuzzle mirrors ? mirrors.LastLit : puzzle.Position;
 
         private static Color ColorOf(Locked target) => target is Cage cage ? HeroInfo.For(cage.Captive.Class).Color
             : target is Shrine shrine ? ShrineInfo.ColorOf(shrine.Kind)

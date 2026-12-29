@@ -116,7 +116,6 @@ namespace DungeonCrawlers.Game
         private Camera _camera;
         private SpriteRenderer _floor;
         private SpriteRenderer _bossWarning;
-        private SimEvent _bossAttack;
         private readonly SpriteRenderer[] _bossEdges = new SpriteRenderer[4];
         private readonly List<SpriteRenderer> _hazardEdges = new List<SpriteRenderer>();
         private float _time;
@@ -137,6 +136,8 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _walls.Length; i++) _walls[i] = NewRenderer(null, "Wall", FloorOrder + 1);
             _bossWarning = NewRenderer(art.Square, "Boss warning", GroundOrder + 4);
             for (int i = 0; i < _bossEdges.Length; i++) _bossEdges[i] = NewRenderer(art.Square, "Boss warning edge", DangerEdgeOrder);
+            _bossFill = NewRenderer(art.Square, "Boss warning fill", GroundOrder + 4);
+            _bossLane = NewRenderer(art.Attacks.Lane[0], "Boss lane", MarkOrder);
             _bossShield = NewRenderer(art.Ring, "Boss shield", BacklightOrder);
             BuildPointers();
             BuildTreasure();
@@ -177,6 +178,7 @@ namespace DungeonCrawlers.Game
             ShowRoom(sim);
             _shakeUntil = 0f;
             _enemyFlashes.Clear();
+            _nextGather = _nextWake = 0f;
             foreach (Effect effect in _effects) Recycle(effect.Renderer);
             _effects.Clear();
             ClearParticles();
@@ -189,6 +191,7 @@ namespace DungeonCrawlers.Game
         public void ReadEvents(CombatSim sim)
         {
             int hits = 0;
+            AddSwipes(sim);
             foreach (SimEvent simEvent in sim.Events)
             {
                 Vector2 position = simEvent.Position.ToUnity();
@@ -364,6 +367,7 @@ namespace DungeonCrawlers.Game
                     case SimEventType.BossWarnCharge:
                     case SimEventType.BossWarnFan:
                         _bossAttack = simEvent;
+                        _bossAttackAt = sim.Time;
                         break;
                     case SimEventType.BossBlinked:
                         Vector2 arrival = position + simEvent.Direction.ToUnity();
@@ -563,7 +567,7 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
             Match(_enemies, enemies.Length, null, "Enemy", 0);
-            int champions = 0;
+            int champions = 0, lanes = 0;
             for (int i = 0; i < enemies.Length; i++)
             {
                 Enemy enemy = enemies[i];
@@ -576,14 +580,17 @@ namespace DungeonCrawlers.Game
                 view.sprite = enemy.IsAsleep ? _art.SleepingEnemies[type] ?? frames[0] : enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
                 view.flipX = !isBoss && position.x > sim.PartyPosition.X;
-                view.transform.position = position;
+                view.transform.position = position + Lunge(sim, enemy, position);
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
                 int order = OrderFor(position);
                 view.sortingOrder = sim.Config.StatsFor(enemy.Type).IsRooted ? BehindHeroes(position, order) : order;
                 view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
+                if (enemy.Action != EnemyAction.Walk) DrawDash(sim, enemy, position, ref lanes);
             }
+
+            Match(_dashLanes, lanes, _art.Attacks.DashLane[0], "Dash lane", MarkOrder);
 
             Match(_championRings, champions, _art.Ring, "Champion ring", GroundOrder + 4);
         }
@@ -617,18 +624,6 @@ namespace DungeonCrawlers.Game
             if (enemy.CurseTime > 0f) return Cursed;
             if (enemy.SlowTime > 0f || enemy.ChillTime > 0f) return Slowed;
             return enemy.IsRisen ? Risen : Color.white;
-        }
-
-        private void DrawEnemyShots(CombatSim sim, float blend)
-        {
-            ReadOnlySpan<EnemyShot> shots = sim.EnemyShots;
-            Match(_enemyShots, shots.Length, null, "Enemy shot", EffectOrder + 5);
-            for (int i = 0; i < shots.Length; i++)
-            {
-                _enemyShots[i].sprite = shots[i].Slow > 0f ? _art.WebShot : _art.EnemyShot;
-                _enemyShots[i].transform.position =
-                    Vector2.Lerp(shots[i].PreviousPosition.ToUnity(), shots[i].Position.ToUnity(), blend);
-            }
         }
 
         private void DrawGems(CombatSim sim, float blend)
@@ -678,34 +673,6 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>A pale circle shows the size of what is coming, and a second one fills it as time runs out.</summary>
-        private void DrawHazards(CombatSim sim)
-        {
-            ReadOnlySpan<Hazard> hazards = sim.Hazards;
-            Match(_hazards, hazards.Length, _art.Circle, "Hazard", GroundOrder + 3);
-            Match(_hazardWarnings, hazards.Length, _art.Circle, "Hazard warning", GroundOrder + 4);
-            Match(_hazardEdges, hazards.Length, _art.Ring, "Hazard edge", DangerEdgeOrder);
-            for (int i = 0; i < hazards.Length; i++)
-            {
-                Hazard hazard = hazards[i];
-                bool warns = hazard.Warning > 0f;
-                Color color = hazard.IsStar ? UiKit.Gold : hazard.Type == HazardType.Pool ? PoolGreen : Danger;
-                color.a = warns ? 0.25f : 0.38f * Mathf.Clamp01(hazard.Life * 2f);
-                _hazards[i].color = color;
-                _hazards[i].transform.position = _hazardWarnings[i].transform.position = hazard.Position.ToUnity();
-                _hazards[i].sprite = _hazardWarnings[i].sprite = _art.Fit(_art.Circle, hazard.Radius);
-                _hazards[i].transform.localScale = Vector3.one * hazard.Radius;
-
-                if (!warns && hazard.Type == HazardType.Pool) StirPool(hazard);
-
-                color.a = 0.35f;
-                _hazardEdges[i].enabled = _hazardWarnings[i].enabled = warns;
-                if (warns) DrawEdge(_hazardEdges[i], _art.Ring, hazard.Position.ToUnity(), Quaternion.identity, hazard.Radius, color);
-                _hazardWarnings[i].color = color;
-                _hazardWarnings[i].transform.localScale = Vector3.one * (hazard.Radius * (1f - hazard.Warning / hazard.WarningSeconds));
-            }
-        }
-
         /// <summary>A solid bright line around a warning, which shows on top of any color the party puts on the floor.</summary>
         private void DrawEdge(SpriteRenderer edge, Sprite outline, Vector2 position, Quaternion rotation, float radius, Color color)
         {
@@ -721,62 +688,6 @@ namespace DungeonCrawlers.Game
             Color bright = Color.Lerp(color, Color.white, 0.15f);
             bright.a = 1f;
             return bright;
-        }
-
-        /// <summary>A circle before the boss fires in all directions, a lane before it charges, a cone before a fan.</summary>
-        private void DrawBossWarning(CombatSim sim)
-        {
-            // The mark for a spiral stays on, because the shots keep coming from there.
-            bool burst = sim.BossAction == BossAction.WarnBurst || sim.BossAction == BossAction.Spiral;
-            bool fan = sim.BossAction == BossAction.WarnFan;
-            bool charge = sim.BossAction == BossAction.WarnCharge;
-            _bossWarning.enabled = (burst || charge || fan) && !sim.IsOver;
-            foreach (SpriteRenderer edge in _bossEdges) edge.enabled = false;
-            if (!_bossWarning.enabled) return;
-
-            Color color = Danger;
-            color.a = 0.5f + 0.12f * Mathf.Sin(Time.time * 25f);
-            _bossWarning.color = color;
-            Vector2 position = _bossAttack.Position.ToUnity();
-            if (burst)
-            {
-                _bossWarning.sprite = _art.Fit(_art.Circle, _bossAttack.Radius);
-                _bossWarning.transform.SetPositionAndRotation(position, Quaternion.identity);
-                _bossWarning.transform.localScale = Vector3.one * _bossAttack.Radius;
-                DrawEdge(_bossEdges[0], _art.Ring, position, Quaternion.identity, _bossAttack.Radius, color);
-                return;
-            }
-
-            Vector2 direction = _bossAttack.Direction.ToUnity();
-            Quaternion rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
-            if (fan)
-            {
-                _bossWarning.sprite = _art.Fit(_art.Cone, _bossAttack.Radius);
-                _bossWarning.transform.SetPositionAndRotation(position, rotation);
-                _bossWarning.transform.localScale = Vector3.one * _bossAttack.Radius;
-                DrawEdge(_bossEdges[0], _art.ConeEdge, position, rotation, _bossAttack.Radius, color);
-                return;
-            }
-
-            const float line = 3f / SpriteSheet.PixelsPerUnit;
-            float width = sim.Config.Boss.Radius * 2f;
-            Vector2 middle = position + direction * (_bossAttack.Radius * 0.5f);
-            _bossWarning.sprite = _art.Square;
-            _bossWarning.transform.SetPositionAndRotation(middle, rotation);
-            _bossWarning.transform.localScale = new Vector3(_bossAttack.Radius, width, 1f);
-            for (int i = 0; i < _bossEdges.Length; i++)
-            {
-                // Two long sides, then the two ends.
-                bool isSide = i < 2;
-                float end = i % 2 == 0 ? 0.5f : -0.5f;
-                Vector2 offset = isSide ? Vector2.Perpendicular(direction) * (end * (width - line)) : direction * (end * (_bossAttack.Radius - line));
-                SpriteRenderer edge = _bossEdges[i];
-                edge.enabled = true;
-                edge.sprite = _art.Square;
-                edge.color = EdgeColor(color);
-                edge.transform.SetPositionAndRotation(middle + offset, rotation);
-                edge.transform.localScale = isSide ? new Vector3(_bossAttack.Radius, line, 1f) : new Vector3(line, width, 1f);
-            }
         }
 
         private void DrawProjectiles(CombatSim sim, float blend)
