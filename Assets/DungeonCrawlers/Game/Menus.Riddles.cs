@@ -12,6 +12,7 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Letters that fit in large type. Riddles about liars need more.</summary>
         private const int LongQuestion = 130;
+        private const float QuestionWidth = 980f;
 
         private readonly Button[] _answers = new Button[MostAnswers];
         private readonly Text[] _answerLabels = new Text[MostAnswers];
@@ -25,6 +26,9 @@ namespace DungeonCrawlers.Game
             RiddlePuzzle puzzle = sim.Question;
             _riddleText.text = puzzle.Riddle.Question;
             _riddleText.fontSize = puzzle.Riddle.Question.Length > LongQuestion ? 27 : 36;
+            // Lines of about the same length, so no word is left alone on the last one.
+            float width = _riddleText.preferredWidth, lines = Mathf.Ceil(width / (QuestionWidth * 0.94f));
+            _riddleText.rectTransform.sizeDelta = new Vector2(Mathf.Min(QuestionWidth, width / lines * 1.12f), 130f);
             _riddleHint.text = puzzle.RuledOut.Count == 0 ? "" : string.Join("     ",
                 puzzle.RuledOut.Select(r => $"{sim.Heroes[r.Hero].Class}: \"Not {(puzzle.Riddle.HasNames ? r.Answer : char.ToLowerInvariant(r.Answer[0]) + r.Answer.Substring(1))}.\""));
             for (int i = 0; i < _answers.Length; i++)
@@ -49,7 +53,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(face.rectTransform, Top, new Vector2(0f, -28f), new Vector2(160f, 168f));
             _riddleText = _kit.Label(middle.transform, 36, TextAnchor.MiddleCenter, true);
             _riddleText.color = UiKit.Gold;
-            UiKit.Place(_riddleText.rectTransform, Top, new Vector2(0f, -204f), new Vector2(980f, 130f));
+            UiKit.Place(_riddleText.rectTransform, Top, new Vector2(0f, -204f), new Vector2(QuestionWidth, 130f));
             _riddleHint = _kit.Label(middle.transform, 26, TextAnchor.MiddleCenter);
             _riddleHint.color = UiKit.Muted;
             UiKit.Place(_riddleHint.rectTransform, Top, new Vector2(0f, -336f), new Vector2(1100f, 34f));

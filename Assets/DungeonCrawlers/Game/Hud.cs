@@ -30,6 +30,9 @@ namespace DungeonCrawlers.Game
         private const float TechniqueCalloutTop = 230f;
         private const float CalloutTop = 266f;
 
+        /// <summary>Where the banner is when the boss bar and the boosts are both above it.</summary>
+        private const float BannerTop = 163f;
+
         // Placed like the face buttons of a gamepad, in the order PlayerInput reads them.
         private static readonly Vector2[] AbilityOffsets = { Vector2.down, Vector2.right, Vector2.left, Vector2.up };
 
@@ -337,7 +340,7 @@ namespace DungeonCrawlers.Game
             DrawTechniques(sim);
             DrawCallout(_techniqueCallout);
             DrawCallout(_pickupCallout);
-            _captiveBanner.gameObject.SetActive(Time.time < _captiveUntil);
+            DrawBanner();
             _experience.Filled = (float)sim.Experience / sim.ExperienceForNextLevel;
             DrawBossBar(sim);
             DrawMiniMap(sim);
@@ -382,6 +385,7 @@ namespace DungeonCrawlers.Game
             button.Name.color = ready ? Color.white : UiKit.Muted;
             bool isAuto = hero.AutoCast && !isSilent;
             button.Auto.text = isSilent ? "Silent" : isAuto ? "Auto\non" : "Auto\noff";
+            button.Auto.fontSize = isSilent ? 15 : 18;
             button.Auto.color = isAuto ? UiKit.Gold : UiKit.Muted;
             button.AutoPortrait.color = isAuto ? Color.white : new Color(1f, 1f, 1f, 0.45f);
         }
@@ -405,6 +409,16 @@ namespace DungeonCrawlers.Game
                 _techniqueNames[i].text = team.Technique.Name;
                 _techniqueNames[i].color = standing ? Color.white : UiKit.Muted;
             }
+        }
+
+        /// <summary>As high as the bars above allow, because it covers whatever the party walks towards.</summary>
+        private void DrawBanner()
+        {
+            bool isShown = Time.time < _captiveUntil;
+            _captiveBanner.gameObject.SetActive(isShown);
+            if (!isShown) return;
+            float top = _boostsBack.gameObject.activeSelf ? BannerTop : _bossBar.activeSelf ? BannerTop - 37f : BannerTop - 96f;
+            _captiveBanner.rectTransform.anchoredPosition = new Vector2(0f, -top);
         }
 
         private void DrawCallout(Callout callout)
@@ -543,7 +557,7 @@ namespace DungeonCrawlers.Game
 
             // High enough for a shrine, and wide enough for the longest dungeon and boss.
             _captiveBanner = _kit.Frame(_fight.transform, "Captive banner", _kit.Ui.Panel);
-            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -163f), new Vector2(604f, 60f));
+            UiKit.Place(_captiveBanner.rectTransform, top, new Vector2(0f, -BannerTop), new Vector2(604f, 56f));
             _covers.Add(_captiveBanner);
             _captivePortrait = _kit.Portrait(_captiveBanner.transform, "Portrait");
             UiKit.Place(_captivePortrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), Vector2.one * 48f);

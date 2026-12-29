@@ -166,7 +166,8 @@ namespace DungeonCrawlers.Game
                 Body = _kit.Label(button.transform, bodySize, TextAnchor.UpperLeft, true),
                 Cost = _kit.Label(button.transform, titleSize - 4, TextAnchor.UpperRight)
             };
-            float margin = size.y * 0.14f, width = size.x - 28f, titleHeight = titleSize * 1.3f;
+            float margin = Mathf.Min(size.y * 0.14f, 10f), width = size.x - 32f, titleHeight = titleSize * 1.2f;
+            row.Body.lineSpacing = 0.92f;
             UiKit.Place(row.Title.rectTransform, TopLeft, new Vector2(16f, -margin), new Vector2(width, titleHeight));
             UiKit.Place(row.Body.rectTransform, TopLeft, new Vector2(16f, -margin - titleHeight - 2f),
                 new Vector2(width, size.y - margin - titleHeight - 6f));

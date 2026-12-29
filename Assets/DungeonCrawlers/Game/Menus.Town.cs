@@ -240,7 +240,7 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(_slots[i].Body.rectTransform, Top, new Vector2(0f, -172f), new Vector2(228f, 26f));
             }
 
-            _gateClasses = AddHeroButtons(_gateScreen.transform, AllClasses.Length, false, new Vector2(0f, -320f), new Vector2(108f, 112f),
+            _gateClasses = AddHeroButtons(_gateScreen.transform, AllClasses.Length, false, new Vector2(0f, -320f), new Vector2(108f, 120f),
                 index => PickClass(AllClasses[index]));
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
             UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(1060f, 110f));
@@ -250,10 +250,10 @@ namespace DungeonCrawlers.Game
             _deeper = IconButton(_gateScreen.transform, Bottom, "Right", new Vector2(-276f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(1));
             _depth = _kit.Label(_gateScreen.transform, 30, TextAnchor.MiddleCenter);
-            UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-412f, 74f), new Vector2(200f, 40f));
+            UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-412f, 82f), new Vector2(200f, 36f));
             _depthDetails = _kit.Label(_gateScreen.transform, 19, TextAnchor.UpperCenter);
             _depthDetails.color = UiKit.Muted;
-            UiKit.Place(_depthDetails.rectTransform, Bottom, new Vector2(-412f, 24f), new Vector2(200f, 48f));
+            UiKit.Place(_depthDetails.rectTransform, Bottom, new Vector2(-412f, 34f), new Vector2(200f, 48f));
             _dungeon = _kit.Label(_gateScreen.transform, 22, TextAnchor.MiddleCenter);
             _dungeon.color = UiKit.Gold;
             UiKit.Place(_dungeon.rectTransform, Bottom, new Vector2(0f, 122f), new Vector2(1060f, 34f));
@@ -402,7 +402,8 @@ namespace DungeonCrawlers.Game
         {
             RefreshHeroPanel(_training, _profile.CanTrain);
             int points = _profile.SkillPoints(_chosen);
-            _training.Details.text = $"Level {_chosen.Level}     " + (points == 1 ? "1 skill point" : $"{points} skill points");
+            _training.Details.text = $"Level {_chosen.Level}     " + (points == 1 ? "1 skill point" : $"{points} skill points")
+                + (_chosen.Level >= HeroLevels.Max ? "" : $"     {_chosen.Experience:N0} of {HeroLevels.ExperienceForNext(_chosen.Level):N0} experience");
 
             for (int i = 0; i < _skills.Length; i++)
             {
@@ -545,7 +546,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(body, Top, Vector2.zero, new Vector2(1080f, 720f));
 
             var panel = new HeroPanel { Screen = screen, Body = body, Gold = gold };
-            panel.Heroes = AddHeroButtons(body, HeroRows, true, new Vector2(-390f, -100f), new Vector2(284f, 62f), ClickHero);
+            panel.Heroes = AddHeroButtons(body, HeroRows, true, new Vector2(-390f, -96f), new Vector2(284f, 67f), ClickHero);
             panel.First = panel.Heroes[0].Button;
 
             panel.Name = _kit.Label(body, 32, TextAnchor.UpperLeft);
@@ -643,14 +644,15 @@ namespace DungeonCrawlers.Game
                 {
                     var left = new Vector2(0f, 0.5f);
                     UiKit.Place(item.Portrait.rectTransform, left, new Vector2(6f, 0f), Vector2.one * 42f);
-                    UiKit.Place(item.Name.rectTransform, left, new Vector2(56f, 0f), new Vector2(140f, 50f));
+                    UiKit.Place(item.Name.rectTransform, left, new Vector2(56f, 2f), new Vector2(140f, 50f));
+                    item.Name.lineSpacing = 0.9f;
                     UiKit.Place(item.Level.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(80f, 44f));
                 }
                 else
                 {
                     UiKit.Place(item.Portrait.rectTransform, Top, Vector2.zero, Vector2.one * 60f);
                     UiKit.Place(item.Name.rectTransform, Top, new Vector2(0f, -56f), new Vector2(cell.x - 10f, 24f));
-                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -78f), new Vector2(cell.x - 10f, 22f));
+                    UiKit.Place(item.Level.rectTransform, Top, new Vector2(0f, -76f), new Vector2(cell.x - 10f, 22f));
                 }
 
                 buttons[i] = item;
