@@ -37,6 +37,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>What the hero's legendary items do. Every other bonus of items is included in <see cref="Stats"/>.</summary>
         public readonly List<LegendaryPower> Powers = new List<LegendaryPower>();
 
+        /// <summary>
+        /// The set the hero wears all pieces of, or null. What two pieces do is included in <see cref="Stats"/>.
+        /// </summary>
+        public ItemSet Set;
+
         public HeroSetup(HeroClass heroClass, HeroStats stats, PrestigeClass prestige = null)
         {
             Class = heroClass;

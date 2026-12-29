@@ -8,7 +8,7 @@ namespace DungeonCrawlers.Sim
     public static class ItemRoller
     {
         /// <summary>How often each rarity comes up without any luck, out of 1. The rest is common.</summary>
-        private const float LegendaryChance = 0.03f;
+        private const float LegendaryChance = 0.015f;
         private const float RareChance = 0.22f;
         private const float MagicChance = 0.5f;
 
@@ -50,21 +50,28 @@ namespace DungeonCrawlers.Sim
             return rarity > atLeast ? rarity : atLeast;
         }
 
+        /// <summary>A piece of the set of someone in the party.</summary>
+        public static Item DropSetPiece(SimRandom random, int level, IReadOnlyList<HeroClass> party) =>
+            Make(random, level, Pick(random, party), (ItemSlot)(int)(random.Next() * 3f), Rarity.Set);
+
         /// <summary>An item that a hero of this class can wear.</summary>
         public static Item Make(SimRandom random, int level, HeroClass wearer, ItemSlot slot, Rarity rarity)
         {
-            ItemBase kind = Pick(random, ItemBase.For(wearer, slot));
+            ItemSet set = rarity == Rarity.Set ? ItemSet.For(wearer) : null;
+            ItemBase kind = set?.PieceKind(slot) ?? Pick(random, ItemBase.For(wearer, slot));
             var item = new Item
             {
                 Base = kind.Id, Rarity = rarity.ToString(), Level = level, Main = Item.MainAt(slot, level),
                 Implicit = kind.Implicit.Roll(level, 0f), IsNew = true
             };
-            int count = rarity == Rarity.Common ? 0 : rarity == Rarity.Magic ? 1 + Chance(random, 0.5f) : 3 + (rarity == Rarity.Rare ? Chance(random, 0.4f) : 0);
+            int count = rarity == Rarity.Common ? 0 : rarity == Rarity.Magic ? 1 + Chance(random, 0.5f) : 3 + Chance(random, 0.4f);
             for (int i = 0; i < count; i++) item.Affixes.Add(RollAffix(random, item, wearer));
             if (slot == ItemSlot.Weapon)
-                item.Sockets = rarity == Rarity.Legendary ? 3 : rarity == Rarity.Rare ? 2 + Chance(random, 0.3f) : 1 + (rarity == Rarity.Magic ? Chance(random, 0.4f) : 0);
+                item.Sockets = rarity >= Rarity.Legendary ? 3 : rarity == Rarity.Rare ? 2 + Chance(random, 0.3f) : 1 + (rarity == Rarity.Magic ? Chance(random, 0.4f) : 0);
             if (rarity == Rarity.Legendary) item.Power = Pick(random, LegendaryPower.All.Where(p => p.Slot == slot).ToArray()).Id;
-            item.Name = NameFor(random, item);
+            if (set != null) item.Set = set.Id;
+            item.Temper();
+            item.Name = set?.PieceName(slot) ?? NameFor(random, item);
             return item;
         }
 
@@ -74,7 +81,9 @@ namespace DungeonCrawlers.Sim
         {
             Affix affix = Pick(random, Affix.All.Where(a => a.FitsIn(item.Slot) && (wearer == null || a.IsFor(wearer.Value)) &&
                                                             item.Affixes.All(have => have.Id != a.Id)).ToArray());
-            return new Rank { Id = affix.Id, Value = affix.Roll(item.Level, random.Next()) };
+            int value = affix.Roll(item.Level, random.Next());
+            // A new item gets better numbers all at once, when it is finished.
+            return new Rank { Id = affix.Id, Value = item.IsTempered ? item.Strengthen(value) : value };
         }
 
         private static string NameFor(SimRandom random, Item item)

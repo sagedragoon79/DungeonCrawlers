@@ -55,7 +55,15 @@ namespace DungeonCrawlers.Sim
                 if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
             foreach (HeroProgress hero in Known)
                 if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
-            foreach (HeroProgress hero in Known) TradeOldGear(hero);
+            // Legendary items from before they had better numbers get them too.
+            foreach (Item item in Data.Bag) item.Temper();
+            foreach (HeroProgress hero in Known)
+            {
+                foreach (Item item in hero.Items) item.Temper();
+                TradeOldGear(hero);
+                BindWorn(hero);
+            }
+
             Data.Version = SaveData.CurrentVersion;
 
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);
@@ -467,6 +475,7 @@ namespace DungeonCrawlers.Sim
             };
             foreach (Rune rune in SetRunes(hero)) setup.Runes.Add((rune, RuneRank(hero, rune)));
             setup.Powers.AddRange(WornItems(hero).Select(i => i.LegendaryPower).Where(p => p != null));
+            setup.Set = FullSetOf(hero);
             setup.Trinket = WornTrinket(hero);
             if (setup.Trinket != null) setup.TrinketRank = TrinketRank(hero, setup.Trinket);
             foreach (Upgrade talent in KnownTalents(hero))

@@ -417,17 +417,41 @@ Enemies, champions, chests, goblins and bosses drop weapons, armour and charms w
 | Common | White | Only what every item of its kind has |
 | Magic | Blue | 1 or 2 random ones |
 | Rare | Yellow | 3 or 4 random ones |
-| Legendary | Orange | 3 random ones and a power of its own, such as a star that falls on the biggest crowd |
+| Set | Purple | 3 or 4 random ones, all numbers 12% bigger than on a rare item, and what the pieces of a class set do together |
+| Legendary | Orange | 3 or 4 random ones, all numbers 24% bigger than on a rare item, and a power of its own, such as a star that falls on the biggest crowd |
 
 Deeper dungeons and deeper floors drop better items. There are 17 kinds, and each class uses only some of them: a Ranger shoots a bow or crossbow. Most drops suit someone in the party.
 
-The blacksmith's page shows how much better or worse each item in the bag is for the chosen hero. "Party wears the best" dresses all four heroes at once. The blacksmith can also:
+The blacksmith's page shows how much better or worse each item in the bag is for the chosen hero. "Wear the best" dresses all four heroes at once. The blacksmith can also:
 
 - change one bonus of an item for another random one, for a higher price each time;
 - reforge an old favourite to the level of the deepest open dungeon;
-- sell a mystery item of the chosen kind, which is at least magic.
+- sell a mystery item of the chosen kind, which is at least magic;
+- disenchant items into essence. Changing a bonus and reforging cost essence as well as gold. A reforge takes about as much as two items of the same rarity hold.
+
+An item belongs to the first hero who puts it on. That hero can take it off and wear it again, but nobody else can: it can only be sold or disenchanted. What heroes wore in older saves is theirs too.
 
 The bag holds 60 items. When it is full, the least valuable one is sold. Gear from before there was loot becomes an item with the hero's name that is at least as good, and keeps its runes.
+
+### Class sets
+
+Every class has a set of three items: a weapon, armour and a charm. Only that class can wear them. Two pieces give a small bonus, and all three change how the class fights. The numbers are in `SimConfig`, and the rules in `CombatSim.Sets.cs`.
+
+| Class | Set | Two pieces | All three |
+| --- | --- | --- | --- |
+| Paladin | Dawnguard | Health +12% | The button ability also shields the whole party, which takes 35% less damage for 4 seconds. |
+| Ranger | Thousand Quills | Attack speed +8% | Every fourth attack also shoots in all directions. |
+| Wizard | Threefold Star | Power of abilities +15% | Every third attack splits into three, and the two new shots hit twice as hard. |
+| Cleric | Overflowing Grace | Healing +15% | Healing that nobody needs becomes holy fire around the Cleric. |
+| Rogue | Night's Edge | Critical damage +30% | Every critical hit brings the button ability back 0.9 seconds sooner. |
+| Druid | Wildheart | Ability recharge +12% | Every fourth attack roots everyone around its target and heals the party by 2%. |
+| Warlock | Soulbinder | Damage and healing +8% | Every sixth cursed enemy that dies rises and fights for the Warlock for 8 seconds. |
+| Barbarian | Red Harvest | Damage returned as health +0.5% | Every kill makes the Barbarian hit 3% harder, up to 75%. It lasts until 4 seconds pass without one. |
+| Fighter | Unbroken Line | Damage blocked +7% | Every third attack also strikes everyone around the Fighter and throws them back. |
+| Bard | Grand Finale | Ability recharge +12% | The button ability also readies everyone's automatic ability, and the party attacks 15% faster for 5 seconds. |
+| Shaman | Storm Circle | Damage and healing +8% | Every fourth attack calls lightning down on five enemies around the party. |
+
+From item level 10 on, every boss and the Gravewarden can leave a piece for someone in the party, with a chance of 40% that grows to 80% deeper down. This roll is separate from all other loot. A set piece that is disenchanted also leaves a relic shard, and three shards make a missing piece.
 
 ### Trinkets
 
@@ -455,7 +479,7 @@ The same folder holds `runs.jsonl`, a history with one line per run: party, dept
 - `Assets/DungeonCrawlers/Editor`: project setup and build menu.
 - `Music`: the script that puts songs into the game.
 - `Sounds`: the scripts that make the sound effects, or put recordings in their place.
-- `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours. The frames, buttons, bars and icons of the menus are in `Art/ui.py`, and `Menus.Look.cs` puts them together. `Art/fonts.py` makes the two fonts from Jersey 10 and Jersey 25.
+- `Art`: Python code that draws every sprite, in 32x32 pixels and the Endesga 32 colours. The frames, buttons, bars and icons of the menus are in `Art/ui.py`, and `Menus.Look.cs` puts them together. `Art/fonts.py` makes the fonts from Jersey 10 and Jersey 25, and from Roboto for the painted main menu.
 - `Tests/Sim.Tests`: tests of the rules, including bots that play whole runs to check difficulty.
 
 To change a sprite, edit its drawing in `Art` and make the sheet again. This needs Python with Pillow and NumPy:
@@ -464,7 +488,7 @@ To change a sprite, edit its drawing in `Art` and make the sheet again. This nee
 cd Art && python3 build.py
 ```
 
-The picture behind the main menu is `Assets/DungeonCrawlers/Resources/Art/mainmenu.png`. Replace the file to change it. It can have any size up to 2048 pixels, is cut to fill the screen, and needs a dark left side for the title and buttons.
+The main menu is a painting. `Art/mainmenu.jpeg` is the picture and `Art/mainmenu-buttons.jpeg` the same one with painted buttons. After changing one, run `python3 mainmenu.py` in `Art`: it takes the name of the game and the buttons out as parts of their own, which the game places to suit the screen, and fills in the wall behind the name. The flickering torches (`MovingPicture.cs`, `MovingLights.cs`) and the eyes of the bone king are at fixed places in the picture, so move them there too.
 
 All sprites share one scale, 32 pixels to a unit, and the camera only zooms in whole steps. Draw something bigger on a bigger canvas instead of scaling it up.
 

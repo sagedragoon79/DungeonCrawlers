@@ -155,6 +155,7 @@ namespace DungeonCrawlers.Sim
             FindRuneStones(Rune.OfBoss(Config.Dungeon), Config.RuneStones, boss.Position);
             // The first is always worth a look.
             for (int i = 0; i < Config.BossItems; i++) DropItem(boss.Position, i == 0 ? Rarity.Rare : Rarity.Magic);
+            MaybeDropSetPiece(boss.Position);
             foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.BossDefeatHeal);
 
             // Its last attack dies with it.
@@ -255,6 +256,7 @@ namespace DungeonCrawlers.Sim
             Sack += Config.WardenGold * Config.GoldScale;
             FindRuneStones(Rune.OfGravewarden, 1, warden.Position);
             DropItem(warden.Position, Rarity.Rare);
+            MaybeDropSetPiece(warden.Position);
             Emit(SimEventType.WardenBeaten, warden.Position, Vector2.Zero, warden.Radius, warden.Id);
         }
 

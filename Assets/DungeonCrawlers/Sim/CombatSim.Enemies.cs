@@ -69,6 +69,7 @@ namespace DungeonCrawlers.Sim
         {
             Kills++;
             QuenchThirst();
+            HarvestSouls(dead);
             CountKill(dead);
             Remember(dead);
             Emit(SimEventType.EnemyDied, dead.Position, Vector2.Zero, dead.Radius, dead.Id);

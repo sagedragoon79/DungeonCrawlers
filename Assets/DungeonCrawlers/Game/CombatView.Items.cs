@@ -24,8 +24,8 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ItemDropped:
                     var quality = (Rarity)simEvent.Subject;
                     if (quality < Rarity.Rare) return true;
-                    AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(quality), 0.7f, 0.3f, quality == Rarity.Legendary ? 3f : 1.8f);
-                    if (quality == Rarity.Legendary) AddPillar(position);
+                    AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(quality), 0.7f, 0.3f, quality >= Rarity.Legendary ? 3f : 1.8f);
+                    if (quality >= Rarity.Legendary) AddPillar(position);
                     return true;
                 case SimEventType.ItemTaken:
                     Color color = ItemInfo.ColorOf(sim.FoundItems[simEvent.Subject].Quality);
@@ -35,8 +35,36 @@ namespace DungeonCrawlers.Game
                 case SimEventType.PowerReleased:
                     ShowPower((PowerKind)simEvent.Subject, position, simEvent.Radius);
                     return true;
+                case SimEventType.SetReleased:
+                    ShowSet(sim.Heroes[simEvent.Subject].Class, position, simEvent.Radius);
+                    return true;
                 default:
                     return false;
+            }
+        }
+
+        /// <summary>What a full set does, in the element of the class, with a ring in the colour of sets.</summary>
+        private void ShowSet(HeroClass wearer, Vector2 position, float radius)
+        {
+            if (wearer == HeroClass.Shaman) Strike(position);
+            AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(Rarity.Set), 0.4f, 0.3f, radius);
+            Rise(Fx.Spark(ElementOf(wearer)), position, radius >= 2f ? 8 : 3, 0.6f);
+            if (wearer == HeroClass.Cleric) Fill(Fx.Burst(Element.Holy), position, radius, 4, 0.4f, 0.08f);
+        }
+
+        private static Element ElementOf(HeroClass heroClass)
+        {
+            switch (heroClass)
+            {
+                case HeroClass.Paladin:
+                case HeroClass.Cleric: return Element.Holy;
+                case HeroClass.Druid:
+                case HeroClass.Ranger: return Element.Nature;
+                case HeroClass.Rogue:
+                case HeroClass.Warlock: return Element.Shadow;
+                case HeroClass.Barbarian: return Element.Blood;
+                case HeroClass.Shaman: return Element.Storm;
+                default: return Element.Arcane;
             }
         }
 
@@ -86,7 +114,7 @@ namespace DungeonCrawlers.Game
                 bool shines = drop.Item.Quality >= Rarity.Rare && hop == 0f;
                 _itemBeams[i].enabled = shines;
                 if (!shines) continue;
-                float width = drop.Item.Quality == Rarity.Legendary ? 0.4f : 0.2f;
+                float width = drop.Item.Quality >= Rarity.Legendary ? 0.4f : 0.2f;
                 _itemBeams[i].transform.position = position + new Vector2(0f, BeamHeight * 0.5f);
                 _itemBeams[i].transform.localScale = new Vector3(width, BeamHeight, 1f);
                 _itemBeams[i].color = Faded(color, 0.35f + 0.1f * Mathf.Sin(Time.time * 4f));

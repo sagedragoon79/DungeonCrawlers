@@ -1,6 +1,7 @@
-"""Makes the two fonts of the interface from the Jersey family, a set of pixel fonts whose digits stay easy to tell apart.
+"""Makes the fonts of the interface from the Jersey family, a set of pixel fonts whose digits stay easy to tell apart.
+The painted main menu has smooth letters, from Roboto.
 
-    npm pack @fontsource/jersey-10@6.0.0 @fontsource/jersey-25@6.0.0   (unpack both into one folder)
+    npm pack @fontsource/jersey-10@6.0.0 @fontsource/jersey-25@6.0.0 @fontsource/roboto@6.0.1   (unpack all into one folder)
     pip install fonttools brotli
     cd Art && python3 fonts.py that_folder
 
@@ -11,8 +12,8 @@ from fontTools.ttLib import TTFont
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Fonts')
 LINE=1.15 # line height of Arial
 os.makedirs(OUT,exist_ok=True)
-for name,cut,grow in (('Title','jersey-10',1.33),('Body','jersey-25',1.2)):
-    t=TTFont(glob.glob(f'{sys.argv[1]}/**/{cut}-latin-400-normal.woff2',recursive=True)[0]); t.flavor=None
+for name,cut,grow in (('Title','jersey-10-latin-400',1.33),('Body','jersey-25-latin-400',1.2),('Painted','roboto-latin-700',1)):
+    t=TTFont(glob.glob(f'{sys.argv[1]}/**/{cut}-normal.woff2',recursive=True)[0]); t.flavor=None
     upem=round(t['head'].unitsPerEm/grow); t['head'].unitsPerEm=upem
     up=t['OS/2'].sCapHeight; down=round((LINE*upem-up)/2); top=round(LINE*upem)-down
     # Capitals stand in the middle of the line, so text sits in the middle of its button.

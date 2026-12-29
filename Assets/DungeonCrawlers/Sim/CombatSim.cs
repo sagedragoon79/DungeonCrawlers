@@ -133,6 +133,7 @@ namespace DungeonCrawlers.Sim
             HeroAttacks();
             AutoAbilities();
             DropStars();
+            UpdateSets();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -316,7 +317,7 @@ namespace DungeonCrawlers.Sim
                 float best = 0f;
                 foreach (Hero hero in Heroes)
                     if (!hero.IsDown) best = MathF.Max(best, hero.Stats.PartyHaste);
-                return best;
+                return _finaleTime > 0f ? best + Config.FinaleHaste : best;
             }
         }
 
@@ -406,6 +407,7 @@ namespace DungeonCrawlers.Sim
             hero.Health += gained;
             if (Follows(RunRule.BloodMoon)) _moonlight[Array.IndexOf(Heroes, hero)] += gained;
             if (healer != null) healer.HealthRestored += gained;
+            if (healer != null && WearsSetOf(healer, HeroClass.Cleric)) healer.WastedHealing += amount - gained;
             return gained;
         }
 

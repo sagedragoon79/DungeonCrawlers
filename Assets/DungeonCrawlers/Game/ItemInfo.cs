@@ -16,6 +16,7 @@ namespace DungeonCrawlers.Game
                 case Rarity.Common: return Color.white;
                 case Rarity.Magic: return new Color(0.5f, 0.72f, 1f);
                 case Rarity.Rare: return new Color(1f, 0.92f, 0.35f);
+                case Rarity.Set: return new Color(0.76f, 0.5f, 1f);
                 default: return new Color(1f, 0.58f, 0.2f);
             }
         }
@@ -37,7 +38,7 @@ namespace DungeonCrawlers.Game
         {
             if (items.Count == 0) return "";
             string[] counts = items.GroupBy(i => i.Quality).OrderByDescending(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}").ToArray();
-            string[] legends = items.Where(i => i.Quality == Rarity.Legendary).Select(i => i.Name).Distinct().ToArray();
+            string[] legends = items.Where(i => i.Quality >= Rarity.Legendary).Select(i => i.Name).Distinct().ToArray();
             return $"Loot: {UiKit.ListOf(counts)}" + (legends.Length == 0 || legends.Length > 3 ? "" : $" ({string.Join(", ", legends)})");
         }
 

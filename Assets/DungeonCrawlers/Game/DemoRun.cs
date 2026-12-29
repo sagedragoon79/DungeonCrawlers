@@ -75,6 +75,8 @@ namespace DungeonCrawlers.Game
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
             foreach (Rune rune in Rune.All) Profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 2 });
+            Profile.Data.Essence = 40;
+            Profile.Data.RelicShards = 3;
             var random = new SimRandom(7);
             for (int i = 0; i < Profile.Party.Length; i++)
             {
@@ -89,6 +91,11 @@ namespace DungeonCrawlers.Game
                 hero.Trinkets.Add(new Rank { Id = DemoTrinkets[i].Id, Value = 1 });
                 hero.Trinket = DemoTrinkets[i].Id;
             }
+
+            // One piece to wear, one in the bag, and shards for the last one.
+            HeroClass leader = Profile.Party[0].Type;
+            Profile.Party[0].Items.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Armour, Rarity.Set));
+            Profile.Data.Bag.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Weapon, Rarity.Set));
 
             // The quest board then has rewards to claim, one that was claimed, and titles.
             foreach ((string id, int value) in new[] { ("first-steps", 1), ("locksmiths", 9), ("master-wizard", 3), ("nobody-falls", 1), ("bone-king", 2) })
@@ -169,6 +176,9 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(2);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("Trinkets");
+                game.Menus.ShowSmithPage(3);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("ClassSet");
                 game.Menus.ShowSmithPage(0);
             }
 
@@ -255,7 +265,10 @@ namespace DungeonCrawlers.Game
             Profile.WearBest();
             Profile.Data.Gold = 1080000;
             _game.Menus.OpenPlace(1);
-            // The charm is a legendary one, so its power can be read.
+            // A legendary charm, so its power can be read.
+            Item charm = ItemRoller.Make(new SimRandom(7), 10, veteran.Type, ItemSlot.Charm, Rarity.Legendary);
+            Profile.Data.Bag.Add(charm);
+            Profile.Wear(veteran, charm);
             _game.Menus.ChooseSlot(ItemSlot.Charm);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Legendary");

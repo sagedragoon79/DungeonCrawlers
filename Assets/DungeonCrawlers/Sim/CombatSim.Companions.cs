@@ -70,8 +70,9 @@ namespace DungeonCrawlers.Sim
 
                 if (companion.Cooldown > 0f) continue;
                 companion.Cooldown = Config.CompanionCooldown;
-                float dealt = DamageEnemy(prey, hero.Stats.Damage * hero.Stats.CompanionDamage, companion.HeroIndex);
-                if (companion.IsRaised) hero.SignatureTotal += dealt;
+                float strength = companion.IsBound ? MathF.Max(hero.Stats.CompanionDamage, Config.ServantDamage) : hero.Stats.CompanionDamage;
+                float dealt = DamageEnemy(prey, hero.Stats.Damage * strength, companion.HeroIndex);
+                if (companion.IsRaised && !companion.IsBound) hero.SignatureTotal += dealt;
             }
 
             if (someoneCrumbled) _companions = Array.FindAll(_companions, c => !c.IsRaised || c.Life > 0f);

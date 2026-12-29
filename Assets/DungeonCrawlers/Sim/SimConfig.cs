@@ -951,6 +951,18 @@ namespace DungeonCrawlers.Sim
         public float ChampionItemChance = 0.2f;
         public int BossItems = 2;
 
+        /// <summary>
+        /// Chance that a boss or the Gravewarden leaves a set piece. The level is that of the items there: the depth, and
+        /// one more for each floor after the first.
+        /// </summary>
+        public float SetPieceChanceAt(int level) =>
+            level < SetPieceLevel ? 0f : System.Math.Min(MostSetPieceChance, SetPieceChance + SetPieceChanceGrowth * (level - SetPieceLevel));
+
+        public int SetPieceLevel = 10;
+        public float SetPieceChance = 0.4f;
+        public float SetPieceChanceGrowth = 0.03f;
+        public float MostSetPieceChance = 0.8f;
+
         /// <summary>An item shows itself for this long before it can fly to the party.</summary>
         public float ItemRestSeconds = 0.8f;
         public float ItemReach = 2.5f;
@@ -981,6 +993,44 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>For a hero of level 1 without any gear.</summary>
         public float FallenStarDamage = 45f;
+
+        // Full sets. What they do is described in ItemSet. Damage is compared with one attack.
+        public float DawnSeconds = 4f;
+        public float DawnDamageTaken = 0.65f;
+        public int QuillAttacks = 4;
+        public int Quills = 10;
+        public float QuillDamage = 1f;
+        public int ThreefoldAttacks = 3;
+        public float ThreefoldDegrees = 9f;
+        public float ThreefoldDamage = 2f;
+        public float GraceSeconds = 1f;
+        public float GraceRadius = 3.2f;
+
+        /// <summary>For each point of healing that nobody needed.</summary>
+        public float GraceDamage = 3f;
+        public float NightSeconds = 0.9f;
+        public int WildheartAttacks = 4;
+        public float WildheartRadius = 2.2f;
+        public float WildheartHold = 2f;
+        public float WildheartHeal = 0.02f;
+        public int SoulsForServant = 6;
+        public int MostServants = 3;
+        public float ServantSeconds = 8f;
+        public float ServantDamage = 0.6f;
+        public float HarvestDamage = 0.03f;
+        public int HarvestKills = 25;
+        public float HarvestSeconds = 4f;
+        public float HarvestReach = 5f;
+        public int LineAttacks = 3;
+        public float LineReach = 0.8f;
+        public float LineDamage = 1.5f;
+        public float LinePush = 1f;
+        public float FinaleSeconds = 5f;
+        public float FinaleHaste = 0.15f;
+        public int StormAttacks = 4;
+        public int StormBolts = 5;
+        public float StormReach = 7f;
+        public float StormDamage = 1f;
 
         /// <summary>Chance that an enemy drops a pickup, for each point of experience it is worth.</summary>
         public float DropChancePerExperience = 0.01f;

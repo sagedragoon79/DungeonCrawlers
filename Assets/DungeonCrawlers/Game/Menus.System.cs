@@ -22,8 +22,13 @@ namespace DungeonCrawlers.Game
         private Action _declined;
         private string _keptText;
 
-        private const float MainMargin = 96f;
-        private static readonly Color TitleGold = new Color32(0xfe, 0xae, 0x34, 0xff);
+        /// <summary>Pixels of the main menu's picture for each unit of a canvas that is 720 high.</summary>
+        private const float PaintedScale = 1344f / 720f;
+
+        /// <summary>Where the buttons start in the picture, in its pixels: right of the first torch.</summary>
+        private const float PaintedLeft = 307f;
+        private const float MainMargin = 40f;
+        private static readonly Color PaintedInk = new Color32(0x52, 0x2a, 0x12, 0xff);
 
         public event Action MainMenuClicked;
         public event Action PauseClicked;
@@ -99,36 +104,43 @@ namespace DungeonCrawlers.Game
             _confirmLabel = confirm.GetComponentInChildren<Text>();
         }
 
-        /// <summary>The picture keeps its left side dark for the name of the game and the buttons.</summary>
+        /// <summary>
+        /// Sean's picture, which keeps its left side dark for the name of the game and the buttons. Both are parts of
+        /// their own, so they stay on the screen where a squarer one cuts off the sides of the picture.
+        /// </summary>
         private void BuildMainScreen()
         {
             _mainScreen = Screen("Main menu", 1f);
-            if (_kit.Ui.MainMenu != null) _kit.Cover(_mainScreen.transform, _kit.Ui.MainMenu);
-            string[] words = GameName.Split(' ');
-            for (int i = 0; i < words.Length; i++)
-            {
-                Text word = _kit.Label(_mainScreen.transform, 116, TextAnchor.UpperLeft);
-                UiKit.Place(word.rectTransform, TopLeft, new Vector2(MainMargin, -28f - i * 100f), new Vector2(560f, 134f));
-                word.text = words[i];
-                word.color = TitleGold;
-                Outline outline = word.gameObject.AddComponent<Outline>();
-                outline.effectColor = Night;
-                outline.effectDistance = new Vector2(5f, -5f);
-                Shadow edge = word.gameObject.AddComponent<Shadow>();
-                edge.effectColor = Night;
-                edge.effectDistance = new Vector2(0f, -7f);
-            }
+            CoverImage picture = _kit.Cover(_mainScreen.transform, _kit.Ui.MainMenu);
+            MovingPicture.Add(picture);
+            MovingLights.Add(picture, _kit.Ui.MainMenuParts.One("Glow"));
 
-            float bottom = CanQuit ? 220f : 116f;
-            _play = MainButton("Play", bottom, () => TownClicked?.Invoke(), _kit.Ui.Primary, "Swords");
-            MainButton("Sound", bottom - 98f, ShowMusic, null, "Sound");
-            if (CanQuit) MainButton("Quit game", bottom - 196f, () => QuitClicked?.Invoke(), null, "Door");
+            var column = new GameObject("Column", typeof(RectTransform));
+            column.transform.SetParent(_mainScreen.transform, false);
+            column.AddComponent<PictureColumn>().Begin(picture, PaintedLeft, MainMargin);
+            Sprite name = _kit.Ui.MainMenuParts.One("Name");
+            Image title = _kit.Box(column.transform, GameName, Color.white, name);
+            // The dark edge of the letters reaches a little further left than the buttons.
+            UiKit.Place(title.rectTransform, TopLeft, new Vector2(-12f, -40f), name.rect.size / PaintedScale);
+
+            float bottom = CanQuit ? 219f : 122f;
+            _play = MainButton(column.transform, "Play", "Play", bottom, () => TownClicked?.Invoke());
+            _play.GetComponentInChildren<Text>().color = PaintedInk;
+            MainButton(column.transform, "Sound", "Sound", bottom - 97f, ShowMusic);
+            if (CanQuit) MainButton(column.transform, "Quit game", "Quit", bottom - 194f, () => QuitClicked?.Invoke());
         }
 
-        private Button MainButton(string text, float y, Action onClick, UiSkin skin, string icon)
+        private Button MainButton(Transform column, string text, string look, float y, Action onClick)
         {
-            Button button = TextButton(_mainScreen.transform, text, Vector2.zero, 360f, onClick, skin, icon);
-            UiKit.Place((RectTransform)button.transform, Vector2.zero, new Vector2(MainMargin, y), new Vector2(360f, 84f));
+            Button button = _kit.PaintedButton(column, text, _kit.Ui.MainMenuParts.Frames(look), Vector2.zero, new Vector2(0f, y),
+                new Vector2(360f, 79f), 24f / PaintedScale, onClick);
+            Text label = _kit.Label(button.transform, 34, TextAnchor.MiddleCenter);
+            label.font = _kit.Painted;
+            label.text = text;
+            UiKit.Fill(label.rectTransform);
+            // In the middle of what the icon leaves free.
+            label.rectTransform.offsetMin = new Vector2(56f, 0f);
+            if (look != "Play") UiKit.Lift(label);
             return button;
         }
 
