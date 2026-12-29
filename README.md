@@ -160,18 +160,22 @@ Chests hold gold and boosts, and enemies sometimes drop them too. Boosts wait on
 
 ## Puzzles
 
-One side room on every floor holds a puzzle. Nobody has to solve it, but a solved one brings up a golden chest that
+Every floor has a puzzle, in a side room or, for the mirrors, across several rooms. Nobody has to solve it, but a solved one brings up a golden chest that
 opens quickly and is never trapped or a mimic. Every party can solve every puzzle, and some heroes make it easier.
 
 | Puzzle | What to do | A mistake | Who helps |
 | --- | --- | --- | --- |
 | Dancing plates | Stand on all four plates at once. Three patterns come up in turn: one for Diamond, one for Square, one for Snake | None possible | Cleric, Druid, Shaman: hold still for half as long |
 | Singing stones | Step on the slab, listen to the tune, then walk over the stones in the same order. Four notes, five from depth 6 | Monsters come, and the third mistake ends it | Anyone who scouts: the next stone glimmers |
-| Light and mirrors | Stand beside a mirror to turn it, until the light of the lamp falls on the crystal | None possible | Paladin, Fighter, Barbarian: turn mirrors twice as fast |
+| Light and mirrors | Follow the light of the lamp through several rooms and stand still beside a mirror to turn it, until the light falls on the crystal. Two mirrors lead nowhere. The small map shows the light and the mirrors seen so far | None possible | Paladin, Fighter, Barbarian: turn mirrors twice as fast |
 | Stone face | Answer a riddle. The run waits, and the party can walk away and come back | Monsters come, and the face falls silent | Wizard, Warlock, Bard: each rules out a wrong answer, two at most |
 
-Monsters keep coming in the meantime. Each floor of a run has another kind of puzzle. Riddles are in `Sim/Riddle.cs`, one
-line each, and the numbers are in `SimConfig.cs` beside `PuzzleChest`.
+Monsters keep coming in the meantime. Each floor of a run has another kind of puzzle, and
+kinds from the last runs come up less often. The numbers are in `SimConfig.cs` beside `PuzzleChest`.
+
+Riddles come in twelve kinds. The written ones are in `Sim/Riddle.Written.cs`, one line each. `Sim/Riddle.Made.cs` makes
+new ones every time: sums, sequences, liars, hidden words, orders, and questions about the run and the dungeons. The save
+remembers which ones a player has heard, so nothing comes back before the rest of its kind has been asked.
 
 ## Shrines
 
