@@ -3,13 +3,14 @@
     pip install numpy pillow
     cd Art && python3 build.py
 
-Writes sprites.png and sprites.txt, and the same pair for effects, puzzles, special rooms, bosses, the interface and the attacks of enemies. Each line of the text file is one row of animation frames:
+Writes sprites.png and sprites.txt, and the same pair for effects, puzzles, special rooms, the looks further down, bosses, the interface and the attacks of enemies. Each line of the text file is one row of animation frames:
 name, x and y of the first frame from the top left, width, height, pivot x and y from the bottom left, number of frames.
 Frames stand next to each other with two empty pixels between them."""
 import os
 import numpy as np
 from PIL import Image
 import attacks
+import depths
 import effects
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
@@ -24,7 +25,7 @@ from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,mimic,pill
 from surprises import SURPRISES,crackedwall,goblin
 from ui import TILED,UI
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
-SIZE=2048; EFFECT_ROWS=1024; PUZZLE_SIZE=512; ROOM_ROWS=512; ROOM_SIZE=1024; UI_SIZE=512; ITEM_ROWS=256; ATTACK_SIZE=1024; BOSS_ROWS=512; BOSS_SIZE=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
+SIZE=2048; EFFECT_ROWS=1024; PUZZLE_SIZE=512; ROOM_ROWS=512; ROOM_SIZE=1024; PLACE_SIZE=1024; UI_SIZE=512; ITEM_ROWS=256; ATTACK_SIZE=1024; BOSS_ROWS=512; BOSS_SIZE=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
 
 def image(g):
     a=np.zeros(g.shape+(4,),np.uint8); f=g>=0; a[f,:3]=PAL[g[f]]; a[f,3]=255; return a
@@ -72,6 +73,7 @@ pack('bosses',[(n,[fn(f).g for f in range(4)],(48,48),False) for n,fn in BOSSES.
 pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith(('Ray/','Streak/'))) for n,f,p in effects.all_effects()],EFFECT_ROWS)
 pack('puzzles',[(n,[s.g for s in f],FEET.get(n) or (f[0].w/2,f[0].h/2),False) for n,f in PUZZLES.items()],PUZZLE_SIZE,PUZZLE_SIZE)
 pack('rooms',[(n,[s.g for s in f],rooms.foot(n,f[0]),False) for n,f in rooms.ROOMS.items()],ROOM_ROWS,ROOM_SIZE)
+pack('places',list(depths.all_depths()),PLACE_SIZE,PLACE_SIZE)
 pack('items',[(n,[fn().g],(16,16),False) for n,fn in ITEMS.items()]+[('Frog',[hopping(f).g for f in range(4)],(12,12),False)],ITEM_ROWS,512)
 pack('ui',[(n,[s.g for s in f],(f[0].w/2,f[0].h/2),n in TILED) for n,f in UI.items()],UI_SIZE,UI_SIZE)
 pack('attacks',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n.endswith('Lane')) for n,f,p in attacks.all_attacks()],ATTACK_SIZE,ATTACK_SIZE)

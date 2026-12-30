@@ -70,6 +70,12 @@ namespace DungeonCrawlers.Sim
         public int ChestsSeen => _chestsAbove + _chests.Count;
 
         /// <summary>An opened cage stays behind when the party goes deeper.</summary>
+        /// <summary>The depth of the floor the party is on.</summary>
+        public int DepthHere => Config.Depth + Floor - 1;
+
+        /// <summary>What this part of the dungeon is called.</summary>
+        public string PlaceHere => Config.Dungeon.Places[Depths.LookOf(DepthHere)];
+
         public bool CageIsHere => Cage != null && _cageFloor == Floor;
         private int _cageFloor;
 
@@ -103,7 +109,7 @@ namespace DungeonCrawlers.Sim
             ClearFloor();
 
             Config.BossIndex = boss;
-            Config.Dungeon.ReplaceIn(Config);
+            Config.Dungeon.ReplaceIn(Config, Floor - 1);
             PartyPosition = PreviousPartyPosition = Vector2.Zero;
             BuildMap();
             _grid = new SpatialGrid(Config.RoomHalfSize, GridCellSize);

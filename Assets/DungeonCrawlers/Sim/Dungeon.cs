@@ -40,6 +40,23 @@ namespace DungeonCrawlers.Sim
         public const int NewcomerDepth = 6;
         public const int StrangerDepth = 16;
 
+        /// <summary>From here on the maps are larger, and those two come more often.</summary>
+        public const int OldestDepth = 21;
+        private const float OldestShare = 1.5f;
+        private const int OldestRooms = 2, OldestWidth = 12, OldestHeight = 8;
+
+        /// <summary>What this place is called further down, one name for every five depths. See <see cref="Depths.LookOf"/>.</summary>
+        public IReadOnlyList<string> Places => PlacesOf[(int)Kind];
+
+        private static readonly string[][] PlacesOf =
+        {
+            new[] { "Tidy Tombs", "Broken Tombs", "Flooded Tombs", "Bone Halls", "Oldest Vaults" },
+            new[] { "Web Tunnels", "Moss Caves", "Crystal Caves", "Dead Nests", "The First Nest" },
+            new[] { "Forge Halls", "Cold Forges", "Burning Halls", "Ash Halls", "Star Forge" },
+            new[] { "Green Marsh", "Drowned Woods", "Mushroom Bog", "Black Water", "Old Roots" },
+            new[] { "White Halls", "Fallen Halls", "Frozen Halls", "Night Halls", "Golden Halls" }
+        };
+
         /// <summary>That many more lie around a key from <see cref="StrangerDepth"/> on.</summary>
         private const int MoreSleepers = 4;
 
@@ -189,17 +206,25 @@ namespace DungeonCrawlers.Sim
         {
             if (config.Depth < NewcomerDepth) return;
             bool isStrange = config.Depth >= StrangerDepth;
-            config.Spawns = config.Spawns.Concat(Deeper.Take(isStrange ? 2 : 1)).ToArray();
+            bool isOldest = config.Depth >= OldestDepth;
+            float share = isOldest ? OldestShare : 1f;
+            config.Spawns = config.Spawns
+                .Concat(Deeper.Take(isStrange ? 2 : 1).Select(r => new SpawnRule(r.Type, r.FromWave, r.Weight * share, r.Pack))).ToArray();
             if (isStrange) config.Map.Sleepers += MoreSleepers;
+            if (!isOldest) return;
+            config.Map.MostRooms += OldestRooms;
+            config.Map.LargestWidth += OldestWidth;
+            config.Map.LargestHeight += OldestHeight;
         }
 
         /// <summary>
         /// Turns a run that is under way into this dungeon, with the boss <see cref="SimConfig.BossIndex"/> asks for.
         /// Keeps everything a dungeon has no say in.
         /// </summary>
-        public void ReplaceIn(SimConfig config)
+        /// <param name="floorsBelow">How many stairs the party has taken, because what waits there depends on the depth it has reached.</param>
+        public void ReplaceIn(SimConfig config, int floorsBelow = 0)
         {
-            var fresh = new SimConfig { BossIndex = config.BossIndex, Depth = config.Depth };
+            var fresh = new SimConfig { BossIndex = config.BossIndex, Depth = config.Depth + floorsBelow };
             ApplyTo(fresh);
             config.Dungeon = this;
             config.Map = fresh.Map;

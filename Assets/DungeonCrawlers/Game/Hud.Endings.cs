@@ -45,7 +45,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Call when the party has gone down through a gate.</summary>
         public void EnterFloor(CombatSim sim)
         {
-            ShowBanner(_kit.Art.GateIcon, UiKit.Gold, $"Floor {sim.Floor}: {sim.Config.Dungeon.Name}. {sim.Config.BossHere.Name} waits.");
+            ShowBanner(_kit.Art.GateIcon, UiKit.Gold, $"Floor {sim.Floor}: {sim.PlaceHere}. {sim.Config.BossHere.Name} waits.");
             _nextTextUpdate = 0f;
         }
 

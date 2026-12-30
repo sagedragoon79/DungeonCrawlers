@@ -820,12 +820,13 @@ namespace DungeonCrawlers.Game
         private void ShowRoom(CombatSim sim)
         {
             Vector2 half = sim.Config.RoomHalfSize.ToUnity();
-            int kind = (int)sim.Config.Dungeon.Kind;
-            _floor.sprite = _art.Floors[kind];
+            int kind = (int)sim.Config.Dungeon.Kind, look = Depths.LookOf(sim.DepthHere);
+            _floor.sprite = _art.Floors[kind][look];
+            _floor.color = StoneLight[look];
             _floor.drawMode = SpriteDrawMode.Tiled;
             _floor.size = half * 2f;
 
-            Sprite wall = _art.Walls[kind];
+            Sprite wall = _art.Walls[kind][look];
             PlaceWall(0, wall, new Vector2(0f, half.y + 0.5f), new Vector2(half.x * 2f + 2f, 1f));
             PlaceWall(1, wall, new Vector2(0f, -half.y - 0.5f), new Vector2(half.x * 2f + 2f, 1f));
             PlaceWall(2, wall, new Vector2(half.x + 0.5f, 0f), new Vector2(1f, half.y * 2f));
@@ -837,12 +838,14 @@ namespace DungeonCrawlers.Game
             {
                 _pillars[i].sprite = _art.Pillar(sim.Config.Dungeon.Kind, sim.Pillars[i].Radius);
                 _pillars[i].transform.position = sim.Pillars[i].Position.ToUnity();
+                _pillars[i].color = _floor.color;
             }
         }
 
         private void PlaceWall(int index, Sprite sprite, Vector2 position, Vector2 size)
         {
             _walls[index].sprite = sprite;
+            _walls[index].color = _floor.color;
             _walls[index].drawMode = SpriteDrawMode.Tiled;
             _walls[index].size = size;
             _walls[index].transform.position = position;

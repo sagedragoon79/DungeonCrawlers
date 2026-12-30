@@ -157,9 +157,10 @@ namespace DungeonCrawlers.Game
                 _rubble[i].transform.position = new Vector2(door.x + wall.Side * 0.3f, i == 0 ? min.y : max.y);
             if (!isApart) return;
 
-            int kind = (int)sim.Config.Dungeon.Kind;
+            int kind = (int)sim.Config.Dungeon.Kind, look = Depths.LookOf(sim.DepthHere);
             Vector2 middle = (min + max) * 0.5f, size = max - min;
-            _vaultFloor.sprite = _art.Floors[kind];
+            _vaultFloor.sprite = _art.Floors[kind][look];
+            _vaultFloor.color = _floor.color;
             _vaultFloor.drawMode = SpriteDrawMode.Tiled;
             _vaultFloor.size = size;
             _vaultFloor.transform.position = middle;
@@ -171,7 +172,8 @@ namespace DungeonCrawlers.Game
 
             void Place(SpriteRenderer view, Vector2 position, Vector2 extent)
             {
-                view.sprite = _art.Walls[kind];
+                view.sprite = _art.Walls[kind][look];
+                view.color = _floor.color;
                 view.drawMode = SpriteDrawMode.Tiled;
                 view.size = extent;
                 view.transform.position = position;

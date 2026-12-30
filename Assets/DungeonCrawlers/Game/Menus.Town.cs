@@ -336,7 +336,7 @@ namespace DungeonCrawlers.Game
             int depth = _profile.Data.ChosenDepth, deepest = _profile.DeepestIn(_profile.ChosenDungeon);
             _depth.text = $"Depth {depth}";
             Dungeon dungeon = _profile.ChosenDungeon;
-            _dungeon.text = $"{dungeon.Name}: {dungeon.Hint}";
+            _dungeon.text = $"{dungeon.Name}, {dungeon.Places[Depths.LookOf(depth)]}";
             _depthDetails.text = depth == 1
                 ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest depth"
                 : $"Enemy health x{Depths.HealthAt(depth) * Depths.GearAt(depth):0.0}\nGold {Times(Depths.GoldAt(depth))}, XP {Times(Depths.ExperienceAt(depth))}";

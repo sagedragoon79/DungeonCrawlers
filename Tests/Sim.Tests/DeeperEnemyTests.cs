@@ -79,6 +79,47 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
+        public void StairsLeadToWhatWaitsAtTheirDepth()
+        {
+            var config = new SimConfig();
+            Depths.ApplyTo(config, Dungeon.Crypt, 5);
+            EnemyType newcomer = Dungeon.Crypt.Deeper[0].Type;
+            Assert.That(config.Spawns.Select(s => s.Type), Does.Not.Contain(newcomer));
+            Dungeon.Crypt.ReplaceIn(config, 1);
+            Assert.That(config.Spawns.Select(s => s.Type), Does.Contain(newcomer));
+            Assert.That(config.Depth, Is.EqualTo(5), "the run still counts from where it began");
+        }
+
+        [Test]
+        public void TheOldestPlacesAreLargerAndHarderMixed([Values] DungeonKind kind)
+        {
+            Dungeon dungeon = Dungeon.All[(int)kind];
+            SimConfig At(int depth)
+            {
+                var config = new SimConfig { Depth = depth };
+                dungeon.ApplyTo(config);
+                return config;
+            }
+
+            // Not depth 20, whose map is drawn by hand.
+            SimConfig above = At(19), oldest = At(21);
+            Assert.That(oldest.Map.MostRooms, Is.GreaterThan(above.Map.MostRooms));
+            foreach (SpawnRule rule in dungeon.Deeper)
+                Assert.That(oldest.Spawns.Single(s => s.Type == rule.Type).Weight, Is.GreaterThan(above.Spawns.Single(s => s.Type == rule.Type).Weight));
+
+            float Rooms(SimConfig config) => Enumerable.Range(1, 12)
+                .Average(seed => (float)new CombatSim(config, seed).Map.Rooms.Count);
+            Assert.That(Rooms(oldest), Is.GreaterThan(Rooms(above) + 0.5f));
+        }
+
+        [Test]
+        public void EveryFiveDepthsHaveANameOfTheirOwn()
+        {
+            foreach (Dungeon dungeon in Dungeon.All) Assert.That(dungeon.Places, Has.Count.EqualTo(Depths.Looks).And.Unique);
+            Assert.That(new[] { 1, 5, 6, 10, 11, 15, 16, 20, 21, Depths.Max }.Select(Depths.LookOf), Is.EqualTo(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 4, 4 }));
+        }
+
+        [Test]
         public void EachOfThemShowsUpAndHurts([Values] DungeonKind kind)
         {
             foreach (SpawnRule rule in Dungeon.All[(int)kind].Deeper)

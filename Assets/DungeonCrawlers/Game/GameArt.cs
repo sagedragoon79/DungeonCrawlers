@@ -24,6 +24,7 @@ namespace DungeonCrawlers.Game
         private readonly SpriteSheet _sheet = new SpriteSheet("sprites");
         private readonly SpriteSheet _puzzleSheet = new SpriteSheet("puzzles");
         private readonly SpriteSheet _roomSheet = new SpriteSheet("rooms");
+        private readonly SpriteSheet _placeSheet = new SpriteSheet("places");
         private readonly SpriteSheet _bossSheet = new SpriteSheet("bosses");
         private readonly SpriteSheet _itemSheet = new SpriteSheet("items");
 
@@ -48,17 +49,25 @@ namespace DungeonCrawlers.Game
         /// <summary>What a Druid looks like as a Shapeshifter: four walking frames, facing right.</summary>
         public readonly Sprite[] Bear;
 
-        /// <summary>Floors and walls repeat. Both are indexed by <see cref="Sim.DungeonKind"/>.</summary>
-        public readonly Sprite[] Floors;
-        public readonly Sprite[] Walls;
+        /// <summary>Floors and walls repeat. Indexed by <see cref="Sim.DungeonKind"/> and <see cref="Sim.Depths.LookOf"/>.</summary>
+        public readonly Sprite[][] Floors;
+        public readonly Sprite[][] Walls;
 
         /// <summary>Walls seen from above, and the light line along their edge.</summary>
-        public readonly Sprite[] WallTops;
-        public readonly Color[] RimColors =
+        public readonly Sprite[][] WallTops;
+        public readonly Color[][] RimColors =
         {
-            new Color32(0x5a, 0x69, 0x88, 0xff), new Color32(0x5a, 0x69, 0x88, 0xff), new Color32(0x73, 0x3e, 0x39, 0xff),
-            new Color32(0x3e, 0x89, 0x48, 0xff), new Color32(0x8b, 0x9b, 0xb4, 0xff)
+            Colors(0x5a6988, 0x5a6988, 0x3e8948, 0xb86f50, 0x733e39), Colors(0x5a6988, 0x3e8948, 0x124e89, 0x5a6988, 0x68386c),
+            Colors(0x733e39, 0x5a6988, 0xbe4a2f, 0x5a6988, 0x124e89), Colors(0x3e8948, 0x733e39, 0x68386c, 0x3a4466, 0x733e39),
+            Colors(0x8b9bb4, 0x8b9bb4, 0x0099db, 0x5a6988, 0xe4a672)
         };
+
+        /// <summary>Lies on the floor and does nothing. Dungeon, look, and three of each kind.</summary>
+        public readonly Sprite[][][] Decals;
+
+        /// <summary>Hang on the walls. Dungeon, then frames.</summary>
+        public readonly Sprite[][] WallLamps;
+        public readonly Color[] LampGlows = Colors(0xfeae34, 0x2ce8f5, 0xf77622, 0x63c74d, 0x2ce8f5);
 
         /// <summary>Planks for locked doors. Repeats, because hallways differ in width.</summary>
         public readonly Sprite DoorLeaf;
@@ -207,6 +216,10 @@ namespace DungeonCrawlers.Game
         public readonly Sprite ConeEdge;
         public readonly Sprite HalfEdge;
 
+        /// <summary>The light of a lamp on a wall, brighter in the middle. One unit in radius.</summary>
+        public readonly Sprite Glow;
+        public const float GlowReach = 2.4f;
+
         /// <summary>Indexed by <see cref="Sim.ShotStyle"/>.</summary>
         private readonly Sprite[] _shots;
 
@@ -222,6 +235,13 @@ namespace DungeonCrawlers.Game
         /// <summary>The fortune card of an omen, the face of a god or the seal of an oath.</summary>
         public Sprite Of(RunRule rule) => _rules[RunRule.All.TakeWhile(r => r != rule).Count()];
 
+        /// <summary>The first look of a dungeon is on the main sheet, the others are on a sheet of their own.</summary>
+        private Sprite[][] Stones(string part) => Names<DungeonKind>().Select(n => Enumerable.Range(0, Depths.Looks)
+            .Select(i => i == 0 ? _sheet.One(part + n) : _placeSheet.One($"{part}{n}/{i}")).ToArray()).ToArray();
+
+        private static Color[] Colors(params int[] codes) =>
+            codes.Select(c => (Color)new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 0xff)).ToArray();
+
         public GameArt(float sweepDegrees, float coneDegrees)
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
@@ -229,9 +249,11 @@ namespace DungeonCrawlers.Game
             Bosses = Names<BossType>().Select(n => _bossSheet.Frames(n)).ToArray();
             Companions = Names<CompanionType>().Select(n => _sheet.Frames((n == nameof(CompanionType.Mimic) ? "Enemy/" : "Companion/") + n)).ToArray();
             Bear = _sheet.Frames("Bear");
-            Floors = Names<DungeonKind>().Select(n => _sheet.One("Floor/" + n)).ToArray();
-            Walls = Names<DungeonKind>().Select(n => _sheet.One("Wall/" + n)).ToArray();
-            WallTops = Names<DungeonKind>().Select(n => _sheet.One("WallTop/" + n)).ToArray();
+            Floors = Stones("Floor/");
+            Walls = Stones("Wall/");
+            WallTops = Stones("WallTop/");
+            Decals = Names<DungeonKind>().Select(n => Enumerable.Range(0, Depths.Looks).Select(i => _placeSheet.Frames($"Decal/{n}/{i}")).ToArray()).ToArray();
+            WallLamps = Names<DungeonKind>().Select(n => _placeSheet.Frames("Lamp/" + n)).ToArray();
             DoorLeaf = _sheet.One("DoorLeaf");
             Padlock = _sheet.One("Padlock");
             WallCrack = _sheet.One("WallCrack");
@@ -291,7 +313,8 @@ namespace DungeonCrawlers.Game
             Torch = _sheet.One("Torch");
             Brazier = _sheet.One("Brazier");
             WakingEye = _sheet.One("WakingEye");
-            Darkness = PaintDarkness();
+            Darkness = PaintRound("Darkness", 6f, d => d >= 1f ? (byte)255 : d >= 0.88f ? (byte)170 : d >= 0.76f ? (byte)80 : (byte)0);
+            Glow = PaintRound("Glow", GlowReach, d => d >= 1f ? (byte)0 : d >= 0.75f ? (byte)70 : d >= 0.45f ? (byte)150 : (byte)255);
             TownGate = _sheet.One("TownGate");
             Blacksmith = _sheet.One("TownAnvil");
             TrainingHall = _sheet.One("TownTarget");
@@ -335,20 +358,20 @@ namespace DungeonCrawlers.Game
             _atlas.Apply(false, true);
         }
 
-        private static Sprite PaintDarkness()
+        private static Sprite PaintRound(string name, float reach, Func<float, byte> alphaAt)
         {
-            // As many pixels as a well lit circle has on the floor, so it matches the rest of the art.
-            const int half = 6 * SpriteSheet.PixelsPerUnit;
+            // As many pixels as it covers on the floor, so it matches the rest of the art.
+            int half = Mathf.RoundToInt(reach * SpriteSheet.PixelsPerUnit);
             var texture = new Texture2D(half * 2, half * 2, TextureFormat.RGBA32, false)
             {
-                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Darkness"
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name
             };
             var pixels = new Color32[half * half * 4];
             for (int i = 0; i < pixels.Length; i++)
             {
                 float x = (i % (half * 2) + 0.5f - half) / half, y = (i / (half * 2) + 0.5f - half) / half;
                 float distance = Mathf.Sqrt(x * x + y * y);
-                byte alpha = distance >= 1f ? (byte)255 : distance >= 0.88f ? (byte)170 : distance >= 0.76f ? (byte)80 : (byte)0;
+                byte alpha = alphaAt(distance);
                 pixels[i] = new Color32(255, 255, 255, alpha);
             }
 

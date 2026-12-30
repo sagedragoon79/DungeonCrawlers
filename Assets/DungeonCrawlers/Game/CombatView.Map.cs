@@ -112,7 +112,7 @@ namespace DungeonCrawlers.Game
             DrawDesign(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _furniture, _doors, _padlocks, _wallCracks, _gates })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows })
                     Match(pool, 0, null, "", 0);
                 return;
             }
@@ -125,6 +125,7 @@ namespace DungeonCrawlers.Game
             }
 
             DrawDoors(map);
+            DrawLamps(sim);
             DrawGates(map);
             DrawFog(map);
             if (!_key.enabled) return;
@@ -138,7 +139,7 @@ namespace DungeonCrawlers.Game
         private void RaiseWalls(CombatSim sim)
         {
             DungeonMap map = sim.Map;
-            int kind = (int)sim.Config.Dungeon.Kind;
+            int kind = (int)sim.Config.Dungeon.Kind, look = Depths.LookOf(sim.DepthHere);
             FindFloor(map, sim.PartyPosition);
             _parts = new WallPart[map.Width * map.Height];
             for (int y = 0; y < map.Height; y++)
@@ -149,9 +150,9 @@ namespace DungeonCrawlers.Game
             FindRuns(map, (x, y) => !IsFloor(map, x, y) && PartAt(map, x, y) == WallPart.None);
             Lay(map, _rock, _art.Square, "Rock", FloorOrder + 1, false, Rock);
             FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Face);
-            Lay(map, _faces, _art.Walls[kind], "Wall", FloorOrder + 1, true, Color.white);
+            Lay(map, _faces, _art.Walls[kind][look], "Wall", FloorOrder + 1, true, StoneLight[look]);
             FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Top);
-            Lay(map, _tops, _art.WallTops[kind], "Wall top", FloorOrder + 1, true, Color.white);
+            Lay(map, _tops, _art.WallTops[kind][look], "Wall top", FloorOrder + 1, true, StoneLight[look]);
             FindRuns(map, (x, y) => IsFloor(map, x, y) && !IsFloor(map, x, y + 1), 1);
             Lay(map, _shadows, _art.Square, "Wall shadow", FloorOrder + 2, false, new Color(0f, 0f, 0f, 0.35f));
             // Only the upper third of the cell, right below the wall.
@@ -161,8 +162,9 @@ namespace DungeonCrawlers.Game
                 shadow.transform.position += new Vector3(0f, (1f - ShadowHeight) * 0.5f, 0f);
             }
 
-            RaiseRims(map, _art.RimColors[kind]);
+            RaiseRims(map, _art.RimColors[kind][look] * StoneLight[look]);
             Furnish(map);
+            Decorate(sim, kind, look);
         }
 
         private void Furnish(DungeonMap map)

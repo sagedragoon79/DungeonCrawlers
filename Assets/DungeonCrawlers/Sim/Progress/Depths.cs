@@ -56,8 +56,14 @@ namespace DungeonCrawlers.Sim
         /// <summary>From the second stage on, some enemies are champions and bosses get angry.</summary>
         private const float ChampionsPerStage = 0.03f;
 
+        /// <summary>Every dungeon looks different this many times. The last look stays to the bottom.</summary>
+        public const int Looks = 5;
+
         /// <summary>0 for the first five depths, 1 for the next.</summary>
         private static int StageOf(int depth) => (depth - 1) / Stage;
+
+        /// <summary>Which of the names in <see cref="Dungeon.Places"/> this depth has, and which stone the player sees there.</summary>
+        public static int LookOf(int depth) => Math.Min(StageOf(depth), Looks - 1);
 
         /// <summary>The main boss waits for everybody who comes for the first time, and at the end of a stage. Elsewhere it can be any.</summary>
         public static int BossAt(Dungeon dungeon, int depth, SimRandom random) =>
