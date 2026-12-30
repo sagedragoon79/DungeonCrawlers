@@ -59,6 +59,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _endScreen) TownClicked?.Invoke();
             else if (_open == _townScreen) MainMenuClicked?.Invoke();
             else if (_open == _mainScreen) AskToQuit();
+            else if (_open == _savesScreen) ShowMain();
             else if (_open == _techniqueScreen) _leaveTechniques();
             else if (_open == _traitScreen) _leaveTraits();
             else if (_open == _questScreen) _leaveQuests();
@@ -124,7 +125,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(title.rectTransform, TopLeft, new Vector2(-12f, -40f), name.rect.size / PaintedScale);
 
             float bottom = CanQuit ? 219f : 122f;
-            _play = MainButton(column.transform, "Play", "Play", bottom, () => TownClicked?.Invoke());
+            _play = MainButton(column.transform, "Play", "Play", bottom, () => PlayClicked?.Invoke());
             _play.GetComponentInChildren<Text>().color = PaintedInk;
             MainButton(column.transform, "Sound", "Sound", bottom - 97f, ShowMusic);
             if (CanQuit) MainButton(column.transform, "Quit game", "Quit", bottom - 194f, () => QuitClicked?.Invoke());

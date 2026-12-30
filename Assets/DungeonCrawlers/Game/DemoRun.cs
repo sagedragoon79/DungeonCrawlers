@@ -38,6 +38,9 @@ namespace DungeonCrawlers.Game
         private static readonly Trinket[] DemoTrinkets = { Trinket.All[0], Trinket.All[2], Trinket.All[4], Trinket.All[5] };
 
         private readonly string _folder;
+
+        /// <summary>The demo has saves of its own, far from the player's.</summary>
+        public string SaveFolder => Path.Combine(_folder, "Saves");
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
@@ -70,7 +73,7 @@ namespace DungeonCrawlers.Game
         private DemoRun(string folder)
         {
             _folder = folder;
-            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(SaveFolder);
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
@@ -157,6 +160,7 @@ namespace DungeonCrawlers.Game
             yield return Capture("MainMenu");
             CheckSongs();
             CheckSounds();
+            yield return TourSaves();
             game.Menus.ShowMusic();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Music");
@@ -253,6 +257,28 @@ namespace DungeonCrawlers.Game
             yield return Capture("Defeat");
             yield return TourVictory();
             Application.Quit();
+        }
+
+        /// <summary>Fills two saves, deletes one of them, and checks that the other one is still whole.</summary>
+        private IEnumerator TourSaves()
+        {
+            var store = new ProfileStore(SaveFolder);
+            for (int slot = 1; slot <= ProfileStore.SlotCount; slot++) store.Delete(slot);
+            // Twice, so there is a backup as well.
+            for (int i = 0; i < 2; i++) store.Save(1, Profile);
+            for (int i = 0; i < 2; i++) store.Save(2, new Profile());
+            _game.ShowSaves();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Saves");
+            _game.Menus.AskToDelete(1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("DeleteSave");
+            _game.DeleteSave(2);
+            SaveSlot[] slots = store.Look();
+            Profile kept = slots[0].Profile;
+            bool isWhole = kept != null && kept.Gold == Profile.Gold && kept.HeroCount == Profile.HeroCount && kept.Data.Bag.Count == Profile.Data.Bag.Count;
+            if (!isWhole || !slots[1].IsEmpty || !slots[2].IsEmpty) Debug.LogError("DEMO the saves are not what they should be");
+            else Debug.Log("DEMO saves work");
         }
 
         /// <summary>What there is to buy and learn for a party that has been deep down.</summary>
