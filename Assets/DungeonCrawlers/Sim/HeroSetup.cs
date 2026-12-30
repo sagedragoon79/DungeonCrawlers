@@ -34,6 +34,10 @@ namespace DungeonCrawlers.Sim
         public Trinket Trinket;
         public int TrinketRank;
 
+        /// <summary>Only for a hero with a Double Buckle.</summary>
+        public Trinket SecondTrinket;
+        public int SecondTrinketRank;
+
         /// <summary>What the hero's legendary items do. Every other bonus of items is included in <see cref="Stats"/>.</summary>
         public readonly List<LegendaryPower> Powers = new List<LegendaryPower>();
 

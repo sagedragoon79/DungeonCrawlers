@@ -29,12 +29,11 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>True while a hero stands where their trinket works.</summary>
-        public bool TrinketWorks(int heroIndex)
-        {
-            Hero hero = Heroes[heroIndex];
-            Trinket trinket = hero.Trinket;
-            return trinket != null && !hero.IsDown && (trinket.Only == null || trinket.Only == Formation) && PlaceOf(heroIndex) == trinket.Place;
-        }
+        public bool TrinketWorks(int heroIndex) => Works(heroIndex, Heroes[heroIndex].Trinket);
+
+        private bool Works(int heroIndex, Trinket trinket) =>
+            trinket != null && !Heroes[heroIndex].IsDown && (Heroes[heroIndex].Has(PowerKind.AnyWayBuckle) ||
+                                                             (trinket.Only == null || trinket.Only == Formation) && PlaceOf(heroIndex) == trinket.Place);
 
         private void FindRuneStones(Rune first, int count, Vector2 position)
         {

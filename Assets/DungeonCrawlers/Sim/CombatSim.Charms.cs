@@ -27,6 +27,8 @@ namespace DungeonCrawlers.Sim
         private void BeginFloorCharms()
         {
             _goldAtStairs = Gold;
+            _floorTime = 0f;
+            _cinders.Clear();
             _mapIsRead = false;
             for (int i = 0; i < PartySize; i++)
             {

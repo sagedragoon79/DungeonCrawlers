@@ -139,6 +139,7 @@ namespace DungeonCrawlers.Sim
             DropStars();
             UpdateSets();
             UpdateCharms();
+            UpdatePowers();
             UpdateCompanions();
             UpdateTechniques();
             MoveProjectiles();
@@ -177,7 +178,7 @@ namespace DungeonCrawlers.Sim
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
             _isWalking = move.LengthSquared() > 0.04f;
-            float speed = Config.PartySpeed * _blessedSpeed * (1f + _wornSpeed) * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            float speed = Config.PartySpeed * _blessedSpeed * FearSpeed * (1f + _wornSpeed) * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
             if (Traits.Has(PartyTrait.Wild)) speed *= Config.WildSpeed;
             if (WebTime > 0f) speed *= Config.WebbedSpeed + (1f - Config.WebbedSpeed) * MathF.Min(1f, _wornFooting);
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
@@ -364,7 +365,7 @@ namespace DungeonCrawlers.Sim
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             if (biter >= 0 && hero.TauntTime > 0f && hero.Stats.Signature == Signature.DayOfWrath) DamageEnemy(biter, hero.Stats.SignatureDamage, index);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
-            if (Blocks(index, damage)) return;
+            if (IsUntouched(index, damage) || Blocks(index, damage)) return;
             damage = ShieldFromArmor(hero, damage, kind);
             damage = ShieldFromDie(hero, damage);
             if (HasBoost(PickupType.Shield)) damage *= Config.ShieldDamageTaken;
@@ -372,6 +373,7 @@ namespace DungeonCrawlers.Sim
             else damage *= hero.Stats.DamageTaken;
             damage *= 1f - LastStand(hero);
             damage = ShieldFromItems(index, damage);
+            damage = ShieldFromPowers(hero, damage, kind);
             float banner = TrinketBonus(index, TrinketKind.VanguardBanner);
             if (banner > 0f) damage = Block(hero, damage, 1f - banner);
             damage = ShieldFromParty(damage);
@@ -390,6 +392,7 @@ namespace DungeonCrawlers.Sim
             hero.LoseHealth(damage, source);
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
             if (hero.Health <= 0f) Fall(index, source);
+            GetColdFeet(hero);
         }
 
         /// <summary>A hero without health goes down, unless something keeps them on their feet.</summary>

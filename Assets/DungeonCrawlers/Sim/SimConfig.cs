@@ -1156,6 +1156,58 @@ namespace DungeonCrawlers.Sim
         public float PopperRadius = 4f;
 
         // Legendary powers. What they do is described in LegendaryPower.
+        public float AnsweringDamage = 3f;
+        public float GrudgePerHit = 0.06f;
+        public int MostGrudge = 10;
+        public float TaleHaste = 0.4f;
+        public float TaleSeconds = 5f;
+        public float EchoStrength = 0.5f;
+        public float CrowdedPerEnemy = 0.05f;
+        public float MostCrowded = 0.6f;
+        public float CrowdedReach = 5f;
+        public float VisorHeal = 0.15f;
+        public float LastLegsBelow = 0.33f;
+        public float LastLegsRecovery = 0.02f;
+        public float LongRoadPerSecond = 0.001f;
+        public float MostLongRoad = 0.25f;
+        public float StandFastDamageTaken = 0.7f;
+
+        /// <summary>Legendary gloves do something with every fifth attack.</summary>
+        public int GloveAttacks = 5;
+        public float BrawlerDamage = 0.8f;
+        public float BrawlerRadius = 1.5f;
+        public float BrawlerPush = 2f;
+        public float ReaperDamage = 0.6f;
+        public float ReaperRadius = 2.2f;
+        public float ChannelerDamage = 0.3f;
+        public float ChannelerRadius = 2.5f;
+
+        public float CinderEvery = 0.5f;
+        public float CinderSeconds = 3f;
+        public float CinderRadius = 0.9f;
+        public float CinderDamage = 5f;
+        public float RunningStartSeconds = 3f;
+        public float RunningStartDamage = 2.5f;
+        public float ColdFeetBelow = 0.3f;
+        public float ColdFeetSpeed = 0.3f;
+        public float ColdFeetSeconds = 4f;
+        public float ColdFeetDamageTaken = 0.75f;
+        public float ColdFeetEvery = 15f;
+
+        public float UntouchedSeconds = 5f;
+        public float ChameleonDamageTaken = 0.7f;
+        public float ChameleonSeconds = 6f;
+        public float SharedShelter = 0.33f;
+        public float AnyWayTrinket = 1.25f;
+        public float CornerstoneDamage = 1.2f;
+
+        public float NeckSeconds = 40f;
+        public float DawnstoneDamageTaken = 0.5f;
+        public float DawnstoneSeconds = 5f;
+        public float WarHornHaste = 0.4f;
+        public float WarHornSeconds = 5f;
+        public float HeartHeal = 0.2f;
+
         public float WidowmakerBelow = 0.33f;
         public float WidowmakerDamage = 1.6f;
         public int SkybreakerAttacks = 8;

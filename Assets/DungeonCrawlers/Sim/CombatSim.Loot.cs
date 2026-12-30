@@ -110,6 +110,7 @@ namespace DungeonCrawlers.Sim
             float factor = 1f;
             if (hero.Has(PowerKind.Widowmaker) && enemy.Health < enemy.MaxHealth * Config.WidowmakerBelow) factor *= Config.WidowmakerDamage;
             if (hero.Has(PowerKind.Kingsbane) && (enemy.IsBoss || enemy.Trait != ChampionTrait.None)) factor *= Config.KingsbaneDamage;
+            if (hero.Has(PowerKind.Cornerstone) && TrinketWorks(Array.IndexOf(Heroes, hero))) factor *= Config.CornerstoneDamage;
             return factor;
         }
 

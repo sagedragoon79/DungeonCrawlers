@@ -85,7 +85,7 @@ namespace DungeonCrawlers.Sim
                 if (!hero.SignatureReady) continue;
                 float previousTotal = hero.SignatureTotal;
                 hero.SignatureTotal = 0f;
-                if (!Cast(i))
+                if (!CastWithGear(i))
                 {
                     hero.SignatureTotal = previousTotal;
                     continue;
@@ -470,7 +470,7 @@ namespace DungeonCrawlers.Sim
                 if (hero.IsDown && hero.GhostTime <= 0f || hero.LeapTime > 0f) continue;
                 RechargeRunes(hero);
                 float haste = HasBoost(PickupType.Haste) ? Config.HasteAttack : 1f;
-                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + FrenzyHaste(hero) + partyHaste + CharmHaste(hero) + TrinketBonus(h, TrinketKind.FlankerSpurs));
+                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + FrenzyHaste(hero) + partyHaste + CharmHaste(hero) + PowerHaste(hero) + TrinketBonus(h, TrinketKind.FlankerSpurs));
                 if (hero.Cooldown > 0f) continue;
 
                 int target = NearestEnemy(hero.Position, hero.Stats.Range);
@@ -482,6 +482,8 @@ namespace DungeonCrawlers.Sim
                 Vector2 at = _enemies[target].Position;
                 Vector2 direction = DirectionTo(hero.Position, at);
 
+                float usual = hero.Stats.Damage;
+                hero.Stats.Damage *= NextAttack(hero);
                 AttackStyle ranged = hero.Stats.PatchSeconds > 0f ? AttackStyle.Thorns : AttackStyle.Shoot;
                 switch (throws ? ranged : hero.Stats.Attack)
                 {
@@ -503,8 +505,10 @@ namespace DungeonCrawlers.Sim
                         break;
                 }
 
+                hero.Stats.Damage = usual;
                 ReleaseRunes(h, target, at);
                 ReleaseWeaponPower(h, at);
+                ReleaseGloves(h, at);
                 ReleaseSetAttack(h, at);
             }
         }
@@ -826,7 +830,7 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
             damage *= PatronDamage(hero, enemy) * LegendaryDamage(hero, enemy) * HarvestDamage(hero);
-            damage *= ElementDamage(stats, enemy) * CharmDamage(hero);
+            damage *= ElementDamage(stats, enemy) * CharmDamage(hero) * Grudge(hero, ref enemy);
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;

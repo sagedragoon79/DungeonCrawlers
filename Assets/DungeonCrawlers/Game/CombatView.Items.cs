@@ -105,6 +105,36 @@ namespace DungeonCrawlers.Game
                     Fill(Fx.Burst(Element.Holy), position, radius, 4, 0.4f, 0.08f);
                     Spray(Fx.Spark(Element.Holy), position, 6, 4f);
                     break;
+                case PowerKind.CinderPath:
+                    // As long as it burns.
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector2 spot = position + OnCircle(120f * i + Random.Range(0f, 60f)) * (radius * 0.45f);
+                        Play(Fx.Flame, spot, Random.Range(2.5f, 3f), i * 0.08f, order: OrderFor(spot), framesPerSecond: 11f, scale: 0.7f, isMinor: true);
+                    }
+
+                    break;
+                case PowerKind.BrawlersFists:
+                    AddEffect(_art.Ring, position, 0f, Color.white, 0.25f, 0.3f, radius);
+                    Fill(Fx.Puff(Element.Dust), position, radius, 4, 0.35f, 0.06f);
+                    break;
+                case PowerKind.ReapersGrip:
+                    AddEffect(_art.Ring, position, 0f, new Color(1f, 0.35f, 0.4f), 0.25f, 0.4f, radius);
+                    Spray(Fx.Spark(Element.Blood), position, 6, 4f, 0.35f);
+                    break;
+                case PowerKind.ChannelersTouch:
+                    AddEffect(_art.Ring, position, 0f, new Color(0.75f, 0.55f, 1f), 0.35f, 0.3f, radius);
+                    Fill(Fx.Spark(Element.Arcane), position, radius, 6, 0.4f, 0.1f);
+                    break;
+                case PowerKind.MercysVisor:
+                    Rise(Fx.Plus, position, 4, 0.7f);
+                    break;
+                case PowerKind.Dawnstone:
+                case PowerKind.WarHorn:
+                case PowerKind.HeartOfTheCompany:
+                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.6f, 0.4f, radius);
+                    Rise(power == PowerKind.Dawnstone ? Fx.Shield : power == PowerKind.WarHorn ? Fx.Chevron : Fx.Plus, position, 7, 1f, width: 2f);
+                    break;
                 default:
                     AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(Rarity.Legendary), 0.5f, 0.3f, radius);
                     Rise(Fx.Spark(Element.Light), position, 4, 0.6f, ItemInfo.ColorOf(Rarity.Legendary));

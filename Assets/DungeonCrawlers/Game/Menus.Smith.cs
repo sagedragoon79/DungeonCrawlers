@@ -136,7 +136,9 @@ namespace DungeonCrawlers.Game
         {
             Trinket worn = _profile.WornTrinket(_chosen);
             int slot = Array.IndexOf(_profile.Party, _chosen);
-            _smith.Details.text = worn == null ? "A hero wears one. It works only in the right place of the formation."
+            Trinket second = _profile.SecondTrinket(_chosen);
+            _smith.Details.text = worn != null && second == null && _profile.HoldsTwoTrinkets(_chosen) ? "The Double Buckle has room for one more trinket."
+                : worn == null ? "A hero wears one. It works only in the right place of the formation."
                 : EquipmentInfo.WhereItWorks(worn, slot);
             for (int i = 0; i < _trinkets.Length; i++)
             {
@@ -146,7 +148,7 @@ namespace DungeonCrawlers.Game
                 row.Title.text = rank == 0 ? trinket.Name : $"{trinket.Name} {rank}/{Trinket.MaxRank}";
                 row.Body.text = trinket.Describe(rank);
                 ShowGoldCost(row.Cost, rank >= Trinket.MaxRank, Trinket.CostAfter(rank));
-                ShowUse(_trinkets[i], rank > 0, trinket == worn);
+                ShowUse(_trinkets[i], rank > 0, trinket == worn || trinket == second);
             }
         }
 

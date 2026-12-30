@@ -61,6 +61,21 @@ namespace DungeonCrawlers.Sim
         /// <summary>Seconds until a Fallen Star comes down again.</summary>
         internal float StarWait;
 
+        // What the powers of legendary gear remember.
+        internal bool IsAnswering;
+        internal float TaleTime;
+        internal bool EchoIsDue;
+        internal float WalkTime;
+        internal float ColdFeetWait;
+        internal float UnhurtTime;
+        internal DamageKind ChameleonKind;
+        internal float ChameleonTime;
+        internal float NeckWait = 10f;
+
+        /// <summary>Only on a Double Buckle.</summary>
+        public readonly Trinket SecondTrinket;
+        public readonly int SecondTrinketRank;
+
         // Charms.
         public DieFace Die;
         internal bool DieIsNew;
@@ -178,6 +193,8 @@ namespace DungeonCrawlers.Sim
             Runes = setup.Runes.Select(r => new WeaponRune(r.Rune, r.Rank)).ToArray();
             Trinket = setup.Trinket;
             TrinketRank = setup.TrinketRank;
+            SecondTrinket = setup.SecondTrinket;
+            SecondTrinketRank = setup.SecondTrinketRank;
             Powers = setup.Powers.ToArray();
             foreach (LegendaryPower power in Powers) _powers[(int)power.Kind]++;
             Set = setup.Set;
@@ -256,6 +273,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Seconds left as a harmless frog.</summary>
         public float FrogTime;
+
+        /// <summary>Hits of a hero with a Grudge Stone so far.</summary>
+        internal int Grudge;
 
         // Poison adds up with every drop, and all of it wears off together.
         public int PoisonDrops;

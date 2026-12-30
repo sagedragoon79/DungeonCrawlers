@@ -120,6 +120,9 @@ namespace DungeonCrawlers.Sim
         public List<Rank> Trinkets = new List<Rank>();
         public string Trinket = "";
 
+        /// <summary>The other one on a Double Buckle, or empty.</summary>
+        public string SecondTrinket = "";
+
         /// <summary>Names of run upgrades the hero always starts with, twice for one that starts at its second level.</summary>
         public List<string> Talents = new List<string>();
 
