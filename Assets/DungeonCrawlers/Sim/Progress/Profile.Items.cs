@@ -75,12 +75,7 @@ namespace DungeonCrawlers.Sim
             foreach (ItemSlot slot in AllSlots)
             {
                 Item wanted = outfit[(int)slot];
-                if (wanted == null || hero.Items.Contains(wanted)) continue;
-                Data.Bag.Remove(wanted);
-                hero.Items.Add(wanted);
-                wanted.Place = slot == wanted.Slot ? "" : slot.ToString();
-                wanted.BoundTo = KeyOf(hero);
-                wanted.IsNew = false;
+                if (wanted != null && !hero.Items.Contains(wanted)) PutOn(hero, wanted, slot);
             }
 
             return true;
@@ -123,7 +118,7 @@ namespace DungeonCrawlers.Sim
                 foreach ((ItemSlot place, Item item) in plans[hero])
                 {
                     // The first piece of a set can be worse than what it replaces, so only the outfit has to be better.
-                    float gain = MathF.Max(0.01f, item.WorthFor(hero.Type, place) - (WornBy(hero, place)?.WorthFor(hero.Type, place) ?? 0f));
+                    float gain = MathF.Max(0.01f, WorthOf(hero, item, place) - WorthOf(hero, WornBy(hero, place), place));
                     if (gain > best.Gain) best = (hero, place, item, gain);
                 }
 
@@ -143,21 +138,22 @@ namespace DungeonCrawlers.Sim
 
         public bool Sell(Item item)
         {
-            if (!Data.Bag.Remove(item)) return false;
+            if (item.IsLocked || !Data.Bag.Remove(item)) return false;
             Data.Gold += SellPrice(item);
             return true;
         }
 
         /// <summary>
         /// What no hero would put on, neither those in the party nor those at home. Legendary items and set pieces are left for
-        /// the player to decide.
+        /// the player to decide, and so is what is locked or part of an outfit.
         /// </summary>
         public IReadOnlyList<Item> Leftovers
         {
             get
             {
                 var wanted = new HashSet<Item>(Known.SelectMany(BestOutfitFor).Select(c => c.Item));
-                return Bag.Where(i => i.Quality < Rarity.Legendary && !wanted.Contains(i)).ToArray();
+                HashSet<int> kept = InOutfits;
+                return Bag.Where(i => i.Quality < Rarity.Legendary && !i.IsLocked && !kept.Contains(i.Serial) && !wanted.Contains(i)).ToArray();
             }
         }
 
@@ -235,7 +231,12 @@ namespace DungeonCrawlers.Sim
         {
             Data.Bag.Add(item);
             while (BagCount > BagSize)
-                Sell(Data.Bag.Where(i => !i.IsBound).OrderBy(i => i.Quality).ThenBy(i => i.Level).First());
+            {
+                Item least = Data.Bag.Where(i => !i.IsBound && !i.IsLocked).OrderBy(i => i.Quality).ThenBy(i => i.Level).FirstOrDefault();
+                // Everything is locked.
+                if (least == null) return;
+                Sell(least);
+            }
         }
 
         private void KeepItems(CombatSim run)
@@ -244,13 +245,13 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>The bonuses of all items together. Those of the same kind are added up first.</summary>
-        private static void WearItems(HeroStats stats, HeroProgress hero)
+        private void WearItems(HeroStats stats, HeroProgress hero)
         {
             foreach (var bonus in WornItems(hero).SelectMany(i => i.BonusesIn(i.WornIn)).GroupBy(b => b.Affix))
                 bonus.Key.ApplyTo(stats, bonus.Sum(b => b.Value));
             foreach (Item item in WornItems(hero)) stats.ElementDamage[item.ElementKind] += item.ElementDamage / 100f;
-            ItemSet set = ItemSet.For(hero.Type);
-            if (PiecesWorn(hero) >= ItemSet.SmallCount) set.ApplySmallTo(stats);
+            foreach (ItemSet set in SetsOf(hero))
+                if (PiecesWorn(hero, set) >= ItemSet.SmallCount) set.ApplySmallTo(stats);
         }
 
         private float LuckOfParty => 1f + Party.SelectMany(WornItems).SelectMany(i => i.KnownAffixes)

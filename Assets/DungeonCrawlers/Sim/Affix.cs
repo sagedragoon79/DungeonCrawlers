@@ -68,7 +68,15 @@ namespace DungeonCrawlers.Sim
         public int Rescale(int value, int fromLevel, int toLevel) =>
             Math.Max(value, (int)MathF.Round(value * BestAt(toLevel) / BestAt(fromLevel)));
 
-        public float WorthOf(float value) => value * _unit * _worth;
+        /// <param name="leaning">What the hero should be good at. Null for a bit of everything.</param>
+        public float WorthOf(float value, HeroRole? leaning = null)
+        {
+            float worth = value * _unit * _worth;
+            if (leaning == null) return worth;
+            HeroRole? role = ForDamage.Contains(this) ? HeroRole.Damage : ForTanks.Contains(this) ? HeroRole.Tank
+                : ForSupport.Contains(this) ? HeroRole.Support : (HeroRole?)null;
+            return role == null ? worth : worth * (role == leaning ? WantedWorth : UnwantedWorth);
+        }
 
         public string Describe(int value)
         {
@@ -197,6 +205,27 @@ namespace DungeonCrawlers.Sim
             Thorns, Block, Learning, Luck, Armor, ResistFire, ResistFrost, ResistPoison, ResistShadow, ResistHoly, ResistAll, PartySpeed, TrapSense, SureFooting,
             LightStep, Momentum, TrinketPower, TrinketReach, TrinketShare, PartyPower, PartyGuard, PartyRenewal, PartyRecharge, LoadedDie, PocketGhost,
             FrogTotem, TameMimic, GreedyCoin, RedString, CopycatShell, CursedDoll, TornMap, PartyPopper
+        };
+
+        // Who likes what most. A hero who leans towards one of these cares less about the others.
+
+        private const float WantedWorth = 1.6f;
+        private const float UnwantedWorth = 0.6f;
+
+        private static readonly HashSet<Affix> ForDamage = new HashSet<Affix>
+        {
+            Power, Haste, CritChance, CritDamage, BigEnemies, AbilityPower, AbilityArea, Momentum, LoadedDie, GreedyCoin, CursedDoll
+        };
+
+        private static readonly HashSet<Affix> ForTanks = new HashSet<Affix>
+        {
+            Health, LifeSteal, Protection, Renewal, Thorns, Block, Armor, ResistFire, ResistFrost, ResistPoison, ResistShadow, ResistHoly, ResistAll, RedString
+        };
+
+        private static readonly HashSet<Affix> ForSupport = new HashSet<Affix>
+        {
+            Healing, Recharge, PartySpeed, SureFooting, LightStep, TrapSense, TrinketShare, PartyPower, PartyGuard, PartyRenewal, PartyRecharge,
+            FrogTotem, CopycatShell, PartyPopper
         };
 
         /// <returns>Null for an unknown id.</returns>

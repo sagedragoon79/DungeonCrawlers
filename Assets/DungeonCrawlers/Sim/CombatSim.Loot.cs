@@ -53,7 +53,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>The floor and the dungeon change in the middle of a run, but wishes that came true stay fulfilled.</summary>
         private ItemRoller.Source LootSource()
         {
-            _loot ??= new ItemRoller.Source { Party = Heroes.Select(h => h.Class).ToArray(), Luck = Config.Luck, Wishes = Config.Wishes };
+            _loot ??= new ItemRoller.Source
+            {
+                Party = Heroes.Select(h => h.Class).ToArray(), Luck = Config.Luck, Wishes = Config.Wishes,
+                Prestiges = Heroes.Select(h => new[] { h.Prestige, h.SecondPrestige }.Where(p => p != null).ToArray()).ToArray()
+            };
             _loot.Level = LootLevel;
             _loot.Dungeon = Config.Dungeon;
             return _loot;
@@ -110,6 +114,7 @@ namespace DungeonCrawlers.Sim
             float factor = 1f;
             if (hero.Has(PowerKind.Widowmaker) && enemy.Health < enemy.MaxHealth * Config.WidowmakerBelow) factor *= Config.WidowmakerDamage;
             if (hero.Has(PowerKind.Kingsbane) && (enemy.IsBoss || enemy.Trait != ChampionTrait.None)) factor *= Config.KingsbaneDamage;
+            if (hero.Has(PowerKind.Cornerstone) && TrinketWorks(Array.IndexOf(Heroes, hero))) factor *= Config.CornerstoneDamage;
             return factor;
         }
 

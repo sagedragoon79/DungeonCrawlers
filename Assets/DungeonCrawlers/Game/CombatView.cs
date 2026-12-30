@@ -37,6 +37,9 @@ namespace DungeonCrawlers.Game
         /// <summary>Just above the head, because the next hero may stand right behind.</summary>
         private const float HealthBarHeight = 0.56f;
 
+        /// <summary>The health bar of a hero whose shield still holds.</summary>
+        private static readonly Color Shielded = new Color(0.55f, 0.85f, 1f);
+
         private const float HitFlashSeconds = 0.08f;
         /// <summary>In one step. A blast can hit fifty enemies at once, and they all flash anyway.</summary>
         private const int MostHitsShown = 3;
@@ -485,6 +488,8 @@ namespace DungeonCrawlers.Game
                 if (isGhost) height = 0.25f + 0.1f * Mathf.Sin(Time.time * 4f);
                 body.position = position + new Vector2(0f, height);
                 body.rotation = Quaternion.Euler(0f, 0f, hero.IsDown && !isGhost ? 90f : 0f);
+                // A Mountain Bear.
+                body.localScale = Vector3.one * Mathf.MoveTowards(body.localScale.x, hero.HugeTime > 0f ? 1.5f : 1f, Time.deltaTime * 2f);
                 view.Body.sortingOrder = OrderFor(position);
                 if (!hero.IsDown || isGhost)
                 {
@@ -511,13 +516,14 @@ namespace DungeonCrawlers.Game
                     : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f || hero.RallyTime > 0f || hero.GuardTime > 0f || hero.FrenzyTime > 0f ? 1.6f : 1f);
 
                 float health = hero.Health / hero.Stats.MaxHealth;
-                bool showBar = !hero.IsDown && health < 0.999f;
+                bool isShielded = hero.Barrier > 1f;
+                bool showBar = !hero.IsDown && (health < 0.999f || isShielded);
                 view.BarBack.enabled = view.BarFill.enabled = showBar;
                 if (!showBar) continue;
                 view.BarBack.transform.position = position + new Vector2(0f, HealthBarHeight);
                 view.BarFill.transform.position = position + new Vector2(-0.45f * (1f - health), HealthBarHeight);
                 view.BarFill.transform.localScale = new Vector3(0.9f * health, 0.11f, 1f);
-                view.BarFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), health);
+                view.BarFill.color = isShielded ? Shielded : Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), health);
             }
         }
 

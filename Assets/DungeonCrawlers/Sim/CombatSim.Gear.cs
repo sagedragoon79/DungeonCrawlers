@@ -66,12 +66,12 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Now and then a hit also does what its element is known for.</summary>
-        private void ReleaseElements(ref Enemy enemy, int heroIndex)
+        private void ReleaseElements(ref Enemy enemy, int heroIndex, bool isCertain = false)
         {
             Hero hero = Heroes[heroIndex];
             foreach (DamageKind kind in Elements)
             {
-                if (hero.Stats.ElementDamage[kind] <= 0f || _gearRandom.Next() >= Config.ElementChance) continue;
+                if (hero.Stats.ElementDamage[kind] <= 0f || !isCertain && _gearRandom.Next() >= Config.ElementChance) continue;
                 switch (kind)
                 {
                     case DamageKind.Fire:
@@ -122,13 +122,14 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[heroIndex];
             if (hero.Stats.BlockChance <= 0f || _gearRandom.Next() >= MathF.Min(hero.Stats.BlockChance, Config.MostBlockChance)) return false;
             hero.DamageBlocked += damage;
+            hero.IsAnswering = hero.Has(PowerKind.AnsweringWall);
             Emit(SimEventType.HitBlocked, hero.Position, Vector2.Zero, 0.7f, heroIndex);
             return true;
         }
 
         private float ShieldFromArmor(Hero hero, float damage, DamageKind kind)
         {
-            float share = MathF.Min(hero.Stats.Resistance[kind], Config.MostResistance);
+            float share = MathF.Min(hero.Stats.Resistance[kind] + SharedResistance(hero, kind), Config.MostResistance);
             if (share > 0f) damage = Block(hero, damage, 1f - share);
             return _neckGuard > 0f ? Block(_neckGuardian, damage, 1f - _neckGuard) : damage;
         }
@@ -146,15 +147,6 @@ namespace DungeonCrawlers.Sim
 
         // Trinkets on belts
 
-        /// <summary>How much of a hero's trinket works where they stand, with what their belt adds.</summary>
-        private float TrinketStrength(int heroIndex)
-        {
-            Hero hero = Heroes[heroIndex];
-            if (hero.Trinket == null || hero.IsDown) return 0f;
-            float share = TrinketWorks(heroIndex) ? 1f : MathF.Min(1f, hero.Stats.TrinketReach);
-            return share * (1f + hero.Stats.TrinketPower) * hero.Trinket.ShareAt(hero.TrinketRank);
-        }
-
         /// <returns>The bonus as a share, or 0 when the hero wears something else or stands elsewhere.</returns>
         private float TrinketBonus(int heroIndex, TrinketKind kind)
         {
@@ -162,11 +154,22 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
-                if (hero.Trinket == null || hero.Trinket.Kind != kind || i != heroIndex && hero.Stats.TrinketShare <= 0f) continue;
-                bonus += TrinketStrength(i) * (i == heroIndex ? 1f : hero.Stats.TrinketShare);
+                float share = i == heroIndex ? 1f : hero.Stats.TrinketShare;
+                if (hero.IsDown || share <= 0f) continue;
+                if (hero.Trinket != null && hero.Trinket.Kind == kind) bonus += TrinketStrength(i, hero.Trinket, hero.TrinketRank) * share;
+                if (hero.SecondTrinket != null && hero.SecondTrinket.Kind == kind) bonus += TrinketStrength(i, hero.SecondTrinket, hero.SecondTrinketRank) * share;
             }
 
             return bonus;
+        }
+
+        /// <summary>How much of a trinket works where its hero stands, with what their belt adds.</summary>
+        private float TrinketStrength(int heroIndex, Trinket trinket, int rank)
+        {
+            HeroStats stats = Heroes[heroIndex].Stats;
+            float share = Works(heroIndex, trinket) ? 1f : MathF.Min(1f, stats.TrinketReach);
+            if (Heroes[heroIndex].Has(PowerKind.AnyWayBuckle)) share *= Config.AnyWayTrinket;
+            return share * (1f + stats.TrinketPower) * trinket.ShareAt(rank);
         }
     }
 }

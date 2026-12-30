@@ -31,7 +31,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Destroys an item from the bag for its essence.</summary>
         public bool Disenchant(Item item)
         {
-            if (!Data.Bag.Remove(item)) return false;
+            if (item.IsLocked || !Data.Bag.Remove(item)) return false;
             Data.Essence += EssenceFrom(item);
             if (item.ItemSet != null) Data.RelicShards++;
             return true;

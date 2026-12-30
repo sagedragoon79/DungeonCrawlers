@@ -274,12 +274,12 @@ namespace DungeonCrawlers.Tests
             Assert.That(sim.Enemies.ToArray().Select(e => sim.IsWarded(e)), Is.EqualTo(new[] { false, true, false }));
         }
 
-        [Test, Explicit("Plays each dungeon with the enemies of depths 1, 6 and 16, all of them as strong as at depth 1.")]
+        [Test, Explicit("Plays each dungeon with the enemies of depths 1, 6, 16 and 21, all of them as strong as at depth 1.")]
         public void DeeperReport()
         {
             const int runs = 120;
             foreach (Dungeon dungeon in Dungeon.All)
-            foreach (int depth in new[] { 1, 6, 16 })
+            foreach (int depth in new[] { 1, 6, 16, 21 })
             foreach ((string name, Func<CombatSim, Vector2> bot) in new (string, Func<CombatSim, Vector2>)[] { ("kite", Bots.Kite), ("careless", Bots.Careless) })
             {
                 CombatSim[] sims = Enumerable.Range(1, runs).AsParallel().Select(seed =>

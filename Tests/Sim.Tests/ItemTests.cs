@@ -445,18 +445,33 @@ namespace DungeonCrawlers.Tests
         // Reports
 
         [Test, Explicit("Prints how much each legendary power changes a run, to keep them equally useful.")]
-        public void PowerReport([Range(-1, 11)] int number)
+        public void PowerReport([Range(-1, 35)] int number)
         {
-            const int runs = 160;
-            int Wins(float scale) => Enumerable.Range(1, runs).AsParallel().Count(seed =>
+            const int runs = 80;
+            bool[] won = Enumerable.Range(1, runs).AsParallel().Select(seed =>
             {
-                var config = new SimConfig { EnemyHealthScale = scale, EnemyDamageScale = scale };
+                var config = new SimConfig { EnemyHealthScale = 1.7f, EnemyDamageScale = 1.7f };
                 HeroSetup[] party = Party.Select(c => new HeroSetup(c, config.StatsFor(c)) { AutoCast = true }).ToArray();
-                // Everyone wears it, because one alone would hardly show.
-                if (number >= 0) foreach (HeroSetup hero in party) hero.Powers.Add(LegendaryPower.All[number]);
+                for (int i = 0; i < party.Length; i++)
+                {
+                    // Enough gear for every power to have something to work with.
+                    HeroSetup hero = party[i];
+                    hero.Stats.BlockChance = 0.15f;
+                    hero.Stats.ElementDamage.Fire = 0.15f;
+                    hero.Stats.Resistance.Physical = 0.15f;
+                    hero.Trinket = Trinket.All[i];
+                    hero.TrinketRank = 3;
+                    if (number < 0) continue;
+                    // Everyone wears it, because one alone would hardly show.
+                    hero.Powers.Add(LegendaryPower.All[number]);
+                    if (hero.Powers[0].Kind != PowerKind.DoubleBuckle) continue;
+                    hero.SecondTrinket = Trinket.All[(i + 1) % Trinket.All.Count];
+                    hero.SecondTrinketRank = 3;
+                }
+
                 return Bots.PlayCasually(new CombatSim(config, seed, party), seed).Outcome == RunOutcome.Won;
-            });
-            TestContext.WriteLine($"REPORT {(number < 0 ? "None" : LegendaryPower.All[number].Name)}: x1.3 {100 * Wins(1.3f) / runs}%, x1.5 {100 * Wins(1.5f) / runs}%");
+            }).ToArray();
+            TestContext.WriteLine($"REPORT {(number < 0 ? "None" : LegendaryPower.All[number].Name)}: {100 * won.Count(w => w) / runs}%");
         }
 
         [Test, Explicit("Prints how many items of each rarity a run brings.")]

@@ -34,6 +34,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.TechniqueHit: return Of(sim.Techniques[simEvent.Subject].Technique.Kind);
                 case SimEventType.PickupTaken: return (PickupType)simEvent.Subject == PickupType.Coins ? SoundKind.Coins : SoundKind.Pickup;
                 case SimEventType.ItemDropped: return (Rarity)simEvent.Subject >= Rarity.Rare ? SoundKind.RareItem : SoundKind.Item;
+                case SimEventType.PowerReleased: return Of((PowerKind)simEvent.Subject);
                 case SimEventType.SetReleased: return OfSet(sim.Heroes[simEvent.Subject].Class);
                 case SimEventType.EnemyDied: return simEvent.Radius > BigRadius ? SoundKind.Bones : SoundKind.Death;
                 case SimEventType.StoneSang:
@@ -43,6 +44,20 @@ namespace DungeonCrawlers.Game
                 case SimEventType.SurpriseStarted:
                     return (SurpriseKind)simEvent.Subject == SurpriseKind.TreasureGoblin ? SoundKind.Goblin : SoundKind.Alarm;
                 default: return Of(simEvent.Type);
+            }
+        }
+
+        private static SoundKind Of(PowerKind power)
+        {
+            switch (power)
+            {
+                // It would never stop.
+                case PowerKind.CinderPath: return SoundKind.None;
+                case PowerKind.WarHorn: return SoundKind.Horn;
+                case PowerKind.Dawnstone: return SoundKind.Shield;
+                case PowerKind.MercysVisor:
+                case PowerKind.HeartOfTheCompany: return SoundKind.Heal;
+                default: return SoundKind.Arcane;
             }
         }
 
@@ -84,7 +99,6 @@ namespace DungeonCrawlers.Game
                 case SimEventType.PhoenixRose: return SoundKind.Fire;
                 case SimEventType.TimeStop: return SoundKind.Clock;
                 case SimEventType.ArcaneNova:
-                case SimEventType.PowerReleased: return SoundKind.Arcane;
                 case SimEventType.Shout: return SoundKind.Roar;
                 case SimEventType.SpiritTotem:
                 case SimEventType.Entangle: return SoundKind.Nature;

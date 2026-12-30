@@ -33,7 +33,7 @@ namespace DungeonCrawlers.Game
             Item item = sim.FoundItems[simEvent.Subject];
             if (item.ItemSet != null)
             {
-                ShowBanner(_kit.Art.Items[item.Base], ItemInfo.ColorOf(item.Quality), $"{item.ItemSet.Class} set: {item.Name}!");
+                ShowBanner(_kit.Art.Items[item.Base], ItemInfo.ColorOf(item.Quality), $"{item.ItemSet.Owner} set: {item.Name}!");
                 return true;
             }
 

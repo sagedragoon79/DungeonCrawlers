@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace DungeonCrawlers.Sim
 {
-    // The items made for one class: which pieces a hero has, how missing ones are made, and which outfit is best.
+    // Items that belong together: which pieces a hero has, how missing ones are made, and which outfit is best.
     public sealed partial class Profile
     {
         /// <summary>What the blacksmith needs for a missing piece. Every set piece that is disenchanted leaves one.</summary>
@@ -12,34 +12,93 @@ namespace DungeonCrawlers.Sim
 
         public int RelicShards => Data.RelicShards;
 
-        public static int PiecesWorn(HeroProgress hero) => PiecesIn(hero, WornItems(hero));
+        /// <summary>All the sets that do something for a hero now: of their class, of their prestige classes, and of every role.</summary>
+        public IReadOnlyList<ItemSet> SetsOf(HeroProgress hero)
+        {
+            var sets = new List<ItemSet> { ItemSet.For(hero.Type) };
+            foreach (PrestigeClass prestige in new[] { PrestigeOf(hero), SecondPrestigeOf(hero) })
+                if (prestige != null) sets.Add(ItemSet.For(prestige));
+            sets.AddRange(ItemSet.All.Where(s => s.Group == SetGroup.Role));
+            return sets;
+        }
+
+        public static int PiecesWorn(HeroProgress hero, ItemSet set) => PiecesIn(set, WornItems(hero));
+
+        private static int PiecesIn(ItemSet set, IEnumerable<Item> items) => items.Count(i => i != null && i.Set == set.Id);
 
         /// <returns>Null for a hero who misses a piece.</returns>
-        private static ItemSet FullSetOf(HeroProgress hero) => PiecesWorn(hero) >= ItemSet.FullCount ? ItemSet.For(hero.Type) : null;
+        private ItemSet FullSetOf(HeroProgress hero, bool ofRole) =>
+            SetsOf(hero).FirstOrDefault(s => s.Group == SetGroup.Role == ofRole && PiecesWorn(hero, s) >= ItemSet.FullCount);
 
-        private static int PiecesIn(HeroProgress hero, IEnumerable<Item> items) => items.Count(i => i?.ItemSet == ItemSet.For(hero.Type));
-
-        /// <summary>The best piece of the hero's set that they wear or could put on.</summary>
+        /// <summary>The best piece of a set that the hero wears or could put on. The two rings of a role can be any two.</summary>
         /// <returns>Null when it is missing.</returns>
-        public Item PieceFor(HeroProgress hero, ItemSlot slot)
+        public Item PieceFor(HeroProgress hero, ItemSet set, ItemSlot place)
         {
-            Item worn = WornBy(hero, slot);
-            if (worn?.ItemSet == ItemSet.For(hero.Type)) return worn;
-            return Data.Bag.Where(i => i.ItemSet == ItemSet.For(hero.Type) && i.Slot == slot && CanWear(hero, i))
-                .OrderByDescending(i => i.WorthFor(hero.Type)).FirstOrDefault();
+            ItemSlot slot = set.PieceKind(place).Slot;
+            return WornItems(hero).Where(i => i.Set == set.Id && i.Slot == slot).OrderBy(i => i.WornIn)
+                .Concat(Data.Bag.Where(i => i.Set == set.Id && i.Slot == slot && CanWear(hero, i)).OrderByDescending(i => WorthOf(hero, i)))
+                .ElementAtOrDefault(place == ItemSlot.SecondCharm ? 1 : 0);
+        }
+
+        /// <summary>Puts a piece on without taking off another one of the same set.</summary>
+        public bool WearPiece(HeroProgress hero, ItemSet set, ItemSlot place)
+        {
+            Item piece = PieceFor(hero, set, place);
+            if (piece == null) return false;
+            if (piece.Slot == ItemSlot.Charm) place = WornBy(hero, ItemSlot.Charm)?.Set == set.Id ? ItemSlot.SecondCharm : ItemSlot.Charm;
+            return Wear(hero, piece, place);
         }
 
         /// <summary>One of each is enough, so nobody wastes shards by accident.</summary>
-        public bool CanMakePiece(HeroProgress hero, ItemSlot slot) => RelicShards >= ShardsForPiece && PieceFor(hero, slot) == null;
+        public bool CanMakePiece(HeroProgress hero, ItemSet set, ItemSlot place) => RelicShards >= ShardsForPiece && PieceFor(hero, set, place) == null;
 
         /// <returns>Null when it is not missing or there are not enough shards.</returns>
-        public Item MakePiece(HeroProgress hero, ItemSlot slot)
+        public Item MakePiece(HeroProgress hero, ItemSet set, ItemSlot place)
         {
-            if (!CanMakePiece(hero, slot)) return null;
+            if (!CanMakePiece(hero, set, place)) return null;
             Data.RelicShards -= ShardsForPiece;
-            Item item = ItemRoller.Make(_random, SmithLevel, hero.Type, slot, Rarity.Set);
+            Item item = ItemRoller.MakePiece(_random, SmithLevel, hero.Type, set, place);
             Collect(item);
             return item;
+        }
+
+        // What a hero should be good at
+
+        /// <returns>Null for a bit of everything.</returns>
+        public static HeroRole? LeaningOf(HeroProgress hero) => Enum.TryParse(hero.Leaning, out HeroRole role) ? role : (HeroRole?)null;
+
+        /// <summary>Goes through a bit of everything, damage, support and tank.</summary>
+        public static void ChangeLeaning(HeroProgress hero) => hero.Leaning = LeaningOf(hero) switch
+        {
+            null => nameof(HeroRole.Damage),
+            HeroRole.Damage => nameof(HeroRole.Support),
+            HeroRole.Support => nameof(HeroRole.Tank),
+            _ => ""
+        };
+
+        /// <summary>What the player has chosen, or what the class and the prestige class are made for.</summary>
+        public HeroRole RoleOf(HeroProgress hero)
+        {
+            if (LeaningOf(hero) is HeroRole chosen) return chosen;
+            switch (PrestigeOf(hero)?.Id)
+            {
+                case "juggernaut":
+                case "knight":
+                case "shapeshifter": return HeroRole.Tank;
+                case "stormcaller":
+                case "war-priest":
+                case "elementalist": return HeroRole.Damage;
+            }
+
+            switch (hero.Type)
+            {
+                case HeroClass.Paladin: return HeroRole.Tank;
+                case HeroClass.Cleric:
+                case HeroClass.Druid:
+                case HeroClass.Bard:
+                case HeroClass.Shaman: return HeroRole.Support;
+                default: return HeroRole.Damage;
+            }
         }
 
         // Outfits. What the pieces of a set do together counts, and so does which hands are free, so one item cannot be judged alone.
@@ -62,31 +121,38 @@ namespace DungeonCrawlers.Sim
             if (place != ItemSlot.Offhand || weapon != null && !weapon.Kind.IsTwoHanded && GoTogether(weapon, other)) return outfit;
             outfit[(int)ItemSlot.Weapon] = Data.Bag
                 .Where(i => i != item && CanWear(hero, i) && i.Slot == ItemSlot.Weapon && !i.Kind.IsTwoHanded && GoTogether(i, item))
-                .OrderByDescending(i => i.WorthFor(hero.Type)).FirstOrDefault();
+                .OrderByDescending(i => WorthOf(hero, i)).FirstOrDefault();
             return outfit;
         }
 
         /// <summary>Nobody holds the same legendary weapon in both hands.</summary>
         private static bool GoTogether(Item weapon, Item other) => other == null || weapon.LegendaryPower == null || weapon.Power != other.Power;
 
-        private static float WorthOf(HeroProgress hero, Item[] outfit)
+        /// <summary>What an item alone is worth to a hero.</summary>
+        public static float WorthOf(HeroProgress hero, Item item, ItemSlot? place = null) => item?.WorthFor(hero.Type, place, LeaningOf(hero)) ?? 0f;
+
+        private float WorthOf(HeroProgress hero, Item[] outfit)
         {
-            float worth = ItemSet.WorthOf(PiecesIn(hero, outfit));
-            for (int i = 0; i < outfit.Length; i++) worth += outfit[i]?.WorthFor(hero.Type, (ItemSlot)i) ?? 0f;
+            float worth = SetWorthOf(hero, outfit);
+            for (int i = 0; i < outfit.Length; i++) worth += WorthOf(hero, outfit[i], (ItemSlot)i);
             return worth;
         }
+
+        private float SetWorthOf(HeroProgress hero, Item[] outfit) =>
+            Array.TrueForAll(outfit, i => i?.ItemSet == null) ? 0f : SetsOf(hero).Sum(s => s.WorthOf(PiecesIn(s, outfit), RoleOf(hero)));
 
         /// <returns>What the hero should put on from the bag. Nothing when they wear their best already.</returns>
         private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero)
         {
-            Item[] choices = Data.Bag.Where(i => CanWear(hero, i)).ToArray();
+            Item[] choices = Data.Bag.Where(i => !i.IsLocked && CanWear(hero, i)).ToArray();
             if (choices.Length == 0) return Array.Empty<(ItemSlot, Item)>();
             Item[] worn = OutfitOf(hero), best = worn.ToArray();
-            foreach (ItemSlot place in new[] { ItemSlot.Gloves, ItemSlot.Boots, ItemSlot.Belt, ItemSlot.Back, ItemSlot.Neck })
+            foreach (ItemSlot place in new[] { ItemSlot.Gloves, ItemSlot.Boots, ItemSlot.Belt, ItemSlot.Back })
                 best[(int)place] = BestIn(hero, place, worn, choices);
             ChooseHands(hero, worn, choices, best);
-            ChooseCharms(hero, worn, choices, best);
-            ChooseSuit(hero, worn, choices, best);
+            ItemSet[] sets = SetsOf(hero).Where(s => choices.Any(i => i.Set == s.Id) || worn.Any(i => i?.Set == s.Id)).ToArray();
+            ChooseTogether(hero, ItemSet.Suit, sets.Where(s => s.Group != SetGroup.Role), worn, choices, best);
+            ChooseTogether(hero, ItemSet.Jewelry, sets.Where(s => s.Group == SetGroup.Role), worn, choices, best);
             return AllSlots.Where(s => best[(int)s] != null && best[(int)s] != worn[(int)s]).Select(s => (s, best[(int)s])).ToArray();
         }
 
@@ -94,10 +160,12 @@ namespace DungeonCrawlers.Sim
         private static void ChooseHands(HeroProgress hero, Item[] worn, Item[] choices, Item[] best)
         {
             Item weapon = worn[(int)ItemSlot.Weapon], other = worn[(int)ItemSlot.Offhand];
-            float Worth(Item one, Item two) => (one?.WorthFor(hero.Type) ?? 0f) + (two?.WorthFor(hero.Type, ItemSlot.Offhand) ?? 0f);
+            // They depend on each other, so a lock on one keeps both.
+            if (weapon?.IsLocked == true || other?.IsLocked == true) return;
+            float Worth(Item one, Item two) => WorthOf(hero, one) + WorthOf(hero, two, ItemSlot.Offhand);
             float most = Worth(weapon, other) + 0.001f;
             Item[] others = choices.Append(weapon).Append(other).Where(i => i != null && i.Kind.Fits(ItemSlot.Offhand, hero.Type))
-                .OrderByDescending(i => i.WorthFor(hero.Type, ItemSlot.Offhand)).ToArray();
+                .OrderByDescending(i => WorthOf(hero, i, ItemSlot.Offhand)).ToArray();
             foreach (Item one in choices.Append(weapon).Append(other))
             {
                 if (one == null || one.Slot != ItemSlot.Weapon) continue;
@@ -110,47 +178,43 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private static void ChooseCharms(HeroProgress hero, Item[] worn, Item[] choices, Item[] best)
+        /// <summary>Tries every way to mix pieces of a set with the best of everything else, in the three places a set is for.</summary>
+        private void ChooseTogether(HeroProgress hero, IReadOnlyList<ItemSlot> places, IEnumerable<ItemSet> sets, Item[] worn, Item[] choices, Item[] best)
         {
-            int first = (int)ItemSlot.Charm;
-            foreach (Item item in choices.Where(i => i.Slot == ItemSlot.Charm).OrderByDescending(i => i.WorthFor(hero.Type)).Take(2))
+            float Worth(Item[] outfit) => SetWorthOf(hero, outfit) + places.Sum(p => WorthOf(hero, outfit[(int)p], p));
+            var now = new Item[AllSlots.Length];
+            foreach (ItemSlot place in places) now[(int)place] = worn[(int)place];
+            float most = Worth(now) + 0.001f;
+            // The worse one of two rings is replaced first.
+            int[] order = Enumerable.Range(0, places.Count).OrderBy(i => WorthOf(hero, worn[(int)places[i]])).ToArray();
+            foreach (ItemSet set in sets.Prepend(null))
+            for (int plan = 0; plan < (set == null ? 1 : 1 << places.Count); plan++)
             {
-                // It takes the place of the worse one, if that is worse than itself.
-                int worse = first + ((best[first]?.WorthFor(hero.Type) ?? 0f) <= (best[first + 1]?.WorthFor(hero.Type) ?? 0f) ? 0 : 1);
-                if (item.WorthFor(hero.Type) > (best[worse]?.WorthFor(hero.Type) ?? 0f) + 0.001f) best[worse] = item;
-            }
-        }
-
-        /// <summary>In each place either the best set piece or the best of the rest: eight suits in all.</summary>
-        private static void ChooseSuit(HeroProgress hero, Item[] worn, Item[] choices, Item[] best)
-        {
-            float SuitWorth(Item[] outfit) => ItemSet.WorthOf(PiecesIn(hero, outfit)) + ItemSet.Places.Sum(p => outfit[(int)p]?.WorthFor(hero.Type) ?? 0f);
-            float most = SuitWorth(worn) + 0.001f;
-            for (int plan = 0; plan < 1 << ItemSet.Places.Count; plan++)
-            {
-                Item[] outfit = new Item[AllSlots.Length];
-                for (int i = 0; i < ItemSet.Places.Count; i++)
+                var outfit = new Item[AllSlots.Length];
+                foreach (int i in order)
                 {
                     bool ofSet = (plan & 1 << i) != 0;
-                    outfit[(int)ItemSet.Places[i]] = BestIn(hero, ItemSet.Places[i], worn, choices, item => item.ItemSet != null == ofSet);
+                    outfit[(int)places[i]] = BestIn(hero, places[i], worn, choices, outfit, item => set == null || item.Set == set.Id == ofSet);
                 }
 
-                float worth = SuitWorth(outfit);
+                float worth = Worth(outfit);
                 if (worth <= most) continue;
                 most = worth;
-                foreach (ItemSlot place in ItemSet.Places) best[(int)place] = outfit[(int)place];
+                foreach (ItemSlot place in places) best[(int)place] = outfit[(int)place];
             }
         }
 
-        private static Item BestIn(HeroProgress hero, ItemSlot place, Item[] worn, Item[] choices, Func<Item, bool> suits = null)
+        /// <param name="taken">What has been chosen for other places.</param>
+        private static Item BestIn(HeroProgress hero, ItemSlot place, Item[] worn, Item[] choices, Item[] taken = null, Func<Item, bool> suits = null)
         {
-            Item best = null;
+            Item now = worn[(int)place], best = null;
+            if (now?.IsLocked == true) return now;
             float most = 0f;
-            // What the hero wears comes first, so it stays when nothing is better.
-            foreach (Item item in choices.Prepend(worn[(int)place]))
+            // What the hero wears comes first, so it stays when nothing is better. A ring stays on its own finger.
+            foreach (Item item in choices.Prepend(now))
             {
-                if (item == null || item.Slot != place || suits != null && !suits(item)) continue;
-                float worth = item.WorthFor(hero.Type);
+                if (item == null || !item.Kind.Fits(place, hero.Type) || taken != null && taken.Contains(item) || suits != null && !suits(item)) continue;
+                float worth = WorthOf(hero, item);
                 if (best != null && worth <= most) continue;
                 best = item;
                 most = worth;
