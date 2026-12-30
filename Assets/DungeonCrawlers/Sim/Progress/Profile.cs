@@ -55,15 +55,7 @@ namespace DungeonCrawlers.Sim
                 if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
             foreach (HeroProgress hero in Known)
                 if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
-            // Legendary items from before they had better numbers get them too.
-            foreach (Item item in Data.Bag) item.Temper();
-            foreach (HeroProgress hero in Known)
-            {
-                foreach (Item item in hero.Items) item.Temper();
-                TradeOldGear(hero);
-                BindWorn(hero);
-            }
-
+            if (!Data.HasTwelveSlots) StartOverWithGear();
             Data.Version = SaveData.CurrentVersion;
 
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);
@@ -267,7 +259,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How many runes the hero's weapon can hold.</summary>
         public int Sockets(HeroProgress hero) =>
-            Math.Max(1, WornBy(hero, ItemSlot.Weapon)?.Sockets ?? 1) + WorkRank(GreatWork.RunicAnvil);
+            WornBy(hero, ItemSlot.Weapon) is Item weapon ? weapon.Sockets + WorkRank(GreatWork.RunicAnvil) : 0;
 
         /// <summary>The runes in the hero's weapon.</summary>
         public IEnumerable<Rune> SetRunes(HeroProgress hero) =>
@@ -276,7 +268,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Puts a carved rune into the weapon or takes it out, for free. In a full weapon it replaces the oldest.</summary>
         public bool SwitchRune(HeroProgress hero, Rune rune)
         {
-            if (RuneRank(hero, rune) == 0) return false;
+            if (RuneRank(hero, rune) == 0 || Sockets(hero) == 0) return false;
             List<Rune> set = SetRunes(hero).ToList();
             if (!set.Remove(rune))
             {
@@ -451,6 +443,7 @@ namespace DungeonCrawlers.Sim
             _runHeroes = Party.ToArray();
             _keptGold = _keptStones = _keptItems = 0;
             config.Luck *= LuckOfParty;
+            config.Wishes.AddRange(WishesAt(Data.ChosenDepth));
             config.RiddlesHeard = Data.Riddles.ToArray();
             config.PuzzlesMet = Data.Puzzles.ToArray();
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
@@ -535,6 +528,7 @@ namespace DungeonCrawlers.Sim
 
             if (!run.IsOver || _offersRenewed) return;
             _offersRenewed = true;
+            TidyUp();
             RenewOffers();
         }
 
@@ -550,7 +544,6 @@ namespace DungeonCrawlers.Sim
         {
             // Counts heroes of every version of the game, so a number is never used twice.
             hero.Number = Data.Heroes.Where(h => h.Class == hero.Class).Select(h => h.Number).DefaultIfEmpty(0).Max() + 1;
-            hero.HasTradedGear = true;
             Data.Heroes.Add(hero);
         }
 

@@ -130,7 +130,8 @@ namespace DungeonCrawlers.Sim
                 {
                     hazard.NextTick += PoolTickSeconds;
                     for (int h = 0; h < PartySize; h++)
-                        if (Vector2.Distance(Heroes[h].Position, hazard.Position) <= hazard.Radius) HurtHero(h, hazard.Damage, hazard.Source, hazard.Kind);
+                        if (Vector2.Distance(Heroes[h].Position, hazard.Position) <= hazard.Radius) 
+                            HurtHero(h, hazard.Damage * (hazard.Type == HazardType.Pool ? PoolDamageTaken(Heroes[h]) : 1f), hazard.Source, hazard.Kind);
                 }
 
                 hazard.Life -= StepSeconds;

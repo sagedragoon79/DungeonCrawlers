@@ -225,7 +225,10 @@ namespace DungeonCrawlers.Sim
     public enum CompanionType
     {
         Wolf,
-        Skeleton
+        Skeleton,
+
+        /// <summary>A chest that a charm has talked into helping.</summary>
+        Mimic
     }
 
     /// <summary>What an attack leaves on the enemies it hits.</summary>

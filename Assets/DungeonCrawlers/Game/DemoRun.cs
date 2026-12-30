@@ -84,9 +84,10 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < Profile.Party.Length; i++)
             {
                 HeroProgress hero = Profile.Party[i];
-                hero.Items.Add(ItemRoller.Make(random, 6, hero.Type, ItemSlot.Weapon, Rarity.Rare));
+                foreach (ItemSlot slot in ItemRoller.PlacesAt(8)) Profile.Data.Bag.Add(ItemRoller.Make(random, 6, hero.Type, slot, (Rarity)(((int)slot + i) % 3)));
+                Profile.WearBest(hero);
                 foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))
-                for (int copy = 0; copy < 3; copy++) Profile.Data.Bag.Add(ItemRoller.Make(random, 4 + 3 * copy, hero.Type, slot, (Rarity)(copy + 1 - i % 2)));
+                for (int copy = 0; copy < 2; copy++) Profile.Data.Bag.Add(ItemRoller.Make(random, 4 + 3 * copy, hero.Type, slot, (Rarity)(copy + 1 - i % 2)));
                 hero.Runes.Add(new Rank { Id = Rune.All[i].Id, Value = 1 });
                 hero.Runes.Add(new Rank { Id = Rune.All[i + 2].Id, Value = 1 });
                 hero.SetRunes.AddRange(new[] { Rune.All[i].Id, Rune.All[i + 2].Id });
@@ -97,8 +98,10 @@ namespace DungeonCrawlers.Game
 
             // One piece to wear, one in the bag, and shards for the last one.
             HeroClass leader = Profile.Party[0].Type;
-            Profile.Party[0].Items.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Armour, Rarity.Set));
-            Profile.Data.Bag.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Weapon, Rarity.Set));
+            Item piece = ItemRoller.Make(random, 10, leader, ItemSlot.Chest, Rarity.Set);
+            Profile.Data.Bag.Add(piece);
+            Profile.Wear(Profile.Party[0], piece);
+            Profile.Data.Bag.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Helm, Rarity.Set));
 
             // The quest board then has rewards to claim, one that was claimed, and titles.
             foreach ((string id, int value) in new[] { ("first-steps", 1), ("locksmiths", 9), ("master-wizard", 3), ("nobody-falls", 1), ("bone-king", 2) })

@@ -10,7 +10,7 @@ namespace DungeonCrawlers.Tests
     public class SetTests
     {
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
-        private static readonly ItemSlot[] AllSlots = (ItemSlot[])Enum.GetValues(typeof(ItemSlot));
+        private static readonly IReadOnlyList<ItemSlot> AllSlots = ItemSet.Places;
 
         private static Item Piece(HeroClass heroClass, ItemSlot slot, int level = 10) =>
             ItemRoller.Make(new SimRandom(3), level, heroClass, slot, Rarity.Set);
@@ -40,7 +40,7 @@ namespace DungeonCrawlers.Tests
                 Assert.That(piece.Quality, Is.EqualTo(Rarity.Set));
                 Assert.That(piece.ItemSet, Is.SameAs(ItemSet.For(heroClass)));
                 Assert.That(AllClasses.Where(piece.IsFor), Is.EqualTo(new[] { heroClass }), "nobody else can use it");
-                Assert.That(piece.Affixes.Count, Is.InRange(3, 4));
+                Assert.That(piece.Affixes.Count, Is.EqualTo(2));
                 Assert.That(piece.KnownAffixes.All(a => a.Affix.IsFor(heroClass)));
             }
         }
@@ -55,7 +55,7 @@ namespace DungeonCrawlers.Tests
             {
                 // Only the bonus of the set is left to see.
                 piece.Affixes.Clear();
-                piece.Main = piece.Implicit = 0;
+                piece.Main = piece.Implicit = piece.Armor = 0;
                 InBag(profile, piece);
             }
 
@@ -80,9 +80,9 @@ namespace DungeonCrawlers.Tests
             foreach (Item legend in legends) Assert.That(profile.Wear(wizard, legend));
 
             Item[] pieces = AllSlots.Select(s => Piece(wizard.Type, s)).ToArray();
-            InBag(profile, pieces[0]);
-            Assert.That(profile.HasUpgrade(wizard), Is.False, "one piece alone is worse than a legendary item");
             InBag(profile, pieces[1]);
+            Assert.That(profile.HasUpgrade(wizard), Is.False, "one piece alone is worse than a legendary item");
+            InBag(profile, pieces[0]);
             InBag(profile, pieces[2]);
             Assert.That(profile.HasUpgrade(wizard));
             Assert.That(profile.WearBest(), Is.EqualTo(3));
@@ -94,23 +94,23 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void SparePiecesTurnIntoMissingOnes()
         {
-            var profile = new Profile(new SaveData { DeepestDepth = 14 });
+            var profile = new Profile(new SaveData { DeepestDepth = 14, HasTwelveSlots = true });
             HeroProgress cleric = profile.Party.First(h => h.Type == HeroClass.Cleric);
-            Item worn = InBag(profile, Piece(cleric.Type, ItemSlot.Weapon));
+            Item worn = InBag(profile, Piece(cleric.Type, ItemSlot.Helm));
             Assert.That(profile.Wear(cleric, worn));
-            for (int i = 0; i < Profile.ShardsForPiece; i++) InBag(profile, Piece(cleric.Type, ItemSlot.Weapon));
+            for (int i = 0; i < Profile.ShardsForPiece; i++) InBag(profile, Piece(cleric.Type, ItemSlot.Helm));
             Assert.That(profile.Leftovers, Is.Empty, "set pieces are never cleared out");
-            Assert.That(profile.MakePiece(cleric, ItemSlot.Charm), Is.Null);
+            Assert.That(profile.MakePiece(cleric, ItemSlot.Legs), Is.Null);
             foreach (Item spare in profile.Bag.ToArray()) Assert.That(profile.Disenchant(spare));
             Assert.That(profile.RelicShards, Is.EqualTo(Profile.ShardsForPiece));
-            Assert.That(profile.MakePiece(cleric, ItemSlot.Weapon), Is.Null, "that one is not missing");
+            Assert.That(profile.MakePiece(cleric, ItemSlot.Helm), Is.Null, "that one is not missing");
 
-            Item made = profile.MakePiece(cleric, ItemSlot.Charm);
+            Item made = profile.MakePiece(cleric, ItemSlot.Legs);
             Assert.That(made.ItemSet, Is.SameAs(ItemSet.For(HeroClass.Cleric)));
             Assert.That(made.Level, Is.EqualTo(14));
             Assert.That(profile.RelicShards, Is.Zero);
-            Assert.That(profile.PieceFor(cleric, ItemSlot.Charm), Is.SameAs(made));
-            Assert.That(new Profile(profile.Data).PieceFor(cleric, ItemSlot.Weapon), Is.SameAs(worn));
+            Assert.That(profile.PieceFor(cleric, ItemSlot.Legs), Is.SameAs(made));
+            Assert.That(new Profile(profile.Data).PieceFor(cleric, ItemSlot.Helm), Is.SameAs(worn));
         }
 
         [Test]

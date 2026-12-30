@@ -199,6 +199,45 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of full health this hero regains per second.</summary>
         public float Renewal;
 
+        /// <summary>Share of each kind of damage that does not get through. Armor is the one for physical damage.</summary>
+        public ByKind Resistance;
+
+        /// <summary>Extra damage of the hero's weapons for each element, as a share of what the hero does.</summary>
+        public ByKind ElementDamage;
+
+        /// <summary>Chance that a hit does nothing at all.</summary>
+        public float BlockChance;
+
+        // Boots. For the speed of the party and for sure footing, only the best in the party counts.
+        public float PartySpeed;
+        public float TrapSense;
+        public float SureFooting;
+        public float LightStep;
+        public float Momentum;
+
+        // Belts. How much stronger a trinket is, what is left of it in the wrong place, and what the others get of it.
+        public float TrinketPower;
+        public float TrinketReach;
+        public float TrinketShare;
+
+        // Necks, for the whole party. Only the best of each counts, on top of the benefits above.
+        public float NeckPower;
+        public float NeckGuard;
+        public float NeckRenewal;
+        public float NeckRecharge;
+
+        // Charms. What they do is in CombatSim.Charms.cs.
+        public float LoadedDie;
+        public float GhostSeconds;
+        public float FrogsPerMinute;
+        public float TameMimic;
+        public float GreedyCoin;
+        public float RedString;
+        public float Copycat;
+        public float CursedDoll;
+        public float TornMap;
+        public float PopperSeconds;
+
         /// <summary>Changes how long both abilities take to come back, the one on the button and the automatic one.</summary>
         public void ScaleRecharge(float factor)
         {
@@ -1052,10 +1091,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>How much more often rare and legendary items come up. 1 is normal.</summary>
         public float Luck = 1f;
 
+        /// <summary>What the heroes of the party miss most. Drops look at it.</summary>
+        public readonly List<GearWish> Wishes = new List<GearWish>();
+
         /// <summary>Chance of an item for each point of experience an enemy is worth, and from a champion.</summary>
-        public float ItemChancePerExperience = 0.0015f;
-        public float ChampionItemChance = 0.2f;
-        public int BossItems = 2;
+        public float ItemChancePerExperience = 0.004f;
+        public float ChampionItemChance = 0.15f;
+        public int BossItems = 4;
 
         /// <summary>
         /// Chance that a boss or the Gravewarden leaves a set piece. The level is that of the items there: the depth, and
@@ -1072,6 +1114,46 @@ namespace DungeonCrawlers.Sim
         /// <summary>An item shows itself for this long before it can fly to the party.</summary>
         public float ItemRestSeconds = 0.8f;
         public float ItemReach = 2.5f;
+
+        /// <summary>However much armor or resistance a hero wears, this much is the most that counts.</summary>
+        public float MostResistance = 0.5f;
+        public float MostBlockChance = 0.35f;
+
+        // Elements of weapons. In places that are weak or tough, their extra damage changes by this share.
+        public float ElementAffinity = 0.25f;
+
+        /// <summary>Chance that a hit does what its element is known for.</summary>
+        public float ElementChance = 0.25f;
+        public float ElementBurnSeconds = 3f;
+        public float ElementWeakenSeconds = 3f;
+
+        /// <summary>For each drop of poison. The drops of all hits add up, to a limit.</summary>
+        public float PoisonDamagePerSecond = 2.5f;
+        public float PoisonSeconds = 4f;
+        public int MostPoison = 8;
+
+        /// <summary>Extra damage of a holy weapon to the undead, compared with that to anyone else.</summary>
+        public float HolyAgainstUndead = 2f;
+
+        /// <summary>Share of full health that the most hurt hero gets.</summary>
+        public float HolyHeal = 0.004f;
+
+        // Charms. The size of what they do comes from the item.
+        public float DieCritShare = 0.6f;
+        public float DieGuardShare = 0.6f;
+        public float FrogSeconds = 8f;
+        public float FrogReach = 5f;
+        public float TameMimicSeconds = 25f;
+
+        /// <summary>Of each bite, as a share of the wearer's own attack.</summary>
+        public float TameMimicDamage = 1.5f;
+
+        /// <summary>Gold on one floor, before <see cref="GoldScale"/>, that gives a Greedy Coin all its strength.</summary>
+        public float GreedyGold = 150f;
+        public float CopycatSeconds = 20f;
+        public float CursedHealing = 0.5f;
+        public int PopperKills = 60;
+        public float PopperRadius = 4f;
 
         // Legendary powers. What they do is described in LegendaryPower.
         public float WidowmakerBelow = 0.33f;

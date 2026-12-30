@@ -69,6 +69,7 @@ namespace DungeonCrawlers.Sim
         {
             Kills++;
             QuenchThirst();
+            MaybePop(dead.Position);
             HarvestSouls(dead);
             CountKill(dead);
             Remember(dead);
@@ -87,7 +88,7 @@ namespace DungeonCrawlers.Sim
 
             EnemyStats stats = Config.StatsFor(dead.Type);
             int value = dead.IsRisen ? 1 : stats.Experience * (dead.Trait == ChampionTrait.None ? 1 : Config.ChampionExperience);
-            Gold += value * Config.GoldScale * (IsInTheDark(dead.Position) ? Config.DarkTreasure : 1f);
+            Gold += value * Config.GoldScale * (IsInTheDark(dead.Position) ? Config.DarkTreasure : 1f) * TornMapGold;
             DropGem(dead.Position, value);
             MaybeDropBoost(dead.Position, value);
             DropLootOf(dead, value);
@@ -133,7 +134,7 @@ namespace DungeonCrawlers.Sim
             int count = EnemyCount;
             for (int i = 0; i < count && !IsOver; i++)
             {
-                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f || _enemies[i].IsAsleep) continue;
+                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f || _enemies[i].FrogTime > 0f || _enemies[i].IsAsleep) continue;
                 ref Enemy enemy = ref _enemies[i];
                 enemy.AttackCooldown -= StepSeconds;
                 if (enemy.Type == EnemyType.Goblin)

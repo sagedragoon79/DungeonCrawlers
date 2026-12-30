@@ -16,7 +16,7 @@ namespace DungeonCrawlers.Sim
             {
                 Hero hero = Heroes[i];
                 HeroStats stats = hero.Stats;
-                hero.AutoWait = MathF.Max(0f, hero.AutoWait - StepSeconds);
+                hero.AutoWait = MathF.Max(0f, hero.AutoWait - StepSeconds * (1f + _neckRecharge));
                 hero.GuardTime = MathF.Max(0f, hero.GuardTime - StepSeconds);
                 hero.FrenzyTime = MathF.Max(0f, hero.FrenzyTime - StepSeconds);
                 KeepSpinning(i);
@@ -317,11 +317,11 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>One heavy blow on an area, with everything it leaves behind.</summary>
-        private void Strike(int heroIndex, Vector2 centre)
+        private void Strike(int heroIndex, Vector2 centre, float strength = 1f)
         {
             HeroStats stats = Heroes[heroIndex].Stats;
             Emit(SimEventType.PrestigeAbility, centre, Vector2.Zero, stats.SignatureRadius, heroIndex);
-            Heroes[heroIndex].SignatureTotal += DamageArea(centre, stats.SignatureRadius, stats.SignatureDamage, heroIndex,
+            Heroes[heroIndex].SignatureTotal += DamageArea(centre, stats.SignatureRadius, stats.SignatureDamage * strength, heroIndex,
                 stats.SignatureAilments, stats.SignaturePush);
         }
 

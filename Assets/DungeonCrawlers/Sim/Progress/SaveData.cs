@@ -40,6 +40,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>What disenchanted set pieces leave behind as well. The blacksmith makes missing pieces from them.</summary>
         public int RelicShards;
 
+        /// <summary>False in saves from before 2026-12-30, when heroes had three places for items. Those items are gone.</summary>
+        public bool HasTwelveSlots;
+
+        /// <summary>Common and magic items that nobody needs turn into essence as soon as a run ends.</summary>
+        public bool TidiesUp;
+
         /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
         public List<HeroProgress> Offers = new List<HeroProgress>();
 
@@ -103,11 +109,7 @@ namespace DungeonCrawlers.Sim
         public int Experience;
         public List<Rank> Skills = new List<Rank>();
 
-        /// <summary>From before there were random items. <see cref="Profile"/> trades these ranks for items once.</summary>
-        public List<Rank> Gear = new List<Rank>();
-        public bool HasTradedGear;
-
-        /// <summary>What the hero wears, at most one for each <see cref="ItemSlot"/>.</summary>
+        /// <summary>What the hero wears, at most one in each <see cref="ItemSlot"/>.</summary>
         public List<Item> Items = new List<Item>();
 
         /// <summary>Each <see cref="Rune"/> carved for this hero, and those that are set in the weapon now.</summary>
