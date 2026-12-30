@@ -288,6 +288,35 @@ namespace DungeonCrawlers.Sim
         /// <summary>Raises this many skeletons instead of shooting.</summary>
         public int Raises;
 
+        /// <summary>How many shots it fires at once, side by side.</summary>
+        public int Shots = 1;
+
+        /// <summary>Radians per second in which its shots turn after heroes.</summary>
+        public float ShotTurn;
+
+        /// <summary>What it spits leaves a pool with <see cref="PoolDamage"/>, and its death does not.</summary>
+        public bool SpitsPools;
+
+        /// <summary>Faster in every way once it has less than this share of its health.</summary>
+        public float FrenzyBelow;
+
+        /// <summary>Above zero, the enemy stops beside heroes and hurts everybody this close after a warning.</summary>
+        public float WailRadius;
+
+        /// <summary>Above zero, the enemy jumps at heroes from this distance and lands with a blow this wide.</summary>
+        public float LeapRange;
+        public float LeapRadius;
+
+        /// <summary>Turns to stone for this long after a dash.</summary>
+        public float StoneSeconds;
+
+        /// <summary>Shields other enemies this close.</summary>
+        public float WardRadius;
+
+        /// <summary>This many of these come out when it dies.</summary>
+        public int Litter;
+        public EnemyType Young;
+
         /// <summary>Pillars do not stop it.</summary>
         public bool Flies;
 
@@ -724,6 +753,21 @@ namespace DungeonCrawlers.Sim
 
         public float EnemyShotSpeed = 5f;
 
+        /// <summary>Radians between shots that are fired together.</summary>
+        public float ShotSpread = 0.35f;
+
+        /// <summary>How much faster a frenzied enemy runs and strikes.</summary>
+        public float Frenzy = 1.6f;
+        public float WailWarning = 1f;
+        public float LeapSeconds = 0.55f;
+
+        /// <summary>Share of damage that an enemy of stone takes, and one that a song shields.</summary>
+        public float StoneDamageTaken = 0.25f;
+        public float WardDamageTaken = 0.5f;
+
+        /// <summary>Until a heap of armor stands up again.</summary>
+        public float HeapSeconds = 4f;
+
         /// <summary>Which enemies appear, from which wave, and how often relative to each other.</summary>
         public SpawnRule[] Spawns =
         {
@@ -737,7 +781,7 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Skeleton = new EnemyStats { Health = 20f, Speed = 1.9f, Damage = 7f, Radius = 0.32f, Experience = 1, IsUndead = true };
         public EnemyStats Bat = new EnemyStats { Health = 9f, Speed = 3.1f, Damage = 5f, Radius = 0.25f, Experience = 1, Flies = true };
         public EnemyStats Archer = new EnemyStats { Health = 16f, Speed = 1.7f, Damage = 10f, Radius = 0.32f, Experience = 2, IsUndead = true, ShootRange = 6f, AttackCooldown = 2.4f };
-        public EnemyStats Slime = new EnemyStats { Health = 36f, Speed = 1.4f, Damage = 8.5f, Radius = 0.42f, Experience = 1 };
+        public EnemyStats Slime = new EnemyStats { Health = 36f, Speed = 1.4f, Damage = 8.5f, Radius = 0.42f, Experience = 1, Litter = 2, Young = EnemyType.Slimelet };
         public EnemyStats Slimelet = new EnemyStats { Health = 12f, Speed = 2.2f, Damage = 5f, Radius = 0.24f, Experience = 1 };
         public EnemyStats Brute = new EnemyStats { Health = 120f, Speed = 1.3f, Damage = 20f, Radius = 0.55f, Experience = 5, KnockbackTaken = 0.25f, AttackCooldown = 1.4f };
         public EnemyStats Spiderling = new EnemyStats { Health = 8f, Speed = 2.7f, Damage = 5f, Radius = 0.22f, Experience = 1 };
@@ -750,6 +794,18 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Shieldbearer = new EnemyStats { Health = 42f, Speed = 1.6f, Damage = 11f, Radius = 0.38f, Experience = 2, IsUndead = true, KnockbackTaken = 0.5f, ShotDamageTaken = 0.4f };
         public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 13f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true, PassesWalls = true, Kind = DamageKind.Shadow };
         public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
+
+        public EnemyStats Ghoul = new EnemyStats { Health = 38f, Speed = 2f, Damage = 9f, Radius = 0.34f, Experience = 2, IsUndead = true, FrenzyBelow = 0.6f };
+        public EnemyStats Banshee = new EnemyStats { Health = 36f, Speed = 2.3f, Damage = 24f, Radius = 0.34f, Experience = 3, IsUndead = true, KnockbackTaken = 0.4f, AttackCooldown = 3.5f, WailRadius = 2.2f, Flies = true, Kind = DamageKind.Shadow };
+        public EnemyStats BroodCarrier = new EnemyStats { Health = 46f, Speed = 1.5f, Damage = 9f, Radius = 0.45f, Experience = 1, KnockbackTaken = 0.6f, Litter = 4, Young = EnemyType.Spiderling, Kind = DamageKind.Poison };
+        public EnemyStats Leaper = new EnemyStats { Health = 42f, Speed = 1.8f, Damage = 24f, Radius = 0.38f, Experience = 2, AttackCooldown = 3f, LeapRange = 5.5f, LeapRadius = 1.3f };
+        public EnemyStats Salamander = new EnemyStats { Health = 36f, Speed = 1.8f, Damage = 7f, Radius = 0.38f, Experience = 2, ShootRange = 5f, AttackCooldown = 2.8f, Shots = 3, Kind = DamageKind.Fire };
+        public EnemyStats HollowArmor = new EnemyStats { Health = 58f, Speed = 1.5f, Damage = 12f, Radius = 0.42f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, AttackCooldown = 1.2f };
+        public EnemyStats ArmorHeap = new EnemyStats { Health = 34f, Radius = 0.4f, Experience = 1, IsUndead = true, KnockbackTaken = 0f, IsRooted = true };
+        public EnemyStats BileToad = new EnemyStats { Health = 40f, Speed = 1.5f, Damage = 4f, Radius = 0.4f, Experience = 2, ShootRange = 6f, AttackCooldown = 5f, PoolDamage = 3f, SpitsPools = true, Kind = DamageKind.Poison };
+        public EnemyStats Wisp = new EnemyStats { Health = 24f, Speed = 1.9f, Damage = 10f, Radius = 0.3f, Experience = 2, ShootRange = 6.5f, AttackCooldown = 3f, ShotTurn = 1.4f, Flies = true, Kind = DamageKind.Shadow };
+        public EnemyStats Gargoyle = new EnemyStats { Health = 48f, Speed = 2f, Damage = 16f, Radius = 0.42f, Experience = 2, KnockbackTaken = 0.3f, AttackCooldown = 2f, DashRange = 4.5f, StoneSeconds = 2f, Flies = true };
+        public EnemyStats Cantor = new EnemyStats { Health = 46f, Speed = 1.5f, Damage = 10f, Radius = 0.36f, Experience = 3, IsUndead = true, ShootRange = 6.5f, AttackCooldown = 3f, WardRadius = 3.5f, Kind = DamageKind.Holy };
 
         public EnemyStats Goblin = new EnemyStats { Health = 260f, Speed = 3.6f, Radius = 0.35f, Experience = 3, KnockbackTaken = 0.3f };
 
@@ -1335,6 +1391,17 @@ namespace DungeonCrawlers.Sim
                 case EnemyType.Shieldbearer: return Shieldbearer;
                 case EnemyType.Wraith: return Wraith;
                 case EnemyType.Necromancer: return Necromancer;
+                case EnemyType.Ghoul: return Ghoul;
+                case EnemyType.Banshee: return Banshee;
+                case EnemyType.BroodCarrier: return BroodCarrier;
+                case EnemyType.Leaper: return Leaper;
+                case EnemyType.Salamander: return Salamander;
+                case EnemyType.HollowArmor: return HollowArmor;
+                case EnemyType.ArmorHeap: return ArmorHeap;
+                case EnemyType.BileToad: return BileToad;
+                case EnemyType.Wisp: return Wisp;
+                case EnemyType.Gargoyle: return Gargoyle;
+                case EnemyType.Cantor: return Cantor;
                 case EnemyType.Gravewarden: return Gravewarden;
                 case EnemyType.Goblin: return Goblin;
                 case EnemyType.Mimic: return Mimic;

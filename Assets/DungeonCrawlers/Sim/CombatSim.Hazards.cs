@@ -100,6 +100,13 @@ namespace DungeonCrawlers.Sim
                 Warning = warning, WarningSeconds = warning, Life = life, Source = source, Kind = kind
             });
 
+        /// <summary>Whatever this enemy was about to do is off.</summary>
+        private void StopHazardsOf(int enemy)
+        {
+            for (int i = _hazardCount - 1; i >= 0; i--)
+                if (_hazards[i].Owner == enemy + 1 && _hazards[i].Warning > 0f) _hazards[i] = _hazards[--_hazardCount];
+        }
+
         private void UpdateHazards()
         {
             WebTime = MathF.Max(0f, WebTime - StepSeconds);
@@ -114,7 +121,7 @@ namespace DungeonCrawlers.Sim
                     if (hazard.Warning > 0f) continue;
                     if (hazard.Type == HazardType.Eruption)
                     {
-                        Emit(SimEventType.Eruption, hazard.Position, Vector2.Zero, hazard.Radius, 0);
+                        Emit(SimEventType.Eruption, hazard.Position, Vector2.Zero, hazard.Radius, (int)hazard.Kind);
                         if (hazard.IsStar) _landedStars.Add(hazard.Position);
                     }
                 }

@@ -47,6 +47,41 @@ namespace DungeonCrawlers.Sim
         /// <summary>Raises skeletons from a distance.</summary>
         Necromancer,
 
+        // These wait deeper down. See Dungeon.Deeper.
+
+        /// <summary>Goes into a frenzy once it is badly hurt.</summary>
+        Ghoul,
+
+        /// <summary>Stops to wail, which hurts everybody around it. It falls silent when it dies.</summary>
+        Banshee,
+
+        /// <summary>Its young jump off when it dies.</summary>
+        BroodCarrier,
+
+        /// <summary>Jumps on the spot where a hero stands.</summary>
+        Leaper,
+
+        /// <summary>Spits three flames at once.</summary>
+        Salamander,
+
+        /// <summary>Falls to pieces when it is beaten. See <see cref="ArmorHeap"/>.</summary>
+        HollowArmor,
+
+        /// <summary>Stands up again unless it is smashed in time.</summary>
+        ArmorHeap,
+
+        /// <summary>Spits poison that stays on the floor.</summary>
+        BileToad,
+
+        /// <summary>Its lights turn after the hero they fly at.</summary>
+        Wisp,
+
+        /// <summary>Dives at heroes, then turns to stone for a moment and hardly feels anything.</summary>
+        Gargoyle,
+
+        /// <summary>Its song shields the enemies around it, but no Cantor.</summary>
+        Cantor,
+
         /// <summary>Hunts a party that lingers after the boss is dead. Drifts through pillars.</summary>
         Gravewarden,
 

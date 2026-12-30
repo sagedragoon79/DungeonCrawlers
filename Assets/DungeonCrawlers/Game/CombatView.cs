@@ -48,6 +48,7 @@ namespace DungeonCrawlers.Game
         private static readonly Color Rooted = new Color(0.55f, 0.75f, 0.3f);
         private static readonly Color Cursed = new Color(1f, 0.6f, 0.9f);
         private static readonly Color Slowed = new Color(0.75f, 0.85f, 0.95f);
+        private static readonly Color Petrified = new Color(0.55f, 0.58f, 0.62f);
         private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
         private static readonly Color Poison = new Color(0.55f, 0.85f, 0.25f);
 
@@ -384,11 +385,18 @@ namespace DungeonCrawlers.Game
                         Fill(Fx.Flame, position, simEvent.Radius * 1.5f, 9, 0.7f, 0.2f, isStanding: true);
                         break;
                     case SimEventType.Eruption:
-                        AddEruption(sim, position, simEvent.Radius);
+                        AddEruption(sim, position, simEvent.Radius, (DamageKind)simEvent.Subject);
                         break;
                     case SimEventType.EnemiesHealed:
                         Wave(position, Poison, 0.6f, 0.5f, simEvent.Radius);
                         Fill(Fx.Plus, position, simEvent.Radius, 8, 0.6f, 0.3f);
+                        break;
+                    case SimEventType.EnemyWailed:
+                        for (int i = 0; i < 3; i++) Wave(position, Color.Lerp(Color.white, Slowed, i * 0.4f), 0.35f + 0.12f * i, 0.3f, simEvent.Radius);
+                        break;
+                    case SimEventType.ArmorRose:
+                        Wave(position, Danger, 0.4f, 0.2f, simEvent.Radius * 2.5f);
+                        Play(Fx.Burst(Element.Dust), position, 0.4f);
                         break;
                     case SimEventType.EnemyHit:
                         _enemyFlashes[simEvent.Subject] = Time.time + HitFlashSeconds;
@@ -571,7 +579,7 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
             Match(_enemies, enemies.Length, null, "Enemy", 0);
-            int champions = 0, lanes = 0;
+            int champions = 0, lanes = 0, songs = 0;
             for (int i = 0; i < enemies.Length; i++)
             {
                 Enemy enemy = enemies[i];
@@ -585,16 +593,19 @@ namespace DungeonCrawlers.Game
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around,
                 // but a horse cannot ride backwards.
                 view.flipX = isBoss ? sim.Config.BossHere.Type == BossType.HeadlessRider && sim.BossAim.X > 0f : position.x > sim.PartyPosition.X;
-                view.transform.position = position + Lunge(sim, enemy, position);
+                view.transform.position = position + (enemy.Action == EnemyAction.Leap ? LeapHeight(sim, enemy) : Lunge(sim, enemy, position));
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
                 int order = OrderFor(position);
                 view.sortingOrder = sim.Config.StatsFor(enemy.Type).IsRooted ? BehindHeroes(position, order) : order;
-                view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
+                view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(sim, enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
+                float song = sim.Config.StatsFor(enemy.Type).WardRadius;
+                if (song > 0f && !enemy.IsAsleep && enemy.FreezeTime <= 0f && enemy.StopTime <= 0f) DrawSong(position, song, ref songs);
                 if (enemy.Action != EnemyAction.Walk) DrawDash(sim, enemy, position, ref lanes);
             }
 
+            Match(_songs, songs, _art.Ring, "Song", GroundOrder + 2);
             Match(_dashLanes, lanes, _art.Attacks.DashLane[0], "Dash lane", LaneOrder + 1);
 
             Match(_championRings, champions, _art.Ring, "Champion ring", GroundOrder + 4);
@@ -614,20 +625,23 @@ namespace DungeonCrawlers.Game
             ring.transform.localScale = new Vector3(1.7f, 0.95f, 1f) * enemy.Radius;
         }
 
-        private Color EnemyColor(in Enemy enemy)
+        private Color EnemyColor(CombatSim sim, in Enemy enemy)
         {
             if (_enemyFlashes.TryGetValue(enemy.Id, out float until) && until > Time.time) return new Color(1f, 0.45f, 0.35f);
             if (enemy.FreezeTime > 0f) return Frozen;
             if (enemy.StopTime > 0f) return Stopped;
             if (enemy.IsAsleep) return Asleep;
             if (enemy.Action == EnemyAction.WindUp) return Color.Lerp(Color.white, Danger, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
-            if (enemy.Type == EnemyType.Egg && enemy.ActionTime < HatchingSeconds)
+            if (enemy.Action == EnemyAction.Stone) return Petrified;
+            if ((enemy.Type == EnemyType.Egg || enemy.Type == EnemyType.ArmorHeap) && enemy.ActionTime < HatchingSeconds)
                 return Color.Lerp(Color.white, Danger, 0.35f + 0.35f * Mathf.Sin(Time.time * 20f));
             if (enemy.HoldTime > 0f) return Rooted;
             if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
             if (enemy.MarkTime > 0f) return Marked;
             if (enemy.CurseTime > 0f) return Cursed;
             if (enemy.SlowTime > 0f || enemy.ChillTime > 0f) return Slowed;
+            if (sim.IsFrenzied(enemy)) return Color.Lerp(Color.white, Danger, 0.3f + 0.2f * Mathf.Sin(Time.time * 14f));
+            if (sim.IsWarded(enemy)) return Color.Lerp(Color.white, UiKit.Gold, 0.45f);
             return enemy.IsRisen ? Risen : Color.white;
         }
 

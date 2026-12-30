@@ -456,16 +456,167 @@ def soullantern(f=0):
     for x in(9,22): s.rows(8,[(x,x)]*12,(25,24,24,23),edge=False)
     s.px(INK,(14,14),(17,14),(15,17),(16,17)); return s.done()
 
+# The ones that wait deeper down.
+FLESH=(24,22,21,20)
+class Tall(S):
+    """A canvas with room above and to the left, so everything drawn on it moves down and to the right."""
+    def __init__(s,w,h,top,left=0): S.__init__(s,w+left,h+top); s.top,s.left=top,left
+    def rows(s,y0,sp,mat,**k): S.rows(s,y0+s.top,[None if r is None else [(a+s.left,b+s.left) for a,b in (r if isinstance(r,list) else [r])] for r in sp],mat,**k)
+    def ell(s,cx,cy,rx,ry,mat,**k): S.ell(s,cx+s.left,cy+s.top,rx,ry,mat,**k)
+    def poly(s,pts,mat,**k): S.poly(s,[(x+s.left,y+s.top) for x,y in pts],mat,**k)
+    def line(s,pts,mat,w=1,**k): S.line(s,[(x+s.left,y+s.top) for x,y in pts],mat,w,**k)
+    def px(s,c,*pts): S.px(s,c,*[(x+s.left,y+s.top) for x,y in pts])
+def ghoul(f=0):
+    s=S(36,34); b=-(f%2); st=STEP[f]; k=[0,1,0,-1][f]
+    for i,x in enumerate((12,20)): s.rows(26,[(x,x+3)]*(5-st[i]),FLESH); s.rows(31-st[i],[(x-1,x+4)],FLESH)
+    s.sym(18+b,[8,9,9,8,7,7,6,6],FLESH,cx=18)
+    for y in(21,23): s.rows(y+b,[(13,16),],(23,)*4,edge=False); s.rows(y+b,[(19,22)],(23,)*4,edge=False)
+    s.rows(25+b,[(11,24),(11,23),[(12,15),(18,22)],[(13,14),(20,21)]],'leather')
+    for d in(-1,1):
+        c=lambda x,y:(17.5+d*x,y+b+d*k)
+        s.line([c(9,19),c(13,24),c(12,29)],FLESH,4)
+        for q in(-2,0,2): s.line([c(12+q,30),c(12.5+q,32)],'bone',1,edge=False)
+    s.sym(4+b,[4,7,8,9,9,9,9,9,9,9,9,8,7,5],FLESH,cx=18)
+    for d in(-1,1): c=lambda x,y:(17.5+d*x,y+b); s.poly([c(8,8),c(12,7),c(11,12),c(8,13)],FLESH)
+    for x in(11,20): s.rows(8+b,[(x+1,x+3),(x,x+4),(x,x+4),(x+1,x+3)],(INK,)*4,edge=False); s.px(11,(x+2,9+b),(x+2,10+b)); s.px(10,(x+(x<18)*2+1,10+b))
+    s.rows(13+b,[(11,24),(11,24),(12,23)],(6,7,7,7),edge=False)
+    for x in range(11,25,2): s.px(19,(x,13+b)); s.px(2,(x+1,15+b)) if x<23 else None
+    s.px(8,(13,17+b),(14,18+b),(21,17+b)); s.px(13,(15,5+b),(16,6+b),(21,6+b),(12,20+b),(23,22+b),(13,23+b),(10,12+b)); s.px(6,(17,4+b),(18,5+b),(17,6+b),(19,5+b)); return s.done()
+def banshee(f=0):
+    s=Tall(34,36,2); b=[0,-1,-2,-1][f]; w=[0,1,0,-1][f]; v=[0,1,2,1][f]
+    s.poly([(9,12+b),(24,12+b),(30+w,27+b),(26+w,25+b),(24+w,33+b),(20+w,29+b),(16+w,35+b),(13+w,29+b),(8+w,33+b),(7+w,25+b),(2+w,27+b)],'white')
+    s.poly([(12,18+b),(21,18+b),(25+w,28+b),(20+w,27+b),(16+w,33+b),(12+w,27+b),(8+w,28+b)],'teal')
+    for x in(14,18): s.line([(x+.5,21+b),(x+w,29+b)],(16,)*4,1,edge=False)
+    for d in(-1,1): c=lambda x,y:(16.5+d*x,y+b); s.line([c(6,19),c(11,17-v),c(13,11-v)],(16,21,20,19),3); s.line([c(12,10-v),c(11,7-v)],(20,)*4,1); s.line([c(14,10-v),c(15,7-v)],(20,)*4,1)
+    s.sym(2+b,[4,7,8,9,9,9,9,9,8,8,8,8,8],'white',cx=17)
+    s.sym(6+b,[4,6,6,6,6,6,6,5,5,4,3],(21,20,20,19),cx=17)
+    for x in(12,18): s.rows(8+b,[(x,x+3),(x,x+3),(x+1,x+2)],(INK,)*4,edge=False); s.px(18,(x+1,9+b),(x+2,9+b))
+    s.rows(12+b,[(15,18),(14,19),(14,19),(14,19),(15,18)],(INK,)*4,edge=False); s.px(7,(16,16+b),(17,16+b)); s.px(17,(12,11+b),(21,11+b),(12,13+b),(21,12+b)); return s.done()
+def broodcarrier(f=0):
+    s=S(44,42); k=f%2; b=-k
+    for d in(-1,1):
+        for i,(a,h,e) in enumerate(((10,14,27),(15,17,34),(14,24,39),(8,31,40))):
+            j=((i+k)%2)*2; s.line([(21.5+d*6,24),(21.5+d*a,h+j/2),(21.5+d*(a+5 if i<3 else a+2),e-j)],'brown',2)
+    s.ell(21.5,16+b,13.5,12.5,'bone')
+    s.line([(9,20+b),(17,27+b),(26,27+b),(34,20+b)],(31,31,2,2),1,edge=False); s.line([(12,8+b),(20,13+b),(30,6+b)],(31,31,2,2),1,edge=False)
+    # the young look out of the sac
+    for i,(x,y) in enumerate(((15,13),(27,12),(21,8),(12,20),(21,19),(30,20))):
+        u=((f+i)%4==0); s.ell(x,y+b,3,2.6,'violet'); s.px(26,(x-1,y+b),(x+1,y+b)); s.px(27,(x-3,y+b+2-u),(x+3,y+b+2-u))
+    s.ell(21.5,30+b/2,8,6.2,'brown')
+    for x,y in((16,29),(19,31),(23,31),(26,29)): s.px(8,(x,y),(x+1,y),(x,y+1),(x+1,y+1)); s.px(29,(x,y))
+    s.rows(35,[[(17,18),(25,26)],[(17,18),(25,26)],[(18,18),(25,25)]],'bone'); return s.done()
+def leaper(f=0):
+    s=S(42,36); b=[0,-1,-2,-1][f]; w=[0,1,0,-1][f]
+    # the legs it jumps with
+    for d in(-1,1):
+        c=lambda x,y:(20.5+d*x,y)
+        s.line([c(6,22+b),c(14,8+b),c(18,31)],(4,1,3,2),3); s.ell(20.5+d*12,13+b,3.4,5,(4,1,3,2)); s.rows(31,[(int(20.5+d*18)-2,int(20.5+d*18)+2)]*2,(4,1,3,2))
+        s.line([c(5,25+b),c(9,28),c(8,33)],(4,1,3,2),2)
+        s.line([c(3,12+b),c(8,3+b),c(16+w*d,1+b)],(31,)*4,1)
+    s.ell(20.5,18+b,8,9,(4,1,3,2))
+    for y in(12,15): s.rows(y+b,[(15,26)],(1,)*4,edge=False)
+    s.ell(20.5,23+b,8.5,7.5,(4,1,3,2))
+    for x in(14,23): s.ell(x+2,20+b,2.6,2.8,(25,6,7,8)); s.px(29,(x+1,19+b))
+    s.rows(26+b,[(15,26),(15,26),(16,25)],(6,)*4,edge=False)
+    for x in range(15,27,3): s.px(19,(x,26+b),(x+1,26+b),(x,27+b))
+    for d in(-1,1): s.line([(20.5+d*4,29+b),(20.5+d*6,32+b)],'bone',2)
+    return s.done()
+def salamander(f=0):
+    s=Tall(40,36,3); b=-(f%2); st=STEP[f]; w=[0,2,0,-2][f]
+    s.line([(26,27),(33,26),(35+w/2,19),(32+w,13)],'orange',4); s.poly([(28+w,14),(30+w,6),(32+w,9),(34+w,4),(36+w,13),(32+w,16)],'lava')
+    for i,(x,y) in enumerate(((12,12),(18,8),(24,12))): u=((f+i)%3)*1.5; s.poly([(x-4,y+6+b),(x-3,y+b),(x,y-6-u+b),(x+2,y+b),(x+4,y+6+b)],'lava')
+    for i,x in enumerate((6,24)): s.rows(26-0,[(x,x+6)]*(6-st[i]),'orange'); s.px(6,*[(x+q*3,31-st[i]) for q in range(3)])
+    s.ell(18,23+b,10.5,7.5,'orange'); s.ell(18,26+b,6.5,5,(9,10,11,19),edge=False)
+    s.poly([(7,15+b),(12,11+b),(24,11+b),(29,15+b),(31,20+b),(26,25+b),(10,25+b),(5,20+b)],'orange')
+    for x,y in((13,13),(22,13),(18,15),(9,17),(27,17)): s.px(6,(x,y+b),(x+1,y+b),(x,y+1+b))
+    for x in(9,24): s.ell(x+1.5,15.5+b,2.6,2.6,(6,10,11,19)); s.px(INK,(x+1,15+b),(x+1,16+b),(x+2,15+b),(x+2,16+b)); 
+    s.rows(20+b,[(8,28),(9,27),(11,25)],(6,7,9,10),edge=False); s.px(11,*[(x,21+b) for x in range(12,25,3)]); s.px(6,(16,18+b),(20,18+b)); return s.done()
+def hollowarmor(f=0):
+    s=Tall(40,38,4); b=-(f%2); st=STEP[f]
+    for i,x in enumerate((11,20)): s.rows(26,[(x,x+5)]*(8-st[i]),'steel'); s.rows(29-st[i]//2,[(x,x+5)],'gold',edge=False); s.rows(34-st[i],[(x-1,x+6)]*2,'iron')
+    s.sym(15+b,[8,9,9,9,9,8,8,7,7,8,8],'steel',cx=19); s.rows(23+b,[(11,26)]*2,'gold'); s.rows(16+b,[(18,19)]*7,'iron',edge=False)
+    for x in(13,22): s.rows(17+b,[(x,x+2)],(8,)*4,edge=False); s.rows(19+b,[(x,x+2)],(9,)*4,edge=False)
+    # the mace
+    s.line([(33,9+b),(33,29+b)],'wood',2); s.ell(33,8+b,4.6,4.6,'iron'); 
+    for x,y in((33,1),(27,7),(39,7),(33,13)): s.px(20,(x,y+b),(x,y+b+1))
+    for d in(-1,1): c=lambda x,y:(18.5+d*x,y+b); s.ell(18.5+d*11,17+b,5,4.6,'steel'); s.line([c(12,20),c(13,25)],'iron',4)
+    s.ell(5,26+b,2.8,2.8,'steel'); s.ell(33,24+b,2.8,2.8,'steel')
+    s.sym(2+b,[4,6,7,7,7,7,7,7,7,7,6,5],'steel',cx=19); s.rows(-0+b,[(18,19)]*5,'crimson'); s.poly([(18,2+b),(14,-1+b),(9,1+b),(12,3+b)],'crimson')
+    s.rows(6+b,[(13,24),(13,24),(14,23)],(INK,)*4,edge=False); s.px(8,(14,7+b),(15,7+b),(22,7+b),(23,7+b)); s.px(10,(15,7+b),(22,7+b))
+    s.rows(5+b,[(18,19)]*8,'gold',edge=False)
+    for x in(14,16,21,23): s.px(INK,(x,11+b),(x,12+b)) 
+    return s.done()
+def armorheap(f=0):
+    s=Tall(38,28,2); g=(8,9,10,9)[f]; j=(0,0,1,0)[f]
+    s.line([(5,24),(24,18)],'wood',2); s.ell(5,22,4,4,'iron'); s.px(20,(1,22),(5,18))
+    s.ell(28,21,6,5,'steel'); s.poly([(8,26),(10,16),(27,14),(32,26)],'steel'); s.rows(20,[(11,28)]*2,'gold'); s.rows(24,[(5,12)]*3,'iron'); s.rows(23,[(26,35)]*4,'steel')
+    s.px(g,(15,18),(16,18),(23,23),(24,23),(14,24))
+    s.poly([(12,6-j),(16,2-j),(23,3-j),(26,8-j),(24,15-j),(14,14-j)],'steel'); s.rows(7-j,[(13,24),(13,24),(14,24)],(INK,)*4,edge=False); s.px(g,(15,8-j),(16,8-j),(21,8-j),(22,8-j)); s.rows(6-j,[(18,19)]*7,'gold',edge=False)
+    s.poly([(19,3-j),(24,0),(30,2),(26,4)],'crimson'); return s.done()
+def biletoad(f=0):
+    s=S(40,34); q=[0,1,0,-1][f]; b=-(q>0); t=(15,13,12,11)
+    for d in(-1,1): s.ell(19.5+d*13,24,5.5,7,t); s.rows(29,[(int(19.5+d*14)-4,int(19.5+d*14)+4)]*2,t)
+    s.ell(19.5,20+b,14,10.5,t)
+    for x in(12,26): s.ell(x+.5,9+b,4.6,4.4,t); s.ell(x+.5,9+b,2.8,2.8,(6,10,11,19)); s.rows(9+b,[(x-1,x+2)],(INK,)*4,edge=False)
+    s.ell(19.5,25+b/2,10+q*.8,6.5+q*.6,(0,10,11,19))
+    s.rows(17+b,[(8,31),[(7,8),(31,32)]],(INK,)*4,edge=False); s.px(INK,(17,14+b),(22,14+b))
+    for x,y in((9,20),(30,20),(19,10),(8,15),(32,16),(23,12),(15,12)): s.ell(x,y+b,1.5,1.3,'purple',edge=False)
+    s.px(13,(16,22),(17,23),(22,22)); s.px(12,(13,18+b),(13,19+b),(13,20+b),(27,18+b),(27,19+b)); s.rows(30,[(11,14),],t); s.rows(30,[(25,28)],t); return s.done()
+def wisp(f=0):
+    s=S(32,34); b=[0,-1,-2,-1][f]; w=[0,1,0,-1][f]
+    s.poly([(6,22+b),(6,15+b),(9,17+b),(10+w,7+b),(14,12+b),(17-w*2,1+b),(20,11+b),(24+w,6+b),(23,16+b),(26,14+b),(26,22+b),(21,29+b),(11,29+b)],(15,16,17,18))
+    s.poly([(9,22+b),(11,16+b),(13,18+b),(16-w,9+b),(19,17+b),(21,15+b),(23,22+b),(19,27+b),(13,27+b)],(17,18,18,19),edge=False)
+    s.ell(16,23+b,4.6,4,(18,19,19,19),edge=False)
+    for x in(11,18): s.rows(19+b,[(x,x+2)]*3+[(x+1,x+1)],(INK,)*4,edge=False); s.px(11,(x+1,20+b))
+    s.rows(25+b,[(14,17)],(INK,)*4,edge=False); s.px(INK,(13,24+b),(18,24+b))
+    for i,(x,y) in enumerate(((3,20),(29,16),(4,9),(27,28))): s.px(18,(x,y-(f+i)%4)); s.px(17,(x,y+1-(f+i)%4))
+    return s.done()
+def gargoyle(f=0):
+    s=Tall(48,36,3); u=[-4,0,3,0][f]; b=[0,-1,-2,-1][f]; m=(25,22,21,20)
+    for d in(-1,1):
+        c=lambda x,y:(23.5+d*x,y+b)
+        s.poly([c(5,16),c(11,7+u),c(22,4+u),c(21,14+u),c(18,13+u),c(17,20+u/2),c(13,17+u/2),c(11,24),c(5,24)],(24,23,22,21)); s.line([c(5,16),c(11,7+u),c(22,4+u)],m,2)
+        for x,y in((20,14+u),(16,20+u/2)): s.line([c(11,8+u),c(x,y)],(24,)*4,1,edge=False)
+    for i,d in enumerate((-1,1)): c=lambda x,y:(23.5+d*x,y+b); s.line([c(4,26),c(6,30),c(5,33)],m,4); s.px(20,(int(23.5+d*4),34+b),(int(23.5+d*7),34+b))
+    s.sym(15+b,[7,8,8,8,7,7,7,6,6,6,6,5],m,cx=24); s.rows(19+b,[(20,27),(20,27),(21,26)],(22,22,21,21),edge=False)
+    for d in(-1,1): c=lambda x,y:(23.5+d*x,y+b); s.line([c(8,17),c(10,23),c(6,26)],m,3); s.px(20,c(5,27) and (int(23.5+d*5),27+b),(int(23.5+d*7),27+b)); s.poly([c(4,6),c(8,3),c(9,-1),c(11,5),c(7,9)],'bone')
+    s.sym(5+b,[5,6,7,7,7,7,7,7,6,5,4],m,cx=24)
+    s.line([(17,8+b),(22,10+b)],(25,)*4,1,edge=False); s.line([(30,8+b),(25,10+b)],(25,)*4,1,edge=False)
+    for x in(18,26): s.rows(9+b,[(x+(x<20),x+3-(x>20)),(x,x+3)],(25,)*4,edge=False); s.px(8,(x+1,10+b),(x+2,10+b)); s.px(10,(x+1+(x<20),10+b))
+    s.rows(13+b,[(20,27)],(25,)*4,edge=False); s.px(19,(20,12+b),(27,12+b),(20,13+b),(27,13+b)); s.px(25,(28,6+b),(27,7+b),(20,17+b),(21,18+b)); s.px(13,(18,20+b),(29,16+b)); return s.done()
+def cantor(f=0):
+    s=Tall(34,38,7); b=[0,-1,-1,0][f]; o=(3,4,5,4)[f]
+    # a halo of rays
+    for i in range(12):
+        import math
+        a=i*math.pi/6+(math.pi/24)*(f%2); s.line([(16.5+10*math.cos(a),11+b+10*math.sin(a)),(16.5+(13+i%2)*math.cos(a),11+b+(13+i%2)*math.sin(a))],(10,)*4,1)
+    s.sym(18+b,[6,7,8,8,8,9,9,9,10,10,10,11,11,11,11,12,12,12][:18-b],'white',cx=17)
+    s.rows(19+b,[(15,18)]*(17-b),'gold'); s.rows(19+b,[(16,17)]*(17-b),'crimson',edge=False)
+    s.sym(5+b,[5,7,7,7,7,7,7,7,7,6,5],'bone',cx=17)
+    s.poly([(9,7+b),(12,0+b),(16.5,-4+b if b==0 else -3),(21,0+b),(24,7+b)],'white'); s.rows(6+b,[(9,24)]*2,'gold'); s.rows(1+b,[(16,17)]*5,'gold',edge=False); s.rows(3+b,[(14,19)],'gold',edge=False)
+    for x in(11,19): s.rows(9+b,[(x,x+3)]*3,(INK,)*4,edge=False); s.px(11,(x+1,10+b),(x+2,10+b))
+    s.rows(13+b,[(15,18)]*min(o,4),(INK,)*4,edge=False); s.px(7,(16,15+b),(17,15+b))
+    # an open book
+    for d in(-1,1): c=lambda x,y:(16.5+d*x,y+b); s.line([c(8,20),c(12,24),c(8,28)],'white',4)
+    s.poly([(6,25+b),(16,27+b),(17,27+b),(27,25+b),(27,33+b),(17,35+b),(16,35+b),(6,33+b)],'crimson'); s.poly([(8,24+b),(16,26+b),(16,33+b),(8,31+b)],(20,20,19,19)); s.poly([(17,26+b),(25,24+b),(25,31+b),(17,33+b)],(20,20,19,19))
+    for y in(27,29): s.line([(10,y+b),(14,y+1+b)],(21,)*4,1,edge=False); s.line([(19,y+1+b),(23,y+b)],(21,)*4,1,edge=False)
+    return s.done()
+
 # In the order of EnemyType, BossType and CompanionType.
 ENEMIES=dict(Skeleton=skeleton,Bat=bat,Archer=archer,Slime=slime,Slimelet=slimelet,Brute=brute,Spiderling=spiderling,Webspinner=webspinner,Imp=imp,
-    Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden,Egg=egg,SoulLantern=soullantern)
+    Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,
+    Ghoul=ghoul,Banshee=banshee,BroodCarrier=broodcarrier,Leaper=leaper,Salamander=salamander,HollowArmor=hollowarmor,ArmorHeap=armorheap,
+    BileToad=biletoad,Wisp=wisp,Gargoyle=gargoyle,Cantor=cantor,Gravewarden=gravewarden,Egg=egg,SoulLantern=soullantern)
 # Eyes in pose 0 of everyone who can lie around a key: left, top, right and bottom, the colour of the lid and that of the line below it.
 EYES=dict(Skeleton=([(11,10,13,12),(18,10,20,12)],2,INK),Bat=([(12,14,13,15),(17,14,18,15)],27,INK),Archer=([(12,9,14,11),(17,9,19,11)],2,INK),
     Slime=([(11,23,12,25),(19,23,20,25)],12,INK),Brute=([(17,10,20,13),(27,10,30,13)],13,INK),Spiderling=([(9,14,9,14),(11,13,12,13),(14,14,14,14)],INK,INK),
     Webspinner=([(15,26,16,27),(23,26,24,27),(18,28,19,29),(21,28,22,29)],27,INK),Imp=([(12,11,13,12),(18,11,19,12)],8,INK),
     Ember=([(11,18,13,20),(18,18,20,20)],10,INK),Boar=([(9,15,10,16),(21,15,22,16)],4,INK),Sporecap=([(11,18,12,20),(18,18,19,20)],2,INK),
     WitchDoctor=([(11,11,12,12),(18,11,19,12)],12,INK),Shieldbearer=([(11,9,13,11),(18,9,20,11)],24,INK),Wraith=([(12,12,13,13),(18,12,19,13)],24,21),
-    Necromancer=([(12,9,14,11),(17,9,19,11)],2,INK))
+    Necromancer=([(12,9,14,11),(17,9,19,11)],2,INK),Ghoul=([(11,8,15,11),(20,8,24,11)],22,INK),Banshee=([(12,10,15,12),(18,10,21,12)],20,24),
+    BroodCarrier=([(16,29,17,30),(19,31,20,32),(23,31,24,32),(26,29,27,30)],4,INK),Leaper=([(14,18,18,22),(23,18,27,22)],1,INK),Salamander=([(8,16,13,20),(23,16,28,20)],9,INK),
+    HollowArmor=([(14,11,15,11),(22,11,23,11)],INK,INK),BileToad=([(10,7,15,10),(24,7,29,10)],12,INK),Wisp=([(11,19,13,21),(18,19,20,21)],19,16),
+    Gargoyle=([(18,12,21,13),(26,12,29,13)],22,INK),Cantor=([(11,16,14,18),(19,16,22,18)],2,INK))
 def asleep(name):
     s=ENEMIES[name](0); boxes,lid,line=EYES[name]
     for x0,y0,x1,y1 in boxes: s.g[y0:y1,x0:x1+1]=lid; s.g[y1,x0:x1+1]=line

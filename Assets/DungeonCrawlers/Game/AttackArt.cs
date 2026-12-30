@@ -61,6 +61,16 @@ namespace DungeonCrawlers.Game
             Fireball = _sheet.Frames("Falling");
         }
 
+        /// <summary>What ordinary enemies shoot.</summary>
+        public Sprite[] ShotOf(DamageKind kind) => kind switch
+        {
+            DamageKind.Fire => _bossShots[(int)BossType.CinderGolem],
+            DamageKind.Poison => _bossShots[(int)BossType.MireQueen],
+            DamageKind.Shadow => _bossShots[(int)BossType.PaleLich],
+            DamageKind.Holy => _bossShots[(int)BossType.FallenSeraph],
+            _ => Arrow
+        };
+
         public Sprite[] BossShot(BossType kind) => _bossShots[(int)kind];
 
         /// <summary>The outline of a dangerous circle, grey, or null if none was drawn for this radius.</summary>

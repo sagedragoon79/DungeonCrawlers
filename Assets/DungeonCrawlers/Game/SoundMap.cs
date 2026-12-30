@@ -112,6 +112,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.BossWarnCharge:
                 case SimEventType.BossWarnShriek:
                 case SimEventType.BossWarnFan: return SoundKind.BossWarns;
+                case SimEventType.EnemyWailed:
                 case SimEventType.BossShrieked: return SoundKind.Shriek;
                 case SimEventType.BossInhaled: return SoundKind.Inhale;
                 case SimEventType.BossGulped: return SoundKind.Bite;
@@ -135,6 +136,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.WardenCleaved: return SoundKind.Scythe;
                 case SimEventType.Eruption: return SoundKind.Eruption;
                 case SimEventType.EggHatched: return SoundKind.Hatch;
+                case SimEventType.ArmorRose: return SoundKind.Bones;
 
                 case SimEventType.ChestAppeared:
                 case SimEventType.CageAppeared:

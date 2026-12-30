@@ -548,6 +548,14 @@ namespace DungeonCrawlers.Sim
             ref Enemy enemy = ref _enemies[index];
             enemy.ActionTime -= StepSeconds;
             if (enemy.ActionTime > 0f || enemy.Health <= 0f) return;
+            if (enemy.Type == EnemyType.ArmorHeap)
+            {
+                Emit(SimEventType.ArmorRose, enemy.Position, Vector2.Zero, enemy.Radius, enemy.Id);
+                enemy = NewEnemy(EnemyType.HollowArmor, enemy.Position);
+                enemy.IsRisen = true;
+                return;
+            }
+
             if (enemy.Type != EnemyType.Egg)
             {
                 enemy.Health = 0f;
