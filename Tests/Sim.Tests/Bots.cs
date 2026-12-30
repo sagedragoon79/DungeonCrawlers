@@ -160,6 +160,26 @@ namespace DungeonCrawlers.Tests
             };
         }
 
+        /// <summary>Kites, but goes to whatever can be used on a map drawn by hand while there is room to breathe.</summary>
+        public static Vector2 Handy(CombatSim sim)
+        {
+            Device best = null;
+            float least = 30f;
+            foreach (Device device in sim.Devices)
+            {
+                float walk = device.IsOpen ? float.PositiveInfinity : sim.WalkTo(device.Position);
+                if (walk >= least) continue;
+                least = walk;
+                best = device;
+            }
+
+            int close = 0;
+            foreach (Enemy enemy in sim.Enemies)
+                if (!enemy.IsAsleep && Vector2.Distance(enemy.Position, sim.PartyPosition) < 3f) close++;
+            if (best == null || close > 5 || sim.IsEscaping) return Kite(sim);
+            return least < 0.8f ? Vector2.Zero : Toward(sim, best.Position);
+        }
+
         /// <summary>The middle of an ordinary hallway.</summary>
         public static Vector2 Hallway(CombatSim sim) => sim.Traps[0].Position + new Vector2(0.01f);
 

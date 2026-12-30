@@ -26,6 +26,26 @@ namespace DungeonCrawlers.Sim
         public int TombsOpened { get; private set; }
         public int WebsCut { get; private set; }
 
+        /// <summary>What stands on the map to be used, in the order of the drawing.</summary>
+        public IReadOnlyList<Device> Devices => _devices;
+        private readonly List<Device> _devices = new List<Device>();
+        public int DevicesUsed { get; private set; }
+
+        /// <summary>The whole floor lies in the dark, also while the boss is there.</summary>
+        public bool IsAlwaysDark => Map?.Design != null && Map.Design.IsDark;
+
+        /// <summary>Where the light of the great lamp points, in radians.</summary>
+        public float BeamAngle => (Time - _floorStart) / Config.BeamTurn * MathF.PI * 2f;
+
+        /// <summary>Seconds until portals work again.</summary>
+        public float PortalWait { get; private set; }
+
+        /// <summary>Share of its health that the boss has lost before it comes.</summary>
+        private float _bossWeakness;
+        private Vector2 _slide;
+        private float _nextTide;
+        private int _tide;
+
         private DesignedMap FindDesign() =>
             Config.HasDesignedMaps && Config.Dungeon != null ? DesignedMap.For(Config.Dungeon.Kind, Config.Depth + Floor - 1) : null;
 
@@ -35,7 +55,8 @@ namespace DungeonCrawlers.Sim
             _richTombs.Clear();
             BossIsWeakened = false;
             _designIsNews = Map.Design != null;
-            _nextSinking = Time + Config.FirstSinking;
+            _nextSinking = _nextTide = Time + Config.FirstSinking;
+            FurnishDevices();
             foreach (Vector2 spot in Map.TombSpots) _tombs.Add(new Tomb(spot, Config.TombLockSeconds));
             for (int i = 0; i < Config.RichTombs && _tombs.Count > 0; i++) _richTombs.Add(_tombs[(int)(_mapRandom.Next() * _tombs.Count)]);
         }
@@ -52,7 +73,11 @@ namespace DungeonCrawlers.Sim
             UpdateTombs();
             UpdateWebs();
             UpdateFireHalls();
-            UpdateCauseways();
+            UpdateWater();
+            UpdateDevices();
+            UpdateFlow();
+            UpdatePortals();
+            UpdateBeam();
         }
 
         // Tombs
@@ -124,11 +149,14 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < Map.FireHalls.Count; i++)
             {
                 FireHall hall = Map.FireHalls[i];
-                float beat = Config.FireBeat, time = (Time - _floorStart + beat * (1f - (float)i / Map.FireHalls.Count)) % beat;
-                float running = time - Config.FireWarning;
+                SweepKind kind = Map.Design.Sweep;
+                bool isCannon = kind == SweepKind.Cannon;
+                float beat = Config.FireBeat, time = isCannon ? Time - hall.FiresAt : (Time - _floorStart + beat * (1f - (float)i / Map.FireHalls.Count)) % beat;
+                float warning = isCannon ? Config.CannonWarning : Config.FireWarning, speed = SpeedOf(kind);
+                float running = time - warning;
                 bool wasWarning = hall.Warning > 0f, wasBurning = hall.Front >= 0f;
-                hall.Warning = running < 0f ? 1f - time / Config.FireWarning : 0f;
-                hall.Front = running >= 0f && running * Config.FireSpeed <= hall.Length ? running * Config.FireSpeed : -1f;
+                hall.Warning = running < 0f && time >= 0f ? 1f - time / warning : 0f;
+                hall.Front = running >= 0f && running * speed <= hall.Length ? running * speed : -1f;
                 bool isNear = hall.Contains(PartyPosition, Sight);
                 Vector2 bellows = BellowsOf(hall);
                 if (isNear && hall.Warning > 0f && !wasWarning) Emit(SimEventType.FireWarned, bellows, Vector2.Zero, 2f, i);
@@ -139,9 +167,12 @@ namespace DungeonCrawlers.Sim
                     if (isNear) Emit(SimEventType.FireStarted, bellows, Vector2.Zero, 3f, i);
                 }
 
-                Burn(hall);
+                Burn(hall, kind);
             }
         }
+
+        private float SpeedOf(SweepKind kind) =>
+            kind == SweepKind.Boulder ? Config.BoulderSpeed : kind == SweepKind.Wave ? Config.WaveSpeed : kind == SweepKind.Cannon ? Config.CannonSpeed : Config.FireSpeed;
 
         private static Vector2 BellowsOf(FireHall hall)
         {
@@ -151,24 +182,67 @@ namespace DungeonCrawlers.Sim
 
         private bool IsInFire(FireHall hall, Vector2 place) => hall.Contains(place) && hall.Along(place) is var along && along <= hall.Front && along > hall.Front - Config.FireDepth;
 
-        private void Burn(FireHall hall)
+        private void Burn(FireHall hall, SweepKind kind)
         {
+            float share = kind == SweepKind.Boulder ? Config.BoulderEnemyShare : kind == SweepKind.Wave ? Config.WaveEnemyShare : kind == SweepKind.Cannon ? Config.CannonEnemyShare : Config.FireEnemyShare;
+            float bossShare = kind == SweepKind.Cannon ? Config.CannonBossShare : Config.FireBossShare;
+            if (kind == SweepKind.Wave) CarryAway(hall);
             for (int h = 0; h < PartySize; h++)
             {
                 // Heroes count from -1 down, because enemies have the other numbers.
-                if (Heroes[h].IsDown || !IsInFire(hall, Heroes[h].Position) || !hall.Burnt.Add(-1 - h)) continue;
-                HurtHero(h, Config.FireDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * Config.MarkedDamageScale, HurtBy.Dungeon, DamageKind.Fire);
+                if (kind == SweepKind.Wave || Heroes[h].IsDown || !IsInFire(hall, Heroes[h].Position) || !hall.Burnt.Add(-1 - h)) continue;
+                HurtHero(h, Config.FireDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * Config.MarkedDamageScale, HurtBy.Dungeon, kind == SweepKind.Boulder ? DamageKind.Physical : DamageKind.Fire);
             }
 
             for (int i = 0; i < EnemyCount; i++)
             {
                 Enemy enemy = _enemies[i];
                 if (enemy.Health <= 0f || !IsInFire(hall, enemy.Position) || !hall.Burnt.Add(enemy.Id)) continue;
-                Smite(i, enemy.MaxHealth * (enemy.IsBoss ? Config.FireBossShare : Config.FireEnemyShare));
+                Smite(i, enemy.MaxHealth * (enemy.IsBoss ? bossShare : share));
             }
         }
 
+        /// <summary>The wave takes everyone it reaches along to the end of the hall. A boss is too heavy.</summary>
+        private void CarryAway(FireHall hall)
+        {
+            Vector2 way = (hall.IsSideways ? Vector2.UnitX : Vector2.UnitY) * ((hall.IsReversed ? -1f : 1f) * Config.WaveSpeed * StepSeconds);
+            if (IsInFire(hall, PartyPosition)) PartyPosition = ClampToRoom(PartyPosition + way, 1f);
+            for (int i = 0; i < EnemyCount; i++)
+                if (!_enemies[i].IsBoss && IsInFire(hall, _enemies[i].Position)) _enemies[i].Position = ClampToRoom(_enemies[i].Position + way, _enemies[i].Radius);
+        }
+
         // Water
+
+        private void UpdateWater()
+        {
+            if (Map.Design.Water == WaterKind.Rises) UpdateCauseways();
+            else if (Map.Design.Water == WaterKind.Tide) UpdateTide();
+        }
+
+        /// <summary>One path goes, comes back, and then the other one goes. Both are there for a moment in between.</summary>
+        private void UpdateTide()
+        {
+            Causeway path = Map.Causeways[_tide % Map.Causeways.Count];
+            if (path.IsGone)
+            {
+                if (Time < _nextTide) return;
+                Map.Drain(path);
+                _toParty.Lead(PartyPosition);
+                _tide++;
+                _nextTide = Time + Config.TideBoth;
+                Emit(SimEventType.CausewayRose, path.Middle, Vector2.Zero, 3f, 0);
+                return;
+            }
+
+            if (!path.IsSinking && Time >= _nextTide - Config.TideWarning)
+            {
+                path.IsSinking = true;
+                Emit(SimEventType.CausewaySinks, path.Middle, Vector2.Zero, 3f, 0);
+            }
+
+            if (Time < _nextTide || !TakePath(path)) return;
+            _nextTide = Time + Config.TideGone;
+        }
 
         private void UpdateCauseways()
         {
@@ -190,14 +264,19 @@ namespace DungeonCrawlers.Sim
                 return;
             }
 
+            if (TakePath(next)) _nextSinking = Time + Config.SecondsBetweenSinkings;
+        }
+
+        /// <returns>False while somebody is still on it.</returns>
+        private bool TakePath(Causeway next)
+        {
             // Nobody is left in the water, and a boss is too heavy to wash away.
-            if (Array.Exists(Heroes, h => IsOn(next, h.Position)) || IsOn(next, PartyPosition)) return;
+            if (Array.Exists(Heroes, h => IsOn(next, h.Position)) || IsOn(next, PartyPosition)) return false;
             foreach (Enemy enemy in Enemies)
-                if (enemy.IsBoss && IsOn(next, enemy.Position)) return;
+                if (enemy.IsBoss && IsOn(next, enemy.Position)) return false;
             var cells = new HashSet<int>(next.Cells);
             Map.Sink(next);
             _toParty.Lead(PartyPosition);
-            _nextSinking = Time + Config.SecondsBetweenSinkings;
             Emit(SimEventType.CausewayGone, next.Middle, Vector2.Zero, 3f, 0);
 
             for (int i = 0; i < EnemyCount; i++)
@@ -212,6 +291,7 @@ namespace DungeonCrawlers.Sim
             // What lay there drifts to the party.
             for (int i = 0; i < GemCount; i++) _gems[i].IsPulled |= cells.Contains(Map.CellAt(_gems[i].Position));
             for (int i = 0; i < _pickupCount; i++) _pickups[i].IsPulled |= cells.Contains(Map.CellAt(_pickups[i].Position));
+            return true;
         }
 
         private bool IsOn(Causeway causeway, Vector2 place)
@@ -228,11 +308,17 @@ namespace DungeonCrawlers.Sim
         private void WeakenBoss()
         {
             BossIsWeakened = true;
-            for (int i = 0; i < EnemyCount; i++)
-                if (_enemies[i].Type == EnemyType.Boss) Weaken(ref _enemies[i]);
+            WeakenBoss(Config.WeakenedShare);
             Emit(SimEventType.BossWeakened, Puzzle.Position, Vector2.Zero, 3f, 0);
         }
 
-        private void Weaken(ref Enemy boss) => boss.Health = MathF.Max(1f, boss.Health - boss.MaxHealth * Config.WeakenedShare);
+        private void WeakenBoss(float share)
+        {
+            _bossWeakness += share;
+            for (int i = 0; i < EnemyCount; i++)
+                if (_enemies[i].Type == EnemyType.Boss) Weaken(ref _enemies[i], share);
+        }
+
+        private static void Weaken(ref Enemy boss, float share) => boss.Health = MathF.Max(1f, boss.Health - boss.MaxHealth * share);
     }
 }

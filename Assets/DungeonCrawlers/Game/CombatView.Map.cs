@@ -112,7 +112,7 @@ namespace DungeonCrawlers.Game
             DrawDesign(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows, _iceFloor, _movingFloor[0], _movingFloor[1], _movingFloor[2], _movingFloor[3] })
                     Match(pool, 0, null, "", 0);
                 return;
             }
@@ -164,6 +164,7 @@ namespace DungeonCrawlers.Game
 
             RaiseRims(map, _art.RimColors[kind][look] * StoneLight[look]);
             Furnish(map);
+            LayFloors(map, look);
             Decorate(sim, kind, look);
         }
 
@@ -208,6 +209,7 @@ namespace DungeonCrawlers.Game
             _reached = new bool[map.Width * map.Height];
             System.Numerics.Vector2 cell = party - map.Corner;
             Visit((int)cell.X, (int)cell.Y);
+            foreach (System.Numerics.Vector2 portal in map.Portals) Visit((int)(portal.X - map.Corner.X), (int)(portal.Y - map.Corner.Y));
             while (_toVisit.Count > 0)
             {
                 (int x, int y) = _toVisit.Dequeue();

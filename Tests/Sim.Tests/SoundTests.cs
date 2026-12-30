@@ -29,14 +29,20 @@ namespace DungeonCrawlers.Tests
         public void EverythingThatHappensIsHeardOrSilentOnPurpose()
         {
             var sim = new CombatSim(new SimConfig(), 1);
-            // These ask a chest, a shrine or a technique what it is, and a new run has none.
-            var needsMore = new[] { SimEventType.ShrineCharged, SimEventType.TechniqueHit };
+            // These ask a chest, a shrine, a technique or a lever what it is, and a new run has none.
+            var needsMore = new[] { SimEventType.ShrineCharged, SimEventType.TechniqueHit, SimEventType.DeviceUsed };
             foreach (SimEventType type in All<SimEventType>().Except(needsMore))
             {
                 bool isHeard = SoundMap.Of(sim, new SimEvent(type, Vector2.Zero, Vector2.Zero, 0.3f, 0)) != SoundKind.None;
                 // The first hero is a Paladin, who has no shot of note but an automatic ability.
                 Assert.That(isHeard, Is.Not.EqualTo(SoundMap.Silent.Contains(type)), type.ToString());
             }
+        }
+
+        [Test]
+        public void EverythingToUseIsHeard()
+        {
+            foreach (DeviceKind device in All<DeviceKind>()) Assert.That(SoundMap.Of(device), Is.Not.EqualTo(SoundKind.None));
         }
 
         [Test]

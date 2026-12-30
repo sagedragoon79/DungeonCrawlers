@@ -113,6 +113,23 @@ namespace DungeonCrawlers.Game
         /// <summary>The mouth of a bellows, dark and glowing.</summary>
         public readonly Sprite[] Vent;
 
+        /// <summary>What can be used on maps drawn by hand, indexed by <see cref="DeviceKind"/>. Nothing for braziers, which have a picture already.</summary>
+        public readonly Sprite[][] Devices;
+        public readonly Sprite[] Boulder;
+        public readonly Sprite[] Crest;
+        public readonly Sprite CannonBall;
+
+        /// <summary>Waiting and about to fire. Points up.</summary>
+        public readonly Sprite[] Cannon;
+        public readonly Sprite[] Portal;
+
+        /// <summary>Four frames to the right, then up, left and down.</summary>
+        public readonly Sprite[] Belt;
+        public readonly Sprite[] River;
+        public readonly Sprite Ice;
+        public readonly Sprite Sun;
+        public readonly Sprite LightSlice;
+
         /// <summary>Over the heads of sleeping monsters.</summary>
         public readonly Sprite Sleep;
 
@@ -274,6 +291,17 @@ namespace DungeonCrawlers.Game
             Furniture = Names<Furniture>().Select((n, i) => i > (int)Sim.Furniture.Upper ? _roomSheet.Frames(n) : null).ToArray();
             Tomb = _roomSheet.Frames("Tomb");
             Vent = _roomSheet.Frames("Vent");
+            Devices = new[] { "Seal", "Clutch", "Choir", "Lever", "Sluice" }.Select(n => _roomSheet.Frames("Use/" + n)).ToArray();
+            Boulder = _roomSheet.Frames("Use/Boulder");
+            Crest = _roomSheet.Frames("Use/Crest");
+            CannonBall = _roomSheet.One("Use/Ball");
+            Cannon = _roomSheet.Frames("Use/Muzzle");
+            Portal = _roomSheet.Frames("Use/Portal");
+            Belt = _roomSheet.Frames("Use/Belt");
+            River = _roomSheet.Frames("Use/River");
+            Ice = _roomSheet.One("Use/Ice");
+            Sun = _roomSheet.One("Use/Sun");
+            LightSlice = _roomSheet.One("Use/Light");
             Sleep = _sheet.One("Sleep");
             Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();

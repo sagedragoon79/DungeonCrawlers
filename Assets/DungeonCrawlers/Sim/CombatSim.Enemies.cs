@@ -88,7 +88,7 @@ namespace DungeonCrawlers.Sim
 
             EnemyStats stats = Config.StatsFor(dead.Type);
             int value = dead.IsRisen ? 1 : stats.Experience * (dead.Trait == ChampionTrait.None ? 1 : Config.ChampionExperience);
-            Gold += value * Config.GoldScale * (IsInTheDark(dead.Position) ? Config.DarkTreasure : 1f) * TornMapGold;
+            Gold += value * Config.GoldScale * (HidesTreasure(dead.Position) ? Config.DarkTreasure : 1f) * TornMapGold;
             DropGem(dead.Position, value);
             MaybeDropBoost(dead.Position, value);
             DropLootOf(dead, value);
@@ -452,7 +452,7 @@ namespace DungeonCrawlers.Sim
                 if (EnemyCount == _enemies.Length) EnemyCount--;
                 Vector2 entrance = FindSpawnPoint();
                 AddEnemy(EnemyType.Boss, entrance);
-                if (BossIsWeakened) Weaken(ref _enemies[EnemyCount - 1]);
+                if (_bossWeakness > 0f) Weaken(ref _enemies[EnemyCount - 1], _bossWeakness);
                 Emit(SimEventType.BossArrived, entrance, Vector2.Zero, Config.Boss.Radius, 0);
             }
 

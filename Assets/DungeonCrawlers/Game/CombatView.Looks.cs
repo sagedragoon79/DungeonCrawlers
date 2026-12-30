@@ -109,7 +109,7 @@ namespace DungeonCrawlers.Game
             if (x < 1 || y < 1 || x >= map.Width - 1 || y >= map.Height - 1) return false;
             for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
-                if (!IsFloor(map, x + dx, y + dy) || map.FurnitureAt(x + dx, y + dy) != Furniture.None) return false;
+                if (!IsFloor(map, x + dx, y + dy) || map.FurnitureAt(x + dx, y + dy) != Furniture.None || IsSpecialFloor(map, x + dx, y + dy)) return false;
 
             System.Numerics.Vector2 place = map.CentreOf(x, y);
             foreach (Trap trap in sim.Traps)

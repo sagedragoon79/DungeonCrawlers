@@ -166,6 +166,10 @@ namespace DungeonCrawlers.Sim
         private readonly List<WebWall> _webs = new List<WebWall>();
         private readonly List<FireHall> _fireHalls = new List<FireHall>();
         private readonly List<Causeway> _causeways = new List<Causeway>();
+        private readonly List<Vector2> _portals = new List<Vector2>();
+
+        /// <summary>The letters of the drawing for floor that moves or is slippery, or null.</summary>
+        private char[] _ground;
 
         /// <summary>Where open hallways begin and end, as the last row of cells inside the hallway.</summary>
         private readonly List<(CellRect Cells, bool IsSideways)> _mouths = new List<(CellRect, bool)>();
@@ -188,6 +192,21 @@ namespace DungeonCrawlers.Sim
         /// <summary>In the order the water takes them.</summary>
         public IReadOnlyList<Causeway> Causeways => _causeways;
         internal IReadOnlyList<Vector2> TombSpots => _tombSpots;
+
+        /// <summary>The first and second lead to each other, and so on.</summary>
+        public IReadOnlyList<Vector2> Portals => _portals;
+
+        /// <summary>Which way the floor carries whoever stands here, or zero.</summary>
+        public Vector2 FlowAt(Vector2 place) => _ground == null || CellAt(place) is var cell && cell < 0 ? Vector2.Zero : FlowOf(_ground[cell]);
+        public Vector2 FlowAt(int x, int y) => _ground == null ? Vector2.Zero : FlowOf(_ground[y * Width + x]);
+        public bool IsIceAt(Vector2 place) => _ground != null && CellAt(place) is var cell && cell >= 0 && _ground[cell] == '~';
+        public bool IsIce(int x, int y) => _ground != null && _ground[y * Width + x] == '~';
+
+        private static Vector2 FlowOf(char letter) =>
+            letter == '>' ? Vector2.UnitX : letter == '<' ? -Vector2.UnitX : letter == 'n' ? Vector2.UnitY : letter == 'u' ? -Vector2.UnitY : Vector2.Zero;
+
+        /// <summary>Where something stands that the drawing lists beside its rows.</summary>
+        internal Vector2 PlaceOf(int left, int top) => CentreOf(left + SideMargin, Design.Height - 1 - top + EdgeMargin);
 
         /// <summary>The middle of every cell of a causeway.</summary>
         public IEnumerable<Vector2> StonesOf(Causeway causeway)
@@ -311,6 +330,7 @@ namespace DungeonCrawlers.Sim
                 _open[i] = letter != '#' && letter != 'D' && letter != 'H' && _furniture[i] == Furniture.None;
                 if (letter == '^') _trapSpots.Add(CentreOf(i));
                 if (letter == 't') _tombSpots.Add(CentreOf(i));
+                if (letter == '~' || FlowOf(letter) != Vector2.Zero) (_ground ??= new char[Width * Height])[i] = letter;
                 if (letter >= '1' && letter <= '9')
                 {
                     while (_causeways.Count <= letter - '1') _causeways.Add(new Causeway());
@@ -332,7 +352,12 @@ namespace DungeonCrawlers.Sim
             {
                 foreach (int cell in causeway.Cells) causeway.Middle += CentreOf(cell);
                 causeway.Middle /= causeway.Cells.Count;
+                if (design.Water != WaterKind.Dammed) continue;
+                causeway.IsGone = true;
+                Flood(causeway);
             }
+
+            foreach ((int left, int top) in design.Portals) _portals.Add(PlaceOf(left, top));
 
             while (gates.Count > Plan.Gates) gates.RemoveAt(Pick(random, gates.Count));
             foreach (CellRect cells in gates) _gates.Add(new MapGate(cells, MinOf(cells) + new Vector2(cells.Width, cells.Height) * 0.5f, cells.Height > cells.Width));
@@ -354,10 +379,28 @@ namespace DungeonCrawlers.Sim
         internal void Sink(Causeway causeway)
         {
             causeway.IsGone = true;
+            Flood(causeway);
+            WallVersion++;
+            Survey();
+        }
+
+        private void Flood(Causeway causeway)
+        {
             foreach (int cell in causeway.Cells)
             {
                 _open[cell] = false;
                 _furniture[cell] = Furniture.Water;
+            }
+        }
+
+        /// <summary>The water gives a path back.</summary>
+        internal void Drain(Causeway causeway)
+        {
+            causeway.IsGone = causeway.IsSinking = false;
+            foreach (int cell in causeway.Cells)
+            {
+                _open[cell] = true;
+                _furniture[cell] = Furniture.None;
             }
 
             WallVersion++;

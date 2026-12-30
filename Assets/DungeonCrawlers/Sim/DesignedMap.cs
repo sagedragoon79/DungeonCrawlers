@@ -23,6 +23,25 @@ namespace DungeonCrawlers.Sim
             }
         }
 
+        /// <summary>Something to stand beside until it is done.</summary>
+        internal readonly struct Spot
+        {
+            public readonly DeviceKind Kind;
+            public readonly int Left;
+            public readonly int Top;
+
+            /// <summary>The number of the hall or path that it moves, from 0.</summary>
+            public readonly int Target;
+
+            public Spot(DeviceKind kind, int left, int top, int target = 0)
+            {
+                Kind = kind;
+                Left = left;
+                Top = top;
+                Target = target;
+            }
+        }
+
         /// <summary>A hall that fire sweeps through from one end to the other.</summary>
         internal readonly struct Fire
         {
@@ -52,7 +71,32 @@ namespace DungeonCrawlers.Sim
         /// <summary>The great hall comes first.</summary>
         internal Room[] Rooms { get; private set; }
         internal Fire[] Fires { get; private set; } = Array.Empty<Fire>();
+        internal Spot[] Spots { get; private set; } = Array.Empty<Spot>();
+
+        /// <summary>Two gates that belong together follow each other. Counted from the upper left corner.</summary>
+        internal (int Left, int Top)[] Portals { get; private set; } = Array.Empty<(int, int)>();
         internal string[] Rows { get; private set; }
+
+        /// <summary>What runs through the halls in <see cref="Fires"/>.</summary>
+        public SweepKind Sweep { get; private set; }
+
+        /// <summary>Nothing runs through a hall until somebody pulls its lever.</summary>
+        public bool HasLevers => Spots.Any(s => s.Kind == DeviceKind.Lever);
+
+        /// <summary>What happens to the numbered paths.</summary>
+        public WaterKind Water { get; private set; }
+
+        /// <summary>Moving floor is a river here, and a belt elsewhere.</summary>
+        public bool IsRiver { get; private set; }
+
+        /// <summary>There is no light but the torch, from the first moment to the last.</summary>
+        public bool IsDark { get; private set; }
+
+        /// <summary>A great lamp turns in the middle of the hall.</summary>
+        public bool HasBeam { get; private set; }
+
+        /// <summary>Multiplies what enemies do, so that this floor is as hard as others. Water, for one, makes them easy to shoot.</summary>
+        public float Danger { get; private set; } = 1f;
 
         /// <summary>How long the way of the light is if one puzzle takes up the whole map. 0 for an ordinary puzzle.</summary>
         public int Mirrors { get; private set; }
@@ -80,6 +124,72 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Depths from one designed map to the next.</summary>
         public const int Stage = 5;
+    }
+
+    /// <summary>What runs through a hall from one end to the other.</summary>
+    public enum SweepKind
+    {
+        Fire,
+
+        /// <summary>Hurts enemies more than fire does.</summary>
+        Boulder,
+
+        /// <summary>Carries everyone along, and hurts only enemies.</summary>
+        Wave,
+
+        /// <summary>Only when somebody pulls a lever.</summary>
+        Cannon
+    }
+
+    public enum WaterKind
+    {
+        /// <summary>Takes one path after the other, for good.</summary>
+        Rises,
+
+        /// <summary>Takes two paths in turn, and gives them back.</summary>
+        Tide,
+
+        /// <summary>Covers all paths until somebody opens their sluices.</summary>
+        Dammed
+    }
+
+    public enum DeviceKind
+    {
+        /// <summary>Breaking it weakens the boss and wakes the dead.</summary>
+        Seal,
+
+        /// <summary>Hatches after a while, or when the boss comes, unless the party breaks it first.</summary>
+        Clutch,
+
+        /// <summary>Holds all enemies around it for a moment, and then has to rest.</summary>
+        Crystal,
+
+        /// <summary>Fires a cannon, and then has to rest.</summary>
+        Lever,
+
+        /// <summary>Drains a path, and shows what the water hid.</summary>
+        Sluice,
+
+        /// <summary>Feeds the torch, and then has to rest.</summary>
+        Brazier
+    }
+
+    public sealed class Device : Locked
+    {
+        public readonly DeviceKind Kind;
+        public readonly int Target;
+
+        /// <summary>Seconds until it can be used again, or until a clutch hatches.</summary>
+        public float Wait { get; internal set; }
+
+        /// <summary>Nobody came in time.</summary>
+        public bool HasHatched { get; internal set; }
+
+        internal Device(DeviceKind kind, System.Numerics.Vector2 position, int target, float seconds) : base(position, seconds)
+        {
+            Kind = kind;
+            Target = target;
+        }
     }
 
     /// <summary>A stone coffin in a niche. It holds a gift, and those who guard it.</summary>
@@ -121,6 +231,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How far the fire has come, in units from the bellows. Negative when there is none.</summary>
         public float Front { get; internal set; } = -1f;
+
+        /// <summary>When it runs next, if somebody has pulled its lever.</summary>
+        internal float FiresAt = float.PositiveInfinity;
 
         internal readonly System.Collections.Generic.HashSet<int> Burnt = new System.Collections.Generic.HashSet<int>();
 

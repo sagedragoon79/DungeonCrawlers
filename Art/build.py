@@ -19,6 +19,7 @@ from items import ITEMS,hopping
 from monsters import BOSSES,COMPANIONS,ENEMIES,EYES,asleep,bear
 from passages import PASSAGES,TRAPS,spring,walltop
 from puzzles import FEET,PUZZLES
+import devices
 import rooms
 from rules import PLACES,RULES,STAR,STAR_PIVOT
 from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,mimic,pillar,totem,wall
@@ -72,7 +73,7 @@ pack('sprites',strips,SIZE)
 pack('bosses',[(n,[fn(f).g for f in range(4)],(48,48),False) for n,fn in BOSSES.items()],BOSS_ROWS,BOSS_SIZE)
 pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith(('Ray/','Streak/'))) for n,f,p in effects.all_effects()],EFFECT_ROWS)
 pack('puzzles',[(n,[s.g for s in f],FEET.get(n) or (f[0].w/2,f[0].h/2),False) for n,f in PUZZLES.items()],PUZZLE_SIZE,PUZZLE_SIZE)
-pack('rooms',[(n,[s.g for s in f],rooms.foot(n,f[0]),False) for n,f in rooms.ROOMS.items()],ROOM_ROWS,ROOM_SIZE)
+pack('rooms',[(n,[s.g for s in f],rooms.foot(n,f[0]),False) for n,f in rooms.ROOMS.items()]+[('Use/'+n,[s.g for s in f],devices.foot(n,f[0]),n in devices.TILES) for n,f in devices.DEVICES.items()],ROOM_ROWS,ROOM_SIZE)
 pack('places',list(depths.all_depths()),PLACE_SIZE,PLACE_SIZE)
 pack('items',[(n,[fn().g],(16,16),False) for n,fn in ITEMS.items()]+[('Frog',[hopping(f).g for f in range(4)],(12,12),False)],ITEM_ROWS,512)
 pack('ui',[(n,[s.g for s in f],(f[0].w/2,f[0].h/2),n in TILED) for n,f in UI.items()],UI_SIZE,UI_SIZE)

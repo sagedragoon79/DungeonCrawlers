@@ -18,6 +18,17 @@ namespace DungeonCrawlers.Game
             SimEventType.CausewayGone
         };
 
+        public static SoundKind Of(DeviceKind kind)
+        {
+            switch (kind)
+            {
+                case DeviceKind.Seal:
+                case DeviceKind.Clutch: return SoundKind.Smash;
+                case DeviceKind.Crystal: return SoundKind.Frost;
+                default: return SoundKind.Gate;
+            }
+        }
+
         public static SoundKind Of(CombatSim sim, in SimEvent simEvent)
         {
             switch (simEvent.Type)
@@ -25,6 +36,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.HeroShot: return Of(sim.Heroes[simEvent.Subject].Stats.Shot);
                 case SimEventType.Lightning: return sim.Heroes[simEvent.Subject].Class == HeroClass.Bard ? SoundKind.Note : SoundKind.Zap;
                 case SimEventType.Bloom: return sim.Heroes[simEvent.Subject].Class == HeroClass.Bard ? SoundKind.Music : SoundKind.Heal;
+                case SimEventType.DeviceUsed: return Of(sim.Devices[simEvent.Subject].Kind);
                 case SimEventType.PrestigeAbility: return Of(sim.Heroes[simEvent.Subject].Stats.Signature);
                 case SimEventType.FieldHit: return OfField(sim.Heroes[simEvent.Subject].Stats.Signature);
                 case SimEventType.AutoAbility: return Of(sim.Heroes[simEvent.Subject].Stats.Auto);
@@ -160,6 +172,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.WardenCleaved: return SoundKind.Scythe;
                 case SimEventType.FireStarted:
                 case SimEventType.Eruption: return SoundKind.Eruption;
+                case SimEventType.ClutchHatched:
                 case SimEventType.EggHatched: return SoundKind.Hatch;
                 case SimEventType.ArmorRose: return SoundKind.Bones;
 
@@ -197,7 +210,9 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ChestTrapDisarmed:
                 case SimEventType.PlatePressed:
                 case SimEventType.TrapDisarmed: return SoundKind.Disarm;
+                case SimEventType.CausewayRose:
                 case SimEventType.SpringUsed: return SoundKind.Water;
+                case SimEventType.PortalTaken: return SoundKind.Arcane;
                 case SimEventType.MimicWoke: return SoundKind.Roar;
                 case SimEventType.GoblinGrabbed:
                 case SimEventType.GoblinEscaped: return SoundKind.Goblin;

@@ -188,7 +188,7 @@ namespace DungeonCrawlers.Sim
         private void MaybeDropBoost(Vector2 position, int experience)
         {
             float luck = 1f + PatronCard.StickyShare(LevelOf(PatronCardKind.StickyFingers));
-            float chance = experience * Config.DropChancePerExperience * (IsInTheDark(position) ? Config.DarkTreasure : 1f) * luck;
+            float chance = experience * Config.DropChancePerExperience * (HidesTreasure(position) ? Config.DarkTreasure : 1f) * luck;
             if (_treasureRandom.Next() >= chance || Time < _nextDrop) return;
             _nextDrop = Time + Config.SecondsBetweenDrops / luck;
             bool coins = _treasureRandom.Next() < Config.CoinShareOfDrops;

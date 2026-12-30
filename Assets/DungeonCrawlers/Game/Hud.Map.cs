@@ -68,6 +68,10 @@ namespace DungeonCrawlers.Game
                     foreach (System.Numerics.Vector2 stone in map.StonesOf(causeway)) Mark(map, stone, SpringDot, 0);
             foreach (Tomb tomb in sim.Tombs)
                 if (!tomb.IsOpen && map.IsExploredAt(tomb.Position)) Mark(map, tomb.Position, TreasureDot, 0);
+            foreach (Device device in sim.Devices)
+                if (!device.IsOpen && map.IsExploredAt(device.Position)) Mark(map, device.Position, DotOf(device.Kind), 1);
+            for (int i = 0; i < map.Portals.Count; i++)
+                if (map.IsExploredAt(map.Portals[i])) Mark(map, map.Portals[i], MapInfo.PortalColor(i), 1);
             foreach (MapGate gate in map.Gates)
                 if (gate.IsShut) Fill(map, gate.Cells, BarsDot);
             if (sim.SpringIsFound && !sim.SpringIsDry) Mark(map, sim.SpringPosition.Value, SpringDot, 1);
@@ -92,6 +96,10 @@ namespace DungeonCrawlers.Game
             _miniMapTexture.SetPixels32(_miniMapPixels);
             _miniMapTexture.Apply(false);
         }
+
+        private static Color32 DotOf(DeviceKind kind) =>
+            kind == DeviceKind.Crystal ? ShrineDot : kind == DeviceKind.Sluice ? SpringDot : kind == DeviceKind.Brazier ? LightDot
+            : kind == DeviceKind.Lever ? DoorDot : PuzzleDot;
 
         /// <summary>The light shows on the map even where nobody has been, because it is the way to follow.</summary>
         private void DrawLight(DungeonMap map, MirrorPuzzle puzzle)
@@ -164,11 +172,21 @@ namespace DungeonCrawlers.Game
                     Call("The way is free", MapInfo.Secret, simEvent);
                     return true;
                 case SimEventType.CausewaySinks:
-                    ShowBanner(_kit.Art.PuzzleMark, MapInfo.Spring, "The water rises! A path will close.");
+                    ShowBanner(_kit.Art.PuzzleMark, MapInfo.Spring, sim.Map.Design.Water == WaterKind.Tide ? "The tide comes in! A path will close." : "The water rises! A path will close.");
                     return true;
                 case SimEventType.BossWeakened:
                     ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, "The light burns the master of this place!");
                     return true;
+                case SimEventType.DeviceUsed:
+                    CallDevice(sim, simEvent);
+                    return true;
+                case SimEventType.ClutchHatched:
+                    Call("The eggs hatch!", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.CausewayRose:
+                    Call("A path rises", MapInfo.Spring, simEvent);
+                    return true;
+                case SimEventType.PortalTaken:
                 case SimEventType.FireWarned:
                 case SimEventType.FireStarted:
                 case SimEventType.CausewayGone:
@@ -224,6 +242,32 @@ namespace DungeonCrawlers.Game
                     return true;
                 default:
                     return false;
+            }
+        }
+
+        private void CallDevice(CombatSim sim, in SimEvent simEvent)
+        {
+            switch (sim.Devices[simEvent.Subject].Kind)
+            {
+                case DeviceKind.Seal:
+                    int left = 0;
+                    foreach (Device device in sim.Devices)
+                        if (device.Kind == DeviceKind.Seal && !device.IsOpen) left++;
+                    string rest = left == 0 ? "All seals are broken!" : left == 1 ? "One seal is left." : $"{left} seals are left.";
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, "The king grows weaker! " + rest);
+                    break;
+                case DeviceKind.Clutch:
+                    Call("Eggs destroyed", MapInfo.Rebuilt, simEvent);
+                    break;
+                case DeviceKind.Crystal:
+                    Call("The crystal holds them!", MapInfo.Spring, simEvent);
+                    break;
+                case DeviceKind.Lever:
+                    Call("Fire!", MapInfo.Armed, simEvent);
+                    break;
+                case DeviceKind.Sluice:
+                    Call("The water drains away", MapInfo.Spring, simEvent);
+                    break;
             }
         }
 

@@ -220,7 +220,7 @@ namespace DungeonCrawlers.Game
             PlaceDark(3, middle + new Vector2(radius + side, 0f), new Vector2(side * 2f, radius * 2f));
             PlaceDark(4, middle - new Vector2(radius + side, 0f), new Vector2(side * 2f, radius * 2f));
             Color color = Darkness;
-            color.a *= Mathf.Clamp01(Mathf.Min(sim.DarkTime, sim.Config.DarkSeconds - sim.DarkTime) / DuskSeconds);
+            if (!sim.IsAlwaysDark) color.a *= Mathf.Clamp01(Mathf.Min(sim.DarkTime, sim.Config.DarkSeconds - sim.DarkTime) / DuskSeconds);
             foreach (SpriteRenderer view in _dark) view.color = color;
         }
 

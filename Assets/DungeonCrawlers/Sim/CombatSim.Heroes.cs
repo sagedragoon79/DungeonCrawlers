@@ -871,7 +871,7 @@ namespace DungeonCrawlers.Sim
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
-            if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
+            if (IsInTheDark(enemy.Position)) damage *= IsAlwaysDark ? Config.LongDarkDamageTaken : Config.DarkDamageTaken;
             damage *= BossOpenness(enemy) * Softness(enemy);
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;

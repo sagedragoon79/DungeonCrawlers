@@ -197,6 +197,7 @@ namespace DungeonCrawlers.Game
             yield return TourClasses();
             yield return TourDungeons();
             yield return TourDepths();
+            yield return TourDesigns();
             yield return TourEnding();
             yield return TourSurprises();
             yield return TourChests();

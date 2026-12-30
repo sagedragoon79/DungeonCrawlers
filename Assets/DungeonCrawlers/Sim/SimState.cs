@@ -794,6 +794,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>The great puzzle of the floor is solved.</summary>
         BossWeakened,
 
+        /// <summary>For these two, Subject is the index of the device. The party has used the first one, and came too late for the second.</summary>
+        DeviceUsed,
+        ClutchHatched,
+
+        /// <summary>The water gives a path back.</summary>
+        CausewayRose,
+
+        /// <summary>The party has stepped through a portal and stands here now.</summary>
+        PortalTaken,
+
         /// <summary>For these three, Subject is the index of the gate on the map.</summary>
         GateFell,
         GateRose,

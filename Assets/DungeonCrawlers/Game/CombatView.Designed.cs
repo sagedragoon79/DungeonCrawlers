@@ -11,6 +11,8 @@ namespace DungeonCrawlers.Game
         private static readonly Color Rising = new Color32(0x12, 0x4e, 0x89, 0xff);
         private static readonly Color Embers = new Color32(0xf7, 0x76, 0x22, 0xff);
 
+        private static readonly Color Foam = new Color32(0x2c, 0xe8, 0xf5, 0xff);
+
         private readonly List<SpriteRenderer> _tombs = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _workBacks = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _workFills = new List<SpriteRenderer>();
@@ -27,6 +29,10 @@ namespace DungeonCrawlers.Game
             DrawWebWork(sim);
             DrawFireHalls(sim);
             DrawTides(sim);
+            MoveFloor(sim);
+            DrawDevices(sim);
+            DrawPortals(sim);
+            DrawLampLight(sim);
             Match(_workBacks, _worksShown, _art.Square, "Work back", EffectOrder + 10);
             Match(_workFills, _worksShown, _art.Square, "Work progress", EffectOrder + 11);
         }
@@ -69,10 +75,13 @@ namespace DungeonCrawlers.Game
             fill.transform.localScale = new Vector3(1.5f * progress, 0.16f, 1f);
         }
 
+        /// <summary>Whatever runs through halls: fire, boulders, waves or cannon balls. The floor shows it before it comes.</summary>
         private void DrawFireHalls(CombatSim sim)
         {
-            int halls = sim.Map?.FireHalls.Count ?? 0, flames = 0;
-            Match(_vents, halls, null, "Bellows", FloorOrder + 5);
+            int halls = sim.Map?.FireHalls.Count ?? 0, pieces = 0;
+            SweepKind kind = halls > 0 ? sim.Map.Design.Sweep : SweepKind.Fire;
+            bool hasMouth = kind == SweepKind.Fire || kind == SweepKind.Cannon;
+            Match(_vents, hasMouth ? halls : 0, null, "Bellows", FloorOrder + 5);
             Match(_embers, halls, _art.Square, "Embers", GroundOrder + 3);
             for (int i = 0; i < halls; i++)
             {
@@ -80,9 +89,14 @@ namespace DungeonCrawlers.Game
                 Vector2 min = hall.Min.ToUnity(), size = hall.Max.ToUnity() - min;
                 Vector2 way = (hall.IsSideways ? Vector2.right : Vector2.up) * (hall.IsReversed ? -1f : 1f);
                 Vector2 bellows = min + size * 0.5f - way * hall.Length * 0.5f;
+                float width = hall.IsSideways ? size.y : size.x, turn = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg - 90f;
                 bool isLit = hall.Warning > 0f || hall.Front >= 0f;
-                _vents[i].sprite = _art.Vent[isLit ? 1 : 0];
-                _vents[i].transform.position = bellows + way * 1.6f;
+                if (hasMouth)
+                {
+                    _vents[i].sprite = kind == SweepKind.Cannon ? _art.Cannon[isLit ? 1 : 0] : _art.Vent[isLit ? 1 : 0];
+                    _vents[i].transform.position = bellows + way * (kind == SweepKind.Cannon ? 1.2f : 1.6f);
+                    _vents[i].transform.rotation = Quaternion.Euler(0f, 0f, kind == SweepKind.Cannon ? turn : 0f);
+                }
 
                 // The floor glows brighter and brighter before the fire comes, for as long as it is still ahead.
                 float done = Mathf.Max(0f, hall.Front), left = hall.Length - done;
@@ -90,30 +104,85 @@ namespace DungeonCrawlers.Game
                 Vector2 middle = bellows + way * (done + left * 0.5f);
                 _embers[i].transform.position = middle;
                 _embers[i].transform.localScale = hall.IsSideways ? new Vector3(left, size.y, 1f) : new Vector3(size.x, left, 1f);
-                Color glow = Embers;
+                // A wave does no harm to the party.
+                Color glow = kind == SweepKind.Wave ? Foam : Embers;
                 glow.a = hall.Front >= 0f ? 0.3f : 0.06f + 0.24f * (1f - hall.Warning) + 0.05f * Mathf.Sin(sim.Time * 20f);
+                if (kind == SweepKind.Wave) glow.a *= 0.45f;
                 _embers[i].color = glow;
-                if (hall.Front < 0f) continue;
-
-                float width = hall.IsSideways ? size.y : size.x;
-                Vector2 across = new Vector2(way.y, way.x);
-                Sprite[] frames = Fx.Flame;
-                for (int row = 0; row < 3; row++)
-                for (float at = 0.4f; at < width; at += 0.8f)
+                switch (kind)
                 {
-                    float along = hall.Front - row * 0.7f;
-                    if (along < 0f) continue;
-                    if (flames == _flames.Count) _flames.Add(NewRenderer(null, "Flame"));
-                    SpriteRenderer flame = _flames[flames++];
-                    Vector2 foot = bellows + way * along + across * (at - width * 0.5f + (row % 2) * 0.35f) - new Vector2(0f, 0.3f);
-                    flame.sprite = frames[(int)(sim.Time * FlamesPerSecond + at * 5f + row * 3) % (frames.Length - 1)];
-                    flame.transform.position = foot;
-                    flame.transform.localScale = Vector3.one * (row == 0 ? 2f : row == 1 ? 1.6f : 1.1f);
-                    flame.sortingOrder = OrderFor(foot);
+                    case SweepKind.Boulder when isLit:
+                        // They tremble before they roll.
+                        int stones = Mathf.CeilToInt(width / _art.Boulder[0].bounds.size.x);
+                        for (int k = 0; k < stones; k++)
+                        {
+                            float ahead = Mathf.Max(1.2f, hall.Front - (k * 5 % 3) * 0.5f), aside = (k + 0.5f) * width / stones - width * 0.5f;
+                            Vector2 place = bellows + way * ahead + new Vector2(way.y, way.x) * aside + new Vector2(hall.Front < 0f ? 0.06f * Mathf.Sin(sim.Time * 50f + k) : 0f, 0f);
+                            AddSweeper(ref pieces, _art.Boulder[((int)(done * 1.1f) + k) % _art.Boulder.Length], place, 1f, 0f, OrderFor(place - new Vector2(0f, 1f)));
+                        }
+
+                        break;
+                    case SweepKind.Wave when hall.Front >= 0f:
+                        DrawWave(sim, hall, bellows, way, width, turn, ref pieces);
+                        break;
+                    case SweepKind.Cannon when hall.Front >= 0f:
+                        int balls = Mathf.Max(1, Mathf.RoundToInt(width / 1.5f));
+                        for (int k = 0; k < balls; k++)
+                        {
+                            Vector2 ball = bellows + way * hall.Front + new Vector2(way.y, way.x) * ((k + 0.5f) * width / balls - width * 0.5f);
+                            AddSweeper(ref pieces, _art.CannonBall, ball, 1.1f, 0f, OrderFor(ball) + 1);
+                        }
+
+                        break;
+                    case SweepKind.Fire when hall.Front >= 0f:
+                        DrawFlames(sim, hall, bellows, way, width, ref pieces);
+                        break;
                 }
             }
 
-            Match(_flames, flames, null, "Flame", 0);
+            Match(_flames, pieces, null, "Flame", 0);
+        }
+
+        private void AddSweeper(ref int count, Sprite sprite, Vector2 position, float scale, float angle, int order)
+        {
+            if (count == _flames.Count) _flames.Add(NewRenderer(null, "Flame"));
+            SpriteRenderer view = _flames[count++];
+            view.sprite = sprite;
+            view.transform.position = position;
+            view.transform.localScale = Vector3.one * scale;
+            view.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            view.sortingOrder = order;
+        }
+
+        private void DrawFlames(CombatSim sim, FireHall hall, Vector2 bellows, Vector2 way, float width, ref int count)
+        {
+            Vector2 across = new Vector2(way.y, way.x);
+            Sprite[] frames = Fx.Flame;
+            for (int row = 0; row < 3; row++)
+            for (float at = 0.4f; at < width; at += 0.8f)
+            {
+                float along = hall.Front - row * 0.7f;
+                if (along < 0f) continue;
+                Vector2 foot = bellows + way * along + across * (at - width * 0.5f + (row % 2) * 0.35f) - new Vector2(0f, 0.3f);
+                AddSweeper(ref count, frames[(int)(sim.Time * FlamesPerSecond + at * 5f + row * 3) % (frames.Length - 1)], foot, row == 0 ? 2f : row == 1 ? 1.6f : 1.1f, 0f, OrderFor(foot));
+            }
+        }
+
+        /// <summary>A long crest across the hall, and lower ones behind it.</summary>
+        private void DrawWave(CombatSim sim, FireHall hall, Vector2 bellows, Vector2 way, float width, float turn, ref int count)
+        {
+            Vector2 across = new Vector2(way.y, way.x);
+            for (int row = 0; row < 3; row++)
+            {
+                float along = hall.Front - row * 1.1f - 1.2f;
+                if (along < 0f) continue;
+                Sprite crest = _art.Crest[((int)(sim.Time * FlamesPerSecond * 0.6f) + row * 2) % _art.Crest.Length];
+                for (float at = 0.5f; at < width; at += 1f)
+                {
+                    Vector2 foot = bellows + way * along + across * (at - width * 0.5f);
+                    AddSweeper(ref count, crest, foot, 1f, turn, OrderFor(foot) + 40);
+                }
+            }
         }
 
         /// <summary>The water creeps over the stones of a path before it takes them.</summary>
@@ -157,7 +226,9 @@ namespace DungeonCrawlers.Game
                     return true;
                 case SimEventType.FireStarted:
                     _shakeUntil = Time.time + 0.25f;
-                    Fill(Fx.Burst(Element.Fire), position, simEvent.Radius, 6, 0.5f, 0.1f);
+                    bool isHot = sim.Map.Design.Sweep == SweepKind.Fire || sim.Map.Design.Sweep == SweepKind.Cannon;
+                    if (isHot) Fill(Fx.Burst(Element.Fire), position, simEvent.Radius, 6, 0.5f, 0.1f);
+                    else Fill(Fx.Puff(Element.Dust), position, simEvent.Radius, 6, 0.5f, 0.1f);
                     return true;
                 case SimEventType.BossWeakened:
                     Wave(position, UiKit.Gold, 0.9f, 0.4f, 9f);
@@ -170,7 +241,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.CausewayGone:
                     return true;
                 default:
-                    return false;
+                    return ReadDeviceEvent(sim, simEvent);
             }
         }
     }

@@ -528,6 +528,61 @@ namespace DungeonCrawlers.Sim
         public float SecondsBetweenSinkings = 9f;
         public float SinkingWarning = 7f;
 
+        /// <summary>Boulders, waves and cannons run at their own speed, and take their own share of an enemy's health.</summary>
+        public float BoulderSpeed = 11f;
+        public float BoulderEnemyShare = 0.9f;
+        public float WaveSpeed = 10f;
+        public float WaveEnemyShare = 0.25f;
+        public float CannonSpeed = 34f;
+        public float CannonWarning = 1f;
+        public float CannonEnemyShare = 0.75f;
+        public float CannonBossShare = 0.035f;
+
+        /// <summary>Share of its health a boss loses for each seal, and how many dead each of them wakes.</summary>
+        public float SealSeconds = 4f;
+        public float SealShare = 0.08f;
+        public int SealDead = 7;
+
+        /// <summary>Seconds to break a clutch, until the first and between two of them hatch, and how many come out.</summary>
+        public float ClutchSeconds = 1.8f;
+        public float FirstHatching = 45f;
+        public float SecondsBetweenHatchings = 13f;
+        public int ClutchSize = 9;
+
+        public float CrystalSeconds = 0.4f;
+        public float CrystalRest = 16f;
+        public float CrystalReach = 9f;
+        public float CrystalHold = 3f;
+
+        public float LeverSeconds = 0.4f;
+        public float LeverRest = 9f;
+        public float SluiceSeconds = 3f;
+
+        /// <summary>Seconds until a brazier on a dark map burns again.</summary>
+        public float BrazierRest = 20f;
+
+        /// <summary>Units in a second that a belt or river carries everyone. A party walks a little faster than that.</summary>
+        public float FlowSpeed = 2.4f;
+
+        /// <summary>How quickly the party gets its way on ice. Lower is more slippery.</summary>
+        public float IceGrip = 1.7f;
+
+        /// <summary>Seconds each of two paths is gone, and both are there.</summary>
+        public float TideGone = 13f;
+        public float TideBoth = 6f;
+        public float TideWarning = 5f;
+
+        public float PortalReach = 1.1f;
+        public float PortalRest = 4f;
+
+        /// <summary>Seconds the great lamp takes for one turn, and what its light does in a second, as shares of all health.</summary>
+        public float BeamTurn = 15f;
+        public float BeamReach = 46f;
+        public float BeamDegrees = 16f;
+        public float BeamEnemyShare = 0.9f;
+        public float BeamBossShare = 0.015f;
+        public float BeamHeal = 0.05f;
+
         /// <summary>Share of its health a boss loses when the great puzzle is solved.</summary>
         public float WeakenedShare = 0.3f;
 
@@ -1108,6 +1163,10 @@ namespace DungeonCrawlers.Sim
         public float TorchLight = 6.5f;
         public float TorchGlow = 2.5f;
         public float TorchSeconds = 15f;
+
+        /// <summary>The same on a map that is always dark.</summary>
+        public float LongTorchSeconds = 40f;
+        public float LongDarkDamageTaken = 0.85f;
         public int Braziers = 4;
         public float BrazierReach = 1.6f;
 
