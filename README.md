@@ -82,7 +82,7 @@ With two prestige classes, a hero keeps the button, the automatic ability and th
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 
-The game opens on a main menu with Play and Quit. Pausing a run offers Resume, Leave the run and Quit game. Leaving or quitting ends the run but keeps the gold and experience it earned. The game also pauses by itself when it goes to the background.
+The game opens on a main menu with Play, Sound and Quit. Play shows three saves, each with its party, deepest depth, heroes and gold. Pick one to play it, or an empty one for a new game. Delete empties a save for good, after a question. Pausing a run offers Resume, Leave the run and Quit game. Leaving or quitting ends the run but keeps the gold and experience it earned. The game also pauses by itself when it goes to the background.
 
 When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
 
@@ -468,9 +468,9 @@ A hero wears one trinket, which only works while they stand in the right place. 
 
 A Diamond has one hero in front, two in the middle and one at the back. A Square has two in front and two at the back. A Snake has a first, two in the middle and a last.
 
-Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
+Progress is saved in Unity's persistent data folder: `profile.json` is the first save, `profile-2.json` and `profile-3.json` are the others, and each has a backup that ends in `.old`. Deleting a save in the game removes its files. Runs that used the stress test earn nothing.
 
-The same folder holds `runs.jsonl`, a history with one line per run: party, depth, result, shrines and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
+The same folder holds `runs.jsonl`, a history with one line per run: which save, party, depth, result, shrines and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
 
 ## Code
 
