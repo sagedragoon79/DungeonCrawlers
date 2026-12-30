@@ -12,6 +12,7 @@ namespace DungeonCrawlers.Game
         private const float MiniMapSeconds = 0.1f;
 
         private static readonly Color32 Unknown = new Color32(0, 0, 0, 0);
+        private static readonly Color32 Blocked = new Color32(0x3a, 0x44, 0x66, 0xff);
         private static readonly Color32 Seen = new Color32(0x5a, 0x69, 0x88, 0xff);
         private static readonly Color32 InSight = new Color32(0x8b, 0x9b, 0xb4, 0xff);
         private static readonly Color32 PartyDot = new Color32(0x63, 0xc7, 0x4d, 0xff);
@@ -55,11 +56,18 @@ namespace DungeonCrawlers.Game
             for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
                 _miniMapPixels[y * map.Width + x] = !map.IsFloor(x, y) ? Unknown
+                    : map.FurnitureAt(x, y) != Furniture.None && map.IsExplored(x, y) ? Blocked
                     : map.IsVisible(x, y) ? InSight : map.IsExplored(x, y) ? Seen : Unknown;
 
             foreach (MapDoor door in map.Doors)
                 if (!door.IsOpen && door.IsFound) Fill(map, door.Cells, DoorDot);
 
+            // A path that is about to sink blinks.
+            foreach (Causeway causeway in map.Causeways)
+                if (causeway.IsSinking && !causeway.IsGone && sim.Time % 1f < 0.5f)
+                    foreach (System.Numerics.Vector2 stone in map.StonesOf(causeway)) Mark(map, stone, SpringDot, 0);
+            foreach (Tomb tomb in sim.Tombs)
+                if (!tomb.IsOpen && map.IsExploredAt(tomb.Position)) Mark(map, tomb.Position, TreasureDot, 0);
             foreach (MapGate gate in map.Gates)
                 if (gate.IsShut) Fill(map, gate.Cells, BarsDot);
             if (sim.SpringIsFound && !sim.SpringIsDry) Mark(map, sim.SpringPosition.Value, SpringDot, 1);
@@ -126,7 +134,7 @@ namespace DungeonCrawlers.Game
 
         private void Mark(DungeonMap map, System.Numerics.Vector2 position, Color32 color, int reach)
         {
-            System.Numerics.Vector2 cell = position + map.HalfSize;
+            System.Numerics.Vector2 cell = position - map.Corner;
             for (int y = Mathf.Max(0, (int)cell.Y - reach); y <= Mathf.Min(map.Height - 1, (int)cell.Y + reach); y++)
             for (int x = Mathf.Max(0, (int)cell.X - reach); x <= Mathf.Min(map.Width - 1, (int)cell.X + reach); x++)
                 _miniMapPixels[y * map.Width + x] = color;
@@ -139,6 +147,32 @@ namespace DungeonCrawlers.Game
             switch (simEvent.Type)
             {
                 // The banner has room for about 46 letters.
+                case SimEventType.RoomFound:
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, sim.Map.Rooms[simEvent.Subject].Special.Name);
+                    return true;
+                case SimEventType.DesignedMapEntered:
+                    DesignedMap design = sim.Map.Design;
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, $"{design.Name}: {design.Hint}");
+                    return true;
+                case SimEventType.TombOpened:
+                    Call("The dead wake!", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.TombCalled:
+                    Call("A tomb breaks open", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.WebCut:
+                    Call("The way is free", MapInfo.Secret, simEvent);
+                    return true;
+                case SimEventType.CausewaySinks:
+                    ShowBanner(_kit.Art.PuzzleMark, MapInfo.Spring, "The water rises! A path will close.");
+                    return true;
+                case SimEventType.BossWeakened:
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, "The light burns the master of this place!");
+                    return true;
+                case SimEventType.FireWarned:
+                case SimEventType.FireStarted:
+                case SimEventType.CausewayGone:
+                    return true;
                 case SimEventType.KeyFound:
                     ShowBanner(_kit.Art.Key, UiKit.Gold, "A key! It must fit a locked door somewhere.");
                     return true;

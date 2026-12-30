@@ -452,6 +452,7 @@ namespace DungeonCrawlers.Sim
                 if (EnemyCount == _enemies.Length) EnemyCount--;
                 Vector2 entrance = FindSpawnPoint();
                 AddEnemy(EnemyType.Boss, entrance);
+                if (BossIsWeakened) Weaken(ref _enemies[EnemyCount - 1]);
                 Emit(SimEventType.BossArrived, entrance, Vector2.Zero, Config.Boss.Radius, 0);
             }
 

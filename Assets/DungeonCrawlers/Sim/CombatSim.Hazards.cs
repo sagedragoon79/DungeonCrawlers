@@ -27,6 +27,8 @@ namespace DungeonCrawlers.Sim
 
         private void PlacePillars()
         {
+            // What stands on a map drawn by hand is part of the drawing.
+            if (Map?.Design != null) return;
             // On a map they stand in the great hall.
             Vector2 half = Map == null ? Config.RoomHalfSize : new Vector2(Map.Plan.HallWidth, Map.Plan.HallHeight) * 0.5f;
             // Not every spot is free, so this can end with fewer pillars than asked for.

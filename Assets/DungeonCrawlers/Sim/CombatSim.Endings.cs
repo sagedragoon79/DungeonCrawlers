@@ -26,8 +26,7 @@ namespace DungeonCrawlers.Sim
         private float _lowerChestAt = float.PositiveInfinity;
         private int _chestsAbove;
 
-        /// <summary>Where the run began. <see cref="SimConfig.Dungeon"/> changes when the party goes deeper.</summary>
-        public Dungeon FirstDungeon { get; }
+        /// <summary>The one of the first floor. <see cref="SimConfig.BossIndex"/> changes when the party goes deeper.</summary>
         public DungeonBoss FirstBoss { get; }
 
         /// <summary>1 until the party goes down through a gate.</summary>
@@ -59,11 +58,10 @@ namespace DungeonCrawlers.Sim
         public int WardensBeaten { get; private set; }
         public bool CanGoDeeper => Floor < Config.MaxFloors;
 
-        /// <summary>Where the stairs down lead.</summary>
-        public Dungeon NextDungeon => Dungeon.All[((int)Config.Dungeon.Kind + 1) % Dungeon.All.Count];
-
-        /// <summary>Who waits there.</summary>
-        public DungeonBoss NextBoss => NextDungeon.Bosses[Math.Min(Config.BossIndex, NextDungeon.Bosses.Count - 1)];
+        /// <summary>Who waits at the end of the stairs. Never the same one twice in a row, except that a map drawn by hand is made for the first.</summary>
+        public DungeonBoss NextBoss => Config.Dungeon.Bosses[NextBossIndex];
+        private int NextBossIndex =>
+            Config.HasDesignedMaps && Config.Map != null && DesignedMap.For(Config.Dungeon.Kind, Config.Depth + Floor) != null ? 0 : (Config.BossIndex + 1) % Config.Dungeon.Bosses.Count;
 
         /// <summary>When the boss of this floor arrives, on the clock of the whole run.</summary>
         public float BossArrivesAt => _floorStart + (Floor == 1 ? Config.BossSeconds : Config.LowerFloorSeconds);
@@ -89,13 +87,14 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>
-        /// Takes the stairs down into the next dungeon with all upgrades. Its enemies are tougher, its boss doubles
+        /// Takes the stairs further down in the same dungeon with all upgrades. Its enemies are tougher, its boss doubles
         /// the sack, and a party that falls there loses the sack.
         /// </summary>
         public void GoDeeper()
         {
             if (!AtGate || !CanGoDeeper) return;
             GatherItems();
+            int boss = NextBossIndex;
             Floor++;
             AtGate = IsEscaping = false;
             WardenCame = WardenBeaten = false;
@@ -103,13 +102,14 @@ namespace DungeonCrawlers.Sim
             _lowerChestAt = Time + Config.LowerChestSeconds;
             ClearFloor();
 
-            NextDungeon.ReplaceIn(Config);
+            Config.BossIndex = boss;
+            Config.Dungeon.ReplaceIn(Config);
+            PartyPosition = PreviousPartyPosition = Vector2.Zero;
             BuildMap();
             _grid = new SpatialGrid(Config.RoomHalfSize, GridCellSize);
             _grid.Rebuild(_enemies, EnemyCount);
             PlacePillars();
             PlacePuzzle();
-            PartyPosition = PreviousPartyPosition = Vector2.Zero;
             _trail = NewTrail();
             for (int i = 0; i < PartySize; i++)
             {

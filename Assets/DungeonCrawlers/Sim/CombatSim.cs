@@ -52,7 +52,6 @@ namespace DungeonCrawlers.Sim
             _treasureRandom = new SimRandom(~seed);
             _techniqueRandom = new SimRandom(seed ^ 0x5EA3);
             _endingRandom = new SimRandom(seed ^ 0x3D07);
-            FirstDungeon = config.Dungeon;
             FirstBoss = config.BossHere;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _runeRandom = new SimRandom(seed ^ 0x7A55);

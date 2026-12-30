@@ -41,6 +41,7 @@ namespace DungeonCrawlers.Game
 
         /// <summary>The deepest open depth when the run began.</summary>
         private int _deepestBefore;
+        private Dungeon _newestBefore;
         private int _menuClosedFrame = -1;
 
         public CombatSim Sim { get; private set; }
@@ -268,10 +269,16 @@ namespace DungeonCrawlers.Game
             Record();
             _profile.Keep(Sim);
             // Compared with the start, because a pause during the escape has already saved the new depth.
-            bool openedDepth = _profile.Data.DeepestDepth > _deepestBefore;
-            if (openedDepth) _profile.ChangeDepth(1);
+            Dungeon dungeon = _profile.ChosenDungeon;
+            string opened = _profile.NewestDungeon != _newestBefore ? $"{_profile.NewestDungeon.Name} is open! " : "";
+            if (_profile.DeepestIn(dungeon) > _deepestBefore)
+            {
+                _profile.ChangeDepth(1);
+                opened = $"Depth {_profile.Data.ChosenDepth} is open! " + opened;
+            }
+
             Save();
-            _hud.Menus.ShowEnd(Sim, _profile, openedDepth);
+            _hud.Menus.ShowEnd(Sim, _profile, opened);
         }
 
         private void Save()
@@ -308,7 +315,8 @@ namespace DungeonCrawlers.Game
         {
             Sim = _profile.StartRun(_demo?.NewConfig() ?? new SimConfig(), System.Environment.TickCount);
             Sim.Formation = _formation;
-            _deepestBefore = _profile.Data.DeepestDepth;
+            _deepestBefore = _profile.DeepestIn(_profile.ChosenDungeon);
+            _newestBefore = _profile.NewestDungeon;
             _runFinished = false;
             _paused = false;
             _celebrating = false;

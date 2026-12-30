@@ -170,7 +170,7 @@ namespace DungeonCrawlers.Game
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
-            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern", "Quests" };
+            string[] places = { "Dungeons", "Blacksmith", "Training", "Guild", "Tavern", "Quests" };
             for (int i = 0; i < places.Length; i++)
             {
                 game.Menus.OpenPlace(i);
@@ -342,7 +342,7 @@ namespace DungeonCrawlers.Game
             yield return Capture("Oaths");
             // Gold and experience only differ from the second depth on.
             Profile.ChangeDepth(1);
-            _game.Menus.OpenPlace(0);
+            _game.Menus.OpenGate();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("PartySworn");
             Profile.ChangeDepth(-1);
@@ -382,7 +382,7 @@ namespace DungeonCrawlers.Game
         private IEnumerator TourTechniques()
         {
             var party = (HeroProgress[])Profile.Party.Clone();
-            _game.Menus.OpenPlace(0);
+            _game.Menus.OpenGate();
             _game.Menus.ShowTechniques(Array.ConvertAll(party, h => h.Type), null, () => { });
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Techniques");
@@ -587,9 +587,11 @@ namespace DungeonCrawlers.Game
         private IEnumerator TourDungeons()
         {
             _touring = _explores = true;
+            Dungeon first = Profile.ChosenDungeon;
             int start = Profile.Data.ChosenDepth;
             for (int i = 0; i < Dungeon.All.Count; i++)
             {
+                Profile.ChooseDungeon(Dungeon.All[i]);
                 Profile.ChangeDepth(Dungeon.All.Count + 1 + i - Profile.Data.ChosenDepth);
                 yield return StartWithPuzzle((PuzzleKind)(i % PuzzleKinds));
                 CombatSim sim = _game.Sim;
@@ -604,6 +606,7 @@ namespace DungeonCrawlers.Game
                 yield return CaptureCharges(sim);
             }
 
+            Profile.ChooseDungeon(first);
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
             _touring = _explores = false;
         }

@@ -39,7 +39,7 @@ namespace DungeonCrawlers.Sim
             Puzzle = null;
             if (Map?.PuzzleRoom == null) return;
             // The Oath of the Long Road leaves only one formation.
-            List<PuzzleKind> kinds = Config.Map.Puzzles.Where(k => k != PuzzleKind.Plates || !Config.Rules.Contains(RunRule.LongRoad)).ToList();
+            List<PuzzleKind> kinds = Map.Plan.Puzzles.Where(k => k != PuzzleKind.Plates || !Config.Rules.Contains(RunRule.LongRoad)).ToList();
             if (kinds.Count == 0) return;
             List<PuzzleKind> fresh = kinds.Where(k => !_puzzles.Exists(p => p.Kind == k)).ToList();
             if (fresh.Count > 0) kinds = fresh;
@@ -122,6 +122,7 @@ namespace DungeonCrawlers.Sim
         private void Solve()
         {
             Puzzle.IsSolved = true;
+            if (Map?.Design != null && Map.Design.Mirrors > 0) WeakenBoss();
             Emit(SimEventType.PuzzleSolved, Puzzle.Position, Vector2.Zero, 2.5f, (int)Puzzle.Kind);
             _chests.Add(new Chest(Config.PuzzleChest, ClampToRoom(Puzzle.ChestPlace, 1f)));
             Emit(SimEventType.ChestAppeared, _chests[_chests.Count - 1].Position, Vector2.Zero, 1f, _chests.Count - 1);

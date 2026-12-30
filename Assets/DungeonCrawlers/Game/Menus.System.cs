@@ -65,6 +65,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _questScreen) _leaveQuests();
             else if (_open == _musicScreen) _leaveMusic();
             else if (_open == _oathScreen) Show(_gateScreen, _start);
+            else if (_open == _gateScreen) OpenDungeons();
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();
             // An upgrade has to be chosen, so there is no way back from the cards. The same goes for the gate.
             else if (_open != _upgradeScreen && _open != _exitScreen) Show(_townScreen, _places[0].Button);
