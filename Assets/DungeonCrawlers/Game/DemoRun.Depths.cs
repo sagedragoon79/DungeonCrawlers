@@ -52,6 +52,8 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < 100; i++)
             {
                 _game.StartRun();
+                // A Torn Map would open every picture with the news of a secret passage.
+                foreach (Hero hero in _game.Sim.Heroes) hero.Stats.TornMap = 0f;
                 if (fits(_game.Sim)) break;
                 if (i == 99) Debug.LogWarning($"DEMO found no fitting map of {dungeon.Name} at depth {depth}");
                 yield return new WaitForSecondsRealtime(0.02f);

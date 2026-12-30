@@ -216,7 +216,7 @@ namespace DungeonCrawlers.Game
 
             for (int i = 0; i < _lightPixels.Length; i++)
                 if (_lightRay[i] >= 0)
-                    _lightPixels[i].a = (byte)(255f * _lightShare[i] * Mathf.Clamp01((_lightReach[_lightRay[i]] - _lightAway[i]) * LightDetail + 0.5f));
+                    _lightPixels[i].a = (byte)(255f * _lightShare[i] * Mathf.Clamp01((_lightReach[_lightRay[i]] - _lightAway[i]) * LightDetail - 0.5f));
             _lightTexture.SetPixels32(_lightPixels);
             _lightTexture.Apply(false);
             _light.transform.rotation = Quaternion.Euler(0f, 0f, sim.BeamAngle * Mathf.Rad2Deg);
