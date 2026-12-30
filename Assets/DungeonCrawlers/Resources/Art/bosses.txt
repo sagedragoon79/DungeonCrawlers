@@ -1,0 +1,5 @@
+BoneKing 1 1 96 96 48 48 4
+Broodmother 393 1 96 96 48 48 4
+CinderGolem 1 99 96 96 48 48 4
+MireQueen 393 99 96 96 48 48 4
+PaleLich 1 197 96 96 48 48 4

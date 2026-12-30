@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Game
             {
                 Dungeon next = sim.NextDungeon;
                 _deeperCard.Subtitle.text = $"Floor {sim.Floor + 1}: {next.Name}";
-                _deeperCard.Body.text = $"Beat {next.BossName} to double the sack and win another hoard. Fall, and the sack is lost.\n\n" +
+                _deeperCard.Body.text = $"Beat {sim.NextBoss.Name} to double the sack and win another hoard. Fall, and the sack is lost.\n\n" +
                                         "Enemies are tougher. Upgrades stay, and the party rests on the stairs.";
             }
             else
@@ -56,7 +56,7 @@ namespace DungeonCrawlers.Game
         /// <summary>What became of the bosses and their hoards, for the end of a run.</summary>
         private static string DescribeBosses(CombatSim sim, string opened)
         {
-            string beaten = sim.BossesBeaten > 1 ? $"{sim.BossesBeaten} bosses are defeated." : $"{sim.FirstDungeon.BossName} is defeated.";
+            string beaten = sim.BossesBeaten > 1 ? $"{sim.BossesBeaten} bosses are defeated." : $"{sim.FirstBoss.Name} is defeated.";
             return sim.Outcome != RunOutcome.Won && sim.Sack >= 1f ? $"{beaten} {opened}The sack with {sim.Sack:N0} gold is lost." : beaten + " " + opened;
         }
     }

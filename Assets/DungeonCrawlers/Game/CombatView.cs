@@ -578,7 +578,7 @@ namespace DungeonCrawlers.Game
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
                 bool isBoss = enemy.Type == EnemyType.Boss;
-                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
+                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.BossHere.Type]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
                 view.sprite = enemy.IsAsleep ? _art.SleepingEnemies[type] ?? frames[0] : enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
                 // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.

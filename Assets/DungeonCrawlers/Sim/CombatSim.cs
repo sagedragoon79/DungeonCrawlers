@@ -53,6 +53,7 @@ namespace DungeonCrawlers.Sim
             _techniqueRandom = new SimRandom(seed ^ 0x5EA3);
             _endingRandom = new SimRandom(seed ^ 0x3D07);
             FirstDungeon = config.Dungeon;
+            FirstBoss = config.BossHere;
             _shrineRandom = new SimRandom(seed ^ 0x3C19);
             _runeRandom = new SimRandom(seed ^ 0x7A55);
             _lootRandom = new SimRandom(seed ^ 0x2C6F);
@@ -350,7 +351,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <param name="biter">Index of the enemy that has to touch the hero for this, or -1.</param>
-        private void HurtHero(int index, float damage, HurtBy source, int biter = -1)
+        private void HurtHero(int index, float damage, HurtBy source, DamageKind kind, int biter = -1)
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;

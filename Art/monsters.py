@@ -310,7 +310,7 @@ def soullantern(f=0):
     for x in(9,22): s.rows(8,[(x,x)]*12,(25,24,24,23),edge=False)
     s.px(INK,(14,14),(17,14),(15,17),(16,17)); return s.done()
 
-# In the order of EnemyType, DungeonKind and CompanionType.
+# In the order of EnemyType, BossType and CompanionType.
 ENEMIES=dict(Skeleton=skeleton,Bat=bat,Archer=archer,Slime=slime,Slimelet=slimelet,Brute=brute,Spiderling=spiderling,Webspinner=webspinner,Imp=imp,
     Ember=ember,Boar=boar,Sporecap=sporecap,WitchDoctor=shaman,Shieldbearer=shieldbearer,Wraith=wraith,Necromancer=necromancer,Gravewarden=gravewarden,Egg=egg,SoulLantern=soullantern)
 # Eyes in pose 0 of everyone who can lie around a key: left, top, right and bottom, the colour of the lid and that of the line below it.
@@ -324,5 +324,5 @@ def asleep(name):
     s=ENEMIES[name](0); boxes,lid,line=EYES[name]
     for x0,y0,x1,y1 in boxes: s.g[y0:y1,x0:x1+1]=lid; s.g[y1,x0:x1+1]=line
     return s
-BOSSES=dict(Crypt=boneking,Caverns=broodmother,Forge=golem,Marsh=mirequeen,Sanctum=palelich)
+BOSSES=dict(BoneKing=boneking,Broodmother=broodmother,CinderGolem=golem,MireQueen=mirequeen,PaleLich=palelich)
 COMPANIONS=dict(Wolf=wolf,Skeleton=servant)

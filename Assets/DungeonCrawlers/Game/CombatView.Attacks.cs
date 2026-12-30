@@ -81,7 +81,7 @@ namespace DungeonCrawlers.Game
                 EnemyShot shot = shots[i];
                 // Only a boss's shots go through heroes.
                 Sprite[] frames = shot.Slow > 0f ? _art.Attacks.Web
-                    : shot.Pierces ? _art.Attacks.BossShot(sim.Config.Dungeon.Kind) : _art.Attacks.Arrow;
+                    : shot.Pierces ? _art.Attacks.BossShot(sim.Config.BossHere.Type) : _art.Attacks.Arrow;
                 _enemyShots[i].sprite = Flicker(frames, ShotFramesPerSecond, i);
                 _enemyShots[i].transform.SetPositionAndRotation(
                     Vector2.Lerp(shot.PreviousPosition.ToUnity(), shot.Position.ToUnity(), blend),
@@ -156,7 +156,7 @@ namespace DungeonCrawlers.Game
 
         /// <summary>The Bone King's rings, which bring up bones instead of fire.</summary>
         private static bool IsBoneRing(CombatSim sim, float radius) =>
-            !sim.IsEscaping && sim.Config.Dungeon.Kind == DungeonKind.Crypt && Mathf.Approximately(radius, sim.Config.BossRingRadius);
+            !sim.IsEscaping && sim.Config.BossHere.Type == BossType.BoneKing && Mathf.Approximately(radius, sim.Config.BossRingRadius);
 
         /// <summary>Rocks from the ceiling and the fireballs of imps are seen on their way down.</summary>
         private void DrawFalling(CombatSim sim, in Hazard hazard, ref int falling)
@@ -291,14 +291,14 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>What a boss's shots are made of.</summary>
-        private static Element ShotElementOf(DungeonKind kind)
+        private static Element ShotElementOf(BossType kind)
         {
             switch (kind)
             {
-                case DungeonKind.Caverns: return Element.Smoke;
-                case DungeonKind.Forge: return Element.Fire;
-                case DungeonKind.Marsh: return Element.Nature;
-                case DungeonKind.Sanctum: return Element.Shadow;
+                case BossType.Broodmother: return Element.Smoke;
+                case BossType.CinderGolem: return Element.Fire;
+                case BossType.MireQueen: return Element.Nature;
+                case BossType.PaleLich: return Element.Shadow;
                 default: return Element.Bone;
             }
         }
@@ -310,13 +310,13 @@ namespace DungeonCrawlers.Game
             _nextGather = _time + GatherSeconds;
             const float seconds = 0.35f;
             Vector2 way = OnCircle(UnityEngine.Random.Range(0f, 360f)) * (sim.Config.Boss.Radius * 2.2f);
-            Play(Fx.Spark(ShotElementOf(sim.Config.Dungeon.Kind)), position + way, seconds, velocity: way * (-0.75f / seconds), isMinor: true);
+            Play(Fx.Spark(ShotElementOf(sim.Config.BossHere.Type)), position + way, seconds, velocity: way * (-0.75f / seconds), isMinor: true);
         }
 
         /// <param name="direction">Zero when the shots go in all directions.</param>
         private void AddBossShot(CombatSim sim, Vector2 position, Vector2 direction, float radius)
         {
-            Element element = ShotElementOf(sim.Config.Dungeon.Kind);
+            Element element = ShotElementOf(sim.Config.BossHere.Type);
             if (sim.BossAction == BossAction.Spiral)
             {
                 // Many times a second.

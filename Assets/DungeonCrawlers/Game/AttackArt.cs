@@ -38,12 +38,12 @@ namespace DungeonCrawlers.Game
         {
             Arrow = _sheet.Frames("EnemyShot/Arrow");
             Web = _sheet.Frames("EnemyShot/Web");
-            _bossShots = new Sprite[5][];
-            _bossShots[(int)DungeonKind.Crypt] = _sheet.Frames("EnemyShot/Bone");
-            _bossShots[(int)DungeonKind.Caverns] = Web;
-            _bossShots[(int)DungeonKind.Forge] = _sheet.Frames("EnemyShot/Ember");
-            _bossShots[(int)DungeonKind.Marsh] = _sheet.Frames("EnemyShot/Bog");
-            _bossShots[(int)DungeonKind.Sanctum] = _sheet.Frames("EnemyShot/Soul");
+            _bossShots = new Sprite[DungeonBoss.All.Count][];
+            _bossShots[(int)BossType.BoneKing] = _sheet.Frames("EnemyShot/Bone");
+            _bossShots[(int)BossType.Broodmother] = Web;
+            _bossShots[(int)BossType.CinderGolem] = _sheet.Frames("EnemyShot/Ember");
+            _bossShots[(int)BossType.MireQueen] = _sheet.Frames("EnemyShot/Bog");
+            _bossShots[(int)BossType.PaleLich] = _sheet.Frames("EnemyShot/Soul");
             // Radii in hundredths of a unit. A new kind of danger needs its own in Art/attacks.py.
             _edges = Load("Edge/", 95, 100, 130, 160, 180, 220, 230, 250, 300);
             _cracks = Load("Cracks/", 95, 100, 130, 160, 180);
@@ -56,7 +56,7 @@ namespace DungeonCrawlers.Game
             Fireball = _sheet.Frames("Falling");
         }
 
-        public Sprite[] BossShot(DungeonKind kind) => _bossShots[(int)kind];
+        public Sprite[] BossShot(BossType kind) => _bossShots[(int)kind];
 
         /// <summary>The outline of a dangerous circle, grey, or null if none was drawn for this radius.</summary>
         public Sprite Edge(float radius) => For(_edges, radius)?[0];
