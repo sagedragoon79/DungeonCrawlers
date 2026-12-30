@@ -14,7 +14,7 @@ namespace DungeonCrawlers.Game
     /// "-demo folder" to get a screenshot of every screen and formation, then frame times for a full
     /// room in the player log. The game closes by itself.
     /// </summary>
-    public sealed class DemoRun
+    public sealed partial class DemoRun
     {
         private const float SecondsPerFormation = 12f;
 
@@ -136,6 +136,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < config.Shrines.Length; i++) config.Shrines[i].AppearsAt = i * ShrineSeconds;
             // The idol falls asleep when the boss comes.
             if (_seesShrines) config.BossSeconds += 2f * ShrineSeconds;
+            if (_seesDepths) (config.FirstSinking, config.PartySpeed, config.HeroSpeed) = (3f, config.PartySpeed * 2f, config.HeroSpeed * 2f);
             config.Surprises = _surprise.HasValue ? new[] { _surprise.Value } : Array.Empty<SurpriseKind>();
             if (!_surprise.HasValue) return config;
             config.SurprisesAt = new[] { 1f };
@@ -194,6 +195,7 @@ namespace DungeonCrawlers.Game
             yield return TourTechniques();
             yield return TourClasses();
             yield return TourDungeons();
+            yield return TourDepths();
             yield return TourEnding();
             yield return TourSurprises();
             yield return TourChests();
@@ -235,17 +237,7 @@ namespace DungeonCrawlers.Game
                                          wizard.SignatureWait > wizard.Stats.SignatureCooldown - wizard.Stats.SignatureDuration - 1.5f);
             yield return Capture("Abilities");
 
-            float measureFrom = sim.Time + StressWarmupSeconds;
-            yield return PlayUntil(() => sim.Time >= measureFrom);
-            float measureUntil = sim.Time + StressSeconds;
-            yield return PlayUntil(() =>
-            {
-                _frames.Add(Time.unscaledDeltaTime);
-                return sim.Time >= measureUntil;
-            });
-            _frames.Refresh();
-            Debug.Log($"DEMO {sim.EnemyCount} enemies, average {_frames.AverageMilliseconds:0.00} ms, " +
-                      $"slow frames {_frames.SlowMilliseconds:0.00} ms");
+            yield return MeasureFrames("");
             yield return Capture("Stress");
 
             Move = Vector2.zero;
@@ -260,6 +252,23 @@ namespace DungeonCrawlers.Game
             yield return Capture("Defeat");
             yield return TourVictory();
             Application.Quit();
+        }
+
+        /// <summary>Writes how long a frame takes with a full room into the log. <see cref="CombatSim.FillRoom"/> must be on.</summary>
+        private IEnumerator MeasureFrames(string place)
+        {
+            CombatSim sim = _game.Sim;
+            float measureFrom = sim.Time + StressWarmupSeconds;
+            yield return PlayUntil(() => sim.Time >= measureFrom);
+            float measureUntil = sim.Time + StressSeconds;
+            yield return PlayUntil(() =>
+            {
+                _frames.Add(Time.unscaledDeltaTime);
+                return sim.Time >= measureUntil;
+            });
+            _frames.Refresh();
+            Debug.Log($"DEMO {place}{sim.EnemyCount} enemies, average {_frames.AverageMilliseconds:0.00} ms, " +
+                      $"slow frames {_frames.SlowMilliseconds:0.00} ms");
         }
 
         /// <summary>Fills two saves, deletes one of them, and checks that the other one is still whole.</summary>
@@ -851,7 +860,8 @@ namespace DungeonCrawlers.Game
         {
             _spot = spot;
             float limit = _game.Sim.Time + 20f;
-            yield return PlayUntil(() => _game.Sim.Time >= limit || done());
+            // Upgrade cards would cover the picture that comes next.
+            yield return PlayUntil(() => (_game.Sim.Time >= limit || done()) && !(_takesCards && _game.Sim.IsChoosing));
             _spot = null;
         }
 

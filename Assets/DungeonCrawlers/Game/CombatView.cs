@@ -45,6 +45,9 @@ namespace DungeonCrawlers.Game
         private const int MostHitsShown = 3;
         private const float BossRadius = 1.1f;
 
+        /// <summary>Enemies wider than this keep a little away from furniture. See <see cref="BesideFurniture"/>.</summary>
+        private const float StoutRadius = 0.41f;
+
         private const float CurseRingSeconds = 0.08f;
         private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
         private static readonly Color Marked = new Color(0.75f, 1f, 0.4f);
@@ -597,6 +600,7 @@ namespace DungeonCrawlers.Game
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
                 bool isBoss = enemy.Type == EnemyType.Boss;
+                if (sim.Map != null && enemy.Radius > StoutRadius && !sim.Config.StatsFor(enemy.Type).Flies) position = BesideFurniture(sim.Map, position, enemy.Radius);
                 Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.BossHere.Type]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
                 bool isFrog = enemy.FrogTime > 0f;
@@ -620,6 +624,33 @@ namespace DungeonCrawlers.Game
             Match(_dashLanes, lanes, _art.Attacks.DashLane[0], "Dash lane", LaneOrder + 1);
 
             Match(_championRings, champions, _art.Ring, "Champion ring", GroundOrder + 4);
+        }
+
+        /// <summary>
+        /// Pictures of large enemies are wider than what they bump into, so close to a rack or a crystal they are drawn
+        /// a little further away. Between two of them they stay in the middle.
+        /// </summary>
+        private static Vector2 BesideFurniture(DungeonMap map, Vector2 position, float radius)
+        {
+            float reach = radius + Mathf.Min(0.35f, radius * 0.5f);
+            Vector2 place = position - map.Corner.ToUnity();
+            int left = Mathf.Max(0, Mathf.FloorToInt(place.x - reach)), right = Mathf.Min(map.Width - 1, Mathf.FloorToInt(place.x + reach));
+            int bottom = Mathf.Max(0, Mathf.FloorToInt(place.y - reach)), top = Mathf.Min(map.Height - 1, Mathf.FloorToInt(place.y + reach));
+            Vector2 least = Vector2.zero, most = Vector2.zero;
+            for (int y = bottom; y <= top; y++)
+            for (int x = left; x <= right; x++)
+            {
+                Furniture piece = map.FurnitureAt(x, y);
+                if (piece == Furniture.None || piece >= Furniture.Pit) continue;
+                Vector2 away = place - new Vector2(Mathf.Clamp(place.x, x, x + 1f), Mathf.Clamp(place.y, y, y + 1f));
+                float distance = away.magnitude;
+                if (distance >= reach || distance < 0.01f) continue;
+                away *= (reach - distance) / distance;
+                least = Vector2.Min(least, away);
+                most = Vector2.Max(most, away);
+            }
+
+            return position + least + most;
         }
 
         /// <summary>The radius that the picture of this enemy was drawn for.</summary>

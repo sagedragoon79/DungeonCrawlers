@@ -22,7 +22,7 @@ namespace DungeonCrawlers.Game
         {
             _dungeonScreen = Room("Dungeon screen", "Choose a dungeon");
             _dungeonGold = AddHeader(_dungeonScreen);
-            var size = new Vector2(232f, 420f);
+            var size = new Vector2(232f, 432f);
             for (int i = 0; i < _dungeonCards.Length; i++)
             {
                 Dungeon dungeon = Dungeon.All[i];
@@ -70,7 +70,7 @@ namespace DungeonCrawlers.Game
         {
             string facts = $"<color=#8b9bb4>Bosses</color>\n{string.Join("\n", dungeon.Bosses.Select(b => b.Name))}\n\n" +
                 $"<color=#8b9bb4>Weapons:</color> {dungeon.Element}";
-            return dungeon.Weak.Count == 0 ? facts : $"{facts}\n<color=#8b9bb4>Weak to</color> {string.Join(", ", dungeon.Weak)}";
+            return dungeon.Weak.Count == 0 ? facts : $"{facts}\n<color=#8b9bb4>Weak:</color>{(dungeon.Weak.Count > 1 ? "\n" : " ")}{string.Join(", ", dungeon.Weak)}";
         }
 
         /// <summary>"The Crypt" in the middle of a sentence.</summary>
