@@ -128,7 +128,9 @@ namespace DungeonCrawlers.Sim
                 if (Armor > 0) yield return Affix.Armor.Describe(Armor);
                 if (Implicit > 0) yield return OwnAffix.Describe(Implicit);
                 if (ElementDamage > 0) yield return $"{Element} damage +{ElementDamage}%";
-                if (Sockets > 0) yield return Sockets == 1 ? "Holds 1 rune" : $"Holds {Sockets} runes";
+                string runes = Sockets == 0 ? "" : Sockets == 1 ? "Holds 1 rune" : $"Holds {Sockets} runes";
+                if (Kind.IsTwoHanded) yield return Sockets == 0 ? "Needs both hands" : runes + ", needs both hands";
+                else if (Sockets > 0) yield return runes;
             }
         }
 
