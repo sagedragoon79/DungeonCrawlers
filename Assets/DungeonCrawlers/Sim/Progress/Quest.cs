@@ -67,11 +67,11 @@ namespace DungeonCrawlers.Sim
             new Quest("bane-of-the-dead", "Rest in Pieces", "Defeat 1,000 undead", 1000, 1500, run => run.UndeadSlain)
                 { Title = "the Gravedigger" },
 
-            Boss("bone-king", "Dethroned", DungeonKind.Crypt, 1000, "the Kingbreaker"),
-            Boss("broodmother", "Spring Cleaning", DungeonKind.Caverns, 1200, "the Webcutter"),
-            Boss("cinder-golem", "Put Out", DungeonKind.Forge, 1500, "the Fireproof"),
-            Boss("mire-queen", "Drained", DungeonKind.Marsh, 1800, "the Bogwalker"),
-            Boss("pale-lich", "Final Rest", DungeonKind.Sanctum, 2200, "the Lichbane"),
+            Boss("bone-king", "Dethroned", BossType.BoneKing, 1000, "the Kingbreaker"),
+            Boss("broodmother", "Spring Cleaning", BossType.Broodmother, 1200, "the Webcutter"),
+            Boss("cinder-golem", "Put Out", BossType.CinderGolem, 1500, "the Fireproof"),
+            Boss("mire-queen", "Drained", BossType.MireQueen, 1800, "the Bogwalker"),
+            Boss("pale-lich", "Final Rest", BossType.PaleLich, 2200, "the Lichbane"),
 
             Master(HeroClass.Paladin),
             Master(HeroClass.Ranger),
@@ -136,10 +136,10 @@ namespace DungeonCrawlers.Sim
         private static Quest Win(string id, string name, string goal, int gold, Func<CombatSim, bool> holds, string title = "", int wins = 1) =>
             new Quest(id, name, goal, wins, gold, run => run.Outcome == RunOutcome.Won && holds(run) ? 1 : 0, run => !holds(run)) { Title = title };
 
-        private static Quest Boss(string id, string name, DungeonKind dungeon, int gold, string title)
+        private static Quest Boss(string id, string name, BossType boss, int gold, string title)
         {
-            string boss = Dungeon.All.First(d => d.Kind == dungeon).BossName;
-            return new Quest(id, name, $"Beat {boss} 3 times", 3, gold, run => run.BossesBeatenOf(dungeon)) { Title = title };
+            string who = DungeonBoss.All[(int)boss].Name;
+            return new Quest(id, name, $"Beat {who} 3 times", 3, gold, run => run.BossesBeatenOf(boss)) { Title = title };
         }
 
         /// <summary>Teaches a class its quest card.</summary>

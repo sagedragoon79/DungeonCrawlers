@@ -13,12 +13,14 @@ namespace DungeonCrawlers.Sim
         Sanctum
     }
 
-    /// <summary>A place with its own room, enemies and boss. <see cref="Depths"/> decides which depth is where.</summary>
+    /// <summary>A place with its own room, enemies and bosses. <see cref="Depths"/> decides which depth is where.</summary>
     public sealed class Dungeon
     {
         public readonly DungeonKind Kind;
         public readonly string Name;
-        public readonly string BossName;
+
+        /// <summary>One of them waits at the end. The first is the one everybody meets first. See <see cref="SimConfig.BossIndex"/>.</summary>
+        public readonly IReadOnlyList<DungeonBoss> Bosses;
 
         /// <summary>One line for the player about what to watch out for.</summary>
         public readonly string Hint;
@@ -34,12 +36,12 @@ namespace DungeonCrawlers.Sim
 
         private readonly Action<SimConfig> _change;
 
-        private Dungeon(DungeonKind kind, string name, string bossName, string hint, DamageKind element, DamageKind[] weak, DamageKind[] tough,
-            Action<SimConfig> change)
+        private Dungeon(DungeonKind kind, string name, string hint, DamageKind element, DamageKind[] weak, DamageKind[] tough,
+            Action<SimConfig> change, params DungeonBoss[] bosses)
         {
             Kind = kind;
             Name = name;
-            BossName = bossName;
+            Bosses = bosses;
             Hint = hint;
             Element = element;
             Weak = weak;
@@ -48,19 +50,19 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it only adds the hallways.</summary>
-        public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt", "The Bone King",
+        public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt",
             "Halls full of undead, and a locked treasury",
             DamageKind.Shadow, new[] { DamageKind.Holy }, new[] { DamageKind.Poison, DamageKind.Shadow }, config =>
             {
                 config.Map = new MapPlan();
                 config.PillarCount = 3;
-            });
+            }, DungeonBoss.BoneKing);
 
         /// <summary>Indexed by <see cref="DungeonKind"/>.</summary>
         public static readonly IReadOnlyList<Dungeon> All = new[]
         {
             Crypt,
-            new Dungeon(DungeonKind.Caverns, "Spider Caverns", "The Broodmother", "Swarms, and webs that slow you",
+            new Dungeon(DungeonKind.Caverns, "Spider Caverns", "Swarms, and webs that slow you",
             DamageKind.Poison, new[] { DamageKind.Poison, DamageKind.Shadow }, Array.Empty<DamageKind>(), config =>
             {
                 config.Map = new MapPlan
@@ -78,19 +80,10 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Slime, 3, 3f),
                     new SpawnRule(EnemyType.Brute, 5, 2f)
                 };
-                config.BossMoves = new[] { BossMove.Fan, BossMove.Charge, BossMove.Charge, BossMove.Summon };
-                config.BossLastMoves = new[] { BossMove.Eggs, BossMove.Fan, BossMove.Charge, BossMove.Fan, BossMove.Charge };
-                config.BossDeepMove = BossMove.Pools;
-                config.BossSummon = EnemyType.Spiderling;
-                config.BossSummons = 12;
-                config.BossShotSlow = 1.5f;
                 config.EscapeDanger = EscapeDanger.Hatching;
                 config.EscapeDangerSeconds = 2f;
-                config.Boss.Speed *= 1.25f;
-                config.Boss.Health *= 1.15f;
-                config.Boss.IsUndead = false;
-            }),
-            new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving",
+            }, DungeonBoss.Broodmother),
+            new Dungeon(DungeonKind.Forge, "The Ember Forge", "The floor erupts, so keep moving",
             DamageKind.Fire, new[] { DamageKind.Frost }, new[] { DamageKind.Fire }, config =>
             {
                 config.Map = new MapPlan
@@ -110,19 +103,10 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Shieldbearer, 4, 1.6f),
                     new SpawnRule(EnemyType.Brute, 5, 0.5f)
                 };
-                config.BossMoves = new[] { BossMove.Eruptions, BossMove.Burst, BossMove.Eruptions, BossMove.Summon };
-                config.BossLastMoves = new[] { BossMove.FireLines, BossMove.Eruptions, BossMove.Burst, BossMove.FireLines, BossMove.Summon };
-                config.BossDeepMove = BossMove.Fan;
-                config.BossSummon = EnemyType.Ember;
-                config.BossSummons = 6;
                 config.EscapeDanger = EscapeDanger.Cracks;
                 config.EscapeDangerSeconds = 1.5f;
-                config.Boss.Speed *= 0.8f;
-                config.Boss.Health *= 0.9f;
-                config.Boss.Radius = 1.25f;
-                config.Boss.IsUndead = false;
-            }),
-            new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "The Mire Queen", "Poison pools and charging boars",
+            }, DungeonBoss.CinderGolem),
+            new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "Poison pools and charging boars",
             DamageKind.Poison, new[] { DamageKind.Fire }, new[] { DamageKind.Holy }, config =>
             {
                 config.Map = new MapPlan
@@ -140,15 +124,10 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Boar, 3, 1.7f),
                     new SpawnRule(EnemyType.WitchDoctor, 4, 0.8f)
                 };
-                config.BossMoves = new[] { BossMove.Pools, BossMove.Charge, BossMove.Summon };
-                config.BossLastMoves = new[] { BossMove.Dive, BossMove.Pools, BossMove.Charge, BossMove.Dive, BossMove.Summon };
-                config.BossDeepMove = BossMove.Eruptions;
                 config.EscapeDanger = EscapeDanger.Flood;
                 config.EscapeDangerSeconds = 0.8f;
-                config.BossSummon = EnemyType.Sporecap;
-                config.Boss.IsUndead = false;
-            }),
-            new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "The Pale Lich", "Necromancers raise the dead",
+            }, DungeonBoss.MireQueen),
+            new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "Necromancers raise the dead",
             DamageKind.Frost, new[] { DamageKind.Holy }, new[] { DamageKind.Frost }, config =>
             {
                 config.Map = new MapPlan
@@ -166,27 +145,27 @@ namespace DungeonCrawlers.Sim
                     new SpawnRule(EnemyType.Archer, 3, 1.5f),
                     new SpawnRule(EnemyType.Necromancer, 4, 1.2f)
                 };
-                config.BossMoves = new[] { BossMove.Spiral, BossMove.Blink, BossMove.Summon };
-                config.BossLastMoves = new[] { BossMove.Lanterns, BossMove.Blink, BossMove.Spiral, BossMove.Summon, BossMove.Blink };
-                config.BossDeepMove = BossMove.Burst;
                 config.EscapeDanger = EscapeDanger.Volleys;
                 config.EscapeDangerSeconds = 2.2f;
-                config.BossSummon = EnemyType.Wraith;
-                config.BossSummons = 5;
-            })
+            }, DungeonBoss.PaleLich)
         };
 
+        /// <summary>The boss is the one <see cref="SimConfig.BossIndex"/> asks for, so set that first.</summary>
         public void ApplyTo(SimConfig config)
         {
             config.Dungeon = this;
             config.BossKind = Element;
             _change(config);
+            config.BossHere.ApplyTo(config);
         }
 
-        /// <summary>Turns a run that is under way into this dungeon. Keeps everything a dungeon has no say in.</summary>
+        /// <summary>
+        /// Turns a run that is under way into this dungeon, with the boss <see cref="SimConfig.BossIndex"/> asks for.
+        /// Keeps everything a dungeon has no say in.
+        /// </summary>
         public void ReplaceIn(SimConfig config)
         {
-            var fresh = new SimConfig();
+            var fresh = new SimConfig { BossIndex = config.BossIndex };
             ApplyTo(fresh);
             config.Dungeon = this;
             config.Map = fresh.Map;

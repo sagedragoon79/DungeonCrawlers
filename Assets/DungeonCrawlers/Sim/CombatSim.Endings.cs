@@ -28,6 +28,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Where the run began. <see cref="SimConfig.Dungeon"/> changes when the party goes deeper.</summary>
         public Dungeon FirstDungeon { get; }
+        public DungeonBoss FirstBoss { get; }
 
         /// <summary>1 until the party goes down through a gate.</summary>
         public int Floor { get; private set; } = 1;
@@ -60,6 +61,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Where the stairs down lead.</summary>
         public Dungeon NextDungeon => Dungeon.All[((int)Config.Dungeon.Kind + 1) % Dungeon.All.Count];
+
+        /// <summary>Who waits there.</summary>
+        public DungeonBoss NextBoss => NextDungeon.Bosses[Math.Min(Config.BossIndex, NextDungeon.Bosses.Count - 1)];
 
         /// <summary>When the boss of this floor arrives, on the clock of the whole run.</summary>
         public float BossArrivesAt => _floorStart + (Floor == 1 ? Config.BossSeconds : Config.LowerFloorSeconds);

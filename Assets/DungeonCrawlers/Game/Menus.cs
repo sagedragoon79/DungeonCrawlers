@@ -115,7 +115,7 @@ namespace DungeonCrawlers.Game
             SetRibbon(_endTitle, won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen");
             PlaySound(won ? SoundKind.Victory : SoundKind.Defeat);
             _endTitle.color = won ? UiKit.Gold : Color.white;
-            string boss = sim.Config.Dungeon.BossName;
+            string boss = sim.Config.BossHere.Name;
             string opened = openedDepth ? $"{Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open! " : "";
             string story = sim.BossesBeaten > 0 ? DescribeBosses(sim, opened)
                 : sim.BossHealth >= 0f ? $"{boss} had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."

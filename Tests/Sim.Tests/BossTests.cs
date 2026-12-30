@@ -60,6 +60,27 @@ namespace DungeonCrawlers.Tests
         private static Vector2 ToBoss(CombatSim sim) => sim.BossHealth > 0f ? Bots.Toward(sim, Boss(sim).Position) : Vector2.Zero;
 
         [Test]
+        public void EveryBossHasOneHomeAndTheIndexPicksIt()
+        {
+            Assert.That(DungeonBoss.All.Select(b => (int)b.Type), Is.EqualTo(Enumerable.Range(0, Enum.GetValues(typeof(BossType)).Length)));
+            Assert.That(Dungeon.All.SelectMany(d => d.Bosses), Is.EquivalentTo(DungeonBoss.All));
+            Assert.That(Dungeon.All.Select(d => (int)d.Bosses[0].Type), Is.EqualTo(Dungeon.All.Select(d => (int)d.Kind)));
+            foreach (Dungeon dungeon in Dungeon.All)
+            {
+                for (int i = 0; i < dungeon.Bosses.Count; i++)
+                {
+                    var config = new SimConfig { BossIndex = i };
+                    dungeon.ApplyTo(config);
+                    Assert.That(config.BossHere, Is.SameAs(dungeon.Bosses[i]));
+                    // The stairs lead to the same fight.
+                    var run = new SimConfig { BossIndex = i };
+                    dungeon.ReplaceIn(run);
+                    Assert.That((run.BossMoves, run.BossLastMoves, run.BossDeepMove, run.BossSummon, run.BossKind), Is.EqualTo((config.BossMoves, config.BossLastMoves, config.BossDeepMove, config.BossSummon, config.BossKind)));
+                }
+            }
+        }
+
+        [Test]
         public void EveryBossKeepsAMoveOfItsOwnForTheSecondHalf([Values] DungeonKind kind)
         {
             var others = Dungeon.All.Where(d => d.Kind != kind).SelectMany(d => Duel(d.Kind).BossLastMoves.Concat(Duel(d.Kind).BossMoves));
@@ -315,7 +336,7 @@ namespace DungeonCrawlers.Tests
 
                     return counts;
                 }).ToArray();
-                TestContext.WriteLine(dungeon.BossName + ": " + string.Join(", ", runs.SelectMany(r => r.Keys).Distinct().OrderBy(k => k)
+                TestContext.WriteLine(dungeon.Bosses[0].Name + ": " + string.Join(", ", runs.SelectMany(r => r.Keys).Distinct().OrderBy(k => k)
                     .Select(k => $"{k} {runs.Average(r => r.GetValueOrDefault(k)):0.0}")));
             }
         }

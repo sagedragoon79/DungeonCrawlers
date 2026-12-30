@@ -23,6 +23,7 @@ namespace DungeonCrawlers.Game
 
         private readonly SpriteSheet _sheet = new SpriteSheet("sprites");
         private readonly SpriteSheet _puzzleSheet = new SpriteSheet("puzzles");
+        private readonly SpriteSheet _bossSheet = new SpriteSheet("bosses");
 
         /// <summary>Everything that flashes, burns and bursts.</summary>
         public readonly EffectArt Effects = new EffectArt();
@@ -36,7 +37,7 @@ namespace DungeonCrawlers.Game
         /// <summary>With closed eyes. Null for those who never lie around a key.</summary>
         public readonly Sprite[] SleepingEnemies;
 
-        /// <summary>Four frames each, indexed by <see cref="Sim.DungeonKind"/>.</summary>
+        /// <summary>Four frames each, indexed by <see cref="Sim.BossType"/>.</summary>
         public readonly Sprite[][] Bosses;
 
         /// <summary>Four walking frames each, facing right, indexed by <see cref="Sim.CompanionType"/>.</summary>
@@ -211,7 +212,7 @@ namespace DungeonCrawlers.Game
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
             SleepingEnemies = Names<EnemyType>().Select(n => _sheet.Has("Asleep/" + n) ? _sheet.One("Asleep/" + n) : null).ToArray();
-            Bosses = Names<DungeonKind>().Select(n => _sheet.Frames("Boss/" + n)).ToArray();
+            Bosses = Names<BossType>().Select(n => _bossSheet.Frames(n)).ToArray();
             Companions = Names<CompanionType>().Select(n => _sheet.Frames("Companion/" + n)).ToArray();
             Bear = _sheet.Frames("Bear");
             Floors = Names<DungeonKind>().Select(n => _sheet.One("Floor/" + n)).ToArray();

@@ -94,8 +94,8 @@ namespace DungeonCrawlers.Game
         private bool AddBossEruption(CombatSim sim, Vector2 position, float radius)
         {
             if (sim.IsEscaping) return false;
-            DungeonKind kind = sim.Config.Dungeon.Kind;
-            if (kind == DungeonKind.Crypt && Mathf.Approximately(radius, sim.Config.BossRingRadius))
+            BossType kind = sim.Config.BossHere.Type;
+            if (kind == BossType.BoneKing && Mathf.Approximately(radius, sim.Config.BossRingRadius))
             {
                 // Up to twenty of these come at once, so each is small.
                 Play(Fx.Burst(Element.Dust), position, 0.4f, isMinor: true);
@@ -103,7 +103,7 @@ namespace DungeonCrawlers.Game
                 return true;
             }
 
-            if (kind == DungeonKind.Marsh && Mathf.Approximately(radius, sim.Config.BossSurfaceRadius))
+            if (kind == BossType.MireQueen && Mathf.Approximately(radius, sim.Config.BossSurfaceRadius))
             {
                 Fill(Fx.Burst(Element.Nature), position, radius, 7, 0.5f, 0.12f);
                 Fill(Fx.ThornSpike, position, radius, 9, 0.7f, 0.12f, isStanding: true);
@@ -156,20 +156,20 @@ namespace DungeonCrawlers.Game
                 return;
             }
 
-            if (sim.BossHasChanged && _bossAuraTurn % 2 == 0) AddBossAura(sim.Config.Dungeon.Kind, position, radius);
+            if (sim.BossHasChanged && _bossAuraTurn % 2 == 0) AddBossAura(sim.Config.BossHere.Type, position, radius);
         }
 
         /// <summary>In the second part of the fight something burns, drips or glows around the boss.</summary>
-        private void AddBossAura(DungeonKind kind, Vector2 position, float radius)
+        private void AddBossAura(BossType kind, Vector2 position, float radius)
         {
             Vector2 foot = position + new Vector2(UnityEngine.Random.Range(-1f, 1f) * radius, UnityEngine.Random.Range(-1f, -0.4f) * radius);
             switch (kind)
             {
-                case DungeonKind.Crypt:
-                case DungeonKind.Sanctum:
+                case BossType.BoneKing:
+                case BossType.PaleLich:
                     Play(Fx.ShadowFlame, foot, 0.5f, order: OrderFor(foot), isMinor: true);
                     break;
-                case DungeonKind.Forge:
+                case BossType.CinderGolem:
                     Play(Fx.Flame, foot, 0.5f, order: OrderFor(foot), isMinor: true);
                     break;
                 default:

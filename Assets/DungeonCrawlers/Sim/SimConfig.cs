@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -326,6 +327,11 @@ namespace DungeonCrawlers.Sim
         /// Where the run takes place. <see cref="Sim.Dungeon.ApplyTo"/> also changes the room, enemies and boss below.
         /// </summary>
         public Dungeon Dungeon = Dungeon.Crypt;
+
+        /// <summary>Which of the dungeon's bosses waits at the end. 0 is the first. Counts from the next time a dungeon is applied.</summary>
+        public int BossIndex;
+
+        public DungeonBoss BossHere => Dungeon.Bosses[Math.Min(BossIndex, Dungeon.Bosses.Count - 1)];
 
         /// <summary>The room is centred on the origin.</summary>
         public Vector2 RoomHalfSize = new Vector2(20f, 13f);
