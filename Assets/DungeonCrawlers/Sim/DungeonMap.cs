@@ -74,6 +74,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>The party has seen it, and knows that it is a door.</summary>
         public bool IsFound { get; internal set; }
 
+        /// <summary>When the party found it, for one that is hidden.</summary>
+        internal float FoundAt;
+
         /// <summary>The door at the other end of a hidden passage.</summary>
         public MapDoor OtherEnd { get; internal set; }
 

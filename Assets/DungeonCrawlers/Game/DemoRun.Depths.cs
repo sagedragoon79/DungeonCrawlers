@@ -118,7 +118,7 @@ namespace DungeonCrawlers.Game
             yield return Wait(3f, () => sim.AtGate);
             // Nobody finds a secret passage there, because that would cover the news.
             foreach (Hero hero in sim.Heroes) hero.Stats.Scouting = 0;
-            sim.Config.NoticeRadius = 0f;
+            sim.Config.SecretReach = -1f;
             _game.GoDeeper();
             _heading = Vector2.zero;
             yield return Wait(1f);

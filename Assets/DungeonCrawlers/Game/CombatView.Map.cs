@@ -120,9 +120,10 @@ namespace DungeonCrawlers.Game
                 return;
             }
 
-            if (_shownVersion != map.WallVersion)
+            if (_shownVersion != map.WallVersion || _shownSecrets != sim.SecretsFound)
             {
                 _shownVersion = map.WallVersion;
+                _shownSecrets = sim.SecretsFound;
                 _shownSight = -1;
                 RaiseWalls(sim);
             }
@@ -363,7 +364,8 @@ namespace DungeonCrawlers.Game
                 Vector2 middle = door.Position.ToUnity();
                 if (door.IsSecret)
                 {
-                    // Like any other wall, but for a thin crack.
+                    // Like any other wall until someone finds the crack.
+                    if (!door.IsFound) continue;
                     if (hidden == _wallCracks.Count) _wallCracks.Add(NewRenderer(_art.WallCrack, "Wall crack", FloorOrder + 3));
                     _wallCracks[hidden++].transform.position = middle;
                     continue;

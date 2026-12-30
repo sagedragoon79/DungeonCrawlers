@@ -72,7 +72,7 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>From how far away the party notices traps and secret passages.</summary>
+        /// <summary>From how far away the party notices traps.</summary>
         public float NoticeRadius => Config.NoticeRadius + Config.NoticePerScouting * Scouting;
 
         // Setting up
@@ -280,16 +280,18 @@ namespace DungeonCrawlers.Sim
             {
                 MapDoor door = Map.Doors[i];
                 if (door.IsOpen) continue;
-                float distance = Vector2.Distance(door.Position, PartyPosition);
+                float distance = door.IsSecret ? DistanceToWall(door) : Vector2.Distance(door.Position, PartyPosition);
                 if (!door.IsFound)
                 {
-                    if (distance > (door.IsSecret ? NoticeRadius : Sight) || !SeesDoor(door)) continue;
+                    // Nobody sees a hidden one from afar, and without an eye for such things nobody ever does.
+                    if (door.IsSecret && Scouting == 0 || distance > (door.IsSecret ? Config.SecretReach : Sight) || !SeesDoor(door)) continue;
                     door.IsFound = true;
                     if (door.IsSecret)
                     {
                         // The other end of a passage is no secret to someone who knows this one.
                         bool isNew = !door.OtherEnd.IsFound;
                         door.OtherEnd.IsFound = true;
+                        door.FoundAt = Time;
                         if (isNew) SecretsFound++;
                     }
 
@@ -297,7 +299,7 @@ namespace DungeonCrawlers.Sim
                 }
 
                 bool near = distance <= DoorReach;
-                if (!(door.IsSecret ? near : near && HasKey || WorkOn(door))) continue;
+                if (!(door.IsSecret ? near && Time >= door.FoundAt + Config.SecretOpenSeconds : near && HasKey || WorkOn(door))) continue;
                 Map.Open(door);
                 _toParty.Lead(PartyPosition);
                 if (!door.IsSecret)
@@ -309,6 +311,13 @@ namespace DungeonCrawlers.Sim
 
                 Emit(SimEventType.DoorOpened, door.Position, Vector2.Zero, 2f, i);
             }
+        }
+
+        /// <summary>From the party to the nearest stone of a hidden door, which can be as wide as a hallway.</summary>
+        private float DistanceToWall(MapDoor door)
+        {
+            Vector2 min = Map.MinOf(door.Cells), max = min + new Vector2(door.Cells.Width, door.Cells.Height);
+            return Vector2.Distance(PartyPosition, Vector2.Clamp(PartyPosition, min, max));
         }
 
         /// <summary>A door is part of the wall, so what counts is the floor right in front of it.</summary>

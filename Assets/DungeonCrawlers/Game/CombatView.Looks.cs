@@ -24,6 +24,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _lamps = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _lampGlows = new List<SpriteRenderer>();
         private int _lampFrame;
+        private int _shownSecrets;
 
         private static Color Lit(float share) => new Color(share, share, share, 1f);
 
@@ -37,11 +38,16 @@ namespace DungeonCrawlers.Game
                 int start = 0;
                 for (int x = 0; x <= map.Width; x++)
                 {
-                    if (x < map.Width && PartAt(map, x, y) == WallPart.Face && !HasDoor(map, x, y)) continue;
+                    if (x < map.Width && (PartAt(map, x, y) == WallPart.Face || WasFace(map, x, y)) && !HasDoor(map, x, y, false)) continue;
                     // Lamps share the wall evenly.
                     int length = x - start, count = length / CellsPerLamp[look];
                     if (count == 0 && look == 0 && length >= 4) count = 1;
-                    for (int i = 0; i < count; i++) AddLamp(map.CentreOf(start + (2 * i + 1) * length / (2 * count), y).ToUnity());
+                    for (int i = 0; i < count; i++)
+                    {
+                        int place = FreePlace(sim, start + (2 * i + 1) * length / (2 * count), y, start, x);
+                        if (place >= 0) AddLamp(map.CentreOf(place, y).ToUnity());
+                    }
+
                     start = x + 1;
                 }
             }
@@ -94,12 +100,64 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _lamps.Count; i++) _lamps[i].sprite = frames[(frame + i) % frames.Length];
         }
 
-        /// <summary>A lamp must not hide the crack of a hidden door, or hang on a door.</summary>
-        private static bool HasDoor(DungeonMap map, int x, int y)
+        /// <summary>A lamp must not hang on a door.</summary>
+        private static bool HasDoor(DungeonMap map, int x, int y, bool isSecret)
         {
             foreach (MapDoor door in map.Doors)
-                if (x >= door.Cells.X - 1 && x <= door.Cells.Right && y >= door.Cells.Y - 1 && y <= door.Cells.Top) return true;
+                if (door.IsSecret == isSecret && (!isSecret || door.IsFound) &&
+                    x >= door.Cells.X - 1 && x <= door.Cells.Right && y >= door.Cells.Y - 1 && y <= door.Cells.Top) return true;
             return false;
+        }
+
+        /// <summary>
+        /// Where a hidden door has opened, the lamps hang as if the wall were whole. So a gap between them never gives a
+        /// hidden door away, and the others stay where they are when it opens.
+        /// </summary>
+        private bool WasFace(DungeonMap map, int x, int y)
+        {
+            foreach (MapDoor door in map.Doors)
+                if (door.IsSecret && door.IsOpen && !door.IsSideways && x >= door.Cells.X && x < door.Cells.Right && y >= door.Cells.Y && y < door.Cells.Top)
+                    return PartAt(map, door.Cells.X - 1, y) == WallPart.Face || PartAt(map, door.Cells.Right, y) == WallPart.Face;
+            return false;
+        }
+
+        /// <returns>The nearest place on the same wall where nothing stands in front of a lamp, or -1.</returns>
+        private int FreePlace(CombatSim sim, int x, int y, int start, int end)
+        {
+            for (int step = 0; step <= 4; step++)
+            {
+                // To the right and to the left in turns: 0, 1, -1, 2, -2.
+                int place = x + (step % 2 == 1 ? 1 : -1) * ((step + 1) / 2);
+                if (place < start || place >= end || HasDoor(sim.Map, place, y, true) || IsCovered(sim, place, y)) continue;
+                return place;
+            }
+
+            return -1;
+        }
+
+        /// <summary>Whether a bookshelf or something else that is tall would hide a lamp, or let only its flame look out.</summary>
+        private bool IsCovered(CombatSim sim, int x, int y)
+        {
+            const float halfWidth = 0.4f, halfHeight = 0.6f;
+            DungeonMap map = sim.Map;
+            Vector2 lamp = map.CentreOf(x, y).ToUnity();
+            for (int below = 1; below <= 3; below++)
+            for (int side = -1; side <= 1; side++)
+            {
+                Furniture piece = map.FurnitureAt(x + side, y - below);
+                if (piece <= Furniture.Upper || piece >= Furniture.Pit) continue;
+                if (Covers(_art.Furniture[(int)piece][0], map.CentreOf(x + side, y - below).ToUnity() - new Vector2(0f, 0.4f))) return true;
+            }
+
+            foreach (Tomb tomb in sim.Tombs)
+                if (Covers(_art.Tomb[0], tomb.Position.ToUnity() - new Vector2(0f, 0.7f))) return true;
+            return false;
+
+            bool Covers(Sprite sprite, Vector2 foot)
+            {
+                Vector2 size = sprite.bounds.size;
+                return Mathf.Abs(foot.x - lamp.x) < size.x * 0.5f + halfWidth && foot.y < lamp.y + halfHeight && foot.y + size.y > lamp.y - halfHeight;
+            }
         }
 
         /// <summary>Floor with nothing on it that matters, and nothing around it.</summary>

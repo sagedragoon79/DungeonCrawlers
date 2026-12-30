@@ -413,10 +413,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>One open room, whatever the dungeon says. The demo shows most things there, because nothing can hide behind a wall.</summary>
         public bool IsOneRoom;
 
-        /// <summary>From how far away a party notices traps and secret passages, and how much each point of scouting adds.</summary>
+        /// <summary>From how far away a party notices traps, and how much each point of scouting adds.</summary>
         public float NoticeRadius = 2.6f;
         public float NoticePerScouting = 2f;
         public int MaxScouting = 3;
+
+        /// <summary>How close to the wall the party has to be to find a secret passage. Only a hero with scouting finds one at all.</summary>
+        public float SecretReach = 1.6f;
+
+        /// <summary>Seconds between the first crack and the moment the wall gives way.</summary>
+        public float SecretOpenSeconds = 0.8f;
 
         /// <summary>Seconds a gate stays down behind the party, and seconds until it can fall again.</summary>
         public float GateSeconds = 6f;

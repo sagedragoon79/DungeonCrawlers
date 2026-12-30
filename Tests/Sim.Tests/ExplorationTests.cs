@@ -230,7 +230,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void ScoutsNoticeSecretsFromFurtherAway()
+        public void OnlyScoutsFindSecretsAndOnlyAtTheWall()
         {
             Assert.That(Quiet(NoScouts).Scouting, Is.Zero);
             Assert.That(Quiet(OneScout).Scouting, Is.EqualTo(1));
@@ -245,15 +245,20 @@ namespace DungeonCrawlers.Tests
                 CombatSim sim = Quiet(party);
                 MapDoor door = sim.Map.Doors.First(d => d.IsSecret && !float.IsInfinity(sim.WalkTo(FrontOf(sim, d, 4f))));
                 WalkTo(sim, FrontOf(sim, door, 4f), 1.3f);
-                Assert.That(door.IsFound, Is.EqualTo(notices));
-                Assert.That(door.IsOpen, Is.False);
-                Assert.That(sim.SecretsFound, Is.EqualTo(notices ? 1 : 0));
+                Assert.That(door.IsFound, Is.False, "nobody sees it from afar");
 
-                // Anyone finds it by walking along the wall.
-                WalkTo(sim, FrontOf(sim, door, 1.8f));
-                Assert.That(door.IsOpen);
-                Assert.That(sim.SecretsFound, Is.EqualTo(1));
-                Assert.That(sim.Map.IsOpenAt(door.Position + new Vector2(0.1f)));
+                bool sawCrack = false;
+                for (int i = 0; i < 600 && !door.IsOpen; i++)
+                {
+                    sim.Step(Bots.Toward(sim, FrontOf(sim, door, 1.8f)));
+                    sawCrack |= door.IsFound && !door.IsOpen;
+                }
+
+                Assert.That(door.IsFound, Is.EqualTo(notices));
+                Assert.That(sawCrack, Is.EqualTo(notices), "the crack shows before the wall gives way");
+                Assert.That(door.IsOpen, Is.EqualTo(notices));
+                Assert.That(sim.SecretsFound, Is.EqualTo(notices ? 1 : 0));
+                Assert.That(sim.Map.IsOpenAt(door.Position + new Vector2(0.1f)), Is.EqualTo(notices));
             }
         }
 
