@@ -78,11 +78,11 @@ namespace DungeonCrawlers.Sim
             return false;
         }
 
-        private void AddEruption(Vector2 position, float radius, float damage, float warning, HurtBy source) =>
-            AddHazard(HazardType.Eruption, position, radius, damage, warning, 0f, source);
+        private void AddEruption(Vector2 position, float radius, float damage, float warning, HurtBy source, DamageKind kind) =>
+            AddHazard(HazardType.Eruption, position, radius, damage, warning, 0f, source, kind);
 
-        private void AddPool(Vector2 position, float damage, HurtBy source) =>
-            AddHazard(HazardType.Pool, position, Config.PoolRadius, damage, Config.PoolWarningSeconds, Config.PoolSeconds, source);
+        private void AddPool(Vector2 position, float damage, HurtBy source, DamageKind kind) =>
+            AddHazard(HazardType.Pool, position, Config.PoolRadius, damage, Config.PoolWarningSeconds, Config.PoolSeconds, source, kind);
 
         /// <summary>On a map, dead enemies leave pools with gaps between them. Otherwise a hallway would stay closed.</summary>
         private bool HasPoolAt(Vector2 position)
@@ -93,12 +93,19 @@ namespace DungeonCrawlers.Sim
             return false;
         }
 
-        private void AddHazard(HazardType type, Vector2 position, float radius, float damage, float warning, float life, HurtBy source) =>
+        private void AddHazard(HazardType type, Vector2 position, float radius, float damage, float warning, float life, HurtBy source, DamageKind kind) =>
             Add(ref _hazards, ref _hazardCount, new Hazard
             {
                 Type = type, Position = position, Radius = radius, Damage = damage * Config.MarkedDamageScale,
-                Warning = warning, WarningSeconds = warning, Life = life, Source = source
+                Warning = warning, WarningSeconds = warning, Life = life, Source = source, Kind = kind
             });
+
+        /// <summary>Whatever this enemy was about to do is off.</summary>
+        private void StopHazardsOf(int enemy)
+        {
+            for (int i = _hazardCount - 1; i >= 0; i--)
+                if (_hazards[i].Owner == enemy + 1 && _hazards[i].Warning > 0f) _hazards[i] = _hazards[--_hazardCount];
+        }
 
         private void UpdateHazards()
         {
@@ -114,7 +121,7 @@ namespace DungeonCrawlers.Sim
                     if (hazard.Warning > 0f) continue;
                     if (hazard.Type == HazardType.Eruption)
                     {
-                        Emit(SimEventType.Eruption, hazard.Position, Vector2.Zero, hazard.Radius, 0);
+                        Emit(SimEventType.Eruption, hazard.Position, Vector2.Zero, hazard.Radius, (int)hazard.Kind);
                         if (hazard.IsStar) _landedStars.Add(hazard.Position);
                     }
                 }
@@ -123,7 +130,8 @@ namespace DungeonCrawlers.Sim
                 {
                     hazard.NextTick += PoolTickSeconds;
                     for (int h = 0; h < PartySize; h++)
-                        if (Vector2.Distance(Heroes[h].Position, hazard.Position) <= hazard.Radius) HurtHero(h, hazard.Damage, hazard.Source);
+                        if (Vector2.Distance(Heroes[h].Position, hazard.Position) <= hazard.Radius) 
+                            HurtHero(h, hazard.Damage * (hazard.Type == HazardType.Pool ? PoolDamageTaken(Heroes[h]) : 1f), hazard.Source, hazard.Kind);
                 }
 
                 hazard.Life -= StepSeconds;
@@ -142,7 +150,7 @@ namespace DungeonCrawlers.Sim
             float damage = Config.EruptionDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1));
             // In a hallway most of them hit the rock. Moved to the floor, they would leave no way through.
             if (IsOutside(PartyPosition + offset) && Map != null) return;
-            AddEruption(ClampToRoom(PartyPosition + offset, 0f), Config.EruptionRadius, damage, Config.EruptionWarningSeconds, HurtBy.Dungeon);
+            AddEruption(ClampToRoom(PartyPosition + offset, 0f), Config.EruptionRadius, damage, Config.EruptionWarningSeconds, HurtBy.Dungeon, Config.Dungeon.Element);
         }
     }
 }

@@ -19,7 +19,6 @@ namespace DungeonCrawlers.Tests
             {
                 var hero = new HeroProgress { Class = heroClass.ToString(), Level = 30, Prestige = PrestigeClass.For(heroClass)[0].Id };
                 hero.Skills.Add(new Rank { Id = "might", Value = 5 });
-                hero.Gear.Add(new Rank { Id = "weapon", Value = 10 });
                 data.Heroes.Add(hero);
             }
 
@@ -67,10 +66,10 @@ namespace DungeonCrawlers.Tests
         public void AnOldSaveKeepsEveryHeroAndGivesThemARace()
         {
             SaveData data = OldSave();
-            string[] before = data.Heroes.Select(h => $"{h.Class} {h.Number} {h.Level} {h.Prestige} {h.Skills.Sum(s => s.Value)} {h.Gear.Sum(g => g.Value)}").ToArray();
+            string[] before = data.Heroes.Select(h => $"{h.Class} {h.Number} {h.Level} {h.Prestige} {h.Skills.Sum(s => s.Value)}").ToArray();
             var profile = new Profile(data);
 
-            Assert.That(data.Heroes.Select(h => $"{h.Class} {h.Number} {h.Level} {h.Prestige} {h.Skills.Sum(s => s.Value)} {h.Gear.Sum(g => g.Value)}"),
+            Assert.That(data.Heroes.Select(h => $"{h.Class} {h.Number} {h.Level} {h.Prestige} {h.Skills.Sum(s => s.Value)}"),
                 Is.EqualTo(before));
             Assert.That(profile.Gold, Is.EqualTo(308444));
             Assert.That(profile.Party.Select(h => $"{h.Class} {h.Number}"), Is.EqualTo(new[] { "Barbarian 1", "Ranger 2", "Bard 1", "Cleric 1" }));

@@ -36,7 +36,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Of the legendary items the hero wears. Often empty.</summary>
         public readonly IReadOnlyList<LegendaryPower> Powers;
-        private readonly int _powers;
+        private readonly int[] _powers = new int[Enum.GetValues(typeof(PowerKind)).Length];
 
         /// <summary>The set the hero wears all pieces of, or null.</summary>
         public readonly ItemSet Set;
@@ -60,6 +60,19 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Seconds until a Fallen Star comes down again.</summary>
         internal float StarWait;
+
+        // Charms.
+        public DieFace Die;
+        internal bool DieIsNew;
+
+        /// <summary>Seconds in which the ghost of a fallen hero still fights.</summary>
+        public float GhostTime;
+        internal float FrogWait = 6f;
+        internal float CopycatWait = 10f;
+        internal int PopperKills;
+
+        /// <summary>The time from which a holy weapon can heal again.</summary>
+        internal float HolyWait;
 
         /// <summary>Kept between runs, unlike the level of the run itself.</summary>
         public int Level;
@@ -166,7 +179,7 @@ namespace DungeonCrawlers.Sim
             Trinket = setup.Trinket;
             TrinketRank = setup.TrinketRank;
             Powers = setup.Powers.ToArray();
-            foreach (LegendaryPower power in Powers) _powers |= 1 << (int)power.Kind;
+            foreach (LegendaryPower power in Powers) _powers[(int)power.Kind]++;
             Set = setup.Set;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
@@ -179,7 +192,10 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        public bool Has(PowerKind power) => (_powers & 1 << (int)power) != 0;
+        public bool Has(PowerKind power) => _powers[(int)power] > 0;
+
+        /// <summary>How many items with this power the hero wears. Two is only possible for rings and charms.</summary>
+        public int Count(PowerKind power) => _powers[(int)power];
 
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
     }
@@ -191,6 +207,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>Standing still before a dash or an explosion.</summary>
         WindUp,
         Dash,
+
+        /// <summary>In the air. <see cref="Enemy.DashDirection"/> is its speed.</summary>
+        Leap,
+
+        /// <summary>Turned to stone.</summary>
+        Stone,
 
         /// <summary>The Gravewarden's scythe is stuck in the floor for a moment.</summary>
         Spent
@@ -217,6 +239,9 @@ namespace DungeonCrawlers.Sim
         public float ActionTime;
         public Vector2 DashDirection;
 
+        /// <summary>A Cantor's song shields it until this moment of the run.</summary>
+        internal float WardedUntil;
+
         public float FreezeTime;
         public float BurnTime;
 
@@ -228,6 +253,14 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Like a freeze, but there is no ice to shatter.</summary>
         public float StopTime;
+
+        /// <summary>Seconds left as a harmless frog.</summary>
+        public float FrogTime;
+
+        // Poison adds up with every drop, and all of it wears off together.
+        public int PoisonDrops;
+        public float PoisonTime;
+        internal int PoisonedBy;
         public float HoldTime;
         public float CurseTime;
         public float WeakenTime;
@@ -238,7 +271,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>It died under a curse, which has burst since.</summary>
         internal bool WasCursed;
 
-        /// <summary>A Wraith that was a soul. It is worth little and leaves no soul of its own.</summary>
+        /// <summary>A Wraith that was a soul, or an armor that stood up again. It is worth little and leaves nothing behind.</summary>
         public bool IsRisen;
 
         /// <summary>Sent by a waking dungeon. Drops coins and a boost.</summary>
@@ -307,6 +340,10 @@ namespace DungeonCrawlers.Sim
         public bool Pierces;
 
         internal HurtBy Source;
+        public DamageKind Kind;
+
+        /// <summary>Radians per second it can turn after the nearest hero.</summary>
+        public float Turn;
 
         /// <summary>One bit for each hero it has hit.</summary>
         internal int HeroesHit;
@@ -347,6 +384,10 @@ namespace DungeonCrawlers.Sim
         public float WarningSeconds;
 
         internal HurtBy Source;
+        public DamageKind Kind;
+
+        /// <summary>One more than the id of the enemy whose death puts an end to it, or 0.</summary>
+        internal int Owner;
 
         /// <summary>Falls from the sky and hurts enemies too.</summary>
         public bool IsStar;
@@ -391,6 +432,9 @@ namespace DungeonCrawlers.Sim
         public float Radius;
         public float Life;
         public float NextTick;
+
+        /// <summary>Below one when a Copycat Shell has made it.</summary>
+        internal float Strength;
     }
 
     public enum BossAction
@@ -409,7 +453,19 @@ namespace DungeonCrawlers.Sim
         Dive,
 
         /// <summary>About to burst out of the floor where it is.</summary>
-        Surface
+        Surface,
+
+        /// <summary>Screams in waves. <see cref="CombatSim.BossAim"/> points to the gap in the next one.</summary>
+        Shriek,
+
+        /// <summary>Fire from its mouth goes across the hall.</summary>
+        Breathes,
+
+        /// <summary>Draws the party in.</summary>
+        Gulp,
+
+        /// <summary>Calls light down, wave after wave.</summary>
+        Judges
     }
 
     public enum SimEventType
@@ -516,6 +572,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Radius is the boss's own.</summary>
         BossDazed,
         BossDived,
+
+        /// <summary>Direction points to the gap in the first ring of shots.</summary>
+        BossWarnShriek,
+
+        /// <summary>One ring of shots flies off, with a gap in this direction.</summary>
+        BossShrieked,
+
+        /// <summary>Radius is how far the pull reaches.</summary>
+        BossInhaled,
+        BossGulped,
         BossSurfaced,
         EggLaid,
         EggHatched,
@@ -546,8 +612,16 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>An attack set off a rune. Subject is the <see cref="RuneKind"/>.</summary>
         RuneReleased,
+
+        /// <summary>Subject is the <see cref="DamageKind"/>.</summary>
         Eruption,
         EnemiesHealed,
+
+        /// <summary>A Banshee has wailed.</summary>
+        EnemyWailed,
+
+        /// <summary>A heap of armor stood up again.</summary>
+        ArmorRose,
 
         /// <summary>Subject is the index of the chest.</summary>
         ChestAppeared,
@@ -637,6 +711,9 @@ namespace DungeonCrawlers.Sim
         KeyFound,
         KeyTaken,
 
+        /// <summary>The party has entered a special room for the first time. Subject is the index of the room on the map.</summary>
+        RoomFound,
+
         /// <summary>For these three, Subject is the index of the door on the map.</summary>
         DoorFound,
         SecretFound,
@@ -680,7 +757,19 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Subject is the mirror.</summary>
         MirrorTurned,
-        RiddleAsked
+        RiddleAsked,
+
+        /// <summary>A hit that did nothing. Subject is the hero.</summary>
+        HitBlocked,
+
+        /// <summary>For the charms, Subject is the hero who wears it.</summary>
+        DieRolled,
+        FrogMade,
+        MimicTamed,
+
+        /// <summary>Direction leads to the hero whose ability it was.</summary>
+        AbilityCopied,
+        PopperBurst
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

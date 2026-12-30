@@ -23,6 +23,9 @@ namespace DungeonCrawlers.Game
 
         private readonly SpriteSheet _sheet = new SpriteSheet("sprites");
         private readonly SpriteSheet _puzzleSheet = new SpriteSheet("puzzles");
+        private readonly SpriteSheet _roomSheet = new SpriteSheet("rooms");
+        private readonly SpriteSheet _bossSheet = new SpriteSheet("bosses");
+        private readonly SpriteSheet _itemSheet = new SpriteSheet("items");
 
         /// <summary>Everything that flashes, burns and bursts.</summary>
         public readonly EffectArt Effects = new EffectArt();
@@ -36,7 +39,7 @@ namespace DungeonCrawlers.Game
         /// <summary>With closed eyes. Null for those who never lie around a key.</summary>
         public readonly Sprite[] SleepingEnemies;
 
-        /// <summary>Four frames each, indexed by <see cref="Sim.DungeonKind"/>.</summary>
+        /// <summary>Four frames each, indexed by <see cref="Sim.BossType"/>.</summary>
         public readonly Sprite[][] Bosses;
 
         /// <summary>Four walking frames each, facing right, indexed by <see cref="Sim.CompanionType"/>.</summary>
@@ -92,6 +95,9 @@ namespace DungeonCrawlers.Game
         public readonly Sprite[] StoneFace;
         public readonly Sprite PuzzleMark;
 
+        /// <summary>What stands in special rooms, indexed by <see cref="Sim.Furniture"/>. Nothing for its first two values.</summary>
+        public readonly Sprite[][] Furniture;
+
         /// <summary>Over the heads of sleeping monsters.</summary>
         public readonly Sprite Sleep;
 
@@ -130,6 +136,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>By the id of the <see cref="Sim.ItemBase"/>.</summary>
         public readonly IReadOnlyDictionary<string, Sprite> Items;
+
+        /// <summary>What a Frog Totem makes of an enemy, in the middle of a hop.</summary>
+        public readonly Sprite[] Frog;
 
         public readonly Sprite Gem;
         public readonly Sprite BigGem;
@@ -211,8 +220,8 @@ namespace DungeonCrawlers.Game
         {
             Enemies = Names<EnemyType>().Where(n => n != nameof(EnemyType.Boss)).Select(n => _sheet.Frames("Enemy/" + n)).ToArray();
             SleepingEnemies = Names<EnemyType>().Select(n => _sheet.Has("Asleep/" + n) ? _sheet.One("Asleep/" + n) : null).ToArray();
-            Bosses = Names<DungeonKind>().Select(n => _sheet.Frames("Boss/" + n)).ToArray();
-            Companions = Names<CompanionType>().Select(n => _sheet.Frames("Companion/" + n)).ToArray();
+            Bosses = Names<BossType>().Select(n => _bossSheet.Frames(n)).ToArray();
+            Companions = Names<CompanionType>().Select(n => _sheet.Frames((n == nameof(CompanionType.Mimic) ? "Enemy/" : "Companion/") + n)).ToArray();
             Bear = _sheet.Frames("Bear");
             Floors = Names<DungeonKind>().Select(n => _sheet.One("Floor/" + n)).ToArray();
             Walls = Names<DungeonKind>().Select(n => _sheet.One("Wall/" + n)).ToArray();
@@ -234,6 +243,7 @@ namespace DungeonCrawlers.Game
             Crystal = _puzzleSheet.Frames("Crystal");
             StoneFace = _puzzleSheet.Frames("Face");
             PuzzleMark = _puzzleSheet.One("PuzzleMark");
+            Furniture = Names<Furniture>().Select((n, i) => i > (int)Sim.Furniture.Upper ? _roomSheet.Frames(n) : null).ToArray();
             Sleep = _sheet.One("Sleep");
             Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();
@@ -252,7 +262,8 @@ namespace DungeonCrawlers.Game
             Blessings = Names<BlessingKind>().Select(n => _sheet.One("Blessing/" + n)).ToArray();
             Runes = Names<RuneKind>().Select(n => _sheet.One("Rune/" + n)).ToArray();
             Trinkets = Names<TrinketKind>().Select(n => _sheet.One("Trinket/" + n)).ToArray();
-            Items = ItemBase.All.ToDictionary(b => b.Id, b => _sheet.One("Item/" + b.Id));
+            Items = ItemBase.All.ToDictionary(b => b.Id, b => _itemSheet.One(b.Id));
+            Frog = _itemSheet.Frames("Frog");
             _rules = RunRule.All.Select(r => _sheet.One("Rule/" + r.Id)).ToArray();
             Gem = _sheet.One("Gem");
             BigGem = _sheet.One("BigGem");

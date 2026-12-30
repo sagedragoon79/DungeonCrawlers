@@ -63,7 +63,7 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
-                hero.SignatureWait = MathF.Max(0f, hero.SignatureWait - StepSeconds * (1f + TrinketBonus(i, TrinketKind.SageLantern)));
+                hero.SignatureWait = MathF.Max(0f, hero.SignatureWait - StepSeconds * (1f + _neckRecharge + TrinketBonus(i, TrinketKind.SageLantern)));
                 hero.TauntTime = MathF.Max(0f, hero.TauntTime - StepSeconds);
                 hero.RallyTime = MathF.Max(0f, hero.RallyTime - StepSeconds);
                 if (hero.SignatureTime <= 0f) continue;
@@ -400,7 +400,8 @@ namespace DungeonCrawlers.Sim
             {
                 Type = type, HeroIndex = heroIndex, Position = position,
                 Radius = thorns ? stats.Radius : stats.SignatureRadius,
-                Life = thorns ? stats.PatchSeconds : stats.SignatureDuration
+                Life = thorns ? stats.PatchSeconds : stats.SignatureDuration,
+                Strength = thorns ? 1f : _castStrength
             });
         }
 
@@ -466,10 +467,10 @@ namespace DungeonCrawlers.Sim
             for (int h = 0; h < PartySize; h++)
             {
                 Hero hero = Heroes[h];
-                if (hero.IsDown || hero.LeapTime > 0f) continue;
+                if (hero.IsDown && hero.GhostTime <= 0f || hero.LeapTime > 0f) continue;
                 RechargeRunes(hero);
                 float haste = HasBoost(PickupType.Haste) ? Config.HasteAttack : 1f;
-                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + FrenzyHaste(hero) + partyHaste + TrinketBonus(h, TrinketKind.FlankerSpurs));
+                hero.Cooldown -= StepSeconds * haste * (1f + RallyHaste(hero) + FrenzyHaste(hero) + partyHaste + CharmHaste(hero) + TrinketBonus(h, TrinketKind.FlankerSpurs));
                 if (hero.Cooldown > 0f) continue;
 
                 int target = NearestEnemy(hero.Position, hero.Stats.Range);
@@ -728,7 +729,7 @@ namespace DungeonCrawlers.Sim
 
                 zone.Life -= StepSeconds;
                 // A dummy is full of powder.
-                if (zone.Life <= 0f && zone.Type == ZoneType.Decoy) Strike(zone.HeroIndex, zone.Position);
+                if (zone.Life <= 0f && zone.Type == ZoneType.Decoy) Strike(zone.HeroIndex, zone.Position, zone.Strength);
                 if (zone.Life <= 0f) _zones[z] = _zones[--_zoneCount];
             }
         }
@@ -741,7 +742,7 @@ namespace DungeonCrawlers.Sim
             foreach (Hero hero in Heroes)
             {
                 if (Vector2.Distance(hero.Position, sanctuary.Position) > sanctuary.Radius) continue;
-                float healed = Heal(hero, cleric.Stats.SignatureHeal * StepSeconds, cleric);
+                float healed = Heal(hero, cleric.Stats.SignatureHeal * sanctuary.Strength * StepSeconds, cleric);
                 // What a Consecration achieves is told as damage.
                 if (cleric.Stats.Signature != Signature.Consecration) cleric.SignatureTotal += healed;
             }
@@ -754,11 +755,11 @@ namespace DungeonCrawlers.Sim
             for (int z = 0; z < _zoneCount; z++)
             {
                 if (_zones[z].Type != ZoneType.SpiritTotem) continue;
-                float other = Heroes[_zones[z].HeroIndex].Stats.SignatureHeal;
-                if (other > shaman.Stats.SignatureHeal || other == shaman.Stats.SignatureHeal && _zones[z].HeroIndex < totem.HeroIndex) return;
+                float other = Heroes[_zones[z].HeroIndex].Stats.SignatureHeal * _zones[z].Strength, own = shaman.Stats.SignatureHeal * totem.Strength;
+                if (other > own || other == own && _zones[z].HeroIndex < totem.HeroIndex) return;
             }
 
-            foreach (Hero hero in Heroes) shaman.SignatureTotal += Heal(hero, shaman.Stats.SignatureHeal * StepSeconds, shaman);
+            foreach (Hero hero in Heroes) shaman.SignatureTotal += Heal(hero, shaman.Stats.SignatureHeal * totem.Strength * StepSeconds, shaman);
         }
 
         private void HurtInside(in Zone zone)
@@ -773,14 +774,14 @@ namespace DungeonCrawlers.Sim
 
             if (zone.Type == ZoneType.SpiritTotem)
             {
-                DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, zone.HeroIndex, stats.TotemAilments);
+                DamageArea(zone.Position, zone.Radius, stats.SignatureDamage * zone.Strength, zone.HeroIndex, stats.TotemAilments);
                 return;
             }
 
             if (zone.Type == ZoneType.Field)
             {
                 Emit(SimEventType.FieldHit, zone.Position, Vector2.Zero, zone.Radius, zone.HeroIndex);
-                owner.SignatureTotal += DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, zone.HeroIndex, stats.SignatureAilments, stats.SignaturePush);
+                owner.SignatureTotal += DamageArea(zone.Position, zone.Radius, stats.SignatureDamage * zone.Strength, zone.HeroIndex, stats.SignatureAilments, stats.SignaturePush);
                 return;
             }
 
@@ -793,7 +794,7 @@ namespace DungeonCrawlers.Sim
             }
             else ailments = zone.Type == ZoneType.Entangle ? Ailments.Hold : Ailments.Slow;
 
-            float dealt = DamageArea(zone.Position, zone.Radius, stats.SignatureDamage, zone.HeroIndex, ailments);
+            float dealt = DamageArea(zone.Position, zone.Radius, stats.SignatureDamage * zone.Strength, zone.HeroIndex, ailments);
             owner.SignatureTotal += dealt;
             if (zone.Type != ZoneType.SoulDrain) return;
             foreach (Hero hero in Heroes) Heal(hero, dealt * stats.DrainShare, owner);
@@ -825,15 +826,16 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[heroIndex];
             HeroStats stats = hero.Stats;
             damage *= PatronDamage(hero, enemy) * LegendaryDamage(hero, enemy) * HarvestDamage(hero);
+            damage *= ElementDamage(stats, enemy) * CharmDamage(hero);
             damage *= PartyDamage * (1f + TrinketBonus(heroIndex, TrinketKind.DuelistGauntlet));
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
-            damage *= BossOpenness(enemy);
+            damage *= BossOpenness(enemy) * Softness(enemy);
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);
-            float critChance = stats.CritChance + TrinketBonus(heroIndex, TrinketKind.RearguardCloak) + PatronCard.DiceChance(LevelOf(PatronCardKind.LoadedDice));
+            float critChance = stats.CritChance + CharmCrits(hero) + TrinketBonus(heroIndex, TrinketKind.RearguardCloak) + PatronCard.DiceChance(LevelOf(PatronCardKind.LoadedDice));
             if (critChance > 0f && _random.Next() < critChance)
             {
                 damage *= stats.CritDamage;
@@ -848,6 +850,7 @@ namespace DungeonCrawlers.Sim
             if (haste > 0f) Heroes[hero.RalliedBy].SignatureTotal += dealt * haste / (1f + haste + PartyHaste + TrinketBonus(heroIndex, TrinketKind.FlankerSpurs));
 
             enemy.Health -= damage;
+            if (enemy.Health > 0f) ReleaseElements(ref enemy, heroIndex);
             if (enemy.Health > 0f) Emit(SimEventType.EnemyHit, enemy.Position, Vector2.Zero, 0f, enemy.Id);
             return dealt;
         }
@@ -885,10 +888,12 @@ namespace DungeonCrawlers.Sim
                 enemy.SlowTime = MathF.Max(0f, enemy.SlowTime - StepSeconds);
                 enemy.ChillTime = MathF.Max(0f, enemy.ChillTime - StepSeconds);
                 enemy.StopTime = MathF.Max(0f, enemy.StopTime - StepSeconds);
+                enemy.FrogTime = MathF.Max(0f, enemy.FrogTime - StepSeconds);
                 enemy.HoldTime = MathF.Max(0f, enemy.HoldTime - StepSeconds);
                 enemy.WeakenTime = MathF.Max(0f, enemy.WeakenTime - StepSeconds);
                 // The dead keep their curse, because it is about to burst.
                 if (enemy.Health > 0f) enemy.CurseTime = MathF.Max(0f, enemy.CurseTime - StepSeconds);
+                Fester(ref enemy);
                 if (enemy.BurnTime <= 0f || enemy.Health <= 0f) continue;
                 enemy.BurnTime -= StepSeconds;
                 float burn = Config.BurnDamagePerSecond * Heroes[enemy.BurnedBy].Stats.BurnPower * StepSeconds * BossOpenness(enemy);

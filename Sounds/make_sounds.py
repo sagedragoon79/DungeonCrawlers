@@ -424,6 +424,26 @@ def BossFalls():
                     (0.35, 0.45, chord([-9, -2, 3, 7], 1.1, 0.05))), 0.9, 0.2)
 
 
+def Shriek(n):
+    """A bat's scream: two voices that beat against each other and slide down."""
+    top = 2300 + 160 * n
+    voice = tone(glide(top, top * 0.62, 0.5, 1.6), 0.5, "saw") + tone(glide(top * 1.06, top * 0.6, 0.5, 1.6), 0.5, "saw")
+    rough = voice * (0.65 + 0.35 * np.sin(2 * np.pi * 47 * clock(0.5)))
+    return room(mix((0, 0.45, cut(rough, 700, 6500) * fade(0.5, 0.01, 0.2, 3)), (0, 0.5, wind(3800, 1500, 0.45) * fade(0.45, 0.01)), (0, 0.6, thump(150, 60, 0.2))), 0.5, 0.2)
+
+
+def Inhale():
+    """Air that is drawn in, faster and higher all the time."""
+    pull = wind(180, 1500, 1.5, 0.5, 1.5) * swell(1.5, 0.9)
+    throat = growl(62, 1.5, 19) * swell(1.5, 0.85)
+    return mix((0, 1.1, pull), (0, 0.7, throat), (0, 0.45, tone(glide(140, 420, 1.5, 1.6), 1.5, "triangle") * swell(1.5, 0.9)))
+
+
+def Bite():
+    snap = [(at, 0.9, cut(noise(0.05), 900, 5000) * fade(0.05, 0.0005)) for at in (0, 0.035)]
+    return mix(*snap, (0, 1, push(thump(150, 42, 0.3), 2)), (0.08, 0.5, cut(noise(0.25), 150, 900) * fade(0.25, 0.01)))
+
+
 def WardenArrives():
     toll = bell(98, 1.8, ((1, 1), (2.02, 0.8), (2.4, 0.6), (3.0, 0.5), (4.1, 0.3), (5.4, 0.2)), 3)
     return room(mix((0, 1, toll), (0.75, 0.9, toll), (0.2, 0.5, wind(500, 180, 1.8, 0.3) * swell(1.8))), 1.0, 0.25)

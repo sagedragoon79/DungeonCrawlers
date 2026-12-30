@@ -17,7 +17,7 @@ namespace DungeonCrawlers.Game
         {
             for (int i = 0; i < _pieces.Length; i++)
             {
-                ItemSlot slot = Slots[i];
+                ItemSlot slot = ItemSet.Places[i];
                 _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(slot), () => UsePiece(slot));
             }
 
@@ -54,7 +54,7 @@ namespace DungeonCrawlers.Game
             _smith.Details.text = $"Relic shards: {_profile.RelicShards}. Disenchant spare set pieces for more.";
             for (int i = 0; i < _pieces.Length; i++)
             {
-                ItemSlot slot = Slots[i];
+                ItemSlot slot = ItemSet.Places[i];
                 Item piece = _profile.PieceFor(_chosen, slot);
                 bool isWorn = piece != null && _profile.WornBy(_chosen, slot) == piece;
                 Row row = _pieces[i].Buy;
@@ -79,6 +79,6 @@ namespace DungeonCrawlers.Game
             _setFull.color = worn >= ItemSet.FullCount ? Done : UiKit.Muted;
         }
 
-        private bool CanMakePiece(HeroProgress hero) => Slots.Any(s => _profile.CanMakePiece(hero, s));
+        private bool CanMakePiece(HeroProgress hero) => ItemSet.Places.Any(s => _profile.CanMakePiece(hero, s));
     }
 }

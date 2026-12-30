@@ -99,7 +99,13 @@ namespace DungeonCrawlers.Game
                 case SimEventType.RuneReleased:
                 case SimEventType.RuleStruck:
                 case SimEventType.FigureDone:
-                case SimEventType.PatronHelped: return SoundKind.Rune;
+                case SimEventType.PatronHelped:
+                case SimEventType.DieRolled: return SoundKind.Rune;
+                case SimEventType.HitBlocked: return SoundKind.Shield;
+                case SimEventType.FrogMade: return SoundKind.Smoke;
+                case SimEventType.MimicTamed: return SoundKind.Goblin;
+                case SimEventType.AbilityCopied: return SoundKind.Arcane;
+                case SimEventType.PopperBurst: return SoundKind.Blast;
 
                 case SimEventType.HeroHurt: return SoundKind.Hurt;
                 case SimEventType.HeroDowned: return SoundKind.Fallen;
@@ -110,7 +116,12 @@ namespace DungeonCrawlers.Game
                 case SimEventType.BossArrived: return SoundKind.BossArrives;
                 case SimEventType.BossWarnBurst:
                 case SimEventType.BossWarnCharge:
+                case SimEventType.BossWarnShriek:
                 case SimEventType.BossWarnFan: return SoundKind.BossWarns;
+                case SimEventType.EnemyWailed:
+                case SimEventType.BossShrieked: return SoundKind.Shriek;
+                case SimEventType.BossInhaled: return SoundKind.Inhale;
+                case SimEventType.BossGulped: return SoundKind.Bite;
                 case SimEventType.BossWarnFloor:
                 case SimEventType.VaultFalling:
                 case SimEventType.TrapTriggered: return SoundKind.FloorWarns;
@@ -131,12 +142,14 @@ namespace DungeonCrawlers.Game
                 case SimEventType.WardenCleaved: return SoundKind.Scythe;
                 case SimEventType.Eruption: return SoundKind.Eruption;
                 case SimEventType.EggHatched: return SoundKind.Hatch;
+                case SimEventType.ArmorRose: return SoundKind.Bones;
 
                 case SimEventType.ChestAppeared:
                 case SimEventType.CageAppeared:
                 case SimEventType.ShrineAppeared:
                 case SimEventType.PuzzleFound:
                 case SimEventType.KeyFound:
+                case SimEventType.RoomFound:
                 case SimEventType.DoorFound:
                 case SimEventType.SecretFound:
                 case SimEventType.SpringFound:

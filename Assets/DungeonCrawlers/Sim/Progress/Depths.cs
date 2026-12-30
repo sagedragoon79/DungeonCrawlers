@@ -29,6 +29,21 @@ namespace DungeonCrawlers.Sim
         /// </summary>
         private const int MercyDepth = 7;
 
+        /// <summary>
+        /// Heroes wear more kinds of gear the deeper they are, and all of it together makes them this much stronger. Enemies
+        /// grow by the same, on top of what they always did, so new gear is a choice rather than an easier game.
+        /// </summary>
+        private const float GearGrowth = 0.5f, AbyssGearGrowth = 0.01f;
+
+        /// <summary>
+        /// Marked attacks grow by this share of it only: most of the strength is damage, and one mistake shall still take
+        /// about half a hero's health.
+        /// </summary>
+        private const float MarkedGearShare = 0.5f;
+
+        /// <summary>By then a party has found something for every place.</summary>
+        private const int DressedDepth = 13;
+
         /// <summary>From the second round on, some enemies are champions and bosses get angry.</summary>
         private const float ChampionsPerRound = 0.03f;
 
@@ -44,6 +59,9 @@ namespace DungeonCrawlers.Sim
         private static float BiteEaseAt(int depth) => Ease(depth, 0.98f, 0.85f);
         public static float GoldAt(int depth) => Grow(depth, GoldGrowth, RichDepth, RichGoldGrowth);
         public static float ExperienceAt(int depth) => MathF.Pow(ExperienceGrowth, depth - 1);
+
+        public static float GearAt(int depth) =>
+            1f + GearGrowth * MathF.Min(1f, (depth - 1f) / (DressedDepth - 1f)) + AbyssGearGrowth * Math.Max(0, depth - DressedDepth);
 
         /// <summary>1 down to <see cref="MercyDepth"/>, then smaller by a factor for every depth, but never less than the end.</summary>
         private static float Ease(int depth, float factor, float end) => MathF.Max(end, MathF.Pow(factor, Math.Max(0, depth - MercyDepth)));
@@ -61,10 +79,10 @@ namespace DungeonCrawlers.Sim
             if (round > 0) config.BossRageBelow = 0.5f;
             config.BossKnowsDeepMove = round > 1;
             config.RuneStones = 1 + round;
-            config.EnemyHealthScale *= HealthAt(depth);
-            config.EnemyDamageScale *= DamageAt(depth);
+            config.EnemyHealthScale *= HealthAt(depth) * GearAt(depth);
+            config.EnemyDamageScale *= DamageAt(depth) * GearAt(depth);
             config.BossHealthScale *= BossHealthAt(depth);
-            config.MarkedDamageScale *= MarkedDamageAt(depth);
+            config.MarkedDamageScale *= MarkedDamageAt(depth) * (1f + MarkedGearShare * (GearAt(depth) - 1f)) / GearAt(depth);
             config.GoldScale *= GoldAt(depth);
             config.HeroExperienceScale *= ExperienceAt(depth);
         }

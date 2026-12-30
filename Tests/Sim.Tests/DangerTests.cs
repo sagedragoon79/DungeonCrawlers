@@ -20,7 +20,7 @@ namespace DungeonCrawlers.Tests
         };
 
         private static string Describe(CombatSim sim) => string.Join(", ", MarkedAttacks(sim.Config).Select(a => $"{a.Name} " +
-            string.Join("/", sim.Heroes.Select(h => $"{100f * a.Damage * sim.Config.EnemyDamageScale * (a.Name.EndsWith("bite") ? 1f : sim.Config.MarkedDamageScale) * h.Stats.DamageTaken / h.Stats.MaxHealth:0}"))));
+            string.Join("/", sim.Heroes.Select(h => $"{100f * a.Damage * sim.Config.EnemyDamageScale * (a.Name.EndsWith("bite") ? 1f : sim.Config.MarkedDamageScale) * h.Stats.DamageTaken * (1f - h.Stats.Resistance.Physical) / h.Stats.MaxHealth:0}"))));
 
         [Test]
         public void OneMarkedBossAttackTakesALargeShareOfAnyHero([Values] HeroClass heroClass)
@@ -39,8 +39,8 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void MarkedAttacksKeepTheirShareOnTheWayDown()
         {
-            // Bots with this much health have usually got to these depths, see HitReport.
-            foreach ((int depth, float wizard) in new[] { (1, 90f), (5, 178f), (9, 272f), (12, 335f), (14, 390f) })
+            // Bots with this much health, armor included, have usually got to these depths, see HitReport.
+            foreach ((int depth, float wizard) in new[] { (1, 90f), (5, 191f), (9, 303f), (12, 385f), (14, 435f) })
             {
                 var config = new SimConfig();
                 Depths.ApplyTo(config, depth);
@@ -88,9 +88,9 @@ namespace DungeonCrawlers.Tests
             StandsAtBoss
         }
 
-        private static CombatSim Play(Dungeon dungeon, int seed, Style style, Action<CombatSim> watch = null, float maxSeconds = 400f)
+        private static CombatSim Play(Dungeon dungeon, int seed, Style style, Action<CombatSim> watch = null, float maxSeconds = 400f, int boss = 0)
         {
-            var config = new SimConfig();
+            var config = new SimConfig { BossIndex = boss };
             dungeon.ApplyTo(config);
             // The way the game starts: abilities go off by themselves.
             var sim = new CombatSim(config, seed) { AutoCast = true };
@@ -113,6 +113,7 @@ namespace DungeonCrawlers.Tests
         {
             const int runs = 60;
             foreach (Dungeon dungeon in Dungeon.All)
+            for (int boss = 0; boss < dungeon.Bosses.Count; boss++)
             foreach (Style style in (Style[])Enum.GetValues(typeof(Style)))
             {
                 var fights = new (float Seconds, float Lost, int Falls)[runs + 1];
@@ -130,9 +131,9 @@ namespace DungeonCrawlers.Tests
                         }
 
                         before = now;
-                    });
+                    }, boss: boss);
                 }).ToArray();
-                TestContext.WriteLine($"{dungeon.Name,-15} {style,-12}: met the boss {100 * sims.Count(s => s.BossHealth >= 0f) / runs,3}%, beat it {100 * sims.Count(s => s.BossesBeaten > 0) / runs,3}%, " +
+                TestContext.WriteLine($"{dungeon.Bosses[boss].Name,-19} {style,-12}: met the boss {100 * sims.Count(s => s.BossHealth >= 0f) / runs,3}%, beat it {100 * sims.Count(s => s.BossesBeaten > 0) / runs,3}%, " +
                                       $"won {100 * sims.Count(s => s.Outcome == RunOutcome.Won) / runs,3}%, fallen {sims.Average(s => s.HeroesFallen):0.0}; boss fight {fights.Average(f => f.Seconds):0} s, lost {fights.Average(f => f.Lost):0.0} healths, {fights.Average(f => f.Falls):0.0} fell");
             }
         }

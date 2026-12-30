@@ -60,7 +60,7 @@ namespace DungeonCrawlers.Sim
                 Vector2 place = Heroes[i].Position;
                 if (!IsInReach(warden, place, Config.WardenCleaveReach)) continue;
                 if (Vector2.Dot(DirectionTo(warden.Position, place), warden.DashDirection) < widest) continue;
-                HurtHero(i, Config.WardenCleaveDamage * Config.MarkedDamageScale, HurtBy.WardenScythe);
+                HurtHero(i, Config.WardenCleaveDamage * Config.MarkedDamageScale, HurtBy.WardenScythe, DamageKind.Shadow);
             }
         }
 
