@@ -126,7 +126,7 @@ namespace DungeonCrawlers.Game
 
         private void Mark(DungeonMap map, System.Numerics.Vector2 position, Color32 color, int reach)
         {
-            System.Numerics.Vector2 cell = position + map.HalfSize;
+            System.Numerics.Vector2 cell = position - map.Corner;
             for (int y = Mathf.Max(0, (int)cell.Y - reach); y <= Mathf.Min(map.Height - 1, (int)cell.Y + reach); y++)
             for (int x = Mathf.Max(0, (int)cell.X - reach); x <= Mathf.Min(map.Width - 1, (int)cell.X + reach); x++)
                 _miniMapPixels[y * map.Width + x] = color;

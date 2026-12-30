@@ -51,7 +51,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 20, HallHeight = 16, ChamberWidth = 13, BendChance = 0.9f, Roughness = 3, Trap = TrapKind.Webs,
-                    Layouts = new[] { MapLayout.Winding, MapLayout.Crossroads, MapLayout.Cloister },
+                    Style = MapStyle.Winding, Winding = 0.65f, OpenLoops = 2,
                     Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Dividers }
                 };
                 config.PillarCount = 9;
@@ -80,7 +80,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 7, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames,
-                    Layouts = new[] { MapLayout.LongHalls, MapLayout.Cloister, MapLayout.Crossroads },
+                    Style = MapStyle.LongHalls, LongRooms = 0.6f, LargestWidth = 116, LargestHeight = 84,
                     Shapes = new[] { RoomShape.Open, RoomShape.Block, RoomShape.Columns, RoomShape.Dividers }
                 };
                 config.PillarCount = 4;
@@ -111,7 +111,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 28, ChamberWidth = 16, HallwayWidth = 7, HallwayLength = 7, BendChance = 0.7f, Roughness = 2, Trap = TrapKind.Spores,
-                    Layouts = new[] { MapLayout.Galleries, MapLayout.Winding, MapLayout.Crossroads },
+                    Style = MapStyle.Islands, Rooms = 11, ChamberShrink = 6, LargeRooms = 0.25f, Loops = 8,
                     Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Cross }
                 };
                 config.PillarCount = 6;
@@ -136,7 +136,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 32, HallHeight = 12, ChamberWidth = 12, BendChance = 0.2f, Traps = 5, Trap = TrapKind.Frost,
-                    Layouts = new[] { MapLayout.LongHalls, MapLayout.Galleries, MapLayout.Cloister },
+                    Style = MapStyle.Mirrored,
                     Shapes = new[] { RoomShape.Columns, RoomShape.Columns, RoomShape.Niches, RoomShape.Cross }
                 };
                 config.PillarCount = 8;

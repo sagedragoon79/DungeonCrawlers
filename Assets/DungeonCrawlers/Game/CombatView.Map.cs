@@ -164,7 +164,7 @@ namespace DungeonCrawlers.Game
         private void FindFloor(DungeonMap map, System.Numerics.Vector2 party)
         {
             _reached = new bool[map.Width * map.Height];
-            System.Numerics.Vector2 cell = party + map.HalfSize;
+            System.Numerics.Vector2 cell = party - map.Corner;
             Visit((int)cell.X, (int)cell.Y);
             while (_toVisit.Count > 0)
             {
@@ -218,7 +218,7 @@ namespace DungeonCrawlers.Game
                     if (count == _rims.Count) _rims.Add(NewRenderer(_art.Square, "Wall rim", FloorOrder + 2));
                     SpriteRenderer rim = _rims[count++];
                     float along = (start + end) * 0.5f, across = line + 0.5f + (dx + dy) * (0.5f - RimWidth * 0.5f);
-                    Vector2 corner = -map.HalfSize.ToUnity();
+                    Vector2 corner = map.Corner.ToUnity();
                     rim.transform.position = corner + (dy != 0 ? new Vector2(along, across) : new Vector2(across, along));
                     rim.transform.localScale = dy != 0 ? new Vector3(end - start, RimWidth, 1f) : new Vector3(RimWidth, end - start, 1f);
                     rim.color = color;
@@ -440,7 +440,7 @@ namespace DungeonCrawlers.Game
             Array.Fill(_fogPixels, dark);
             _fogMoves = true;
             _fog.sprite = Sprite.Create(_fogTexture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
-            _fog.transform.position = Vector3.zero;
+            _fog.transform.position = map.Corner.ToUnity() + new Vector2(map.Width, map.Height) * 0.5f;
         }
 
         private void DrawFog(DungeonMap map)
@@ -488,7 +488,7 @@ namespace DungeonCrawlers.Game
         private bool IsUnseen(Vector2 position)
         {
             if (_shownMap == null) return false;
-            Vector2 cell = position + _shownMap.HalfSize.ToUnity();
+            Vector2 cell = position - _shownMap.Corner.ToUnity();
             int x = Mathf.FloorToInt(cell.x), y = Mathf.FloorToInt(cell.y);
             return _shownMap.IsFloor(x, y) && !_shownMap.IsExplored(x, y);
         }

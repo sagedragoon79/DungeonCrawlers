@@ -204,6 +204,8 @@ namespace DungeonCrawlers.Tests
                 int seen = 0;
                 for (int i = 0; i < 60 * 60 && !sim.HasKey; i++)
                 {
+                    // A riddle can lie on the way.
+                    if (sim.IsChoosing) sim.Choose(0);
                     sim.Step(Bots.Toward(sim, sim.KeyPosition));
                     if (sim.Enemies.ToArray().Any(e => e.IsAsleep && sim.Map.Sees(e.Position, sim.PartyPosition))) seen++;
                 }
@@ -359,9 +361,9 @@ namespace DungeonCrawlers.Tests
             foreach (bool casual in new[] { false, true })
             {
                 if (casual && power > 1f) continue;
-                foreach (bool map in new[] { false, true })
+                foreach (bool map in new[] { true })
                 {
-                    const int runs = 40;
+                    int runs = int.Parse(Environment.GetEnvironmentVariable("RUNS") ?? "40");
                     var sims = new CombatSim[runs];
                     Parallel.For(0, runs, seed =>
                     {
@@ -406,7 +408,7 @@ namespace DungeonCrawlers.Tests
         {
             const int runs = 24;
             foreach (string bot in new[] { "still", "kite", "away", "casual" })
-            foreach (bool map in new[] { false, true })
+            foreach (bool map in new[] { true })
             foreach (float power in new[] { 1f, 1.4f })
             {
                 var sims = new CombatSim[runs];

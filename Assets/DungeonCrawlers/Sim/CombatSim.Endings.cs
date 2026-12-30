@@ -100,12 +100,12 @@ namespace DungeonCrawlers.Sim
             ClearFloor();
 
             NextDungeon.ReplaceIn(Config);
+            PartyPosition = PreviousPartyPosition = Vector2.Zero;
             BuildMap();
             _grid = new SpatialGrid(Config.RoomHalfSize, GridCellSize);
             _grid.Rebuild(_enemies, EnemyCount);
             PlacePillars();
             PlacePuzzle();
-            PartyPosition = PreviousPartyPosition = Vector2.Zero;
             _trail = NewTrail();
             for (int i = 0; i < PartySize; i++)
             {

@@ -86,13 +86,14 @@ namespace DungeonCrawlers.Sim
             _den = null;
             _lookedFrom = -1;
             Puzzle = null;
-            Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
+            Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, Config.Map.RoomsAt(Config.Depth + Floor - 1, _mapRandom), _mapRandom);
             if (Map == null) return;
 
             Config.RoomHalfSize = Map.HalfSize;
             _toParty = new FlowField(Map);
             _toGoblinGoal = new FlowField(Map);
-            _toParty.Lead(Vector2.Zero);
+            PartyPosition = PreviousPartyPosition = Map.StartRoom.Middle;
+            _toParty.Lead(PartyPosition);
             FurnishRooms();
             SetTraps();
         }
@@ -103,7 +104,7 @@ namespace DungeonCrawlers.Sim
             MapRoom treasury = null, secret = null;
             foreach (MapRoom room in Map.Rooms)
             {
-                if (room.Kind == RoomKind.Chamber && room != Map.PuzzleRoom) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
+                if (room.Kind == RoomKind.Chamber && room != Map.PuzzleRoom && room != Map.StartRoom) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
                 if (room.Kind == RoomKind.Treasury) treasury = room;
                 if (room.Kind == RoomKind.Secret) secret = room;
             }
