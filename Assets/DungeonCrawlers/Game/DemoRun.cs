@@ -191,6 +191,7 @@ namespace DungeonCrawlers.Game
             }
 
             yield return TourMastery();
+            yield return TourGear();
             yield return TourRules();
             yield return TourTechniques();
             yield return TourClasses();
@@ -324,6 +325,97 @@ namespace DungeonCrawlers.Game
             yield return Capture("GreatWorks");
             _game.Menus.ShowGuildPage(0);
             (veteran.Level, Profile.Data.Gold, veteran.Prestige) = before;
+        }
+
+        /// <summary>Sets, outfits, a lock, something new to put on, and a shield in a fight. Afterwards everyone wears what they did before.</summary>
+        private IEnumerator TourGear()
+        {
+            HeroProgress veteran = Profile.Party[0], healer = Array.Find(Profile.Party, h => h.Type == HeroClass.Cleric);
+            (int Level, string Prestige, string Second) before = (veteran.Level, veteran.Prestige, veteran.SecondPrestige);
+            var bag = Profile.Data.Bag.ConvertAll(i => (Item: i, i.Place, i.BoundTo));
+            var worn = Array.ConvertAll(Profile.Party, h => h.Items.ConvertAll(i => (Item: i, i.Place, i.BoundTo)));
+            PrestigeClass[] prestiges = PrestigeClass.For(veteran.Type).ToArray();
+            (veteran.Level, veteran.Prestige, veteran.SecondPrestige) = (HeroLevels.SecondPrestigeLevel + 2, prestiges[0].Id, prestiges[2].Id);
+            ItemSet own = ItemSet.For(prestiges[2]), tank = ItemSet.For(HeroRole.Tank), support = ItemSet.For(HeroRole.Support);
+            var random = new SimRandom(3);
+            WearSet(veteran, own, own.Places.Count, random);
+            WearSet(veteran, tank, 2, random);
+            if (healer != null) WearSet(healer, support, support.Places.Count, random);
+
+            _game.Menus.OpenPlace(1);
+            _game.Menus.ShowSet(own);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PrestigeSet");
+            _game.Menus.ShowSet(tank);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("RoleSet");
+
+            _game.Menus.ShowSmithPage(0);
+            Profile.ChangeOutfit(veteran, 1);
+            Profile.ChangeLeaning(veteran);
+            Item helm = Profile.WornBy(veteran, ItemSlot.Helm);
+            if (helm != null) helm.IsLocked = true;
+            _game.Menus.ChooseSlot(ItemSlot.Helm);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GearOutfit");
+            Item weapon = ItemRoller.Make(random, 10, veteran.Type, ItemSlot.Weapon, Rarity.Legendary);
+            Profile.Data.Bag.Add(weapon);
+            _game.Menus.ChooseSlot(ItemSlot.Weapon);
+            _game.Menus.ShowItem(weapon);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GearToWear");
+            Item loop = ItemRoller.MakeUnoLoop(9);
+            Profile.Data.Bag.Add(loop);
+            _game.Menus.ChooseSlot(ItemSlot.Charm);
+            _game.Menus.ShowItem(loop);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("UnoLoop");
+            _game.Menus.ChooseSlot(ItemSlot.Weapon);
+
+            if (healer != null)
+            {
+                _touring = true;
+                _game.StartRun();
+                CombatSim sim = _game.Sim;
+                sim.AutoCast = true;
+                yield return PlayUntil(() =>
+                {
+                    // Nobody is healed who isn't hurt.
+                    foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, hero.Stats.MaxHealth * 0.65f);
+                    return !sim.IsChoosing && Array.Exists(sim.Heroes, h => h.Barrier > h.Stats.MaxHealth * 0.05f);
+                });
+                yield return Capture("Shielded");
+                _touring = false;
+            }
+
+            _game.EnterTown();
+            Profile.Data.Bag.Clear();
+            foreach ((Item item, string place, string boundTo) in bag) PutBack(Profile.Data.Bag, item, place, boundTo);
+            for (int i = 0; i < worn.Length; i++)
+            {
+                Profile.Party[i].Items.Clear();
+                foreach ((Item item, string place, string boundTo) in worn[i]) PutBack(Profile.Party[i].Items, item, place, boundTo);
+            }
+
+            (veteran.Level, veteran.Prestige, veteran.SecondPrestige) = before;
+            (veteran.Leaning, veteran.Outfit) = ("", 0);
+            veteran.Outfits.Clear();
+        }
+
+        private void WearSet(HeroProgress hero, ItemSet set, int pieces, SimRandom random)
+        {
+            foreach (ItemSlot place in set.Places.Take(pieces))
+            {
+                Item piece = ItemRoller.MakePiece(random, 14, hero.Type, set, place);
+                Profile.Data.Bag.Add(piece);
+                if (!Profile.Wear(hero, piece, place)) Debug.LogError($"DEMO {hero.Type} can't wear {piece.Name}");
+            }
+        }
+
+        private static void PutBack(List<Item> items, Item item, string place, string boundTo)
+        {
+            (item.Place, item.BoundTo) = (place, boundTo);
+            items.Add(item);
         }
 
         /// <summary>The omens, gods and oaths to choose from, and the start of a run with one of each kind.</summary>

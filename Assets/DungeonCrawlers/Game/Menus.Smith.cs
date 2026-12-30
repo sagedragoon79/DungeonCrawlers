@@ -116,6 +116,7 @@ namespace DungeonCrawlers.Game
         private void RefreshRunes()
         {
             _smith.Details.text = _chosen.Runes.Count == 0 ? "Bosses leave rune stones behind. Carve them into the weapon."
+                : _profile.Sockets(_chosen) == 0 ? "This weapon has no room for runes. Rarer ones do."
                 : $"{_profile.SetRunes(_chosen).Count()} of {_profile.Sockets(_chosen)} runes in the weapon. Better ones hold up to 3.";
             for (int i = 0; i < _runes.Length; i++)
             {
@@ -128,7 +129,7 @@ namespace DungeonCrawlers.Game
                 ShowCost(row.Cost, isFinished, $"{stones}/{needed} stones, {Rune.CostAfter(rank):N0} gold", _profile.CanCarve(_chosen, rune));
                 // A rune nobody has found yet stays dark.
                 _runes[i].Icon.color = rank > 0 || stones > 0 ? Color.white : new Color(0.3f, 0.3f, 0.35f);
-                ShowUse(_runes[i], rank > 0, _profile.SetRunes(_chosen).Contains(rune));
+                ShowUse(_runes[i], rank > 0 && _profile.Sockets(_chosen) > 0, _profile.SetRunes(_chosen).Contains(rune));
             }
         }
 

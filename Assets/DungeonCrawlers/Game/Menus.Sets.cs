@@ -47,6 +47,13 @@ namespace DungeonCrawlers.Game
             _setFull.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
+        /// <summary>Opens the page of one of the sets that the chosen hero can use.</summary>
+        public void ShowSet(ItemSet set)
+        {
+            _set = set;
+            ShowSmithPage(3);
+        }
+
         private Text SetLine(Transform panel, int size, float y, float height)
         {
             Text label = _kit.Label(panel, size, TextAnchor.UpperLeft);

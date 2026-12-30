@@ -18,7 +18,7 @@ namespace DungeonCrawlers.Game
         private const float DollTop = -224f;
         private const float SquareSize = 54f;
         private const float SquareStep = 57f;
-        private const float PageWidth = 46f;
+        private const float PageWidth = 56f;
         private const float ItemWidth = SmithWidth - DollWidth - 8f;
 
         /// <summary>The columns beside the hero, from top to bottom. What is in the hands goes below the hero.</summary>
@@ -126,7 +126,7 @@ namespace DungeonCrawlers.Game
             }
 
             _bagMore = SmallButton(body, TopLeft, "", new Vector2(SmithLeft + DollWidth - PageWidth, DollTop - 294f), new Vector2(PageWidth, 138f), TurnBag);
-            _bagMore.GetComponentInChildren<Text>().fontSize = 18;
+            _bagMore.GetComponentInChildren<Text>().fontSize = 16;
 
             _bagEmpty = _kit.Label(body, 18, TextAnchor.UpperCenter, true);
             _bagEmpty.color = UiKit.Muted;
@@ -276,7 +276,7 @@ namespace DungeonCrawlers.Game
             RefreshTown();
         }
 
-        private void ShowItem(Item item)
+        public void ShowItem(Item item)
         {
             _item = item;
             _bonus = -1;
@@ -378,7 +378,9 @@ namespace DungeonCrawlers.Game
 
         private void RefreshGear()
         {
-            _smith.Details.text = $"Worn gear is bound. Bag: {_profile.BagCount} of {Profile.BagSize}. Essence: {_profile.Essence:N0}.";
+            // What belongs to a hero takes no room, but it can be spare as well.
+            int bound = _profile.Bag.Count() - _profile.BagCount;
+            _smith.Details.text = $"Bag: {_profile.BagCount} of {Profile.BagSize}{(bound == 0 ? "" : $", plus {bound} bound")}. Essence: {_profile.Essence:N0}.";
             // It may have been sold to make room.
             if (_item != null && !_profile.CanWear(_chosen, _item)) _item = null;
             _doll.sprite = PortraitOf(_chosen);
@@ -438,7 +440,7 @@ namespace DungeonCrawlers.Game
         private string OutfitNote(Item item)
         {
             int[] others = Profile.OutfitsWith(_chosen, item).ToArray();
-            return others.Length == 0 ? "" : $", outfit {string.Join(" and ", others)}";
+            return others.Length == 0 ? "" : others.Length == 1 ? $"Also in outfit {others[0]}" : $"Also in outfits {string.Join(" and ", others)}";
         }
 
         private void RefreshBag()
@@ -483,10 +485,13 @@ namespace DungeonCrawlers.Game
             bool isWorn = item != null && _item == null;
             foreach (Button button in new[] { _wear, _reforge, _reroll, _lock }) button.gameObject.SetActive(item != null);
             foreach (Button button in new[] { _sell, _disenchant }) button.gameObject.SetActive(item != null && !isWorn && !item.IsLocked);
-            _itemKind.text = item == null ? "Pick one from the bag, or buy a mystery item." : ItemInfo.Describe(item) + (isWorn ? ", worn" : item.IsBound ? $", {Profile.NameOf(_chosen)}'s" : "") + OutfitNote(item);
+            _itemKind.text = item == null ? "Pick one from the bag, or buy a mystery item." : ItemInfo.Describe(item) + (isWorn ? ", worn" : item.IsBound ? $", {Profile.NameOf(_chosen)}'s" : "");
             _itemName.text = item == null ? $"No {ItemInfo.NameOf(_itemSlot).ToLowerInvariant()}" : item.Name;
             _itemName.color = item == null ? UiKit.Muted : ItemInfo.ColorOf(item.Quality);
-            _itemMain.text = item == null ? "" : string.Join("\n", item.RawTexts);
+            string[] lines = item == null ? Array.Empty<string>() : item.RawTexts.Append(OutfitNote(item)).Where(l => l != "").ToArray();
+            _itemMain.text = string.Join("\n", lines);
+            // A fifth line only fits when they move together.
+            _itemMain.lineSpacing = lines.Length > 4 ? 0.88f : 1f;
             _itemPower.text = item?.LegendaryPower?.Description
                 ?? (item?.Kind.IsUnique == true ? "It feels heavier near other rings." : item?.ItemSet == null ? "" : $"{item.ItemSet.Name}, {Profile.PiecesWorn(_chosen, item.ItemSet)} of {ItemSet.FullCount} worn{SetNote(item.ItemSet)}. The Sets page tells what it does.");
             _itemPower.color = ItemInfo.ColorOf(item?.Quality ?? Rarity.Common);

@@ -22,7 +22,7 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>Such as "Rare bow, level 12".</summary>
-        public static string Describe(Item item) => $"{item.Quality} {(item.Kind.IsTwoHanded ? "two-handed " : "")}{item.Kind.Name.ToLowerInvariant()}, level {item.Level}";
+        public static string Describe(Item item) => $"{item.Quality} {item.Kind.Name.ToLowerInvariant()}, level {item.Level}";
 
         /// <summary>A place on a hero, in short.</summary>
         public static string NameOf(ItemSlot place)
