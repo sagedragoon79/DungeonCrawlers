@@ -77,7 +77,10 @@ namespace DungeonCrawlers.Game
         private DungeonMap _shownMap;
         private int _shownVersion;
         private int _shownSight;
-        private bool _fogMoves;
+
+        /// <summary>Pixels of the fog on their way to another brightness.</summary>
+        private List<int> _fogMoves = new List<int>();
+        private List<int> _stillMoves = new List<int>();
 
         private void BuildMap()
         {
@@ -112,7 +115,7 @@ namespace DungeonCrawlers.Game
             DrawDesign(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows, _iceFloor, _movingFloor[0], _movingFloor[1], _movingFloor[2], _movingFloor[3] })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _shoreCorners, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows, _iceFloor, _movingFloor[0], _movingFloor[1], _movingFloor[2], _movingFloor[3] })
                     Match(pool, 0, null, "", 0);
                 return;
             }
@@ -168,6 +171,8 @@ namespace DungeonCrawlers.Game
             Decorate(sim, kind, look);
         }
 
+        private readonly List<SpriteRenderer> _shoreCorners = new List<SpriteRenderer>();
+
         private void Furnish(DungeonMap map)
         {
             // A lake is one large picture inside its shore.
@@ -194,6 +199,30 @@ namespace DungeonCrawlers.Game
             }
 
             Match(_furniture, count, null, "Furniture", 0);
+            RoundCorners(map);
+        }
+
+        /// <summary>Where a shore turns inwards, the last piece of its rim lies in a cell that has no rim of its own.</summary>
+        private void RoundCorners(DungeonMap map)
+        {
+            int count = 0;
+            for (int y = 1; y < map.Height - 1; y++)
+            for (int x = 1; x < map.Width - 1; x++)
+            {
+                Furniture piece = map.FurnitureAt(x, y);
+                if (piece < Furniture.Pit || piece > Furniture.Water || !IsFloor(map, x, y)) continue;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    int dx = corner % 2 == 0 ? -1 : 1, dy = corner < 2 ? 1 : -1;
+                    if (map.FurnitureAt(x + dx, y) != piece || map.FurnitureAt(x, y + dy) != piece || map.FurnitureAt(x + dx, y + dy) == piece) continue;
+                    if (count == _shoreCorners.Count) _shoreCorners.Add(NewRenderer(null, "Shore corner", FloorOrder + 2));
+                    SpriteRenderer view = _shoreCorners[count++];
+                    view.sprite = _art.ShoreCorners[(int)piece][corner];
+                    view.transform.position = map.CentreOf(x, y).ToUnity();
+                }
+            }
+
+            Match(_shoreCorners, count, null, "Shore corner", FloorOrder + 2);
         }
 
         /// <summary>The same thing lies on all four sides.</summary>
@@ -482,7 +511,7 @@ namespace DungeonCrawlers.Game
             Array.Fill(_fogGoal, 1f);
             Color32 dark = Rock;
             Array.Fill(_fogPixels, dark);
-            _fogMoves = true;
+            _fogMoves.Clear();
             _fog.sprite = Sprite.Create(_fogTexture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
             _fog.transform.position = map.Corner.ToUnity() + new Vector2(map.Width, map.Height) * 0.5f;
         }
@@ -492,22 +521,28 @@ namespace DungeonCrawlers.Game
             if (_shownSight != map.SightVersion)
             {
                 _shownSight = map.SightVersion;
-                _fogMoves = true;
+                _fogMoves.Clear();
                 for (int y = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++)
-                    _fogGoal[(y + FogBorder) * _fogTexture.width + x + FogBorder] = FogAt(map, x, y);
+                {
+                    int i = (y + FogBorder) * _fogTexture.width + x + FogBorder;
+                    _fogGoal[i] = FogAt(map, x, y);
+                    if (_fogNow[i] != _fogGoal[i]) _fogMoves.Add(i);
+                }
             }
 
-            if (!_fogMoves) return;
-            _fogMoves = false;
+            if (_fogMoves.Count == 0) return;
             float step = FogSpeed * Time.deltaTime;
-            for (int i = 0; i < _fogNow.Length; i++)
+            // Most of a large map stands still, so only the places that change are looked at.
+            foreach (int i in _fogMoves)
             {
-                if (_fogNow[i] == _fogGoal[i]) continue;
-                _fogMoves = true;
                 _fogNow[i] = Mathf.MoveTowards(_fogNow[i], _fogGoal[i], step);
                 _fogPixels[i].a = (byte)(_fogNow[i] * 255f);
+                if (_fogNow[i] != _fogGoal[i]) _stillMoves.Add(i);
             }
+
+            (_fogMoves, _stillMoves) = (_stillMoves, _fogMoves);
+            _stillMoves.Clear();
 
             _fogTexture.SetPixels32(_fogPixels);
             _fogTexture.Apply(false);

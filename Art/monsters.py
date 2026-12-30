@@ -333,13 +333,13 @@ def nightshrieker(f=0):
     return s.done()
 
 def emberdrake(f=0):
-    s=S(96,96); b=[0,-1,-2,-1][f]; u=[0,-4,-7,-3][f]; w=[0,2,0,-2][f]
-    # wings
+    s=S(96,96); b=[0,-1,-2,-1][f]; u=[0,-3,-5,-2][f]; w=[0,2,0,-2][f]
+    # wings, which have to end below the upper edge of the picture
     for d in(-1,1):
         c=lambda x,y:(47.5+d*x,y+b)
-        s.poly([c(12,48),c(20,22+u),c(34,6+u),c(47,14+u),c(46,34+u),c(41,30+u),c(38,46+u),c(32,40+u),c(28,56),c(18,58)],'orange')
+        s.poly([c(12,48),c(20,24+u),c(34,13+u),c(46,18+u),c(46,34+u),c(41,30+u),c(38,46+u),c(32,40+u),c(28,56),c(18,58)],'orange')
         for x,y in((45,33),(37,44),(28,54)): s.line([c(21,23+u),c(x,y+u*.8)],(6,7,7,0),2,edge=False)
-        s.line([c(12,48),c(20,22+u),c(34,6+u),c(47,14+u)],'crimson',4); s.poly([c(32,8+u),c(33,-1 if u==0 else 1),c(37,7+u)],'bone')
+        s.line([c(12,48),c(20,24+u),c(34,13+u),c(46,18+u)],'crimson',4); s.poly([c(31,14+u),c(35,8+u),c(37,14+u)],'bone')
     # tail
     s.line([(66,78),(80,84),(90,78+w),(88,68+w)],'crimson',7); s.poly([(82,68+w),(88,56+w),(94,68+w)],'lava')
     # hind legs and body
@@ -353,7 +353,7 @@ def emberdrake(f=0):
     s.poly([(36,34+b),(59,34+b),(62,52+b),(33,52+b)],'crimson')
     for d in(-1,1):
         c=lambda x,y:(47.5+d*x,y+b)
-        s.poly([c(10,16),c(20,8),c(24,-1 if b==0 else 2),c(25,13),c(15,24)],'bone'); s.poly([c(15,24),c(27,24),c(18,33)],'crimson')
+        s.poly([c(10,16),c(19,10),c(23,3),c(25,14),c(15,24)],'bone'); s.poly([c(15,24),c(27,24),c(18,33)],'crimson')
     s.poly([(34,14+b),(42,8+b),(53,8+b),(61,14+b),(65,26+b),(60,34+b),(58,46+b),(52,50+b),(43,50+b),(37,46+b),(35,34+b),(30,26+b)],'crimson')
     for y in(11,17,23): s.poly([(45,y+3+b),(47.5,y-3+b),(50,y+3+b)],'lava')
     for d in(-1,1):

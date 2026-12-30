@@ -8,7 +8,6 @@ namespace DungeonCrawlers.Game
     public sealed partial class CombatView
     {
         private const float FlamesPerSecond = 14f;
-        private static readonly Color Rising = new Color32(0x12, 0x4e, 0x89, 0xff);
         private static readonly Color Embers = new Color32(0xf7, 0x76, 0x22, 0xff);
 
         private static readonly Color Foam = new Color32(0x2c, 0xe8, 0xf5, 0xff);
@@ -195,17 +194,20 @@ namespace DungeonCrawlers.Game
                     if (!causeway.IsSinking || causeway.IsGone) continue;
                     foreach (System.Numerics.Vector2 stone in sim.Map.StonesOf(causeway))
                     {
-                        if (count == _tides.Count) _tides.Add(NewRenderer(_art.Square, "Tide", FloorOrder + 3));
+                        if (count == _tides.Count) _tides.Add(NewRenderer(null, "Tide", FloorOrder + 3));
                         SpriteRenderer tide = _tides[count++];
+                        System.Numerics.Vector2 cell = stone - sim.Map.Corner;
+                        int x = (int)cell.X, y = (int)cell.Y;
+                        bool Goes(int dx, int dy) => sim.Map.FurnitureAt(x + dx, y + dy) == Furniture.Water || causeway.Covers(sim.Map, x + dx, y + dy);
+                        // The same shore as around a lake, still shallow enough to see the stones.
+                        tide.sprite = _art.Furniture[(int)Furniture.Water][(Goes(0, 1) ? 0 : 1) + (Goes(1, 0) ? 0 : 2) + (Goes(0, -1) ? 0 : 4) + (Goes(-1, 0) ? 0 : 8)];
                         tide.transform.position = stone.ToUnity();
-                        Color color = Rising;
-                        // Small waves run along the path.
-                        color.a = 0.5f + 0.18f * Mathf.Sin(sim.Time * 3f + stone.X * 0.9f + stone.Y * 0.6f);
+                        var color = new Color(1f, 1f, 1f, 0.55f + 0.15f * Mathf.Sin(sim.Time * 3f));
                         tide.color = color;
                     }
                 }
 
-            Match(_tides, count, _art.Square, "Tide", FloorOrder + 3);
+            Match(_tides, count, null, "Tide", FloorOrder + 3);
         }
 
         /// <returns>False if the event is about something else.</returns>

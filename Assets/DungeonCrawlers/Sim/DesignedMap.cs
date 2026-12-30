@@ -267,6 +267,8 @@ namespace DungeonCrawlers.Sim
         internal readonly System.Collections.Generic.List<int> Cells = new System.Collections.Generic.List<int>();
         public System.Numerics.Vector2 Middle { get; internal set; }
 
+        public bool Covers(DungeonMap map, int x, int y) => Cells.Contains(y * map.Width + x);
+
         /// <summary>The water already covers the stones, and will close the path soon.</summary>
         public bool IsSinking { get; internal set; }
         public bool IsGone { get; internal set; }

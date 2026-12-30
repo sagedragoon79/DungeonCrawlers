@@ -88,7 +88,10 @@ def side(kind,look):
     if look==4:
         c=dict(Crypt=10,Caverns=28,Forge=18,Marsh=4,Sanctum=11)[kind]; g[15:17,::4]=c; g[14,2::8]=c
     return g
-def top(kind,look): return recolored(walltop(kind).g,WALLS[kind][look-1])
+def top(kind,look):
+    g=recolored(walltop(kind).g,WALLS[kind][look-1])
+    # Where the floor is as dark as rock, the walls are lighter, or nobody could tell them apart.
+    return recolored(g,{25:24,24:23,6:23}) if look==4 and kind in('Crypt','Forge') else g
 
 # Lies around. Nobody stumbles over it, so it stays low and dull.
 def rubble(s,r,mat):

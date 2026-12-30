@@ -78,7 +78,7 @@ namespace DungeonCrawlers.Game
 
                 _lamps[lamps].transform.position = position;
                 Color glow = _art.LampGlows[kind];
-                glow.a = 0.11f;
+                glow.a = 0.26f;
                 _lampGlows[lamps].color = glow;
                 _lampGlows[lamps].transform.position = position - new Vector2(0f, 0.3f);
                 _lampGlows[lamps++].transform.localScale = Vector3.one * GameArt.GlowReach;

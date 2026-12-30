@@ -739,6 +739,8 @@ namespace DungeonCrawlers.Game
         /// <summary>Puzzles are random, so this starts over until the right one comes, and every kind is seen in every demo.</summary>
         private IEnumerator StartWithPuzzle(PuzzleKind kind)
         {
+            // A map drawn by hand always has the same puzzle.
+            if (Profile.Data.ChosenDepth % DesignedMap.Stage == 0) Profile.ChangeDepth(-1);
             for (int i = 0; i < 200; i++)
             {
                 _game.StartRun();

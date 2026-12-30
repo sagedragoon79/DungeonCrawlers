@@ -107,6 +107,9 @@ namespace DungeonCrawlers.Game
         /// <summary>What stands in special rooms, indexed by <see cref="Sim.Furniture"/>. Nothing for its first two values.</summary>
         public readonly Sprite[][] Furniture;
 
+        /// <summary>Upper left, upper right, lower left and lower right, for whatever lies in the floor.</summary>
+        public readonly Sprite[][] ShoreCorners;
+
         /// <summary>Shut and open.</summary>
         public readonly Sprite[] Tomb;
 
@@ -289,6 +292,7 @@ namespace DungeonCrawlers.Game
             StoneFace = _puzzleSheet.Frames("Face");
             PuzzleMark = _puzzleSheet.One("PuzzleMark");
             Furniture = Names<Furniture>().Select((n, i) => i > (int)Sim.Furniture.Upper ? _roomSheet.Frames(n) : null).ToArray();
+            ShoreCorners = Names<Furniture>().Select((n, i) => i >= (int)Sim.Furniture.Pit && i <= (int)Sim.Furniture.Water ? _roomSheet.Frames("Corner/" + n) : null).ToArray();
             Tomb = _roomSheet.Frames("Tomb");
             Vent = _roomSheet.Frames("Vent");
             Devices = new[] { "Seal", "Clutch", "Choir", "Lever", "Sluice" }.Select(n => _roomSheet.Frames("Use/" + n)).ToArray();
@@ -342,7 +346,7 @@ namespace DungeonCrawlers.Game
             Brazier = _sheet.One("Brazier");
             WakingEye = _sheet.One("WakingEye");
             Darkness = PaintRound("Darkness", 6f, d => d >= 1f ? (byte)255 : d >= 0.88f ? (byte)170 : d >= 0.76f ? (byte)80 : (byte)0);
-            Glow = PaintRound("Glow", GlowReach, d => d >= 1f ? (byte)0 : d >= 0.75f ? (byte)70 : d >= 0.45f ? (byte)150 : (byte)255);
+            Glow = PaintRound("Glow", GlowReach, d => d >= 1f ? (byte)0 : (byte)(255f * (1f - d) * (1f - d)));
             TownGate = _sheet.One("TownGate");
             Blacksmith = _sheet.One("TownAnvil");
             TrainingHall = _sheet.One("TownTarget");

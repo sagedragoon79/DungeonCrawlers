@@ -122,8 +122,10 @@ def candle(i):
     return s.done()
 # The middle and the edges of what lies in the floor.
 def basin(kind,k):
-    up,right,down,left=k&1,k&2,k&4,k&8; rnd=random.Random(kind+str(k)); g=np.full((32,32),-1,np.int8); y,x=np.mgrid[:32,:32]
+    up,right,down,left=k&1,k&2,k&4,k&8; rnd=random.Random(kind); g=np.full((32,32),-1,np.int8); y,x=np.mgrid[:32,:32]
     inside=np.ones((32,32),bool)
+    # Every cell has the same pattern, and it goes on at the other side, so nothing is cut off where two cells meet.
+    def blob(a,b,rx,ry): u,v=(x-a+16)%32-16,(y-b+16)%32-16; return (u/rx)**2+(v/ry)**2<=1
     for a,b,cx,cy in((up,left,0,0),(up,right,31,0),(down,left,0,31),(down,right,31,31)):
         if a and b: u,v=abs(x-cx),abs(y-cy); inside&=~((u<9)&(v<9)&((9-u)**2+(9-v)**2>85))
     def ring(w):
@@ -137,6 +139,10 @@ def basin(kind,k):
         return m
     if kind=='Pit':
         g[:]=25
+        for a,b,w in((3,6,9),(20,13,8),(9,21,11),(25,28,9)):
+            for i in range(w): g[b,(a+i)%32]=24
+        if left: g[:,3:7]=24
+        if right: g[:,25:29]=24
         if up:
             # The side of the hole, darker further down.
             for r in range(3,22):
@@ -145,26 +151,33 @@ def basin(kind,k):
             for r,o in((3,4),(10,12),(17,0)):
                 for q in range(o,32,14): g[r:min(r+6,22),q]=25
             g[19:22:2,::2]=25; g[20,1::2]=25
-        rim=(22,24)
+        rim=(21,23)
     if kind=='Lava':
         g[:]=9
         for _ in range(4):
-            a,b=rnd.randint(2,29),rnd.randint(2,29); g[((x-a)/7)**2+((y-b)/3.5)**2<=1]=10; g[((x-a)/4)**2+((y-b)/1.8)**2<=1]=11
+            a,b=rnd.randint(2,29),rnd.randint(2,29); g[blob(a,b,7,3.5)]=10; g[blob(a,b,4,1.8)]=11
         for _ in range(3):
-            a,b=rnd.randint(5,26),rnd.randint(5,26); g[((x-a)/5)**2+((y-b)/2.5)**2<=1]=7; g[((x-a)/3.4)**2+((y-b)/1.4)**2<=1]=6
+            a,b=rnd.randint(5,26),rnd.randint(5,26); g[blob(a,b,5,2.5)]=7; g[blob(a,b,3.4,1.4)]=6
         if up: g[3:8,:]=25; g[8:10,:]=7
         rim=(23,25)
     if kind=='Water':
         g[:]=16
         for _ in range(5):
-            a,b,w=rnd.randint(1,24),rnd.randint(3,29),rnd.randint(4,9); g[b,a:a+w]=17
-            if rnd.random()<.5: g[b+1,a+2:a+w-1]=17
+            a,b,w=rnd.randint(0,31),rnd.randint(3,29),rnd.randint(4,9); g[b,np.arange(a,a+w)%32]=17
+            if rnd.random()<.5: g[b+1,np.arange(a+2,a+w-1)%32]=17
         g[rnd.randint(8,28),rnd.randint(4,26)]=18
         if up: g[3:7,:]=24; g[7,:]=17; g[8,::3]=17
         rim=(22,24)
     g[ring(3)]=rim[0]; g[ring(3)&~ring(1)&((x+y*3)%11<2)]=rim[1]
     edge=ring(4)&~ring(3); g[edge]=25; g[~inside]=-1
     return g
+def turn(kind,k):
+    """The end of a rim that turns inwards: upper left, upper right, lower left, lower right."""
+    a,b=dict(Pit=(21,23),Lava=(23,25),Water=(22,24))[kind]; g=np.full((32,32),-1,np.int8)
+    g[:4,:4]=25; g[:3,:3]=a; g[1,1]=b
+    if k%2: g=g[:,::-1]
+    if k>1: g=g[::-1]
+    return g.copy()
 def web(i):
     """A thick curtain. Next to each other, two of them close a way."""
     s=S(34,54); rnd=random.Random(i+9)
@@ -199,8 +212,8 @@ class Flat:
 
 ROOMS=dict(Shelf=joined(shelf),Rack=[rack(i) for i in range(4)],Bars=[bars()],Table=joined(table),Barrel=[barrel(0),barrel(1)],Crate=[crate(0),crate(1)],Pew=joined(pew),
  Coffin=[coffin(0),coffin(1)],Bones=[bones(i) for i in range(3)],Cocoon=[cocoon(0),cocoon(1)],Crystal=[crystals(0),crystals(1)],Anvil=[anvil()],Coal=[coal(0),coal(1)],
- Mushroom=[mushroom(0),mushroom(1)],Statue=[statue(0),statue(1)],Candle=[candle(0)],Web=[web(i) for i in range(3)],Tomb=[tomb(0),tomb(1)],Vent=[vent(0),vent(1)],**{k:[Flat(basin(k,i)) for i in range(16)] for k in('Pit','Lava','Water')})
-def foot(name,s): return (s.w/2,s.h/2) if name in('Pit','Lava','Water','Vent') else (s.w/2,3)
+ Mushroom=[mushroom(0),mushroom(1)],Statue=[statue(0),statue(1)],Candle=[candle(0)],Web=[web(i) for i in range(3)],Tomb=[tomb(0),tomb(1)],Vent=[vent(0),vent(1)],**{k:[Flat(basin(k,i)) for i in range(16)] for k in('Pit','Lava','Water')},**{'Corner/'+k:[Flat(turn(k,i)) for i in range(4)] for k in('Pit','Lava','Water')})
+def foot(name,s): return (s.w/2,s.h/2) if name in('Pit','Lava','Water','Vent') or name[:6]=='Corner' else (s.w/2,3)
 if __name__=='__main__':
     im=Image.new('RGB',(760,330),(58,68,102)); x=y=4; row=0
     for n,v in ROOMS.items():

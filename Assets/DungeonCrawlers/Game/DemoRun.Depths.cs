@@ -116,6 +116,9 @@ namespace DungeonCrawlers.Game
             // The gate is wherever the party is.
             sim.Config.GateReach = 1000f;
             yield return Wait(3f, () => sim.AtGate);
+            // Nobody finds a secret passage there, because that would cover the news.
+            foreach (Hero hero in sim.Heroes) hero.Stats.Scouting = 0;
+            sim.Config.NoticeRadius = 0f;
             _game.GoDeeper();
             _heading = Vector2.zero;
             yield return Wait(1f);
@@ -163,10 +166,15 @@ namespace DungeonCrawlers.Game
             yield return WalkTo(System.Numerics.Vector2.Zero, () => DistanceTo(sim, System.Numerics.Vector2.Zero) < 2f);
             sim.Config.BossSeconds = sim.Time + 0.1f;
             _meetsBoss = true;
+            // Spells would cover it.
+            openFire = HoldFire(sim);
             yield return Wait(6f, () => ToBoss(sim) != Vector2.zero);
-            yield return Wait(14f, () => ToBoss(sim).magnitude is > 0f and < 5f && HasWarning(sim));
+            bool IsInPicture() => ToBoss(sim) is var way && way.magnitude > 0f && Mathf.Abs(way.x) < 5f && Mathf.Abs(way.y) < 2.5f;
+            yield return Wait(20f, () => IsInPicture() && HasWarning(sim));
+            if (!IsInPicture()) yield return Wait(10f, IsInPicture);
             _meetsBoss = false;
             yield return Capture("Boss" + sim.Config.BossHere.Type);
+            openFire();
             if (depth != DeepMarsh) yield break;
             sim.FillRoom = true;
             // Slow enough for the horde to catch up, because monsters out of sight cost less.
