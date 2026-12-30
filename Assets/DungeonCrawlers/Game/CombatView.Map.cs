@@ -42,6 +42,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _tops = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _rims = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _shadows = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _basins = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _furniture = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _doors = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _padlocks = new List<SpriteRenderer>();
@@ -108,9 +109,10 @@ namespace DungeonCrawlers.Game
             DrawSpring(sim);
             DrawPuzzle(sim);
             DrawSleepers(sim);
+            DrawDesign(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _furniture, _doors, _padlocks, _wallCracks, _gates })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _furniture, _doors, _padlocks, _wallCracks, _gates })
                     Match(pool, 0, null, "", 0);
                 return;
             }
@@ -165,16 +167,20 @@ namespace DungeonCrawlers.Game
 
         private void Furnish(DungeonMap map)
         {
+            // A lake is one large picture inside its shore.
+            FindRuns(map, (x, y) => map.FurnitureAt(x, y) == Furniture.Water && IsInside(map, x, y));
+            Lay(map, _basins, _art.Furniture[(int)Furniture.Water][0], "Water", FloorOrder + 1, true, Color.white);
+
             int count = 0;
             for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
                 Furniture piece = map.FurnitureAt(x, y);
-                if (piece <= Furniture.Upper || !IsFloor(map, x, y)) continue;
+                if (piece <= Furniture.Upper || !IsFloor(map, x, y) || piece == Furniture.Water && IsInside(map, x, y)) continue;
                 if (count == _furniture.Count) _furniture.Add(NewRenderer(null, "Furniture"));
                 SpriteRenderer view = _furniture[count++];
                 Sprite[] frames = _art.Furniture[(int)piece];
-                bool isFlat = piece >= Furniture.Pit;
+                bool isFlat = piece >= Furniture.Pit && piece <= Furniture.Water;
                 bool Goes(int dx, int dy) => map.FurnitureAt(x + dx, y + dy) == piece;
                 view.sprite = frames[isFlat ? (Goes(0, 1) ? 0 : 1) + (Goes(1, 0) ? 0 : 2) + (Goes(0, -1) ? 0 : 4) + (Goes(-1, 0) ? 0 : 8)
                     : piece == Furniture.Shelf || piece == Furniture.Table || piece == Furniture.Pew ? Goes(-1, 0) ? Goes(1, 0) ? 2 : 3 : Goes(1, 0) ? 1 : 0
@@ -185,6 +191,14 @@ namespace DungeonCrawlers.Game
             }
 
             Match(_furniture, count, null, "Furniture", 0);
+        }
+
+        /// <summary>The same thing lies on all four sides.</summary>
+        private static bool IsInside(DungeonMap map, int x, int y)
+        {
+            Furniture piece = map.FurnitureAt(x, y);
+            return x > 0 && y > 0 && x < map.Width - 1 && y < map.Height - 1 && map.FurnitureAt(x + 1, y) == piece && map.FurnitureAt(x - 1, y) == piece &&
+                   map.FurnitureAt(x, y + 1) == piece && map.FurnitureAt(x, y - 1) == piece;
         }
 
         private void FindFloor(DungeonMap map, System.Numerics.Vector2 party)
@@ -589,7 +603,7 @@ namespace DungeonCrawlers.Game
                     Spray(Fx.StoneShard, position, 5, 3f);
                     return true;
                 default:
-                    return false;
+                    return ReadDesignEvent(sim, simEvent);
             }
         }
 

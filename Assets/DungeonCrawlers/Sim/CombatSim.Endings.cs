@@ -94,6 +94,7 @@ namespace DungeonCrawlers.Sim
         {
             if (!AtGate || !CanGoDeeper) return;
             GatherItems();
+            int boss = NextBossIndex;
             Floor++;
             AtGate = IsEscaping = false;
             WardenCame = WardenBeaten = false;
@@ -101,7 +102,7 @@ namespace DungeonCrawlers.Sim
             _lowerChestAt = Time + Config.LowerChestSeconds;
             ClearFloor();
 
-            Config.BossIndex = NextBossIndex;
+            Config.BossIndex = boss;
             Config.Dungeon.ReplaceIn(Config);
             PartyPosition = PreviousPartyPosition = Vector2.Zero;
             BuildMap();

@@ -11,7 +11,7 @@ namespace DungeonCrawlers.Sim
     {
         public static readonly IReadOnlyList<DesignedMap> All = new[]
         {
-            new DesignedMap(DungeonKind.Crypt, 5, "The King's Procession", "Every tomb hides a gift, and its dead")
+            new DesignedMap(DungeonKind.Crypt, 5, "The King's Procession", "open its tombs!")
             {
                 Rooms = new[]
                 {
@@ -91,7 +91,7 @@ namespace DungeonCrawlers.Sim
                     "####################################################################################################"
                 }
             },
-            new DesignedMap(DungeonKind.Caverns, 5, "The Great Nest", "Cut the webs to open short cuts")
+            new DesignedMap(DungeonKind.Caverns, 5, "The Great Nest", "cut the webs for short cuts")
             {
                 Rooms = new[]
                 {
@@ -184,7 +184,7 @@ namespace DungeonCrawlers.Sim
                     "################################################################################################################"
                 }
             },
-            new DesignedMap(DungeonKind.Forge, 5, "The Bellows", "Fire sweeps the halls. Lead them into it")
+            new DesignedMap(DungeonKind.Forge, 5, "The Bellows", "lead them into the fire")
             {
                 Rooms = new[]
                 {
@@ -287,7 +287,7 @@ namespace DungeonCrawlers.Sim
                     "############################################################################################################"
                 }
             },
-            new DesignedMap(DungeonKind.Marsh, 5, "The Sunken Village", "The water rises. Paths will close")
+            new DesignedMap(DungeonKind.Marsh, 5, "The Sunken Village", "the paths are sinking")
             {
                 Rooms = new[]
                 {
@@ -385,7 +385,7 @@ namespace DungeonCrawlers.Sim
                     "################################################################################################################"
                 }
             },
-            new DesignedMap(DungeonKind.Sanctum, 5, "The Hall of Mirrors", "Light the crystal to weaken the boss")
+            new DesignedMap(DungeonKind.Sanctum, 5, "The Hall of Mirrors", "light hurts its master")
             {
                 Mirrors = 8, ShortestLight = 75, LongestLight = 150,
                 Rooms = new[]

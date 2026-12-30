@@ -165,14 +165,42 @@ def basin(kind,k):
     g[ring(3)]=rim[0]; g[ring(3)&~ring(1)&((x+y*3)%11<2)]=rim[1]
     edge=ring(4)&~ring(3); g[edge]=25; g[~inside]=-1
     return g
+def web(i):
+    """A thick curtain. Next to each other, two of them close a way."""
+    s=S(34,54); rnd=random.Random(i+9)
+    for x in range(1,34,5): s.line([(x,2),(x+rnd.randint(-3,3),26),(x+rnd.randint(-2,2),51)],(21,)*4,1,edge=False)
+    for y in range(4,50,7):
+        o=rnd.randint(-2,2); s.line([(0,y+o),(8,y+4),(17,y+1),(26,y+4),(33,y-o)],(20,20,20,19),2,edge=False)
+    s.line([(0,1),(33,3)],(19,)*4,2,edge=False)
+    if i==1: s.ell(17,26,5,7,'bone'); s.line([(12,24),(22,27)],(21,)*4,1,edge=False); s.line([(12,29),(22,31)],(21,)*4,1,edge=False)
+    if i==2: s.ell(20,18,3.5,3,'night'); s.px(8,(19,19),(21,19))
+    return s
+def tomb(i):
+    """A stone chest for a king's servant. The second one has its lid pushed aside."""
+    s=S(76,66); shadow(s,37.5,57,36,8); s.rows(24,[(4,71)]*32,'stone'); s.rows(52,[(1,74)]*8,'stone')
+    for x in(12,30,48): s.rows(33,[(x,x+13)]*16,'iron'); s.ell(x+6.5,39,3,3.2,'bone'); s.rows(42,[(x+3,x+10)]*6,'bone')
+    s.rows(8,[(2,73)]*17,'marble')
+    if i==0:
+        s.ell(15,15,6,5.5,'silver'); s.rows(11,[(22,60)]*9,'silver'); s.rows(14,[(26,64)]*2,'gold'); s.rows(11,[(33,35)]*8,'gold')
+    else:
+        s.rows(11,[(6,69)]*11,(25,)*4); s.poly([(34,0),(75,8),(72,24),(31,15)],'marble'); s.ell(16,16,5,4.5,'bone'); s.px(25,(14,16),(15,16),(18,16)); s.rows(18,[(23,29)]*2,'bone')
+    return s.done()
+def vent(i):
+    """The mouth of a bellows in the floor, dark or glowing."""
+    s=S(96,96); s.ell(47.5,47.5,46,46,'stone'); s.ell(47.5,47.5,39,39,'iron'); s.ell(47.5,47.5,33,33,(25,)*4 if i==0 else (7,8,9,10))
+    if i: s.ell(47.5,47.5,20,20,(9,10,10,11),edge=False)
+    for k in range(-3,4): s.rows(12+abs(k)*3,[(46+k*10,49+k*10)]*(72-abs(k)*6),'iron')
+    s.rows(44,[(12,83)]*7,'iron')
+    for x,y in((47,5),(47,89),(5,47),(89,47)): s.ell(x+.5,y+.5,3,3,'silver')
+    return s
 class Flat:
     def __init__(f,g): f.g=g; f.h,f.w=g.shape
     def img(f): s=S(f.w,f.h); s.g=f.g; return s.img()
 
 ROOMS=dict(Shelf=joined(shelf),Rack=[rack(i) for i in range(4)],Bars=[bars()],Table=joined(table),Barrel=[barrel(0),barrel(1)],Crate=[crate(0),crate(1)],Pew=joined(pew),
  Coffin=[coffin(0),coffin(1)],Bones=[bones(i) for i in range(3)],Cocoon=[cocoon(0),cocoon(1)],Crystal=[crystals(0),crystals(1)],Anvil=[anvil()],Coal=[coal(0),coal(1)],
- Mushroom=[mushroom(0),mushroom(1)],Statue=[statue(0),statue(1)],Candle=[candle(0)],**{k:[Flat(basin(k,i)) for i in range(16)] for k in('Pit','Lava','Water')})
-def foot(name,s): return (s.w/2,s.h/2) if name in('Pit','Lava','Water') else (s.w/2,3)
+ Mushroom=[mushroom(0),mushroom(1)],Statue=[statue(0),statue(1)],Candle=[candle(0)],Web=[web(i) for i in range(3)],Tomb=[tomb(0),tomb(1)],Vent=[vent(0),vent(1)],**{k:[Flat(basin(k,i)) for i in range(16)] for k in('Pit','Lava','Water')})
+def foot(name,s): return (s.w/2,s.h/2) if name in('Pit','Lava','Water','Vent') else (s.w/2,3)
 if __name__=='__main__':
     im=Image.new('RGB',(760,330),(58,68,102)); x=y=4; row=0
     for n,v in ROOMS.items():

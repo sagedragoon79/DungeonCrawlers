@@ -69,7 +69,7 @@ namespace DungeonCrawlers.Tests
         {
             DesignedMap design = DesignedMap.For(kind, 5);
             Assert.That(design.Rows.All(r => r.Length == design.Width), "every row is as long as the others");
-            Assert.That($"{design.Name}: {design.Hint}".Length, Is.LessThan(75));
+            Assert.That($"{design.Name}: {design.Hint}".Length, Is.LessThanOrEqualTo(46), "the banner has no more room");
             DungeonMap map = MapOf(kind);
             Assert.That(map.StartRoom, Is.Not.Null);
             Assert.That(map.PuzzleRoom, Is.Not.Null);
@@ -224,6 +224,30 @@ namespace DungeonCrawlers.Tests
 
             Assert.That(sim.BossIsWeakened);
             Assert.That(sim.BossHealth, Is.InRange(0f, 1f - config.WeakenedShare + 0.001f));
+        }
+
+        [Test]
+        public void TheStairsLeadToTheMainBossOnADesignedMap()
+        {
+            SimConfig config = Quiet(DungeonKind.Crypt);
+            config.Depth = 4;
+            config.BossSeconds = 1f;
+            config.Boss.Health = 1f;
+            config.GateReach = 999f;
+            var sim = new CombatSim(config, 2);
+            Assert.That(sim.Map.Design, Is.Null);
+            Assert.That(sim.NextBoss, Is.SameAs(config.Dungeon.Bosses[0]));
+            for (int i = 0; i < 200f / CombatSim.StepSeconds && !sim.AtGate && !sim.IsOver; i++)
+            {
+                if (sim.IsChoosing) sim.Choose(0);
+                sim.Step(Vector2.Zero);
+            }
+
+            Assert.That(sim.AtGate);
+            sim.GoDeeper();
+            Assert.That(sim.Map.Design, Is.Not.Null);
+            Assert.That(sim.Config.BossHere, Is.SameAs(sim.Config.Dungeon.Bosses[0]));
+            Assert.That(sim.Tombs.Count, Is.EqualTo(12));
         }
 
         [Test, Explicit("Prints how bots fare on the maps drawn by hand, beside random maps of the same depth.")]

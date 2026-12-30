@@ -98,6 +98,12 @@ namespace DungeonCrawlers.Game
         /// <summary>What stands in special rooms, indexed by <see cref="Sim.Furniture"/>. Nothing for its first two values.</summary>
         public readonly Sprite[][] Furniture;
 
+        /// <summary>Shut and open.</summary>
+        public readonly Sprite[] Tomb;
+
+        /// <summary>The mouth of a bellows, dark and glowing.</summary>
+        public readonly Sprite[] Vent;
+
         /// <summary>Over the heads of sleeping monsters.</summary>
         public readonly Sprite Sleep;
 
@@ -244,6 +250,8 @@ namespace DungeonCrawlers.Game
             StoneFace = _puzzleSheet.Frames("Face");
             PuzzleMark = _puzzleSheet.One("PuzzleMark");
             Furniture = Names<Furniture>().Select((n, i) => i > (int)Sim.Furniture.Upper ? _roomSheet.Frames(n) : null).ToArray();
+            Tomb = _roomSheet.Frames("Tomb");
+            Vent = _roomSheet.Frames("Vent");
             Sleep = _sheet.One("Sleep");
             Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();

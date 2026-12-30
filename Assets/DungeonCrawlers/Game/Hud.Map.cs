@@ -62,6 +62,12 @@ namespace DungeonCrawlers.Game
             foreach (MapDoor door in map.Doors)
                 if (!door.IsOpen && door.IsFound) Fill(map, door.Cells, DoorDot);
 
+            // A path that is about to sink blinks.
+            foreach (Causeway causeway in map.Causeways)
+                if (causeway.IsSinking && !causeway.IsGone && sim.Time % 1f < 0.5f)
+                    foreach (System.Numerics.Vector2 stone in map.StonesOf(causeway)) Mark(map, stone, SpringDot, 0);
+            foreach (Tomb tomb in sim.Tombs)
+                if (!tomb.IsOpen && map.IsExploredAt(tomb.Position)) Mark(map, tomb.Position, TreasureDot, 0);
             foreach (MapGate gate in map.Gates)
                 if (gate.IsShut) Fill(map, gate.Cells, BarsDot);
             if (sim.SpringIsFound && !sim.SpringIsDry) Mark(map, sim.SpringPosition.Value, SpringDot, 1);
@@ -143,6 +149,29 @@ namespace DungeonCrawlers.Game
                 // The banner has room for about 46 letters.
                 case SimEventType.RoomFound:
                     ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, sim.Map.Rooms[simEvent.Subject].Special.Name);
+                    return true;
+                case SimEventType.DesignedMapEntered:
+                    DesignedMap design = sim.Map.Design;
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, $"{design.Name}: {design.Hint}");
+                    return true;
+                case SimEventType.TombOpened:
+                    Call("The dead wake!", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.TombCalled:
+                    Call("A tomb breaks open", MapInfo.Armed, simEvent);
+                    return true;
+                case SimEventType.WebCut:
+                    Call("The way is free", MapInfo.Secret, simEvent);
+                    return true;
+                case SimEventType.CausewaySinks:
+                    ShowBanner(_kit.Art.PuzzleMark, MapInfo.Spring, "The water rises! A path will close.");
+                    return true;
+                case SimEventType.BossWeakened:
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, "The light burns the master of this place!");
+                    return true;
+                case SimEventType.FireWarned:
+                case SimEventType.FireStarted:
+                case SimEventType.CausewayGone:
                     return true;
                 case SimEventType.KeyFound:
                     ShowBanner(_kit.Art.Key, UiKit.Gold, "A key! It must fit a locked door somewhere.");
