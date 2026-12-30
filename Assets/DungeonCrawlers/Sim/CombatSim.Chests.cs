@@ -49,7 +49,7 @@ namespace DungeonCrawlers.Sim
         private void SpringChest(Chest chest)
         {
             float damage = Config.ChestBlastDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1));
-            AddEruption(chest.Position, Config.ChestBlastRadius, damage, Config.ChestBlastWarning, HurtBy.ChestTrap);
+            AddEruption(chest.Position, Config.ChestBlastRadius, damage, Config.ChestBlastWarning, HurtBy.ChestTrap, DamageKind.Fire);
             ChestTrapsSprung++;
             Emit(SimEventType.ChestTrapSprung, chest.Position, Vector2.Zero, Config.ChestBlastRadius, _chests.IndexOf(chest));
         }

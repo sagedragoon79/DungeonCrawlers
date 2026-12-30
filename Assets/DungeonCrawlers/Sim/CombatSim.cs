@@ -350,7 +350,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <param name="biter">Index of the enemy that has to touch the hero for this, or -1.</param>
-        private void HurtHero(int index, float damage, HurtBy source, int biter = -1)
+        private void HurtHero(int index, float damage, HurtBy source, DamageKind kind, int biter = -1)
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;

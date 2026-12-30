@@ -307,6 +307,7 @@ namespace DungeonCrawlers.Sim
         public bool Pierces;
 
         internal HurtBy Source;
+        public DamageKind Kind;
 
         /// <summary>One bit for each hero it has hit.</summary>
         internal int HeroesHit;
@@ -347,6 +348,7 @@ namespace DungeonCrawlers.Sim
         public float WarningSeconds;
 
         internal HurtBy Source;
+        public DamageKind Kind;
 
         /// <summary>Falls from the sky and hurts enemies too.</summary>
         public bool IsStar;

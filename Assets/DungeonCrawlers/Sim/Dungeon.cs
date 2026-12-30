@@ -23,20 +23,34 @@ namespace DungeonCrawlers.Sim
         /// <summary>One line for the player about what to watch out for.</summary>
         public readonly string Hint;
 
+        /// <summary>
+        /// What this place is made of: its traps, the magic of its boss, and the weapons that are found here more often.
+        /// </summary>
+        public readonly DamageKind Element;
+
+        /// <summary>Elements that do more to everything in here, and those that do less.</summary>
+        public readonly IReadOnlyList<DamageKind> Weak;
+        public readonly IReadOnlyList<DamageKind> Tough;
+
         private readonly Action<SimConfig> _change;
 
-        private Dungeon(DungeonKind kind, string name, string bossName, string hint, Action<SimConfig> change)
+        private Dungeon(DungeonKind kind, string name, string bossName, string hint, DamageKind element, DamageKind[] weak, DamageKind[] tough,
+            Action<SimConfig> change)
         {
             Kind = kind;
             Name = name;
             BossName = bossName;
             Hint = hint;
+            Element = element;
+            Weak = weak;
+            Tough = tough;
             _change = change;
         }
 
         /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it only adds the hallways.</summary>
         public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt", "The Bone King",
-            "Halls full of undead, and a locked treasury", config =>
+            "Halls full of undead, and a locked treasury",
+            DamageKind.Shadow, new[] { DamageKind.Holy }, new[] { DamageKind.Poison, DamageKind.Shadow }, config =>
             {
                 config.Map = new MapPlan();
                 config.PillarCount = 3;
@@ -46,7 +60,8 @@ namespace DungeonCrawlers.Sim
         public static readonly IReadOnlyList<Dungeon> All = new[]
         {
             Crypt,
-            new Dungeon(DungeonKind.Caverns, "Spider Caverns", "The Broodmother", "Swarms, and webs that slow you", config =>
+            new Dungeon(DungeonKind.Caverns, "Spider Caverns", "The Broodmother", "Swarms, and webs that slow you",
+            DamageKind.Poison, new[] { DamageKind.Poison, DamageKind.Shadow }, Array.Empty<DamageKind>(), config =>
             {
                 config.Map = new MapPlan
                 {
@@ -75,7 +90,8 @@ namespace DungeonCrawlers.Sim
                 config.Boss.Health *= 1.15f;
                 config.Boss.IsUndead = false;
             }),
-            new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving", config =>
+            new Dungeon(DungeonKind.Forge, "The Ember Forge", "The Cinder Golem", "The floor erupts, so keep moving",
+            DamageKind.Fire, new[] { DamageKind.Frost }, new[] { DamageKind.Fire }, config =>
             {
                 config.Map = new MapPlan
                 {
@@ -106,7 +122,8 @@ namespace DungeonCrawlers.Sim
                 config.Boss.Radius = 1.25f;
                 config.Boss.IsUndead = false;
             }),
-            new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "The Mire Queen", "Poison pools and charging boars", config =>
+            new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "The Mire Queen", "Poison pools and charging boars",
+            DamageKind.Poison, new[] { DamageKind.Fire }, new[] { DamageKind.Holy }, config =>
             {
                 config.Map = new MapPlan
                 {
@@ -131,7 +148,8 @@ namespace DungeonCrawlers.Sim
                 config.BossSummon = EnemyType.Sporecap;
                 config.Boss.IsUndead = false;
             }),
-            new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "The Pale Lich", "Necromancers raise the dead", config =>
+            new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "The Pale Lich", "Necromancers raise the dead",
+            DamageKind.Frost, new[] { DamageKind.Holy }, new[] { DamageKind.Frost }, config =>
             {
                 config.Map = new MapPlan
                 {
@@ -161,6 +179,7 @@ namespace DungeonCrawlers.Sim
         public void ApplyTo(SimConfig config)
         {
             config.Dungeon = this;
+            config.BossKind = Element;
             _change(config);
         }
 
@@ -175,6 +194,7 @@ namespace DungeonCrawlers.Sim
             config.EruptionSeconds = fresh.EruptionSeconds;
             config.Spawns = fresh.Spawns;
             config.Boss = fresh.Boss;
+            config.BossKind = fresh.BossKind;
             config.BossMoves = fresh.BossMoves;
             config.BossLastMoves = fresh.BossLastMoves;
             config.BossDeepMove = fresh.BossDeepMove;

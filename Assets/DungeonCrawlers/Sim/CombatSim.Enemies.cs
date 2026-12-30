@@ -96,9 +96,9 @@ namespace DungeonCrawlers.Sim
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 
-            if (stats.PoolDamage > 0f && !HasPoolAt(dead.Position)) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage, HurtBy.MonsterArea);
+            if (stats.PoolDamage > 0f && !HasPoolAt(dead.Position)) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage, HurtBy.MonsterArea, stats.PoolKind);
             if (dead.Trait == ChampionTrait.Volatile)
-                AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * Config.ChampionBlastDamage, Config.WindUpSeconds, HurtBy.MonsterArea);
+                AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * Config.ChampionBlastDamage, Config.WindUpSeconds, HurtBy.MonsterArea, DamageKind.Fire);
 
             if (dead.Type != EnemyType.Slime) return;
             var side = new Vector2(0.25f, 0f);
@@ -184,7 +184,7 @@ namespace DungeonCrawlers.Sim
                 if (isFooled || gap > reach + 0.05f || enemy.AttackCooldown > 0f) continue;
                 enemy.AttackCooldown = stats.AttackCooldown;
                 if (stats.ShootRange > 0f) AttackFromAfar(i, stats, target.Position);
-                else HurtHero(targetIndex, DamageOf(enemy), BiteOf(enemy), i);
+                else HurtHero(targetIndex, DamageOf(enemy), BiteOf(enemy), stats.Kind, i);
             }
         }
 
@@ -213,7 +213,7 @@ namespace DungeonCrawlers.Sim
             if (stats.HealRadius > 0f) HealAround(index, stats.HealRadius);
             if (stats.LobRadius > 0f)
             {
-                AddEruption(target, stats.LobRadius, DamageOf(enemy), Config.EruptionWarningSeconds, HurtBy.MonsterArea);
+                AddEruption(target, stats.LobRadius, DamageOf(enemy), Config.EruptionWarningSeconds, HurtBy.MonsterArea, stats.Kind);
                 return;
             }
 
@@ -223,7 +223,7 @@ namespace DungeonCrawlers.Sim
                 AddEnemy(EnemyType.Skeleton, ClampToRoom(enemy.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.Skeleton.Radius));
             }
 
-            if (stats.Raises == 0) FireAt(enemy.Position, DirectionTo(enemy.Position, target), DamageOf(enemy), HurtBy.MonsterShot, stats.WebSeconds);
+            if (stats.Raises == 0) FireAt(enemy.Position, DirectionTo(enemy.Position, target), DamageOf(enemy), HurtBy.MonsterShot, stats.Kind, stats.WebSeconds);
         }
 
         private void HealAround(int healer, float radius)
@@ -255,7 +255,7 @@ namespace DungeonCrawlers.Sim
             enemy.ActionTime = Config.WindUpSeconds;
             // Fixed now, so stepping aside dodges the dash.
             enemy.DashDirection = DirectionTo(enemy.Position, target);
-            if (explodes) AddEruption(enemy.Position, stats.BlastRadius, DamageOf(enemy), Config.WindUpSeconds, HurtBy.MonsterArea);
+            if (explodes) AddEruption(enemy.Position, stats.BlastRadius, DamageOf(enemy), Config.WindUpSeconds, HurtBy.MonsterArea, stats.Kind);
             return true;
         }
 
@@ -284,7 +284,7 @@ namespace DungeonCrawlers.Sim
             {
                 if (Heroes[i].IsDown || !Touches(enemy, Heroes[i].Position, Config.HeroRadius)) continue;
                 stopped = true;
-                HurtHero(i, DamageOf(enemy) * Config.MarkedDamageScale, BiteOf(enemy), index);
+                HurtHero(i, DamageOf(enemy) * Config.MarkedDamageScale, BiteOf(enemy), stats.Kind, index);
             }
 
             if (!stopped) return;
@@ -315,11 +315,11 @@ namespace DungeonCrawlers.Sim
             return push;
         }
 
-        private void FireAt(Vector2 from, Vector2 direction, float damage, HurtBy source, float slow = 0f, bool pierces = false) =>
+        private void FireAt(Vector2 from, Vector2 direction, float damage, HurtBy source, DamageKind kind, float slow = 0f, bool pierces = false) =>
             Add(ref _enemyShots, ref _enemyShotCount, new EnemyShot
             {
                 Position = from, PreviousPosition = from, Velocity = direction * Config.EnemyShotSpeed, Damage = damage,
-                Life = EnemyShotLifetime, Slow = slow, Pierces = pierces, Source = source
+                Life = EnemyShotLifetime, Slow = slow, Pierces = pierces, Source = source, Kind = kind
             });
 
         private void MoveEnemyShots()
@@ -334,7 +334,7 @@ namespace DungeonCrawlers.Sim
                 for (int h = 0; h < PartySize && shot.Life > 0f; h++)
                 {
                     if (Heroes[h].IsDown || (shot.HeroesHit & 1 << h) != 0 || Vector2.Distance(Heroes[h].Position, shot.Position) > reach) continue;
-                    HurtHero(h, shot.Damage, shot.Source);
+                    HurtHero(h, shot.Damage, shot.Source, shot.Kind);
                     WebTime = MathF.Max(WebTime, shot.Slow);
                     shot.HeroesHit |= 1 << h;
                     if (!shot.Pierces) shot.Life = 0f;

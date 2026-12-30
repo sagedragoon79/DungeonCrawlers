@@ -253,6 +253,9 @@ namespace DungeonCrawlers.Sim
         public float Radius;
         public float AttackCooldown = 1f;
 
+        /// <summary>What its bites, shots and blasts are made of.</summary>
+        public DamageKind Kind;
+
         /// <summary>Above zero, the enemy stops at this distance and shoots instead of biting.</summary>
         public float ShootRange;
 
@@ -276,6 +279,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Damage of each tick in the pool the enemy leaves when it dies, or 0 for no pool.</summary>
         public float PoolDamage;
+        public DamageKind PoolKind = DamageKind.Poison;
 
         /// <summary>With each shot, other enemies this close regain health.</summary>
         public float HealRadius;
@@ -694,27 +698,30 @@ namespace DungeonCrawlers.Sim
         public EnemyStats Slimelet = new EnemyStats { Health = 12f, Speed = 2.2f, Damage = 5f, Radius = 0.24f, Experience = 1 };
         public EnemyStats Brute = new EnemyStats { Health = 120f, Speed = 1.3f, Damage = 20f, Radius = 0.55f, Experience = 5, KnockbackTaken = 0.25f, AttackCooldown = 1.4f };
         public EnemyStats Spiderling = new EnemyStats { Health = 8f, Speed = 2.7f, Damage = 5f, Radius = 0.22f, Experience = 1 };
-        public EnemyStats Webspinner = new EnemyStats { Health = 30f, Speed = 1.6f, Damage = 10f, Radius = 0.4f, Experience = 2, ShootRange = 6f, AttackCooldown = 3f, WebSeconds = 1.2f };
-        public EnemyStats Imp = new EnemyStats { Health = 18f, Speed = 2f, Damage = 24f, Radius = 0.3f, Experience = 2, ShootRange = 6.5f, AttackCooldown = 3.2f, LobRadius = 1.3f };
-        public EnemyStats Ember = new EnemyStats { Health = 16f, Speed = 2.7f, Damage = 27f, Radius = 0.3f, Experience = 1, BlastRadius = 1.6f };
+        public EnemyStats Webspinner = new EnemyStats { Health = 30f, Speed = 1.6f, Damage = 10f, Radius = 0.4f, Experience = 2, ShootRange = 6f, AttackCooldown = 3f, WebSeconds = 1.2f, Kind = DamageKind.Poison };
+        public EnemyStats Imp = new EnemyStats { Health = 18f, Speed = 2f, Damage = 24f, Radius = 0.3f, Experience = 2, ShootRange = 6.5f, AttackCooldown = 3.2f, LobRadius = 1.3f, Kind = DamageKind.Fire };
+        public EnemyStats Ember = new EnemyStats { Health = 16f, Speed = 2.7f, Damage = 27f, Radius = 0.3f, Experience = 1, BlastRadius = 1.6f, Kind = DamageKind.Fire };
         public EnemyStats Boar = new EnemyStats { Health = 48f, Speed = 1.7f, Damage = 18f, Radius = 0.45f, Experience = 2, KnockbackTaken = 0.5f, AttackCooldown = 2.5f, DashRange = 4.5f };
-        public EnemyStats Sporecap = new EnemyStats { Health = 22f, Speed = 1.7f, Damage = 5f, Radius = 0.35f, Experience = 1, PoolDamage = 4f };
-        public EnemyStats WitchDoctor = new EnemyStats { Health = 40f, Speed = 1.6f, Damage = 6f, Radius = 0.35f, Experience = 3, ShootRange = 6.5f, AttackCooldown = 3f, HealRadius = 3.5f };
+        public EnemyStats Sporecap = new EnemyStats { Health = 22f, Speed = 1.7f, Damage = 5f, Radius = 0.35f, Experience = 1, PoolDamage = 4f, Kind = DamageKind.Poison };
+        public EnemyStats WitchDoctor = new EnemyStats { Health = 40f, Speed = 1.6f, Damage = 6f, Radius = 0.35f, Experience = 3, ShootRange = 6.5f, AttackCooldown = 3f, HealRadius = 3.5f, Kind = DamageKind.Poison };
         public EnemyStats Shieldbearer = new EnemyStats { Health = 42f, Speed = 1.6f, Damage = 11f, Radius = 0.38f, Experience = 2, IsUndead = true, KnockbackTaken = 0.5f, ShotDamageTaken = 0.4f };
-        public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 13f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true, PassesWalls = true };
+        public EnemyStats Wraith = new EnemyStats { Health = 28f, Speed = 2.6f, Damage = 13f, Radius = 0.3f, Experience = 2, IsUndead = true, KnockbackTaken = 0.4f, Flies = true, PassesWalls = true, Kind = DamageKind.Shadow };
         public EnemyStats Necromancer = new EnemyStats { Health = 55f, Speed = 1.4f, Damage = 0f, Radius = 0.38f, Experience = 3, IsUndead = true, ShootRange = 7f, AttackCooldown = 5f, Raises = 2 };
 
         public EnemyStats Goblin = new EnemyStats { Health = 260f, Speed = 3.6f, Radius = 0.35f, Experience = 3, KnockbackTaken = 0.3f };
 
         public EnemyStats Mimic = new EnemyStats { Health = 230f, Speed = 2.4f, Damage = 24f, Radius = 0.45f, Experience = 6, KnockbackTaken = 0.3f, AttackCooldown = 1.6f, DashRange = 4.5f };
 
-        public EnemyStats Gravewarden = new EnemyStats { Health = 5500f, Speed = 3.4f, Damage = 32f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true, PassesWalls = true };
+        public EnemyStats Gravewarden = new EnemyStats { Health = 5500f, Speed = 3.4f, Damage = 32f, Radius = 0.8f, IsUndead = true, KnockbackTaken = 0f, Flies = true, PassesWalls = true, Kind = DamageKind.Shadow };
 
         public EnemyStats Egg = new EnemyStats { Health = 90f, Radius = 0.4f, Experience = 1, KnockbackTaken = 0f, IsRooted = true };
         public EnemyStats SoulLantern = new EnemyStats { Health = 70f, Radius = 0.4f, Experience = 1, KnockbackTaken = 0f, IsRooted = true };
 
         /// <summary>The boss of this dungeon. These numbers are the Bone King's.</summary>
         public EnemyStats Boss = new EnemyStats { Health = 5000f, Speed = 1.7f, Damage = 22f, Radius = 1.1f, IsUndead = true, KnockbackTaken = 0f };
+
+        /// <summary>What the boss shoots, and what its pools and eruptions are made of. Its bites and charges are <see cref="Boss"/>'s own.</summary>
+        public DamageKind BossKind = DamageKind.Shadow;
 
         /// <summary>Freezing the boss works, but only for this share of the usual time.</summary>
         public float BossFreezeShare = 0.35f;

@@ -122,7 +122,7 @@ namespace DungeonCrawlers.Sim
 
             if (seen == 0) return;
             float damage = Config.EruptionDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1));
-            AddEruption(aim, StarRadius, damage, Config.EruptionWarningSeconds, HurtBy.Dungeon);
+            AddEruption(aim, StarRadius, damage, Config.EruptionWarningSeconds, HurtBy.Dungeon, DamageKind.Fire);
             _hazards[_hazardCount - 1].IsStar = true;
         }
 

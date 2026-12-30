@@ -533,12 +533,20 @@ namespace DungeonCrawlers.Sim
             for (int h = 0; h < PartySize; h++)
             {
                 if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;
-                HurtHero(h, damage, HurtBy.Trap);
+                HurtHero(h, damage, HurtBy.Trap, KindOf(trap.Kind));
                 if (holds) WebTime = MathF.Max(WebTime, Config.TrapHoldSeconds);
             }
 
-            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage, HurtBy.Trap);
+            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage, HurtBy.Trap, DamageKind.Poison);
         }
+
+        private static DamageKind KindOf(TrapKind trap) => trap switch
+        {
+            TrapKind.Flames => DamageKind.Fire,
+            TrapKind.Spores => DamageKind.Poison,
+            TrapKind.Frost => DamageKind.Frost,
+            _ => DamageKind.Physical
+        };
 
         // Finding the way
 

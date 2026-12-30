@@ -149,7 +149,7 @@ namespace DungeonCrawlers.Sim
 
                     BossAction = BossAction.Surface;
                     _bossTimer = Config.BossWarningSeconds;
-                    AddEruption(boss.Position, Config.BossSurfaceRadius, Config.BossSurfaceDamage, Config.BossWarningSeconds, HurtBy.BossArea);
+                    AddEruption(boss.Position, Config.BossSurfaceRadius, Config.BossSurfaceDamage, Config.BossWarningSeconds, HurtBy.BossArea, Config.BossKind);
                     return true;
 
                 case BossAction.Surface:
@@ -173,7 +173,7 @@ namespace DungeonCrawlers.Sim
             {
                 if (_hitByCharge[i] || !Touches(boss, Heroes[i].Position, Config.HeroRadius)) continue;
                 _hitByCharge[i] = true;
-                HurtHero(i, Config.BossChargeDamage * Config.MarkedDamageScale, HurtBy.BossCharge);
+                HurtHero(i, Config.BossChargeDamage * Config.MarkedDamageScale, HurtBy.BossCharge, DamageKind.Physical);
             }
 
             if (Vector2.Dot(boss.Position - from, _bossAim) < stride * CrashShare) Daze(boss, Config.BossDazedSeconds);
@@ -241,7 +241,7 @@ namespace DungeonCrawlers.Sim
 
                 case BossMove.Eruptions:
                     foreach (Hero hero in Heroes)
-                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossEruptionWarningSeconds, HurtBy.BossArea);
+                        if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, Config.BossEruptionDamage, Config.BossEruptionWarningSeconds, HurtBy.BossArea, Config.BossKind);
                     Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     ReturnToChase();
                     break;
@@ -251,7 +251,7 @@ namespace DungeonCrawlers.Sim
                     {
                         float angle = _random.Angle();
                         Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _random.Range(0f, Config.EruptionSpread);
-                        if (Map == null || !IsOutside(PartyPosition + offset)) AddPool(ClampToRoom(PartyPosition + offset, 0f), Config.BossPoolDamage, HurtBy.BossArea);
+                        if (Map == null || !IsOutside(PartyPosition + offset)) AddPool(ClampToRoom(PartyPosition + offset, 0f), Config.BossPoolDamage, HurtBy.BossArea, Config.BossKind);
                     }
 
                     Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
@@ -335,7 +335,7 @@ namespace DungeonCrawlers.Sim
         {
             Vector2 point = centre + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
             if (IsOutside(point) || IsInPillar(point) || !Sees(centre, point)) return;
-            AddEruption(point, radius, damage, warning, HurtBy.BossArea);
+            AddEruption(point, radius, damage, warning, HurtBy.BossArea, Config.BossKind);
         }
 
         private void PutAround(EnemyType type, Vector2 centre, int count, float distance, float seconds, SimEventType news)
@@ -409,7 +409,7 @@ namespace DungeonCrawlers.Sim
         }
 
         private void BossShoots(in Enemy boss, float angle) =>
-            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage * Config.MarkedDamageScale, HurtBy.BossShot, Config.BossShotSlow, pierces: true);
+            FireAt(boss.Position, new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.BossShotDamage * Config.MarkedDamageScale, HurtBy.BossShot, Config.BossKind, Config.BossShotSlow, pierces: true);
 
         private void ReturnToChase()
         {
