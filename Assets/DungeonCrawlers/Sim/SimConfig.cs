@@ -1131,6 +1131,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>How much more often rare and legendary items come up. 1 is normal.</summary>
         public float Luck = 1f;
 
+        /// <summary>Nobody has the Uno Loop, so it can drop.</summary>
+        public bool IsUnoLoopLost;
+
+        /// <summary>How often it takes the place of another item.</summary>
+        public float UnoLoopChance = 0.025f;
+
         /// <summary>What the heroes of the party miss most. Drops look at it.</summary>
         public readonly List<GearWish> Wishes = new List<GearWish>();
 

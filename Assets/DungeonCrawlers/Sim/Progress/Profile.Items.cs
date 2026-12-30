@@ -145,7 +145,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// What no hero would put on, neither those in the party nor those at home. Legendary items and set pieces are left for
-        /// the player to decide, and so is what is locked or part of an outfit.
+        /// the player to decide, and so is what is unique, locked or part of an outfit.
         /// </summary>
         public IReadOnlyList<Item> Leftovers
         {
@@ -153,7 +153,7 @@ namespace DungeonCrawlers.Sim
             {
                 var wanted = new HashSet<Item>(Known.SelectMany(BestOutfitFor).Select(c => c.Item));
                 HashSet<int> kept = InOutfits;
-                return Bag.Where(i => i.Quality < Rarity.Legendary && !i.IsLocked && !kept.Contains(i.Serial) && !wanted.Contains(i)).ToArray();
+                return Bag.Where(i => i.Quality < Rarity.Legendary && !i.IsLocked && !i.Kind.IsUnique && !kept.Contains(i.Serial) && !wanted.Contains(i)).ToArray();
             }
         }
 
@@ -213,7 +213,7 @@ namespace DungeonCrawlers.Sim
         public int ReforgePrice(Item item) =>
             Prices.RoundDown(ReforgeCost * ReforgeFactors[(int)item.Quality] * PriceShare(item.Slot) * PriceAt(SmithLevel));
 
-        public bool CanReforge(Item item) => item.Level < SmithLevel && Gold >= ReforgePrice(item) && Data.Essence >= ReforgeEssence(item);
+        public bool CanReforge(Item item) => !item.Kind.IsUnique && item.Level < SmithLevel && Gold >= ReforgePrice(item) && Data.Essence >= ReforgeEssence(item);
 
         /// <summary>Raises an item to the level of the deepest dungeon that is open.</summary>
         public bool Reforge(Item item)
@@ -229,10 +229,11 @@ namespace DungeonCrawlers.Sim
 
         private void Collect(Item item)
         {
+            if (item.Kind.IsUnique && HasUnoLoop) return;
             Data.Bag.Add(item);
             while (BagCount > BagSize)
             {
-                Item least = Data.Bag.Where(i => !i.IsBound && !i.IsLocked).OrderBy(i => i.Quality).ThenBy(i => i.Level).FirstOrDefault();
+                Item least = Data.Bag.Where(i => !i.IsBound && !i.IsLocked && i.Kind?.IsUnique != true).OrderBy(i => i.Quality).ThenBy(i => i.Level).FirstOrDefault();
                 // Everything is locked.
                 if (least == null) return;
                 Sell(least);
@@ -247,22 +248,22 @@ namespace DungeonCrawlers.Sim
         /// <summary>The bonuses of all items together. Those of the same kind are added up first.</summary>
         private void WearItems(HeroStats stats, HeroProgress hero)
         {
-            foreach (var bonus in WornItems(hero).SelectMany(i => i.BonusesIn(i.WornIn)).GroupBy(b => b.Affix))
+            foreach (var bonus in WornItems(hero).SelectMany(i => i.BonusesIn(i.WornIn)).Concat(CopiesFor(hero)).GroupBy(b => b.Affix))
                 bonus.Key.ApplyTo(stats, bonus.Sum(b => b.Value));
             foreach (Item item in WornItems(hero)) stats.ElementDamage[item.ElementKind] += item.ElementDamage / 100f;
             foreach (ItemSet set in SetsOf(hero))
                 if (PiecesWorn(hero, set) >= ItemSet.SmallCount) set.ApplySmallTo(stats);
         }
 
-        private float LuckOfParty => 1f + Party.SelectMany(WornItems).SelectMany(i => i.KnownAffixes)
-            .Where(a => a.Affix == Affix.Luck).Sum(a => a.Value) / 100f;
+        private float LuckOfParty => 1f + Party.SelectMany(h => WornItems(h).SelectMany(i => i.BonusesIn(i.WornIn)).Concat(CopiesFor(h)))
+            .Where(a => a.Affix == Affix.Luck || a.Affix == Affix.AllStats).Sum(a => a.Value) / 100f;
 
         /// <summary>What the party could use most from a run at a depth.</summary>
         private IEnumerable<GearWish> WishesAt(int depth) => from hero in Party
             from place in AllSlots
             where !(place == ItemSlot.Offhand && WornBy(hero, ItemSlot.Weapon)?.Kind.IsTwoHanded == true)
             let worn = WornBy(hero, place)
-            where worn == null || worn.Level <= depth - OldAfter
+            where worn == null || worn.Level <= depth - OldAfter && !worn.Kind.IsUnique
             select new GearWish(hero.Type, place);
 
         /// <summary>

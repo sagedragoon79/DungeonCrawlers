@@ -144,7 +144,7 @@ namespace DungeonCrawlers.Sim
         /// <returns>What the hero should put on from the bag. Nothing when they wear their best already.</returns>
         private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero)
         {
-            Item[] choices = Data.Bag.Where(i => !i.IsLocked && CanWear(hero, i)).ToArray();
+            Item[] choices = Data.Bag.Where(i => !i.IsLocked && CanWear(hero, i) && !i.Kind.IsUnique).ToArray();
             if (choices.Length == 0) return Array.Empty<(ItemSlot, Item)>();
             Item[] worn = OutfitOf(hero), best = worn.ToArray();
             foreach (ItemSlot place in new[] { ItemSlot.Gloves, ItemSlot.Boots, ItemSlot.Belt, ItemSlot.Back })
@@ -208,7 +208,8 @@ namespace DungeonCrawlers.Sim
         private static Item BestIn(HeroProgress hero, ItemSlot place, Item[] worn, Item[] choices, Item[] taken = null, Func<Item, bool> suits = null)
         {
             Item now = worn[(int)place], best = null;
-            if (now?.IsLocked == true) return now;
+            // Whoever wears the Uno Loop had a reason to put it on.
+            if (now != null && (now.IsLocked || now.Kind.IsUnique)) return now;
             float most = 0f;
             // What the hero wears comes first, so it stays when nothing is better. A ring stays on its own finger.
             foreach (Item item in choices.Prepend(now))

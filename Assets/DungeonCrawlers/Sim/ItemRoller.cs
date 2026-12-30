@@ -135,6 +135,12 @@ namespace DungeonCrawlers.Sim
         public static Item MakePiece(SimRandom random, int level, HeroClass wearer, ItemSet set, ItemSlot place) =>
             Make(random, level, wearer, place, Rarity.Set, null, set);
 
+        /// <summary>The one ring there is only one of.</summary>
+        public static Item MakeUnoLoop(int level) => new Item
+        {
+            Base = ItemBase.UnoLoop, Name = "Uno Loop", Rarity = nameof(Rarity.Common), Level = level, Own = Affix.AllStats.Id, Implicit = 1, IsNew = true
+        };
+
         /// <summary>An item that a hero of this class can wear in this place.</summary>
         /// <param name="dungeon">Where it is found, or null.</param>
         /// <param name="set">What a set piece belongs to. Left out, it is the set of the class.</param>
@@ -181,7 +187,7 @@ namespace DungeonCrawlers.Sim
         private static ItemBase PickKind(SimRandom random, HeroClass wearer, ItemSlot place, Dungeon dungeon)
         {
             IReadOnlyList<ItemBase> kinds = ItemBase.For(wearer, place);
-            if (kinds.Any(k => k.IsWild) && random.Next() < RingShare) return ItemBase.Find("ring");
+            if (kinds.Any(k => k.IsWild) && random.Next() < RingShare) return ItemBase.Find(ItemBase.Ring);
             // The Broodmother's webs are what one learns to walk through down there.
             if (place == ItemSlot.Boots && dungeon?.Kind == DungeonKind.Caverns && random.Next() < HomeElementShare) return ItemBase.Find("cleats");
             return Pick(random, kinds);

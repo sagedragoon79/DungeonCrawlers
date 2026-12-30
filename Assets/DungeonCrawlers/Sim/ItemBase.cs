@@ -34,6 +34,9 @@ namespace DungeonCrawlers.Sim
         private const float TwoHandedMain = 4f / 3f;
         private const float TwoHandedBonuses = 1.5f;
 
+        public const string Ring = "ring";
+        public const string UnoLoop = "uno-loop";
+
         /// <summary>Written to save files, so it must never change.</summary>
         public readonly string Id;
         public readonly string Name;
@@ -60,6 +63,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Does something no other item can, so it is never common.</summary>
         public bool IsWild { get; private set; }
+
+        /// <summary>There is never more than one. It is found in a way of its own, and nothing about it can be changed.</summary>
+        public bool IsUnique { get; private set; }
 
         private readonly HeroClass[] _classes;
 
@@ -201,11 +207,12 @@ namespace DungeonCrawlers.Sim
             Simple("locket", "Locket", ItemSlot.Neck, Affix.PartyRenewal, NeckBonuses, 0.8f),
             Simple("pendant", "Pendant", ItemSlot.Neck, Affix.PartyRecharge, NeckBonuses, 0.8f),
 
-            new ItemBase("ring", "Ring", ItemSlot.Charm)
+            new ItemBase(Ring, "Ring", ItemSlot.Charm)
             {
                 Main = Affix.Recharge, MainShare = 0.3f, Own = new[] { Affix.CritChance, Affix.Health, Affix.Power, Affix.Haste }, OwnShare = 0.6f,
                 Bonuses = CharmBonuses, BonusShare = SmallShare
             },
+            new ItemBase(UnoLoop, "Ring", ItemSlot.Charm) { IsUnique = true, Own = new[] { Affix.AllStats }, Bonuses = CharmBonuses },
             Wild(Affix.LoadedDie, "Loaded Die"),
             Wild(Affix.PocketGhost, "Pocket Ghost"),
             Wild(Affix.FrogTotem, "Frog Totem"),
@@ -232,7 +239,7 @@ namespace DungeonCrawlers.Sim
 
         private static readonly Dictionary<string, ItemBase> ById = All.ToDictionary(b => b.Id);
 
-        /// <summary>What a hero of a class can wear in a place.</summary>
-        public static IReadOnlyList<ItemBase> For(HeroClass heroClass, ItemSlot place) => All.Where(b => b.Fits(place, heroClass)).ToArray();
+        /// <summary>What a hero of a class can wear in a place, without what is unique.</summary>
+        public static IReadOnlyList<ItemBase> For(HeroClass heroClass, ItemSlot place) => All.Where(b => !b.IsUnique && b.Fits(place, heroClass)).ToArray();
     }
 }

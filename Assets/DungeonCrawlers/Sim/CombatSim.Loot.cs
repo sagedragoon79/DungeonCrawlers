@@ -33,6 +33,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Separate, so loot does not change which enemies come.</summary>
         private readonly SimRandom _lootRandom;
         private int _thirst;
+        private bool _unoLoopDropped;
 
         public IReadOnlyList<ItemDrop> ItemDrops => _itemDrops;
 
@@ -41,8 +42,18 @@ namespace DungeonCrawlers.Sim
 
         private int LootLevel => Math.Clamp(Config.Depth + Floor - 1, 1, Item.MaxLevel);
 
-        private void DropItem(Vector2 position, Rarity atLeast = Rarity.Common) =>
+        private void DropItem(Vector2 position, Rarity atLeast = Rarity.Common)
+        {
+            // Never instead of something the player was promised.
+            if (Config.IsUnoLoopLost && !_unoLoopDropped && atLeast < Rarity.Rare && _lootRandom.Next() < Config.UnoLoopChance)
+            {
+                _unoLoopDropped = true;
+                Place(ItemRoller.MakeUnoLoop(LootLevel), position);
+                return;
+            }
+
             Place(ItemRoller.Drop(_lootRandom, LootSource(), atLeast), position);
+        }
 
         /// <summary>Set pieces have a chance of their own, so luck and the odds of other items do not change it.</summary>
         private void MaybeDropSetPiece(Vector2 position)

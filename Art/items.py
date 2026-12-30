@@ -50,6 +50,10 @@ def robe():
 
 def ring():
     s=S(); y,x=np.mgrid[:32,:32]; d=((x-15.5)/9.5)**2+((y-19)/9.5)**2; s.paint((d<=1)&(d>=.42),'gold'); s.poly([(11,3),(20,3),(23,7),(15.5,14),(8,7)],'red'); s.px(19,(12,5),(13,5),(12,6)); s.line([(11,8),(15.5,13),(20,8)],(6,)*4,1,edge=False); return s.done()
+def unoloop():
+    s=S(); y,x=np.mgrid[:32,:32]; d=((x-15.5)/11)**2+((y-16)/11)**2; s.paint((d<=1)&(d>=.46),'gold'); s.line([(8,12),(11,8),(15,6)],(19,)*4,1,edge=False)
+    for p in((8,20),(11,23),(15,24),(19,23),(22,21)): s.px(8,p)
+    return s.done()
 def amulet():
     s=S(); s.line([(7,2),(5,9),(9,15),(15,18)],'gold',2); s.line([(24,2),(26,9),(22,15),(16,18)],'gold',2); s.ell(15.5,22,6.6,6.6,'gold'); s.ell(15.5,22,4.2,4.2,'green'); s.px(19,(13,20),(14,19),(13,19)); return s.done()
 def talisman():
@@ -189,4 +193,4 @@ ITEMS=dict(sword=sword,axe=axe,mace=mace,dagger=dagger,handcrossbow=handcrossbow
  bow=bow,crossbow=crossbow,staff=staff,lute=lute,shield=shield,talisman=talisman,tome=tome,greathelm=greathelm,plate=plate,greaves=greaves,hood=hood,leather=leather,breeches=breeches,
  circlet=circlet,robe=robe,skirts=skirts,gloves=gloves,handwraps=handwraps,gauntlets=gauntlets,sandals=sandals,boots=boots,cleats=cleats,waders=waders,sabatons=sabatons,belt=belt,
  warcloak=warcloak,firecloak=firecloak,frostcloak=frostcloak,poisoncloak=poisoncloak,shadowcloak=shadowcloak,holycloak=holycloak,torc=torc,amulet=amulet,locket=locket,pendant=pendant,ring=ring,
- **{'loaded-die':die,'pocket-ghost':ghost,'frog-totem':frog,'tame-mimic':mimic,'greedy-coin':coin,'red-string':string,'copycat-shell':shell,'cursed-doll':doll,'torn-map':tornmap,'party-popper':popper})
+ **{'uno-loop':unoloop,'loaded-die':die,'pocket-ghost':ghost,'frog-totem':frog,'tame-mimic':mimic,'greedy-coin':coin,'red-string':string,'copycat-shell':shell,'cursed-doll':doll,'torn-map':tornmap,'party-popper':popper})

@@ -467,6 +467,7 @@ namespace DungeonCrawlers.Sim
             _runHeroes = Party.ToArray();
             _keptGold = _keptStones = _keptItems = 0;
             config.Luck *= LuckOfParty;
+            config.IsUnoLoopLost = !HasUnoLoop;
             config.Wishes.AddRange(WishesAt(Data.ChosenDepth));
             config.RiddlesHeard = Data.Riddles.ToArray();
             config.PuzzlesMet = Data.Puzzles.ToArray();

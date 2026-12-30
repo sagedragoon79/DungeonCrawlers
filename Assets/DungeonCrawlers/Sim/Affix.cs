@@ -78,6 +78,9 @@ namespace DungeonCrawlers.Sim
             return role == null ? worth : worth * (role == leaning ? WantedWorth : UnwantedWorth);
         }
 
+        /// <summary>The number on the item, to find the biggest one.</summary>
+        public float PercentOf(float value) => value * _unit;
+
         public string Describe(int value)
         {
             string number = (value * _unit).ToString("0.##", CultureInfo.InvariantCulture);
@@ -177,6 +180,12 @@ namespace DungeonCrawlers.Sim
         public static readonly Affix PartyRecharge = new Affix("party-recharge", "Ability recharge of the party", "Harmonious", "the Choir", 8f, 1.8f,
             (s, by) => s.NeckRecharge += by, 0.5f, SteadyShare);
 
+        /// <summary>Only on the Uno Loop. The same at every level.</summary>
+        public static readonly Affix AllStats = new Affix("all-stats", "All stats", "", "", 1f, 6f, (s, by) =>
+        {
+            foreach (Affix affix in InAllStats) affix._apply(s, by);
+        }, 1f, 1f);
+
         // Wild cards
 
         public static readonly Affix LoadedDie = Charm("loaded-die",
@@ -203,8 +212,14 @@ namespace DungeonCrawlers.Sim
         {
             Power, Health, Recharge, Haste, CritChance, CritDamage, BigEnemies, AbilityPower, AbilityArea, LifeSteal, Healing, Protection, Renewal,
             Thorns, Block, Learning, Luck, Armor, ResistFire, ResistFrost, ResistPoison, ResistShadow, ResistHoly, ResistAll, PartySpeed, TrapSense, SureFooting,
-            LightStep, Momentum, TrinketPower, TrinketReach, TrinketShare, PartyPower, PartyGuard, PartyRenewal, PartyRecharge, LoadedDie, PocketGhost,
+            LightStep, Momentum, TrinketPower, TrinketReach, TrinketShare, PartyPower, PartyGuard, PartyRenewal, PartyRecharge, AllStats, LoadedDie, PocketGhost,
             FrogTotem, TameMimic, GreedyCoin, RedString, CopycatShell, CursedDoll, TornMap, PartyPopper
+        };
+
+        private static readonly Affix[] InAllStats =
+        {
+            Power, Health, Recharge, Haste, CritChance, CritDamage, BigEnemies, AbilityPower, AbilityArea, Healing, Protection, Block, Learning, Armor,
+            ResistAll, PartySpeed
         };
 
         // Who likes what most. A hero who leans towards one of these cares less about the others.

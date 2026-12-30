@@ -315,7 +315,7 @@ namespace DungeonCrawlers.Game
         private void DisenchantItem()
         {
             Item item = _item;
-            if (item == null || item.Quality >= Rarity.Rare && !IsSure(_disenchant)) return;
+            if (item == null || item.Kind.IsUnique || item.Quality >= Rarity.Rare && !IsSure(_disenchant)) return;
             _item = null;
             _bonus = -1;
             Work(_profile.Disenchant(item));
@@ -488,7 +488,7 @@ namespace DungeonCrawlers.Game
             _itemName.color = item == null ? UiKit.Muted : ItemInfo.ColorOf(item.Quality);
             _itemMain.text = item == null ? "" : string.Join("\n", item.RawTexts);
             _itemPower.text = item?.LegendaryPower?.Description
-                ?? (item?.ItemSet == null ? "" : $"{item.ItemSet.Name}, {Profile.PiecesWorn(_chosen, item.ItemSet)} of {ItemSet.FullCount} worn{SetNote(item.ItemSet)}. The Sets page tells what it does.");
+                ?? (item?.Kind.IsUnique == true ? "It feels heavier near other rings." : item?.ItemSet == null ? "" : $"{item.ItemSet.Name}, {Profile.PiecesWorn(_chosen, item.ItemSet)} of {ItemSet.FullCount} worn{SetNote(item.ItemSet)}. The Sets page tells what it does.");
             _itemPower.color = ItemInfo.ColorOf(item?.Quality ?? Rarity.Common);
             if (item == null || _bonus >= item.Affixes.Count) _bonus = -1;
             for (int i = 0; i < _bonuses.Length; i++)
@@ -505,9 +505,9 @@ namespace DungeonCrawlers.Game
             SetAction(_lock, item.IsLocked ? "Locked: always kept" : "Lock", item.IsLocked ? UiKit.Gold : Color.white);
             SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : "Wear\nand bind", !isWorn && _profile.GainFrom(_chosen, item, _itemSlot) > 0f ? UiKit.Gold : Color.white);
             SetAction(_sell, _selling == (object)item ? "Sell for good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
-            SetAction(_disenchant, _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} {(item.ItemSet == null ? "essence" : "ess., shard")}", Color.white);
-            bool canGrow = item.Level < _profile.SmithLevel;
-            SetAction(_reforge, canGrow ? $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} ess." : "Best level for now",
+            SetAction(_disenchant, item.Kind.IsUnique ? "Can't be\ndisenchanted" : _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} {(item.ItemSet == null ? "essence" : "ess., shard")}", item.Kind.IsUnique ? UiKit.Muted : Color.white);
+            bool canGrow = !item.Kind.IsUnique && item.Level < _profile.SmithLevel;
+            SetAction(_reforge, canGrow ? $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} ess." : item.Kind.IsUnique ? "Never changes" : "Best level for now",
                 !canGrow ? UiKit.Muted : _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);
             _reroll.gameObject.SetActive(item.Affixes.Count > 0);
             SetAction(_reroll, _bonus < 0 ? "Press a bonus\nto change it" : $"Change this bonus\n{Profile.RerollPrice(item):N0} gold, {Profile.RerollEssence(item):N0} ess.",
