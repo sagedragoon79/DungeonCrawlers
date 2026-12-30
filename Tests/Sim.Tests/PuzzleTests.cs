@@ -434,7 +434,7 @@ namespace DungeonCrawlers.Tests
             string[] answers = puzzle.Answers.ToArray();
             sim.Choose(answers.Length);
             Assert.That(Within(sim, 3f, () => sim.IsChoosing), Is.False, "it does not ask twice");
-            WalkTo(sim, puzzle.Position + new Vector2(0f, -3.45f));
+            WalkTo(sim, Vector2.Zero);
             Assert.That(puzzle.IsOver, Is.False);
             WalkTo(sim, puzzle.Position);
             Assert.That(sim.Question, Is.SameAs(puzzle));
