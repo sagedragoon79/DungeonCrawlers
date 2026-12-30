@@ -88,6 +88,8 @@ namespace DungeonCrawlers.Game
                 case SoundKind.BossRages:
                 case SoundKind.BossDazed:
                 case SoundKind.BossCharges:
+                case SoundKind.Shriek:
+                case SoundKind.Bite:
                 case SoundKind.Scythe: return Big(0.7f);
                 case SoundKind.Choose:
                 case SoundKind.Buy: return Big(0.55f, 0.05f);
@@ -98,6 +100,7 @@ namespace DungeonCrawlers.Game
 
                 case SoundKind.BossArrives:
                 case SoundKind.WardenArrives: return Warning(0.9f);
+                case SoundKind.Inhale:
                 case SoundKind.BossWarns:
                 case SoundKind.FloorWarns:
                 case SoundKind.ScytheWarns: return Warning(0.75f);

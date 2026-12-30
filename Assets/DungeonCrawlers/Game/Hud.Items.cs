@@ -13,11 +13,27 @@ namespace DungeonCrawlers.Game
         /// <returns>False if the event is about something else.</returns>
         private bool ReadItemEvent(CombatSim sim, in SimEvent simEvent)
         {
-            if (simEvent.Type != SimEventType.ItemTaken) return false;
+            switch (simEvent.Type)
+            {
+                case SimEventType.DieRolled:
+                    Hero roller = sim.Heroes[simEvent.Subject];
+                    _pickupCallout.Label.color = UiKit.Gold;
+                    Show(_pickupCallout, "Loaded Die: " + ItemInfo.Describe(roller.Die, roller.Stats.LoadedDie, sim.Config), simEvent.Position.ToUnity() + Vector2.up);
+                    return true;
+                case SimEventType.MimicTamed:
+                    _pickupCallout.Label.color = UiKit.Gold;
+                    Show(_pickupCallout, "The chest joins you!", simEvent.Position.ToUnity() + Vector2.up);
+                    return true;
+                case SimEventType.ItemTaken:
+                    break;
+                default:
+                    return false;
+            }
+
             Item item = sim.FoundItems[simEvent.Subject];
             if (item.ItemSet != null)
             {
-                ShowBanner(_kit.Art.Items[item.Base], ItemInfo.ColorOf(item.Quality), $"{item.ItemSet.Class} set: {item.Name}!");
+                ShowBanner(_kit.Art.Items[item.Base], ItemInfo.ColorOf(item.Quality), $"{item.ItemSet.Owner} set: {item.Name}!");
                 return true;
             }
 

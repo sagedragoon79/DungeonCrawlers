@@ -14,6 +14,14 @@ namespace DungeonCrawlers.Game
         /// <summary>A trap that now works for the party.</summary>
         public static readonly Color Rebuilt = new Color(0.4f, 1f, 0.5f);
 
+        /// <summary>The same for two gates that belong together.</summary>
+        public static Color PortalColor(int index) => PortalColors[index / 2 % PortalColors.Length];
+
+        private static readonly Color[] PortalColors =
+        {
+            new Color(0.78f, 0.5f, 1f), new Color(1f, 0.8f, 0.3f), new Color(0.45f, 0.95f, 0.5f), new Color(1f, 0.6f, 0.8f)
+        };
+
         public static Color ColorOf(TrapKind kind)
         {
             switch (kind)

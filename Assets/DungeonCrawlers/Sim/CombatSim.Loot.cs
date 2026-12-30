@@ -28,11 +28,12 @@ namespace DungeonCrawlers.Sim
     {
         private readonly List<ItemDrop> _itemDrops = new List<ItemDrop>();
         private readonly List<Item> _foundItems = new List<Item>();
-        private readonly List<HeroClass> _wearers = new List<HeroClass>();
+        private ItemRoller.Source _loot;
 
         /// <summary>Separate, so loot does not change which enemies come.</summary>
         private readonly SimRandom _lootRandom;
         private int _thirst;
+        private bool _unoLoopDropped;
 
         public IReadOnlyList<ItemDrop> ItemDrops => _itemDrops;
 
@@ -41,22 +42,36 @@ namespace DungeonCrawlers.Sim
 
         private int LootLevel => Math.Clamp(Config.Depth + Floor - 1, 1, Item.MaxLevel);
 
-        private void DropItem(Vector2 position, Rarity atLeast = Rarity.Common) =>
-            Place(ItemRoller.Drop(_lootRandom, LootLevel, Wearers, atLeast, Config.Luck), position);
+        private void DropItem(Vector2 position, Rarity atLeast = Rarity.Common)
+        {
+            // Never instead of something the player was promised.
+            if (Config.IsUnoLoopLost && !_unoLoopDropped && atLeast < Rarity.Rare && _lootRandom.Next() < Config.UnoLoopChance)
+            {
+                _unoLoopDropped = true;
+                Place(ItemRoller.MakeUnoLoop(LootLevel), position);
+                return;
+            }
+
+            Place(ItemRoller.Drop(_lootRandom, LootSource(), atLeast), position);
+        }
 
         /// <summary>Set pieces have a chance of their own, so luck and the odds of other items do not change it.</summary>
         private void MaybeDropSetPiece(Vector2 position)
         {
-            if (_lootRandom.Next() < Config.SetPieceChanceAt(LootLevel)) Place(ItemRoller.DropSetPiece(_lootRandom, LootLevel, Wearers), position);
+            if (_lootRandom.Next() < Config.SetPieceChanceAt(LootLevel)) Place(ItemRoller.DropSetPiece(_lootRandom, LootSource()), position);
         }
 
-        private IReadOnlyList<HeroClass> Wearers
+        /// <summary>The floor and the dungeon change in the middle of a run, but wishes that came true stay fulfilled.</summary>
+        private ItemRoller.Source LootSource()
         {
-            get
+            _loot ??= new ItemRoller.Source
             {
-                if (_wearers.Count == 0) _wearers.AddRange(Heroes.Select(h => h.Class));
-                return _wearers;
-            }
+                Party = Heroes.Select(h => h.Class).ToArray(), Luck = Config.Luck, Wishes = Config.Wishes,
+                Prestiges = Heroes.Select(h => new[] { h.Prestige, h.SecondPrestige }.Where(p => p != null).ToArray()).ToArray()
+            };
+            _loot.Level = LootLevel;
+            _loot.Dungeon = Config.Dungeon;
+            return _loot;
         }
 
         private void Place(Item item, Vector2 position)
@@ -110,6 +125,7 @@ namespace DungeonCrawlers.Sim
             float factor = 1f;
             if (hero.Has(PowerKind.Widowmaker) && enemy.Health < enemy.MaxHealth * Config.WidowmakerBelow) factor *= Config.WidowmakerDamage;
             if (hero.Has(PowerKind.Kingsbane) && (enemy.IsBoss || enemy.Trait != ChampionTrait.None)) factor *= Config.KingsbaneDamage;
+            if (hero.Has(PowerKind.Cornerstone) && TrinketWorks(Array.IndexOf(Heroes, hero))) factor *= Config.CornerstoneDamage;
             return factor;
         }
 
@@ -159,7 +175,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Right after a hero has used the ability on their button.</summary>
         private void ReleaseCharmPower(Hero hero)
         {
-            if (hero.Has(PowerKind.SecondWish) && _lootRandom.Next() < Config.SecondWishChance)
+            if (hero.Has(PowerKind.SecondWish) && _lootRandom.Next() < 1f - MathF.Pow(1f - Config.SecondWishChance, hero.Count(PowerKind.SecondWish)))
             {
                 hero.SignatureWait = 0f;
                 Emit(SimEventType.PowerReleased, hero.Position, Vector2.Zero, 1f, (int)PowerKind.SecondWish);
@@ -167,7 +183,7 @@ namespace DungeonCrawlers.Sim
 
             if (!hero.Has(PowerKind.BorrowedTime)) return;
             foreach (Hero ally in Heroes)
-                if (ally != hero) ally.SignatureWait = MathF.Max(0f, ally.SignatureWait - Config.BorrowedSeconds);
+                if (ally != hero) ally.SignatureWait = MathF.Max(0f, ally.SignatureWait - Config.BorrowedSeconds * hero.Count(PowerKind.BorrowedTime));
             Emit(SimEventType.PowerReleased, hero.Position, Vector2.Zero, 1f, (int)PowerKind.BorrowedTime);
         }
 
@@ -176,7 +192,8 @@ namespace DungeonCrawlers.Sim
             Hero wearer = Array.Find(Heroes, h => !h.IsDown && h.Has(PowerKind.RedThirst));
             if (wearer == null || ++_thirst < Config.RedThirstKills) return;
             _thirst = 0;
-            foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.RedThirstHeal, wearer);
+            int drinks = Heroes.Max(h => h.IsDown ? 0 : h.Count(PowerKind.RedThirst));
+            foreach (Hero hero in Heroes) Heal(hero, hero.Stats.MaxHealth * Config.RedThirstHeal * drinks, wearer);
         }
 
         private void DropStars()
@@ -187,7 +204,7 @@ namespace DungeonCrawlers.Sim
                 if (hero.IsDown || !hero.Has(PowerKind.FallenStar)) continue;
                 hero.StarWait -= StepSeconds;
                 if (hero.StarWait > 0f || FindCrowd(hero.Position, Config.FallenStarReach, Config.FallenStarRadius, out Vector2 target) == 0) continue;
-                hero.StarWait = Config.FallenStarSeconds;
+                hero.StarWait = Config.FallenStarSeconds / hero.Count(PowerKind.FallenStar);
                 DamageArea(target, Config.FallenStarRadius, Config.FallenStarDamage * hero.Stats.Power, i, Ailments.Burn);
                 Emit(SimEventType.PowerReleased, target, Vector2.Zero, Config.FallenStarRadius, (int)PowerKind.FallenStar);
             }

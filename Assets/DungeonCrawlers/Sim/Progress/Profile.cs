@@ -49,21 +49,14 @@ namespace DungeonCrawlers.Sim
             Data = data ?? new SaveData();
             Data.DeepestDepth = Math.Clamp(Data.DeepestDepth, 1, Depths.Max);
             Data.ChosenDepth = Math.Clamp(Data.ChosenDepth, 1, Data.DeepestDepth);
+            OpenDungeons();
             foreach (HeroProgress hero in Data.Heroes) Recognise(hero);
             // Nobody loses a hero they could already play: old saves had the first of every class.
             foreach (HeroClass heroClass in Data.Version < SaveData.CurrentVersion ? AllClasses : Starters)
                 if (!Known.Any(h => h.Type == heroClass)) AddHero(new HeroProgress { Class = heroClass.ToString(), Type = heroClass });
             foreach (HeroProgress hero in Known)
                 if (string.IsNullOrEmpty(hero.Race)) SetRace(hero, RaceForVeteran(hero));
-            // Legendary items from before they had better numbers get them too.
-            foreach (Item item in Data.Bag) item.Temper();
-            foreach (HeroProgress hero in Known)
-            {
-                foreach (Item item in hero.Items) item.Temper();
-                TradeOldGear(hero);
-                BindWorn(hero);
-            }
-
+            if (!Data.HasTwelveSlots) StartOverWithGear();
             Data.Version = SaveData.CurrentVersion;
 
             foreach (HeroProgress offer in Data.Offers) Recognise(offer);
@@ -120,9 +113,6 @@ namespace DungeonCrawlers.Sim
             RememberParty();
             return true;
         }
-
-        public void ChangeDepth(int change) =>
-            Data.ChosenDepth = Math.Clamp(Data.ChosenDepth + change, 1, Data.DeepestDepth);
 
         // Training hall
 
@@ -267,7 +257,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>How many runes the hero's weapon can hold.</summary>
         public int Sockets(HeroProgress hero) =>
-            Math.Max(1, WornBy(hero, ItemSlot.Weapon)?.Sockets ?? 1) + WorkRank(GreatWork.RunicAnvil);
+            WornBy(hero, ItemSlot.Weapon) is Item weapon ? weapon.Sockets + WorkRank(GreatWork.RunicAnvil) : 0;
 
         /// <summary>The runes in the hero's weapon.</summary>
         public IEnumerable<Rune> SetRunes(HeroProgress hero) =>
@@ -276,7 +266,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Puts a carved rune into the weapon or takes it out, for free. In a full weapon it replaces the oldest.</summary>
         public bool SwitchRune(HeroProgress hero, Rune rune)
         {
-            if (RuneRank(hero, rune) == 0) return false;
+            if (RuneRank(hero, rune) == 0 || Sockets(hero) == 0) return false;
             List<Rune> set = SetRunes(hero).ToList();
             if (!set.Remove(rune))
             {
@@ -310,9 +300,17 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <returns>Null for a hero who wears none.</returns>
-        public Trinket WornTrinket(HeroProgress hero)
+        public Trinket WornTrinket(HeroProgress hero) => OwnedTrinket(hero, hero.Trinket);
+
+        /// <returns>Null for a hero without a Double Buckle, or with nothing else on it.</returns>
+        public Trinket SecondTrinket(HeroProgress hero) =>
+            HoldsTwoTrinkets(hero) && hero.SecondTrinket != hero.Trinket ? OwnedTrinket(hero, hero.SecondTrinket) : null;
+
+        public bool HoldsTwoTrinkets(HeroProgress hero) => WornItems(hero).Any(i => i.LegendaryPower?.Kind == PowerKind.DoubleBuckle);
+
+        private Trinket OwnedTrinket(HeroProgress hero, string id)
         {
-            Trinket trinket = Trinket.Find(hero.Trinket);
+            Trinket trinket = Trinket.Find(id);
             return trinket != null && TrinketRank(hero, trinket) > 0 ? trinket : null;
         }
 
@@ -320,7 +318,24 @@ namespace DungeonCrawlers.Sim
         public bool SwitchTrinket(HeroProgress hero, Trinket trinket)
         {
             if (TrinketRank(hero, trinket) == 0) return false;
-            hero.Trinket = WornTrinket(hero) == trinket ? "" : trinket.Id;
+            if (SecondTrinket(hero) == trinket)
+            {
+                hero.SecondTrinket = "";
+            }
+            else if (WornTrinket(hero) == trinket)
+            {
+                hero.Trinket = SecondTrinket(hero)?.Id ?? "";
+                hero.SecondTrinket = "";
+            }
+            else if (HoldsTwoTrinkets(hero) && WornTrinket(hero) != null)
+            {
+                hero.SecondTrinket = trinket.Id;
+            }
+            else
+            {
+                hero.Trinket = trinket.Id;
+            }
+
             return true;
         }
 
@@ -432,11 +447,12 @@ namespace DungeonCrawlers.Sim
 
         private const int PuzzlesToRemember = 8;
 
-        /// <summary>Starts a run with the chosen party and depth.</summary>
+        /// <summary>Starts a run with the chosen party, dungeon and depth.</summary>
         /// <param name="config">Changed by this call, so pass a new one each time.</param>
         public CombatSim StartRun(SimConfig config, int seed)
         {
-            Depths.ApplyTo(config, Data.ChosenDepth);
+            config.BossIndex = Depths.BossAt(ChosenDungeon, Data.ChosenDepth, new SimRandom(seed ^ 0x2B05));
+            Depths.ApplyTo(config, ChosenDungeon, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
             config.FreeCards += WorkRank(GreatWork.WarRoom);
             config.SecondChances += WorkRank(GreatWork.PhoenixStatue);
@@ -451,6 +467,8 @@ namespace DungeonCrawlers.Sim
             _runHeroes = Party.ToArray();
             _keptGold = _keptStones = _keptItems = 0;
             config.Luck *= LuckOfParty;
+            config.IsUnoLoopLost = !HasUnoLoop;
+            config.Wishes.AddRange(WishesAt(Data.ChosenDepth));
             config.RiddlesHeard = Data.Riddles.ToArray();
             config.PuzzlesMet = Data.Puzzles.ToArray();
             return _run = new CombatSim(config, seed, Party.Select(h => Prepare(h, config)).ToArray());
@@ -460,7 +478,11 @@ namespace DungeonCrawlers.Sim
         {
             HeroStats stats = config.StatsFor(hero.Type).Clone();
             PrestigeClass prestige = PrestigeOf(hero);
-            PrestigeClass.ApplyTo(stats, prestige, SecondPrestigeOf(hero));
+            PrestigeClass second = SecondPrestigeOf(hero);
+            ItemSet set = FullSetOf(hero, false);
+            // The set of a prestige class brings the abilities of that class along.
+            if (second != null && set?.Prestige == second) PrestigeClass.ApplyTo(stats, second, prestige);
+            else PrestigeClass.ApplyTo(stats, prestige, second);
             hero.People.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
@@ -475,9 +497,13 @@ namespace DungeonCrawlers.Sim
             };
             foreach (Rune rune in SetRunes(hero)) setup.Runes.Add((rune, RuneRank(hero, rune)));
             setup.Powers.AddRange(WornItems(hero).Select(i => i.LegendaryPower).Where(p => p != null));
-            setup.Set = FullSetOf(hero);
+            setup.Set = set;
+            setup.RoleSet = FullSetOf(hero, true);
+            setup.SecondPrestige = second;
             setup.Trinket = WornTrinket(hero);
             if (setup.Trinket != null) setup.TrinketRank = TrinketRank(hero, setup.Trinket);
+            setup.SecondTrinket = SecondTrinket(hero);
+            if (setup.SecondTrinket != null) setup.SecondTrinketRank = TrinketRank(hero, setup.SecondTrinket);
             foreach (Upgrade talent in KnownTalents(hero))
             {
                 talent.ApplyTo(stats);
@@ -530,11 +556,11 @@ namespace DungeonCrawlers.Sim
             KeepQuests(run);
             SpendOmen(run);
             // Falling on the way out costs the hoard, not the victory over the boss.
-            if (run.BossesBeaten > 0)
-                Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);
+            if (run.BossesBeaten > 0) KeepDepth(run);
 
             if (!run.IsOver || _offersRenewed) return;
             _offersRenewed = true;
+            TidyUp();
             RenewOffers();
         }
 
@@ -550,7 +576,6 @@ namespace DungeonCrawlers.Sim
         {
             // Counts heroes of every version of the game, so a number is never used twice.
             hero.Number = Data.Heroes.Where(h => h.Class == hero.Class).Select(h => h.Number).DefaultIfEmpty(0).Max() + 1;
-            hero.HasTradedGear = true;
             Data.Heroes.Add(hero);
         }
 

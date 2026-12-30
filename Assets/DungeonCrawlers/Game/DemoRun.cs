@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using DungeonCrawlers.Sim;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace DungeonCrawlers.Game
 {
@@ -14,7 +15,7 @@ namespace DungeonCrawlers.Game
     /// "-demo folder" to get a screenshot of every screen and formation, then frame times for a full
     /// room in the player log. The game closes by itself.
     /// </summary>
-    public sealed class DemoRun
+    public sealed partial class DemoRun
     {
         private const float SecondsPerFormation = 12f;
 
@@ -38,6 +39,9 @@ namespace DungeonCrawlers.Game
         private static readonly Trinket[] DemoTrinkets = { Trinket.All[0], Trinket.All[2], Trinket.All[4], Trinket.All[5] };
 
         private readonly string _folder;
+
+        /// <summary>The demo has saves of its own, far from the player's.</summary>
+        public string SaveFolder => Path.Combine(_folder, "Saves");
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
@@ -70,7 +74,7 @@ namespace DungeonCrawlers.Game
         private DemoRun(string folder)
         {
             _folder = folder;
-            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(SaveFolder);
             for (int i = 0; i < Profile.Party.Length; i++) Profile.Party[i].Level = 12 - 3 * i;
             // The tavern then shows an empty seat, and the gate a class with two heroes.
             Profile.Hire(Profile.Data.Offers[0]);
@@ -81,9 +85,10 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < Profile.Party.Length; i++)
             {
                 HeroProgress hero = Profile.Party[i];
-                hero.Items.Add(ItemRoller.Make(random, 6, hero.Type, ItemSlot.Weapon, Rarity.Rare));
+                foreach (ItemSlot slot in ItemRoller.PlacesAt(8)) Profile.Data.Bag.Add(ItemRoller.Make(random, 6, hero.Type, slot, (Rarity)(((int)slot + i) % 3)));
+                Profile.WearBest(hero);
                 foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))
-                for (int copy = 0; copy < 3; copy++) Profile.Data.Bag.Add(ItemRoller.Make(random, 4 + 3 * copy, hero.Type, slot, (Rarity)(copy + 1 - i % 2)));
+                for (int copy = 0; copy < 2; copy++) Profile.Data.Bag.Add(ItemRoller.Make(random, 4 + 3 * copy, hero.Type, slot, (Rarity)(copy + 1 - i % 2)));
                 hero.Runes.Add(new Rank { Id = Rune.All[i].Id, Value = 1 });
                 hero.Runes.Add(new Rank { Id = Rune.All[i + 2].Id, Value = 1 });
                 hero.SetRunes.AddRange(new[] { Rune.All[i].Id, Rune.All[i + 2].Id });
@@ -94,8 +99,10 @@ namespace DungeonCrawlers.Game
 
             // One piece to wear, one in the bag, and shards for the last one.
             HeroClass leader = Profile.Party[0].Type;
-            Profile.Party[0].Items.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Armour, Rarity.Set));
-            Profile.Data.Bag.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Weapon, Rarity.Set));
+            Item piece = ItemRoller.Make(random, 10, leader, ItemSlot.Chest, Rarity.Set);
+            Profile.Data.Bag.Add(piece);
+            Profile.Wear(Profile.Party[0], piece);
+            Profile.Data.Bag.Add(ItemRoller.Make(random, 10, leader, ItemSlot.Helm, Rarity.Set));
 
             // The quest board then has rewards to claim, one that was claimed, and titles.
             foreach ((string id, int value) in new[] { ("first-steps", 1), ("locksmiths", 9), ("master-wizard", 3), ("nobody-falls", 1), ("bone-king", 2) })
@@ -130,6 +137,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < config.Shrines.Length; i++) config.Shrines[i].AppearsAt = i * ShrineSeconds;
             // The idol falls asleep when the boss comes.
             if (_seesShrines) config.BossSeconds += 2f * ShrineSeconds;
+            if (_seesDepths) (config.FirstSinking, config.PartySpeed, config.HeroSpeed) = (3f, config.PartySpeed * 2f, config.HeroSpeed * 2f);
             config.Surprises = _surprise.HasValue ? new[] { _surprise.Value } : Array.Empty<SurpriseKind>();
             if (!_surprise.HasValue) return config;
             config.SurprisesAt = new[] { 1f };
@@ -157,13 +165,14 @@ namespace DungeonCrawlers.Game
             yield return Capture("MainMenu");
             CheckSongs();
             CheckSounds();
+            yield return TourSaves();
             game.Menus.ShowMusic();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Music");
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
-            string[] places = { "Party", "Blacksmith", "Training", "Guild", "Tavern", "Quests" };
+            string[] places = { "Dungeons", "Blacksmith", "Training", "Guild", "Tavern", "Quests" };
             for (int i = 0; i < places.Length; i++)
             {
                 game.Menus.OpenPlace(i);
@@ -179,14 +188,20 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(3);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("ClassSet");
+                game.Menus.ShowSmithPage(4);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("Bag");
                 game.Menus.ShowSmithPage(0);
             }
 
             yield return TourMastery();
+            yield return TourGear();
             yield return TourRules();
             yield return TourTechniques();
             yield return TourClasses();
             yield return TourDungeons();
+            yield return TourDepths();
+            yield return TourDesigns();
             yield return TourEnding();
             yield return TourSurprises();
             yield return TourChests();
@@ -228,17 +243,7 @@ namespace DungeonCrawlers.Game
                                          wizard.SignatureWait > wizard.Stats.SignatureCooldown - wizard.Stats.SignatureDuration - 1.5f);
             yield return Capture("Abilities");
 
-            float measureFrom = sim.Time + StressWarmupSeconds;
-            yield return PlayUntil(() => sim.Time >= measureFrom);
-            float measureUntil = sim.Time + StressSeconds;
-            yield return PlayUntil(() =>
-            {
-                _frames.Add(Time.unscaledDeltaTime);
-                return sim.Time >= measureUntil;
-            });
-            _frames.Refresh();
-            Debug.Log($"DEMO {sim.EnemyCount} enemies, average {_frames.AverageMilliseconds:0.00} ms, " +
-                      $"slow frames {_frames.SlowMilliseconds:0.00} ms");
+            yield return MeasureFrames("");
             yield return Capture("Stress");
 
             Move = Vector2.zero;
@@ -253,6 +258,45 @@ namespace DungeonCrawlers.Game
             yield return Capture("Defeat");
             yield return TourVictory();
             Application.Quit();
+        }
+
+        /// <summary>Writes how long a frame takes with a full room into the log. <see cref="CombatSim.FillRoom"/> must be on.</summary>
+        private IEnumerator MeasureFrames(string place)
+        {
+            CombatSim sim = _game.Sim;
+            float measureFrom = sim.Time + StressWarmupSeconds;
+            yield return PlayUntil(() => sim.Time >= measureFrom);
+            float measureUntil = sim.Time + StressSeconds;
+            yield return PlayUntil(() =>
+            {
+                _frames.Add(Time.unscaledDeltaTime);
+                return sim.Time >= measureUntil;
+            });
+            _frames.Refresh();
+            Debug.Log($"DEMO {place}{sim.EnemyCount} enemies, average {_frames.AverageMilliseconds:0.00} ms, " +
+                      $"slow frames {_frames.SlowMilliseconds:0.00} ms");
+        }
+
+        /// <summary>Fills two saves, deletes one of them, and checks that the other one is still whole.</summary>
+        private IEnumerator TourSaves()
+        {
+            var store = new ProfileStore(SaveFolder);
+            for (int slot = 1; slot <= ProfileStore.SlotCount; slot++) store.Delete(slot);
+            // Twice, so there is a backup as well.
+            for (int i = 0; i < 2; i++) store.Save(1, Profile);
+            for (int i = 0; i < 2; i++) store.Save(2, new Profile());
+            _game.ShowSaves();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("Saves");
+            _game.Menus.AskToDelete(1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("DeleteSave");
+            _game.DeleteSave(2);
+            SaveSlot[] slots = store.Look();
+            Profile kept = slots[0].Profile;
+            bool isWhole = kept != null && kept.Gold == Profile.Gold && kept.HeroCount == Profile.HeroCount && kept.Data.Bag.Count == Profile.Data.Bag.Count;
+            if (!isWhole || !slots[1].IsEmpty || !slots[2].IsEmpty) Debug.LogError("DEMO the saves are not what they should be");
+            else Debug.Log("DEMO saves work");
         }
 
         /// <summary>What there is to buy and learn for a party that has been deep down.</summary>
@@ -288,6 +332,119 @@ namespace DungeonCrawlers.Game
             (veteran.Level, Profile.Data.Gold, veteran.Prestige) = before;
         }
 
+        /// <summary>Sets, outfits, a lock, something new to put on, and a shield in a fight. Afterwards everyone wears what they did before.</summary>
+        private IEnumerator TourGear()
+        {
+            HeroProgress veteran = Profile.Party[0], healer = Array.Find(Profile.Party, h => h.Type == HeroClass.Cleric);
+            (int Level, string Prestige, string Second) before = (veteran.Level, veteran.Prestige, veteran.SecondPrestige);
+            var bag = Profile.Data.Bag.ConvertAll(i => (Item: i, i.Place, i.BoundTo));
+            var worn = Array.ConvertAll(Profile.Party, h => h.Items.ConvertAll(i => (Item: i, i.Place, i.BoundTo)));
+            PrestigeClass[] prestiges = PrestigeClass.For(veteran.Type).ToArray();
+            (veteran.Level, veteran.Prestige, veteran.SecondPrestige) = (HeroLevels.SecondPrestigeLevel + 2, prestiges[0].Id, prestiges[2].Id);
+            ItemSet own = ItemSet.For(prestiges[2]), tank = ItemSet.For(HeroRole.Tank), support = ItemSet.For(HeroRole.Support);
+            var random = new SimRandom(3);
+            WearSet(veteran, own, own.Places.Count, random);
+            WearSet(veteran, tank, 2, random);
+            if (healer != null) WearSet(healer, support, support.Places.Count, random);
+
+            _game.Menus.OpenPlace(1);
+            _game.Menus.ShowSet(own);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("PrestigeSet");
+            _game.Menus.ShowSet(tank);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("RoleSet");
+
+            _game.Menus.ShowSmithPage(0);
+            Profile.ChangeOutfit(veteran, 1);
+            Profile.ChangeLeaning(veteran);
+            Item helm = Profile.WornBy(veteran, ItemSlot.Helm);
+            if (helm != null) helm.IsLocked = true;
+            _game.Menus.ChooseSlot(ItemSlot.Helm);
+            yield return CheckGearFocus();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GearOutfit");
+            Item weapon = ItemRoller.Make(random, 10, veteran.Type, ItemSlot.Weapon, Rarity.Legendary);
+            Profile.Data.Bag.Add(weapon);
+            _game.Menus.ChooseSlot(ItemSlot.Weapon);
+            _game.Menus.ShowItem(weapon);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GearToWear");
+            Item loop = ItemRoller.MakeUnoLoop(9);
+            Profile.Data.Bag.Add(loop);
+            _game.Menus.ChooseSlot(ItemSlot.Charm);
+            _game.Menus.ShowItem(loop);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("UnoLoop");
+            _game.Menus.ChooseSlot(ItemSlot.Weapon);
+
+            if (healer != null)
+            {
+                _touring = true;
+                _game.StartRun();
+                CombatSim sim = _game.Sim;
+                sim.AutoCast = true;
+                yield return PlayUntil(() =>
+                {
+                    // Nobody is healed who isn't hurt.
+                    foreach (Hero hero in sim.Heroes) hero.Health = Mathf.Min(hero.Health, hero.Stats.MaxHealth * 0.65f);
+                    return !sim.IsChoosing && Array.Exists(sim.Heroes, h => h.Barrier > h.Stats.MaxHealth * 0.05f);
+                });
+                yield return Capture("Shielded");
+                _touring = false;
+            }
+
+            _game.EnterTown();
+            Profile.Data.Bag.Clear();
+            foreach ((Item item, string place, string boundTo) in bag) PutBack(Profile.Data.Bag, item, place, boundTo);
+            for (int i = 0; i < worn.Length; i++)
+            {
+                Profile.Party[i].Items.Clear();
+                foreach ((Item item, string place, string boundTo) in worn[i]) PutBack(Profile.Party[i].Items, item, place, boundTo);
+            }
+
+            (veteran.Level, veteran.Prestige, veteran.SecondPrestige) = before;
+            (veteran.Leaning, veteran.Outfit) = ("", 0);
+            veteran.Outfits.Clear();
+        }
+
+        /// <summary>Presses Back, the place it leads to, and Back again, the way a gamepad does. Ends with the hero on the page.</summary>
+        private IEnumerator CheckGearFocus()
+        {
+            for (int press = 0; press <= 3; press++)
+            {
+                yield return new WaitForSecondsRealtime(0.2f);
+                bool showsBag = press % 2 == 0;
+                GameObject focused = EventSystem.current.currentSelectedGameObject;
+                if (!_game.Menus.IsGearFocused(showsBag))
+                {
+                    Debug.LogError($"DEMO gear focus is wrong after {press} presses: {(focused == null ? "nothing" : focused.name)}");
+                    _game.Menus.CloseBag();
+                    yield break;
+                }
+
+                if (press < 3) ExecuteEvents.Execute(focused, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            }
+
+            Debug.Log("DEMO gear focus works");
+        }
+
+        private void WearSet(HeroProgress hero, ItemSet set, int pieces, SimRandom random)
+        {
+            foreach (ItemSlot place in set.Places.Take(pieces))
+            {
+                Item piece = ItemRoller.MakePiece(random, 14, hero.Type, set, place);
+                Profile.Data.Bag.Add(piece);
+                if (!Profile.Wear(hero, piece, place)) Debug.LogError($"DEMO {hero.Type} can't wear {piece.Name}");
+            }
+        }
+
+        private static void PutBack(List<Item> items, Item item, string place, string boundTo)
+        {
+            (item.Place, item.BoundTo) = (place, boundTo);
+            items.Add(item);
+        }
+
         /// <summary>The omens, gods and oaths to choose from, and the start of a run with one of each kind.</summary>
         private IEnumerator TourRules()
         {
@@ -313,7 +470,7 @@ namespace DungeonCrawlers.Game
             yield return Capture("Oaths");
             // Gold and experience only differ from the second depth on.
             Profile.ChangeDepth(1);
-            _game.Menus.OpenPlace(0);
+            _game.Menus.OpenGate();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("PartySworn");
             Profile.ChangeDepth(-1);
@@ -353,7 +510,7 @@ namespace DungeonCrawlers.Game
         private IEnumerator TourTechniques()
         {
             var party = (HeroProgress[])Profile.Party.Clone();
-            _game.Menus.OpenPlace(0);
+            _game.Menus.OpenGate();
             _game.Menus.ShowTechniques(Array.ConvertAll(party, h => h.Type), null, () => { });
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Techniques");
@@ -558,9 +715,11 @@ namespace DungeonCrawlers.Game
         private IEnumerator TourDungeons()
         {
             _touring = _explores = true;
+            Dungeon first = Profile.ChosenDungeon;
             int start = Profile.Data.ChosenDepth;
             for (int i = 0; i < Dungeon.All.Count; i++)
             {
+                Profile.ChooseDungeon(Dungeon.All[i]);
                 Profile.ChangeDepth(Dungeon.All.Count + 1 + i - Profile.Data.ChosenDepth);
                 yield return StartWithPuzzle((PuzzleKind)(i % PuzzleKinds));
                 CombatSim sim = _game.Sim;
@@ -575,6 +734,7 @@ namespace DungeonCrawlers.Game
                 yield return CaptureCharges(sim);
             }
 
+            Profile.ChooseDungeon(first);
             Profile.ChangeDepth(start - Profile.Data.ChosenDepth);
             _touring = _explores = false;
         }
@@ -605,9 +765,13 @@ namespace DungeonCrawlers.Game
         /// <summary>Puzzles are random, so this starts over until the right one comes, and every kind is seen in every demo.</summary>
         private IEnumerator StartWithPuzzle(PuzzleKind kind)
         {
+            // A map drawn by hand always has the same puzzle.
+            if (Profile.Data.ChosenDepth % DesignedMap.Stage == 0) Profile.ChangeDepth(-1);
             for (int i = 0; i < 200; i++)
             {
                 _game.StartRun();
+                // A Torn Map would show a secret passage before anyone stands at its wall.
+                foreach (Hero hero in _game.Sim.Heroes) hero.Stats.TornMap = 0f;
                 if (_game.Sim.Puzzle?.Kind == kind) yield break;
                 // The next one needs another seed, which is the time.
                 yield return new WaitForSecondsRealtime(0.02f);
@@ -646,13 +810,23 @@ namespace DungeonCrawlers.Game
             yield return ShowGate(sim);
             yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
             yield return Capture("Key");
+            bool hasSecret = false;
             foreach (MapDoor door in sim.Map.Doors)
             {
+                // The other end of a passage is found together with the first, and would show it open already.
+                if (door.IsSecret && (hasSecret || door.IsFound)) continue;
                 System.Numerics.Vector2 front = MapInfo.InFrontOf(door, sim);
                 if (door.IsOpen || float.IsInfinity(sim.WalkTo(front))) continue;
-                // The crack is thin, and further away the bar with the time would cover it.
-                float near = door.IsSecret ? 3.5f : 5f;
-                yield return WalkTo(front, () => door.IsFound && DistanceTo(sim, door.Position) < near || door.IsOpen);
+                hasSecret |= door.IsSecret;
+                if (door.IsSecret)
+                {
+                    // Nothing gives it away from here.
+                    yield return WalkTo(front, () => DistanceTo(sim, door.Position) < 5f || door.IsFound);
+                    if (!door.IsFound) yield return Capture("SecretWall");
+                }
+
+                // A crack shows only for a moment before the wall gives way.
+                yield return WalkTo(front, () => door.IsFound && (door.IsSecret || DistanceTo(sim, door.Position) < 5f) || door.IsOpen);
                 yield return Capture(door.IsSecret ? "SecretDoor" : "LockedDoor");
                 yield return WalkTo(front, () => door.IsOpen);
                 float shown = sim.Time + 0.5f;
@@ -819,7 +993,8 @@ namespace DungeonCrawlers.Game
         {
             _spot = spot;
             float limit = _game.Sim.Time + 20f;
-            yield return PlayUntil(() => _game.Sim.Time >= limit || done());
+            // Upgrade cards would cover the picture that comes next.
+            yield return PlayUntil(() => (_game.Sim.Time >= limit || done()) && !(_takesCards && _game.Sim.IsChoosing));
             _spot = null;
         }
 

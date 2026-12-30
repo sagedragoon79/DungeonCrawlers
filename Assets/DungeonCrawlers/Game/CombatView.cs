@@ -37,10 +37,16 @@ namespace DungeonCrawlers.Game
         /// <summary>Just above the head, because the next hero may stand right behind.</summary>
         private const float HealthBarHeight = 0.56f;
 
+        /// <summary>The health bar of a hero whose shield still holds.</summary>
+        private static readonly Color Shielded = new Color(0.55f, 0.85f, 1f);
+
         private const float HitFlashSeconds = 0.08f;
         /// <summary>In one step. A blast can hit fifty enemies at once, and they all flash anyway.</summary>
         private const int MostHitsShown = 3;
         private const float BossRadius = 1.1f;
+
+        /// <summary>Enemies wider than this keep a little away from furniture. See <see cref="BesideFurniture"/>.</summary>
+        private const float StoutRadius = 0.41f;
 
         private const float CurseRingSeconds = 0.08f;
         private static readonly Color Frozen = new Color(0.45f, 0.8f, 1f);
@@ -48,6 +54,9 @@ namespace DungeonCrawlers.Game
         private static readonly Color Rooted = new Color(0.55f, 0.75f, 0.3f);
         private static readonly Color Cursed = new Color(1f, 0.6f, 0.9f);
         private static readonly Color Slowed = new Color(0.75f, 0.85f, 0.95f);
+        private static readonly Color Poisoned = new Color(0.45f, 1f, 0.3f);
+        private static readonly Color Ghostly = new Color(0.7f, 0.92f, 1f, 0.6f);
+        private static readonly Color Petrified = new Color(0.55f, 0.58f, 0.62f);
         private static readonly Color Danger = new Color(1f, 0.2f, 0.15f);
         private static readonly Color Poison = new Color(0.55f, 0.85f, 0.25f);
 
@@ -369,6 +378,7 @@ namespace DungeonCrawlers.Game
                     case SimEventType.BossWarnBurst:
                     case SimEventType.BossWarnCharge:
                     case SimEventType.BossWarnFan:
+                    case SimEventType.BossWarnShriek:
                         _bossAttack = simEvent;
                         _bossAttackAt = sim.Time;
                         break;
@@ -383,11 +393,18 @@ namespace DungeonCrawlers.Game
                         Fill(Fx.Flame, position, simEvent.Radius * 1.5f, 9, 0.7f, 0.2f, isStanding: true);
                         break;
                     case SimEventType.Eruption:
-                        AddEruption(sim, position, simEvent.Radius);
+                        AddEruption(sim, position, simEvent.Radius, (DamageKind)simEvent.Subject);
                         break;
                     case SimEventType.EnemiesHealed:
                         Wave(position, Poison, 0.6f, 0.5f, simEvent.Radius);
                         Fill(Fx.Plus, position, simEvent.Radius, 8, 0.6f, 0.3f);
+                        break;
+                    case SimEventType.EnemyWailed:
+                        for (int i = 0; i < 3; i++) Wave(position, Color.Lerp(Color.white, Slowed, i * 0.4f), 0.35f + 0.12f * i, 0.3f, simEvent.Radius);
+                        break;
+                    case SimEventType.ArmorRose:
+                        Wave(position, Danger, 0.4f, 0.2f, simEvent.Radius * 2.5f);
+                        Play(Fx.Burst(Element.Dust), position, 0.4f);
                         break;
                     case SimEventType.EnemyHit:
                         _enemyFlashes[simEvent.Subject] = Time.time + HitFlashSeconds;
@@ -470,10 +487,14 @@ namespace DungeonCrawlers.Game
                 Transform body = view.Body.transform;
                 float flight = hero.LeapTime / Mathf.Max(0.01f, hero.Stats.SignatureDuration);
                 float height = hero.LeapTime > 0f ? Mathf.Sin(flight * Mathf.PI) * 1.4f : 0f;
+                bool isGhost = hero.IsDown && hero.GhostTime > 0f;
+                if (isGhost) height = 0.25f + 0.1f * Mathf.Sin(Time.time * 4f);
                 body.position = position + new Vector2(0f, height);
-                body.rotation = Quaternion.Euler(0f, 0f, hero.IsDown ? 90f : 0f);
+                body.rotation = Quaternion.Euler(0f, 0f, hero.IsDown && !isGhost ? 90f : 0f);
+                // A Mountain Bear.
+                body.localScale = Vector3.one * Mathf.MoveTowards(body.localScale.x, hero.HugeTime > 0f ? 1.5f : 1f, Time.deltaTime * 2f);
                 view.Body.sortingOrder = OrderFor(position);
-                if (!hero.IsDown)
+                if (!hero.IsDown || isGhost)
                 {
                     Vector2 velocity = (hero.Position - hero.PreviousPosition).ToUnity() / CombatSim.StepSeconds;
                     view.Pose.Update(velocity, ToNearestEnemy(sim, hero), _frameSeconds);
@@ -483,7 +504,7 @@ namespace DungeonCrawlers.Game
                 view.Body.sprite = isBear ? _art.Bear[view.Pose.Step] : view.Frames[view.Pose.Frame];
                 view.Body.flipX = isBear && view.Pose.FacesLeft;
                 bool hurt = Time.time - view.HurtTime < HitFlashSeconds && view.HurtTime > 0f;
-                view.Body.color = hero.IsDown ? new Color(0.45f, 0.45f, 0.5f) : hurt ? new Color(1f, 0.4f, 0.4f)
+                view.Body.color = isGhost ? Ghostly : hero.IsDown ? new Color(0.45f, 0.45f, 0.5f) : hurt ? new Color(1f, 0.4f, 0.4f)
                     : sim.WebTime > 0f ? Slowed : Color.white;
 
                 // While a hero is down their ring closes in as the revive completes.
@@ -498,13 +519,14 @@ namespace DungeonCrawlers.Game
                     : new Vector3(0.5f, 0.28f, 1f) * (hero.TauntTime > 0f || hero.RallyTime > 0f || hero.GuardTime > 0f || hero.FrenzyTime > 0f ? 1.6f : 1f);
 
                 float health = hero.Health / hero.Stats.MaxHealth;
-                bool showBar = !hero.IsDown && health < 0.999f;
+                bool isShielded = hero.Barrier > 1f;
+                bool showBar = !hero.IsDown && (health < 0.999f || isShielded);
                 view.BarBack.enabled = view.BarFill.enabled = showBar;
                 if (!showBar) continue;
                 view.BarBack.transform.position = position + new Vector2(0f, HealthBarHeight);
                 view.BarFill.transform.position = position + new Vector2(-0.45f * (1f - health), HealthBarHeight);
                 view.BarFill.transform.localScale = new Vector3(0.9f * health, 0.11f, 1f);
-                view.BarFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), health);
+                view.BarFill.color = isShielded ? Shielded : Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), health);
             }
         }
 
@@ -570,7 +592,7 @@ namespace DungeonCrawlers.Game
         {
             ReadOnlySpan<Enemy> enemies = sim.Enemies;
             Match(_enemies, enemies.Length, null, "Enemy", 0);
-            int champions = 0, lanes = 0;
+            int champions = 0, lanes = 0, songs = 0;
             for (int i = 0; i < enemies.Length; i++)
             {
                 Enemy enemy = enemies[i];
@@ -578,24 +600,57 @@ namespace DungeonCrawlers.Game
                 Vector2 position = Vector2.Lerp(enemy.PreviousPosition.ToUnity(), enemy.Position.ToUnity(), blend);
                 SpriteRenderer view = _enemies[i];
                 bool isBoss = enemy.Type == EnemyType.Boss;
-                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.Dungeon.Kind]
+                if (sim.Map != null && enemy.Radius > StoutRadius && !sim.Config.StatsFor(enemy.Type).Flies) position = BesideFurniture(sim.Map, position, enemy.Radius);
+                Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.BossHere.Type]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
-                view.sprite = enemy.IsAsleep ? _art.SleepingEnemies[type] ?? frames[0] : enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
-                // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
-                view.flipX = !isBoss && position.x > sim.PartyPosition.X;
-                view.transform.position = position + Lunge(sim, enemy, position);
+                bool isFrog = enemy.FrogTime > 0f;
+                view.sprite = isFrog ? Animate(_art.Frog, enemy.Id) : enemy.IsAsleep ? _art.SleepingEnemies[type] ?? frames[0] : enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
+                // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around,
+                // but a horse cannot ride backwards.
+                view.flipX = isBoss ? sim.Config.BossHere.Type == BossType.HeadlessRider && sim.BossAim.X > 0f : position.x > sim.PartyPosition.X;
+                view.transform.position = position + (enemy.Action == EnemyAction.Leap ? LeapHeight(sim, enemy) : Lunge(sim, enemy, position));
                 // Giants and big bosses are drawn as large as they are.
-                view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));
+                view.transform.localScale = Vector3.one * (isFrog ? 1f : enemy.Radius / DrawnRadius(enemy, sim.Config));
                 int order = OrderFor(position);
                 view.sortingOrder = sim.Config.StatsFor(enemy.Type).IsRooted ? BehindHeroes(position, order) : order;
-                view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(enemy);
+                view.color = isBoss && IsUnderground(sim) ? Color.clear : EnemyColor(sim, enemy);
                 if (enemy.Trait != ChampionTrait.None) DrawChampionRing(champions++, enemy, position);
+                float song = sim.Config.StatsFor(enemy.Type).WardRadius;
+                if (song > 0f && !enemy.IsAsleep && enemy.FreezeTime <= 0f && enemy.StopTime <= 0f) DrawSong(position, song, ref songs);
                 if (enemy.Action != EnemyAction.Walk) DrawDash(sim, enemy, position, ref lanes);
             }
 
+            Match(_songs, songs, _art.Ring, "Song", GroundOrder + 2);
             Match(_dashLanes, lanes, _art.Attacks.DashLane[0], "Dash lane", LaneOrder + 1);
 
             Match(_championRings, champions, _art.Ring, "Champion ring", GroundOrder + 4);
+        }
+
+        /// <summary>
+        /// Pictures of large enemies are wider than what they bump into, so close to a rack or a crystal they are drawn
+        /// a little further away. Between two of them they stay in the middle.
+        /// </summary>
+        private static Vector2 BesideFurniture(DungeonMap map, Vector2 position, float radius)
+        {
+            float reach = radius + Mathf.Min(0.35f, radius * 0.5f);
+            Vector2 place = position - map.Corner.ToUnity();
+            int left = Mathf.Max(0, Mathf.FloorToInt(place.x - reach)), right = Mathf.Min(map.Width - 1, Mathf.FloorToInt(place.x + reach));
+            int bottom = Mathf.Max(0, Mathf.FloorToInt(place.y - reach)), top = Mathf.Min(map.Height - 1, Mathf.FloorToInt(place.y + reach));
+            Vector2 least = Vector2.zero, most = Vector2.zero;
+            for (int y = bottom; y <= top; y++)
+            for (int x = left; x <= right; x++)
+            {
+                Furniture piece = map.FurnitureAt(x, y);
+                if (piece == Furniture.None || piece >= Furniture.Pit) continue;
+                Vector2 away = place - new Vector2(Mathf.Clamp(place.x, x, x + 1f), Mathf.Clamp(place.y, y, y + 1f));
+                float distance = away.magnitude;
+                if (distance >= reach || distance < 0.01f) continue;
+                away *= (reach - distance) / distance;
+                least = Vector2.Min(least, away);
+                most = Vector2.Max(most, away);
+            }
+
+            return position + least + most;
         }
 
         /// <summary>The radius that the picture of this enemy was drawn for.</summary>
@@ -612,20 +667,25 @@ namespace DungeonCrawlers.Game
             ring.transform.localScale = new Vector3(1.7f, 0.95f, 1f) * enemy.Radius;
         }
 
-        private Color EnemyColor(in Enemy enemy)
+        private Color EnemyColor(CombatSim sim, in Enemy enemy)
         {
             if (_enemyFlashes.TryGetValue(enemy.Id, out float until) && until > Time.time) return new Color(1f, 0.45f, 0.35f);
             if (enemy.FreezeTime > 0f) return Frozen;
             if (enemy.StopTime > 0f) return Stopped;
+            if (enemy.FrogTime > 0f) return Color.white;
             if (enemy.IsAsleep) return Asleep;
             if (enemy.Action == EnemyAction.WindUp) return Color.Lerp(Color.white, Danger, 0.5f + 0.5f * Mathf.Sin(Time.time * 30f));
-            if (enemy.Type == EnemyType.Egg && enemy.ActionTime < HatchingSeconds)
+            if (enemy.Action == EnemyAction.Stone) return Petrified;
+            if ((enemy.Type == EnemyType.Egg || enemy.Type == EnemyType.ArmorHeap) && enemy.ActionTime < HatchingSeconds)
                 return Color.Lerp(Color.white, Danger, 0.35f + 0.35f * Mathf.Sin(Time.time * 20f));
             if (enemy.HoldTime > 0f) return Rooted;
             if (enemy.BurnTime > 0f) return Color.Lerp(Fire, Color.white, 0.35f);
             if (enemy.MarkTime > 0f) return Marked;
             if (enemy.CurseTime > 0f) return Cursed;
+            if (enemy.PoisonDrops > 0) return Color.Lerp(Color.white, Poisoned, 0.4f + 0.06f * enemy.PoisonDrops);
             if (enemy.SlowTime > 0f || enemy.ChillTime > 0f) return Slowed;
+            if (sim.IsFrenzied(enemy)) return Color.Lerp(Color.white, Danger, 0.3f + 0.2f * Mathf.Sin(Time.time * 14f));
+            if (sim.IsWarded(enemy)) return Color.Lerp(Color.white, UiKit.Gold, 0.45f);
             return enemy.IsRisen ? Risen : Color.white;
         }
 
@@ -797,12 +857,13 @@ namespace DungeonCrawlers.Game
         private void ShowRoom(CombatSim sim)
         {
             Vector2 half = sim.Config.RoomHalfSize.ToUnity();
-            int kind = (int)sim.Config.Dungeon.Kind;
-            _floor.sprite = _art.Floors[kind];
+            int kind = (int)sim.Config.Dungeon.Kind, look = Depths.LookOf(sim.DepthHere);
+            _floor.sprite = _art.Floors[kind][look];
+            _floor.color = StoneLight[look];
             _floor.drawMode = SpriteDrawMode.Tiled;
             _floor.size = half * 2f;
 
-            Sprite wall = _art.Walls[kind];
+            Sprite wall = _art.Walls[kind][look];
             PlaceWall(0, wall, new Vector2(0f, half.y + 0.5f), new Vector2(half.x * 2f + 2f, 1f));
             PlaceWall(1, wall, new Vector2(0f, -half.y - 0.5f), new Vector2(half.x * 2f + 2f, 1f));
             PlaceWall(2, wall, new Vector2(half.x + 0.5f, 0f), new Vector2(1f, half.y * 2f));
@@ -814,12 +875,14 @@ namespace DungeonCrawlers.Game
             {
                 _pillars[i].sprite = _art.Pillar(sim.Config.Dungeon.Kind, sim.Pillars[i].Radius);
                 _pillars[i].transform.position = sim.Pillars[i].Position.ToUnity();
+                _pillars[i].color = _floor.color;
             }
         }
 
         private void PlaceWall(int index, Sprite sprite, Vector2 position, Vector2 size)
         {
             _walls[index].sprite = sprite;
+            _walls[index].color = _floor.color;
             _walls[index].drawMode = SpriteDrawMode.Tiled;
             _walls[index].size = size;
             _walls[index].transform.position = position;

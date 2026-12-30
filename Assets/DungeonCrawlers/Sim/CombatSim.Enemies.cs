@@ -69,6 +69,7 @@ namespace DungeonCrawlers.Sim
         {
             Kills++;
             QuenchThirst();
+            MaybePop(dead.Position);
             HarvestSouls(dead);
             CountKill(dead);
             Remember(dead);
@@ -87,7 +88,7 @@ namespace DungeonCrawlers.Sim
 
             EnemyStats stats = Config.StatsFor(dead.Type);
             int value = dead.IsRisen ? 1 : stats.Experience * (dead.Trait == ChampionTrait.None ? 1 : Config.ChampionExperience);
-            Gold += value * Config.GoldScale * (IsInTheDark(dead.Position) ? Config.DarkTreasure : 1f);
+            Gold += value * Config.GoldScale * (HidesTreasure(dead.Position) ? Config.DarkTreasure : 1f) * TornMapGold;
             DropGem(dead.Position, value);
             MaybeDropBoost(dead.Position, value);
             DropLootOf(dead, value);
@@ -96,14 +97,21 @@ namespace DungeonCrawlers.Sim
             if (dead.BurnTime > 0f && FindSanctuary(dead.Position, out Hero cleric))
                 foreach (Hero hero in Heroes) cleric.SignatureTotal += Heal(hero, Config.HolyFireHeal, cleric);
 
-            if (stats.PoolDamage > 0f && !HasPoolAt(dead.Position)) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage, HurtBy.MonsterArea);
+            if (stats.WailRadius > 0f) StopHazardsOf(dead.Id);
+            if (stats.PoolDamage > 0f && !stats.SpitsPools && !HasPoolAt(dead.Position)) AddPool(dead.Position, stats.PoolDamage * dead.Damage / stats.Damage, HurtBy.MonsterArea, stats.PoolKind);
             if (dead.Trait == ChampionTrait.Volatile)
-                AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * Config.ChampionBlastDamage, Config.WindUpSeconds, HurtBy.MonsterArea);
+                AddEruption(dead.Position, Config.ChampionBlastRadius, dead.Damage * Config.ChampionBlastDamage, Config.WindUpSeconds, HurtBy.MonsterArea, DamageKind.Fire);
 
-            if (dead.Type != EnemyType.Slime) return;
-            var side = new Vector2(0.25f, 0f);
-            AddEnemy(EnemyType.Slimelet, ClampToRoom(dead.Position + side, Config.Slimelet.Radius));
-            AddEnemy(EnemyType.Slimelet, ClampToRoom(dead.Position - side, Config.Slimelet.Radius));
+            for (int i = 0; i < stats.Litter; i++)
+            {
+                Vector2 side = (i < 2 ? new Vector2(0.25f, 0f) : new Vector2(0f, 0.25f)) * (i % 2 == 0 ? 1f : -1f);
+                AddEnemy(stats.Young, ClampToRoom(dead.Position + side, Config.StatsFor(stats.Young).Radius));
+            }
+
+            // Only once, and not after the boss is dead, when everything rooted is gone as well.
+            if (dead.Type != EnemyType.HollowArmor || dead.IsRisen || IsEscaping || EnemyCount == _enemies.Length) return;
+            AddEnemy(EnemyType.ArmorHeap, dead.Position);
+            _enemies[EnemyCount - 1].ActionTime = Config.HeapSeconds;
         }
 
         private bool FindSanctuary(Vector2 position, out Hero cleric)
@@ -126,7 +134,7 @@ namespace DungeonCrawlers.Sim
             int count = EnemyCount;
             for (int i = 0; i < count && !IsOver; i++)
             {
-                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f || _enemies[i].IsAsleep) continue;
+                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f || _enemies[i].FrogTime > 0f || _enemies[i].IsAsleep) continue;
                 ref Enemy enemy = ref _enemies[i];
                 enemy.AttackCooldown -= StepSeconds;
                 if (enemy.Type == EnemyType.Goblin)
@@ -163,6 +171,10 @@ namespace DungeonCrawlers.Sim
                     continue;
                 }
 
+                if (stats.WardRadius > 0f) ShieldAround(i, stats.WardRadius);
+                bool isFrenzied = IsFrenzied(enemy);
+                // The rest of its time to wait passes as well, only sooner.
+                if (isFrenzied) enemy.AttackCooldown -= StepSeconds * (Config.Frenzy - 1f);
                 Vector2 goal = target.Position;
                 bool isFooled = !enemy.IsBoss && FindDecoy(enemy.Position, out goal);
                 if (!isFooled) goal = target.Position;
@@ -175,6 +187,7 @@ namespace DungeonCrawlers.Sim
                 // Taunted enemies rush in, which bunches them up around the hero.
                 float hurry = target.TauntTime > 0f && !enemy.IsBoss ? Config.TauntRush : 1f;
                 hurry *= PaceOf(enemy);
+                if (isFrenzied) hurry *= Config.Frenzy;
                 if (IsInTheDark(enemy.Position)) hurry *= Config.DarkSpeed;
                 if (!stats.Flies) chase = AroundPillars(enemy.Position, chase, enemy.Radius);
                 Vector2 velocity = chase * (enemy.Speed * hurry);
@@ -184,7 +197,30 @@ namespace DungeonCrawlers.Sim
                 if (isFooled || gap > reach + 0.05f || enemy.AttackCooldown > 0f) continue;
                 enemy.AttackCooldown = stats.AttackCooldown;
                 if (stats.ShootRange > 0f) AttackFromAfar(i, stats, target.Position);
-                else HurtHero(targetIndex, DamageOf(enemy), BiteOf(enemy), i);
+                else HurtHero(targetIndex, DamageOf(enemy), BiteOf(enemy), stats.Kind, i);
+            }
+        }
+
+        /// <summary>Badly hurt, and all the more dangerous for it.</summary>
+        public bool IsFrenzied(in Enemy enemy) => enemy.Health < enemy.MaxHealth * Config.StatsFor(enemy.Type).FrenzyBelow;
+
+        /// <summary>A song takes half of every blow for this enemy.</summary>
+        public bool IsWarded(in Enemy enemy) => enemy.WardedUntil > Time;
+
+        /// <summary>The share of damage that gets through stone or a song.</summary>
+        private float Softness(in Enemy enemy) =>
+            (enemy.Action == EnemyAction.Stone ? Config.StoneDamageTaken : 1f) * (IsWarded(enemy) ? Config.WardDamageTaken : 1f);
+
+        private void ShieldAround(int singer, float radius)
+        {
+            Vector2 centre = _enemies[singer].Position;
+            _grid.Query(centre, radius, _nearby);
+            // A little longer than a step, because some of them have had their turn already.
+            foreach (int i in _nearby)
+            {
+                // A choir that shields itself would never end.
+                if (_enemies[i].IsBoss || Config.StatsFor(_enemies[i].Type).WardRadius > 0f || Vector2.Distance(_enemies[i].Position, centre) > radius) continue;
+                _enemies[i].WardedUntil = Time + StepSeconds * 2.5f;
             }
         }
 
@@ -211,9 +247,15 @@ namespace DungeonCrawlers.Sim
         {
             Enemy enemy = _enemies[index];
             if (stats.HealRadius > 0f) HealAround(index, stats.HealRadius);
+            if (stats.SpitsPools)
+            {
+                if (!HasPoolAt(target)) AddPool(target, DamageOf(enemy) * stats.PoolDamage / stats.Damage, HurtBy.MonsterArea, stats.PoolKind);
+                return;
+            }
+
             if (stats.LobRadius > 0f)
             {
-                AddEruption(target, stats.LobRadius, DamageOf(enemy), Config.EruptionWarningSeconds, HurtBy.MonsterArea);
+                AddEruption(target, stats.LobRadius, DamageOf(enemy), Config.EruptionWarningSeconds, HurtBy.MonsterArea, stats.Kind);
                 return;
             }
 
@@ -223,7 +265,15 @@ namespace DungeonCrawlers.Sim
                 AddEnemy(EnemyType.Skeleton, ClampToRoom(enemy.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)), Config.Skeleton.Radius));
             }
 
-            if (stats.Raises == 0) FireAt(enemy.Position, DirectionTo(enemy.Position, target), DamageOf(enemy), HurtBy.MonsterShot, stats.WebSeconds);
+            if (stats.Raises > 0) return;
+            Vector2 way = DirectionTo(enemy.Position, target);
+            float middle = MathF.Atan2(way.Y, way.X) - Config.ShotSpread * (stats.Shots - 1) * 0.5f;
+            for (int i = 0; i < stats.Shots; i++)
+            {
+                float angle = middle + Config.ShotSpread * i;
+                FireAt(enemy.Position, stats.Shots == 1 ? way : new Vector2(MathF.Cos(angle), MathF.Sin(angle)), DamageOf(enemy), HurtBy.MonsterShot, stats.Kind, stats.WebSeconds);
+                _enemyShots[_enemyShotCount - 1].Turn = stats.ShotTurn;
+            }
         }
 
         private void HealAround(int healer, float radius)
@@ -249,13 +299,32 @@ namespace DungeonCrawlers.Sim
         {
             bool explodes = stats.BlastRadius > 0f && gap <= stats.BlastRadius * 0.7f;
             bool dashes = stats.DashRange > 0f && gap <= stats.DashRange && enemy.AttackCooldown <= 0f;
-            if (!explodes && !dashes) return false;
+            bool wails = stats.WailRadius > 0f && gap <= stats.WailRadius * 0.6f && enemy.AttackCooldown <= 0f;
+            bool leaps = stats.LeapRange > 0f && gap <= stats.LeapRange && enemy.AttackCooldown <= 0f;
+            if (!explodes && !dashes && !wails && !leaps) return false;
 
             enemy.Action = EnemyAction.WindUp;
+            if (wails)
+            {
+                enemy.ActionTime = Config.WailWarning;
+                AddEruption(enemy.Position, stats.WailRadius, DamageOf(enemy), Config.WailWarning, HurtBy.MonsterArea, stats.Kind);
+                _hazards[_hazardCount - 1].Owner = enemy.Id + 1;
+                return true;
+            }
+
+            if (leaps)
+            {
+                enemy.ActionTime = Config.WindUpSeconds;
+                Vector2 landing = ClampToRoom(target, enemy.Radius);
+                enemy.DashDirection = (landing - enemy.Position) / Config.LeapSeconds;
+                AddEruption(landing, stats.LeapRadius, DamageOf(enemy), Config.WindUpSeconds + Config.LeapSeconds, HurtBy.MonsterArea, stats.Kind);
+                return true;
+            }
+
             enemy.ActionTime = Config.WindUpSeconds;
             // Fixed now, so stepping aside dodges the dash.
             enemy.DashDirection = DirectionTo(enemy.Position, target);
-            if (explodes) AddEruption(enemy.Position, stats.BlastRadius, DamageOf(enemy), Config.WindUpSeconds, HurtBy.MonsterArea);
+            if (explodes) AddEruption(enemy.Position, stats.BlastRadius, DamageOf(enemy), Config.WindUpSeconds, HurtBy.MonsterArea, stats.Kind);
             return true;
         }
 
@@ -273,8 +342,27 @@ namespace DungeonCrawlers.Sim
                     return;
                 }
 
-                enemy.Action = EnemyAction.Dash;
-                enemy.ActionTime = Config.DashSeconds;
+                if (stats.WailRadius > 0f)
+                {
+                    Emit(SimEventType.EnemyWailed, enemy.Position, Vector2.Zero, stats.WailRadius, enemy.Id);
+                    enemy.Action = EnemyAction.Walk;
+                    enemy.AttackCooldown = stats.AttackCooldown;
+                    return;
+                }
+
+                enemy.Action = stats.LeapRange > 0f ? EnemyAction.Leap : EnemyAction.Dash;
+                enemy.ActionTime = stats.LeapRange > 0f ? Config.LeapSeconds : Config.DashSeconds;
+                return;
+            }
+
+            if (enemy.Action == EnemyAction.Leap || enemy.Action == EnemyAction.Stone)
+            {
+                // Over the heads of everyone, and over pillars. The blow comes from an eruption where it lands.
+                if (enemy.Action == EnemyAction.Leap) enemy.Position = ClampToWalls(enemy.Position + enemy.DashDirection * StepSeconds, enemy.Radius);
+                if (enemy.ActionTime > 0f) return;
+                enemy.Position = KeepInRoom(enemy, enemy.Position);
+                enemy.Action = EnemyAction.Walk;
+                enemy.AttackCooldown = stats.AttackCooldown;
                 return;
             }
 
@@ -284,11 +372,12 @@ namespace DungeonCrawlers.Sim
             {
                 if (Heroes[i].IsDown || !Touches(enemy, Heroes[i].Position, Config.HeroRadius)) continue;
                 stopped = true;
-                HurtHero(i, DamageOf(enemy) * Config.MarkedDamageScale, BiteOf(enemy), index);
+                HurtHero(i, DamageOf(enemy) * Config.MarkedDamageScale, BiteOf(enemy), stats.Kind, index);
             }
 
             if (!stopped) return;
-            enemy.Action = EnemyAction.Walk;
+            enemy.Action = stats.StoneSeconds > 0f ? EnemyAction.Stone : EnemyAction.Walk;
+            enemy.ActionTime = stats.StoneSeconds;
             enemy.AttackCooldown = stats.AttackCooldown;
         }
 
@@ -315,11 +404,11 @@ namespace DungeonCrawlers.Sim
             return push;
         }
 
-        private void FireAt(Vector2 from, Vector2 direction, float damage, HurtBy source, float slow = 0f, bool pierces = false) =>
+        private void FireAt(Vector2 from, Vector2 direction, float damage, HurtBy source, DamageKind kind, float slow = 0f, bool pierces = false) =>
             Add(ref _enemyShots, ref _enemyShotCount, new EnemyShot
             {
                 Position = from, PreviousPosition = from, Velocity = direction * Config.EnemyShotSpeed, Damage = damage,
-                Life = EnemyShotLifetime, Slow = slow, Pierces = pierces, Source = source
+                Life = EnemyShotLifetime, Slow = slow, Pierces = pierces, Source = source, Kind = kind
             });
 
         private void MoveEnemyShots()
@@ -328,13 +417,14 @@ namespace DungeonCrawlers.Sim
             for (int s = _enemyShotCount - 1; s >= 0; s--)
             {
                 ref EnemyShot shot = ref _enemyShots[s];
+                if (shot.Turn > 0f) TurnToHero(ref shot);
                 shot.Position += shot.Velocity * StepSeconds;
                 shot.Life -= StepSeconds;
 
                 for (int h = 0; h < PartySize && shot.Life > 0f; h++)
                 {
                     if (Heroes[h].IsDown || (shot.HeroesHit & 1 << h) != 0 || Vector2.Distance(Heroes[h].Position, shot.Position) > reach) continue;
-                    HurtHero(h, shot.Damage, shot.Source);
+                    HurtHero(h, shot.Damage, shot.Source, shot.Kind);
                     WebTime = MathF.Max(WebTime, shot.Slow);
                     shot.HeroesHit |= 1 << h;
                     if (!shot.Pierces) shot.Life = 0f;
@@ -342,6 +432,14 @@ namespace DungeonCrawlers.Sim
 
                 if (shot.Life <= 0f || IsOutside(shot.Position) || IsInPillar(shot.Position)) _enemyShots[s] = _enemyShots[--_enemyShotCount];
             }
+        }
+
+        private void TurnToHero(ref EnemyShot shot)
+        {
+            Vector2 way = Heroes[ChooseTarget(shot.Position)].Position - shot.Position;
+            float turn = MathF.IEEERemainder(MathF.Atan2(way.Y, way.X) - MathF.Atan2(shot.Velocity.Y, shot.Velocity.X), MathF.PI * 2f);
+            turn = Math.Clamp(turn, -shot.Turn * StepSeconds, shot.Turn * StepSeconds);
+            shot.Velocity = Vector2.Transform(shot.Velocity, Matrix3x2.CreateRotation(turn));
         }
 
         private void SpawnEnemies()
@@ -354,6 +452,7 @@ namespace DungeonCrawlers.Sim
                 if (EnemyCount == _enemies.Length) EnemyCount--;
                 Vector2 entrance = FindSpawnPoint();
                 AddEnemy(EnemyType.Boss, entrance);
+                if (_bossWeakness > 0f) Weaken(ref _enemies[EnemyCount - 1], _bossWeakness);
                 Emit(SimEventType.BossArrived, entrance, Vector2.Zero, Config.Boss.Radius, 0);
             }
 

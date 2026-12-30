@@ -10,10 +10,11 @@ namespace DungeonCrawlers.Tests
     public class BossTests
     {
         /// <summary>A boss in one open room, right away and without helpers. Heroes neither attack nor get hurt.</summary>
-        private static SimConfig Duel(DungeonKind kind, Action<SimConfig> change = null)
+        private static SimConfig Duel(BossType boss, Action<SimConfig> change = null)
         {
-            var config = new SimConfig { IsOneRoom = true };
-            Dungeon.All[(int)kind].ApplyTo(config);
+            Dungeon dungeon = Dungeon.All.First(d => d.Bosses.Any(b => b.Type == boss));
+            var config = new SimConfig { IsOneRoom = true, BossIndex = dungeon.Bosses.TakeWhile(b => b.Type != boss).Count() };
+            dungeon.ApplyTo(config);
             config.IsOneRoom = true;
             config.BossSeconds = 0.5f;
             config.SpawnShareDuringBoss = config.FirstWaveSpawnsPerSecond = 0f;
@@ -32,7 +33,7 @@ namespace DungeonCrawlers.Tests
         }
 
         /// <summary>The boss is half beaten from its first step, so it starts with its last moves.</summary>
-        private static CombatSim LastMove(DungeonKind kind, BossMove move, Action<SimConfig> change = null) => new CombatSim(Duel(kind, c =>
+        private static CombatSim LastMove(BossType boss, BossMove move, Action<SimConfig> change = null) => new CombatSim(Duel(boss, c =>
         {
             c.BossChangesBelow = 2f;
             c.BossLastMoves = new[] { move };
@@ -60,9 +61,30 @@ namespace DungeonCrawlers.Tests
         private static Vector2 ToBoss(CombatSim sim) => sim.BossHealth > 0f ? Bots.Toward(sim, Boss(sim).Position) : Vector2.Zero;
 
         [Test]
-        public void EveryBossKeepsAMoveOfItsOwnForTheSecondHalf([Values] DungeonKind kind)
+        public void EveryBossHasOneHomeAndTheIndexPicksIt()
         {
-            var others = Dungeon.All.Where(d => d.Kind != kind).SelectMany(d => Duel(d.Kind).BossLastMoves.Concat(Duel(d.Kind).BossMoves));
+            Assert.That(DungeonBoss.All.Select(b => (int)b.Type), Is.EqualTo(Enumerable.Range(0, Enum.GetValues(typeof(BossType)).Length)));
+            Assert.That(Dungeon.All.SelectMany(d => d.Bosses), Is.EquivalentTo(DungeonBoss.All));
+            Assert.That(Dungeon.All.Select(d => (int)d.Bosses[0].Type), Is.EqualTo(Dungeon.All.Select(d => (int)d.Kind)));
+            foreach (Dungeon dungeon in Dungeon.All)
+            {
+                for (int i = 0; i < dungeon.Bosses.Count; i++)
+                {
+                    var config = new SimConfig { BossIndex = i };
+                    dungeon.ApplyTo(config);
+                    Assert.That(config.BossHere, Is.SameAs(dungeon.Bosses[i]));
+                    // The stairs lead to the same fight.
+                    var run = new SimConfig { BossIndex = i };
+                    dungeon.ReplaceIn(run);
+                    Assert.That((run.BossMoves, run.BossLastMoves, run.BossDeepMove, run.BossSummon, run.BossKind), Is.EqualTo((config.BossMoves, config.BossLastMoves, config.BossDeepMove, config.BossSummon, config.BossKind)));
+                }
+            }
+        }
+
+        [Test]
+        public void EveryBossKeepsAMoveOfItsOwnForTheSecondHalf([Values] BossType kind)
+        {
+            var others = DungeonBoss.All.Where(b => b.Type != kind).SelectMany(b => Duel(b.Type).BossLastMoves.Concat(Duel(b.Type).BossMoves));
             SimConfig config = Duel(kind);
             BossMove own = config.BossLastMoves[0];
             Assert.That(others.Concat(config.BossMoves), Does.Not.Contain(own));
@@ -80,7 +102,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ABossThatChargesIntoAWallIsDazedAndCanBeHurtMore()
         {
-            CombatSim sim = LastMove(DungeonKind.Crypt, BossMove.Charge, c => c.PillarCount = 0);
+            CombatSim sim = LastMove(BossType.BoneKing, BossMove.Charge, c => c.PillarCount = 0);
             // The party waits in a corner, so every charge ends at a wall.
             List<SimEvent> events = Watch(sim, 60f, s => s.BossAction == BossAction.Dazed, _ => new Vector2(1f, 1f));
             Assert.That(events.Any(e => e.Type == SimEventType.BossDazed));
@@ -96,7 +118,7 @@ namespace DungeonCrawlers.Tests
         {
             float LostWhileDazed(float factor)
             {
-                CombatSim sim = LastMove(DungeonKind.Forge, BossMove.FireLines, c =>
+                CombatSim sim = LastMove(BossType.CinderGolem, BossMove.FireLines, c =>
                 {
                     c.BossDazedDamage = factor;
                     c.Ranger = new SimConfig().Ranger;
@@ -116,7 +138,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void EggsHatchUnlessTheyAreSmashed()
         {
-            CombatSim sim = LastMove(DungeonKind.Caverns, BossMove.Eggs, c => c.BossActionSeconds = 30f);
+            CombatSim sim = LastMove(BossType.Broodmother, BossMove.Eggs, c => c.BossActionSeconds = 30f);
             Watch(sim, 60f, s => Count(s, EnemyType.Egg) > 0);
             Assert.That(Count(sim, EnemyType.Egg), Is.EqualTo(sim.Config.BossEggs));
             Watch(sim, sim.Config.EggSeconds - 0.2f);
@@ -126,7 +148,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(Count(sim, EnemyType.Spiderling), Is.EqualTo(sim.Config.BossEggs * sim.Config.EggPack));
 
             // Heroes who can reach them have time to smash them.
-            sim = LastMove(DungeonKind.Caverns, BossMove.Eggs, c =>
+            sim = LastMove(BossType.Broodmother, BossMove.Eggs, c =>
             {
                 c.BossActionSeconds = 30f;
                 c.Egg.Health = 1f;
@@ -143,7 +165,7 @@ namespace DungeonCrawlers.Tests
             int laid = 0, covered = 0;
             for (int seed = 1; seed <= 20; seed++)
             {
-                var sim = new CombatSim(Duel(DungeonKind.Caverns, c =>
+                var sim = new CombatSim(Duel(BossType.Broodmother, c =>
                 {
                     c.BossChangesBelow = 2f;
                     c.BossLastMoves = new[] { BossMove.Eggs };
@@ -171,7 +193,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void LanternsProtectTheLichUntilTheyAreGone()
         {
-            CombatSim sim = LastMove(DungeonKind.Sanctum, BossMove.Lanterns, c => c.BossActionSeconds = 30f);
+            CombatSim sim = LastMove(BossType.PaleLich, BossMove.Lanterns, c => c.BossActionSeconds = 30f);
             Watch(sim, 60f, s => s.LanternCount > 0);
             Assert.That(sim.LanternCount, Is.EqualTo(sim.Config.BossLanterns));
             Assert.That(sim.BossOpenness(Boss(sim)), Is.EqualTo(sim.Config.BossLanternDamage));
@@ -184,7 +206,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TheLichOnlyReplacesMissingLanterns()
         {
-            CombatSim sim = LastMove(DungeonKind.Sanctum, BossMove.Lanterns, c =>
+            CombatSim sim = LastMove(BossType.PaleLich, BossMove.Lanterns, c =>
             {
                 c.BossActionSeconds = 2f;
                 c.LanternSeconds = 15f;
@@ -203,7 +225,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TheMireQueenDivesToThePartyAndWarnsBeforeSheSurfaces()
         {
-            CombatSim sim = LastMove(DungeonKind.Marsh, BossMove.Dive, c =>
+            CombatSim sim = LastMove(BossType.MireQueen, BossMove.Dive, c =>
             {
                 c.EnemyDamageScale = 0.1f;
                 c.BossDiveSeconds = 20f;
@@ -218,9 +240,9 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void ThereIsAlwaysASafeSpotBetweenRingsAndFireLines([Values(DungeonKind.Crypt, DungeonKind.Forge)] DungeonKind kind)
+        public void ThereIsAlwaysASafeSpotBetweenRingsAndFireLines([Values(BossType.BoneKing, BossType.CinderGolem)] BossType kind)
         {
-            CombatSim sim = LastMove(kind, kind == DungeonKind.Crypt ? BossMove.Rings : BossMove.FireLines, c =>
+            CombatSim sim = LastMove(kind, kind == BossType.BoneKing ? BossMove.Rings : BossMove.FireLines, c =>
             {
                 c.BossActionSeconds = 30f;
                 c.PillarCount = 0;
@@ -239,10 +261,116 @@ namespace DungeonCrawlers.Tests
             }
         }
 
-        [Test]
-        public void EggsAndLanternsGoWithTheirBoss([Values(DungeonKind.Caverns, DungeonKind.Sanctum)] DungeonKind kind)
+        /// <summary>In one room without pillars, with nothing around but the boss, which repeats this move.</summary>
+        private static CombatSim Repeats(BossType boss, BossMove move, Action<SimConfig> change = null) => LastMove(boss, move, c =>
         {
-            CombatSim sim = LastMove(kind, kind == DungeonKind.Caverns ? BossMove.Eggs : BossMove.Lanterns, c =>
+            c.PillarCount = 0;
+            c.BossActionSeconds = 30f;
+            c.EnemyDamageScale = 0.001f;
+            change?.Invoke(c);
+        });
+
+        [Test]
+        public void TheRiderChargesThreeTimesAndLeavesFire()
+        {
+            CombatSim sim = Repeats(BossType.HeadlessRider, BossMove.Gallop);
+            List<SimEvent> events = Watch(sim, 30f, s => s.BossAction == BossAction.Dazed, s => new Vector2(MathF.Cos(s.Time), MathF.Sin(s.Time)));
+            Assert.That(events.Count(e => e.Type == SimEventType.BossCharged), Is.EqualTo(sim.Config.GallopRides));
+            Assert.That(events.Count(e => e.Type == SimEventType.Eruption), Is.GreaterThan(3));
+            Assert.That(sim.BossAction, Is.EqualTo(BossAction.Dazed));
+            Watch(sim, 3f);
+            Assert.That((sim.BossAction, sim.BossGallops), Is.EqualTo((BossAction.Chase, false)));
+        }
+
+        [Test]
+        public void WhoeverKeepsToTheGapIsNotHitByTheShriek()
+        {
+            int Hits(Func<CombatSim, Vector2, Vector2> place)
+            {
+                CombatSim sim = Repeats(BossType.NightShrieker, BossMove.Shriek);
+                Watch(sim, 20f, s => s.BossAction == BossAction.Shriek);
+                Vector2 boss = Boss(sim).Position;
+                int hits = 0;
+                for (int i = 0; i < 60 * 6; i++)
+                {
+                    // The heroes, who stand close together here, are carried to the place.
+                    if (sim.BossAction == BossAction.Shriek)
+                        foreach (Hero hero in sim.Heroes) hero.Position = place(sim, boss);
+                    sim.Step(Vector2.Zero);
+                    hits += sim.Events.Count(e => e.Type == SimEventType.HeroHurt);
+                }
+
+                Assert.That(sim.BossAction, Is.EqualTo(BossAction.Chase));
+                return hits;
+            }
+
+            // The second and third gap are a short walk from the one before.
+            Assert.That(Hits((s, boss) => boss - s.BossAim * 4f), Is.GreaterThan(4));
+            SimConfig numbers = new SimConfig();
+            Assert.That(numbers.ShriekTurnDegrees * MathF.PI / 180f * 5f, Is.LessThan(numbers.PartySpeed * numbers.ShriekWaveSeconds));
+            Assert.That(numbers.ShriekTurnDegrees, Is.LessThanOrEqualTo(numbers.ShriekGapDegrees * 0.5f), "one step has to be enough to be in both");
+        }
+
+        [Test]
+        public void FireBreathLeavesTheDrakesBackSafe()
+        {
+            CombatSim sim = Repeats(BossType.EmberDrake, BossMove.Breath);
+            Watch(sim, 20f, s => s.Hazards.Length > 0);
+            Hazard[] fire = sim.Hazards.ToArray();
+            Assert.That(fire.Length, Is.GreaterThan(20));
+            Vector2 boss = Boss(sim).Position, way = Vector2.Normalize(sim.PartyPosition - boss);
+            Assert.That(fire.All(h => Vector2.Dot(h.Position - boss, way) > -1.2f));
+            // It takes its time from one side to the other.
+            Assert.That(fire.Max(h => h.Warning) - fire.Min(h => h.Warning), Is.GreaterThan(1f));
+            Watch(sim, 5f, s => s.BossAction == BossAction.Dazed);
+            Assert.That(sim.BossAction, Is.EqualTo(BossAction.Dazed));
+        }
+
+        [Test]
+        public void TheBloomPullsThePartyInUnlessItWalksAway()
+        {
+            float Bitten(bool walks)
+            {
+                CombatSim sim = Repeats(BossType.HungryBloom, BossMove.Gulp);
+                Watch(sim, 20f, s => s.BossAction == BossAction.Gulp);
+                float from = Vector2.Distance(sim.PartyPosition, Boss(sim).Position);
+                List<SimEvent> events = Watch(sim, sim.Config.GulpSeconds + 0.1f, null, s => walks ? Vector2.Normalize(s.PartyPosition - Boss(s).Position) : Vector2.Zero);
+                float to = Vector2.Distance(sim.PartyPosition, Boss(sim).Position);
+                Assert.That(to, walks ? Is.GreaterThan(from) : Is.LessThan(from));
+                Assert.That(events.Count(e => e.Type == SimEventType.BossGulped), Is.EqualTo(1));
+                return events.Count(e => e.Type == SimEventType.HeroHurt);
+            }
+
+            Assert.That(Bitten(false), Is.GreaterThan(1));
+            Assert.That(Bitten(true), Is.Zero);
+        }
+
+        [Test]
+        public void JudgementAlwaysLeavesTheNextSquareSafe()
+        {
+            CombatSim sim = Repeats(BossType.FallenSeraph, BossMove.Judgement);
+            var waves = new List<Hazard[]>();
+            Watch(sim, 20f, s =>
+            {
+                if (s.Hazards.Length > 0 && s.Hazards[0].Warning > s.Config.JudgementSeconds - 0.02f) waves.Add(s.Hazards.ToArray());
+                return s.BossAction == BossAction.Chase && waves.Count > 0;
+            });
+            Assert.That(waves.Count, Is.EqualTo(sim.Config.JudgementWaves));
+            Assert.That(waves[0].Any(h => Vector2.Distance(h.Position, sim.PartyPosition) < 1.5f), "it falls on the party or right beside it");
+            for (int i = 0; i < waves.Count; i++)
+            {
+                Assert.That(waves[i].All(h => h.Kind == DamageKind.Holy));
+                if (i == 0) continue;
+                // What was hit in the last wave is free in this one.
+                foreach (Hazard now in waves[i])
+                    Assert.That(waves[i - 1].Min(h => Vector2.Distance(h.Position, now.Position)), Is.GreaterThan(now.Radius * 1.9f));
+            }
+        }
+
+        [Test]
+        public void EggsAndLanternsGoWithTheirBoss([Values(BossType.Broodmother, BossType.PaleLich)] BossType kind)
+        {
+            CombatSim sim = LastMove(kind, kind == BossType.Broodmother ? BossMove.Eggs : BossMove.Lanterns, c =>
             {
                 c.Boss.Health = 60f;
                 c.Egg.Health = c.SoulLantern.Health = 1e6f;
@@ -264,19 +392,19 @@ namespace DungeonCrawlers.Tests
             SimConfig At(int depth)
             {
                 var config = new SimConfig();
-                Depths.ApplyTo(config, depth);
+                Depths.ApplyTo(config, Dungeon.All[(depth - 1) % Dungeon.All.Count], depth);
                 return config;
             }
 
             Assert.That(At(10).BossKnowsDeepMove, Is.False);
             Assert.That(At(11).BossKnowsDeepMove);
-            foreach (Dungeon dungeon in Dungeon.All)
+            foreach (DungeonBoss boss in DungeonBoss.All)
             {
-                SimConfig config = Duel(dungeon.Kind);
-                Assert.That(config.BossMoves.Concat(config.BossLastMoves), Does.Not.Contain(config.BossDeepMove), dungeon.Name);
+                SimConfig config = Duel(boss.Type);
+                Assert.That(config.BossMoves.Concat(config.BossLastMoves), Does.Not.Contain(config.BossDeepMove), boss.Name);
             }
 
-            var sim = new CombatSim(Duel(DungeonKind.Crypt, c => c.BossKnowsDeepMove = true), 5);
+            var sim = new CombatSim(Duel(BossType.BoneKing, c => c.BossKnowsDeepMove = true), 5);
             var seen = new HashSet<BossAction>();
             Watch(sim, 40f, s => !seen.Add(s.BossAction) && false);
             Assert.That(seen, Does.Contain(BossAction.Spiral));
@@ -286,10 +414,12 @@ namespace DungeonCrawlers.Tests
         public void BossReport()
         {
             foreach (Dungeon dungeon in Dungeon.All)
+            for (int boss = 0; boss < dungeon.Bosses.Count; boss++)
             {
+                int index = boss;
                 var runs = Enumerable.Range(1, 40).AsParallel().Select(seed =>
                 {
-                    var config = new SimConfig();
+                    var config = new SimConfig { BossIndex = index };
                     dungeon.ApplyTo(config);
                     var random = new Random(seed);
                     var sim = new CombatSim(config, seed);
@@ -315,7 +445,7 @@ namespace DungeonCrawlers.Tests
 
                     return counts;
                 }).ToArray();
-                TestContext.WriteLine(dungeon.BossName + ": " + string.Join(", ", runs.SelectMany(r => r.Keys).Distinct().OrderBy(k => k)
+                TestContext.WriteLine(dungeon.Bosses[index].Name + ": " + string.Join(", ", runs.SelectMany(r => r.Keys).Distinct().OrderBy(k => k)
                     .Select(k => $"{k} {runs.Average(r => r.GetValueOrDefault(k)):0.0}")));
             }
         }

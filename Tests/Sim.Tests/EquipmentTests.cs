@@ -194,7 +194,7 @@ namespace DungeonCrawlers.Tests
         public void BossesLeaveTheirOwnRuneAndDeeperOnesLeaveMore([Values(1, 2, 7, 20)] int depth)
         {
             var config = new SimConfig();
-            Depths.ApplyTo(config, depth);
+            Depths.ApplyTo(config, Dungeon.All[(depth - 1) % Dungeon.All.Count], depth);
             config.BossSeconds = 0f;
             config.Boss.Health = 0.001f;
             config.EnemyDamageScale = 0f;
@@ -206,7 +206,7 @@ namespace DungeonCrawlers.Tests
                 sim.Step(Vector2.Zero);
             }
 
-            Assert.That(sim.RuneStones[0], Is.EqualTo(Rune.OfBoss(Depths.DungeonAt(depth))));
+            Assert.That(sim.RuneStones[0], Is.EqualTo(Rune.OfBoss(Dungeon.All[(depth - 1) % Dungeon.All.Count])));
             Assert.That(sim.RuneStones.Count, Is.EqualTo(1 + (depth - 1) / 5));
             Assert.That(sim.RuneStones, Has.No.Member(Rune.OfGravewarden));
         }
@@ -234,6 +234,7 @@ namespace DungeonCrawlers.Tests
         {
             Profile profile = Rich();
             HeroProgress hero = profile.Party[0];
+            Wardrobe.Dress(profile, hero, Rarity.Magic, 1);
             Rune bone = Get(RuneKind.Bone);
             Assert.That(profile.Carve(hero, bone), Is.False, "without a stone");
             profile.Data.RuneStones.Add(new Rank { Id = bone.Id, Value = 4 });
@@ -254,6 +255,10 @@ namespace DungeonCrawlers.Tests
         {
             Profile profile = Rich();
             HeroProgress hero = profile.Party[0];
+            Assert.That(profile.Wear(hero, Weapon(Rarity.Common)));
+            Assert.That(profile.Sockets(hero), Is.Zero);
+            Assert.That(profile.SwitchRune(hero, Rune.All[0]), Is.False);
+            Assert.That(profile.Wear(hero, Weapon(Rarity.Magic)));
             foreach (Rune rune in Rune.All)
             {
                 profile.Data.RuneStones.Add(new Rank { Id = rune.Id, Value = 1 });
@@ -263,14 +268,19 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.SetRunes(hero), Is.EqualTo(new[] { Rune.All[0] }));
             Assert.That(profile.SwitchRune(hero, Rune.All[1]), "replaces the only one");
             Assert.That(profile.SetRunes(hero), Is.EqualTo(new[] { Rune.All[1] }));
-            Item weapon = ItemRoller.Make(new SimRandom(1), 5, hero.Type, ItemSlot.Weapon, Rarity.Legendary);
-            profile.Data.Bag.Add(weapon);
-            Assert.That(profile.Wear(hero, weapon));
+            Assert.That(profile.Wear(hero, Weapon(Rarity.Legendary)));
             Assert.That(profile.Sockets(hero), Is.EqualTo(3));
             profile.SwitchRune(hero, Rune.All[2]);
             profile.SwitchRune(hero, Rune.All[3]);
             profile.SwitchRune(hero, Rune.All[2]);
             Assert.That(profile.SetRunes(hero), Is.EqualTo(new[] { Rune.All[1], Rune.All[3] }));
+
+            Item Weapon(Rarity rarity)
+            {
+                Item weapon = Wardrobe.Make(hero.Type, ItemSlot.Weapon, rarity, 5);
+                profile.Data.Bag.Add(weapon);
+                return weapon;
+            }
         }
 
         [Test]
@@ -305,7 +315,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(ranger.Level, Is.EqualTo(30));
             Assert.That(profile.Gold, Is.EqualTo(900));
             Assert.That(profile.HeroCount, Is.EqualTo(4), "nobody is given away");
-            Assert.That(profile.Sockets(ranger), Is.EqualTo(3));
+            Assert.That(profile.Sockets(ranger), Is.Zero, "plain weapons hold none");
             Assert.That(profile.SetRunes(ranger), Is.Empty);
             Assert.That(profile.BuyTrinket(ranger, Get(TrinketKind.SageLantern)));
             Assert.DoesNotThrow(() => profile.StartRun(new SimConfig(), 1).Step(Vector2.Zero));

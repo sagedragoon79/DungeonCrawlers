@@ -10,6 +10,9 @@ namespace DungeonCrawlers.Sim
     {
         public string EndedAt;
 
+        /// <summary>The save that was played, counting from 1. Runs from before there were three have none.</summary>
+        public int Slot;
+
         /// <summary>"Won", "Lost" or "Quit".</summary>
         public string Result;
 
@@ -35,6 +38,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>How far down the run went, and what came of it. The hoard only counts in a run that was won.</summary>
         public int Floors;
         public int BossesBeaten;
+
+        /// <summary>The boss of the first floor. Runs before 2026-12-30 do not have this.</summary>
+        public string Boss = "";
         public int Hoard;
         public bool WardenCame;
         public bool WardenBeaten;
@@ -93,14 +99,15 @@ namespace DungeonCrawlers.Sim
         public List<TechniqueRecord> Techniques = new List<TechniqueRecord>();
 
         /// <param name="profile">The profile that started the run, before its next depth is chosen.</param>
-        public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt)
+        public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt, int slot = 1)
         {
             var record = new RunRecord
             {
                 EndedAt = endedAt.ToString("s"),
+                Slot = slot,
                 Result = run.IsOver ? run.Outcome.ToString() : "Quit",
                 Depth = profile.Data.ChosenDepth,
-                Dungeon = run.FirstDungeon.Name,
+                Dungeon = run.Config.Dungeon.Name,
                 Seconds = run.Time,
                 RunLevel = run.Level,
                 Kills = run.Kills,
@@ -117,6 +124,7 @@ namespace DungeonCrawlers.Sim
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,
                 BossesBeaten = run.BossesBeaten,
+                Boss = run.FirstBoss.Name,
                 Hoard = (int)run.Sack,
                 WardenCame = run.WardenCame,
                 WardenBeaten = run.WardenBeaten,

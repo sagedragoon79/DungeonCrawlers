@@ -149,12 +149,12 @@ namespace DungeonCrawlers.Sim
             new Source(RiddleKind.Lore, "boss", (sim, random) =>
             {
                 List<Dungeon> all = Shuffle(Dungeon.All, random);
-                return new Riddle(RiddleKind.Lore, $"Who rules {InText(all[0])}?", all[0].BossName, all.Skip(1).Take(3).Select(d => d.BossName).ToArray());
+                return new Riddle(RiddleKind.Lore, $"Who rules {InText(all[0])}?", all[0].Bosses[0].Name, all.Skip(1).Take(3).Select(d => d.Bosses[0].Name).ToArray());
             }),
             new Source(RiddleKind.Lore, "home", (sim, random) =>
             {
                 List<Dungeon> all = Shuffle(Dungeon.All, random);
-                return new Riddle(RiddleKind.Lore, $"Where would you have to go to meet {Lower(all[0].BossName)}?", all[0].Name, all.Skip(1).Take(3).Select(d => d.Name).ToArray());
+                return new Riddle(RiddleKind.Lore, $"Where would you have to go to meet {Lower(all[0].Bosses[0].Name)}?", all[0].Name, all.Skip(1).Take(3).Select(d => d.Name).ToArray());
             }),
             new Source(RiddleKind.Lore, "people", (sim, random) =>
             {

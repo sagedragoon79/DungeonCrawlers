@@ -26,8 +26,8 @@ namespace DungeonCrawlers.Sim
         private float _lowerChestAt = float.PositiveInfinity;
         private int _chestsAbove;
 
-        /// <summary>Where the run began. <see cref="SimConfig.Dungeon"/> changes when the party goes deeper.</summary>
-        public Dungeon FirstDungeon { get; }
+        /// <summary>The one of the first floor. <see cref="SimConfig.BossIndex"/> changes when the party goes deeper.</summary>
+        public DungeonBoss FirstBoss { get; }
 
         /// <summary>1 until the party goes down through a gate.</summary>
         public int Floor { get; private set; } = 1;
@@ -58,8 +58,10 @@ namespace DungeonCrawlers.Sim
         public int WardensBeaten { get; private set; }
         public bool CanGoDeeper => Floor < Config.MaxFloors;
 
-        /// <summary>Where the stairs down lead.</summary>
-        public Dungeon NextDungeon => Dungeon.All[((int)Config.Dungeon.Kind + 1) % Dungeon.All.Count];
+        /// <summary>Who waits at the end of the stairs. Never the same one twice in a row, except that a map drawn by hand is made for the first.</summary>
+        public DungeonBoss NextBoss => Config.Dungeon.Bosses[NextBossIndex];
+        private int NextBossIndex =>
+            Config.HasDesignedMaps && Config.Map != null && DesignedMap.For(Config.Dungeon.Kind, Config.Depth + Floor) != null ? 0 : (Config.BossIndex + 1) % Config.Dungeon.Bosses.Count;
 
         /// <summary>When the boss of this floor arrives, on the clock of the whole run.</summary>
         public float BossArrivesAt => _floorStart + (Floor == 1 ? Config.BossSeconds : Config.LowerFloorSeconds);
@@ -68,6 +70,12 @@ namespace DungeonCrawlers.Sim
         public int ChestsSeen => _chestsAbove + _chests.Count;
 
         /// <summary>An opened cage stays behind when the party goes deeper.</summary>
+        /// <summary>The depth of the floor the party is on.</summary>
+        public int DepthHere => Config.Depth + Floor - 1;
+
+        /// <summary>What this part of the dungeon is called.</summary>
+        public string PlaceHere => Config.Dungeon.Places[Depths.LookOf(DepthHere)];
+
         public bool CageIsHere => Cage != null && _cageFloor == Floor;
         private int _cageFloor;
 
@@ -85,13 +93,14 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>
-        /// Takes the stairs down into the next dungeon with all upgrades. Its enemies are tougher, its boss doubles
+        /// Takes the stairs further down in the same dungeon with all upgrades. Its enemies are tougher, its boss doubles
         /// the sack, and a party that falls there loses the sack.
         /// </summary>
         public void GoDeeper()
         {
             if (!AtGate || !CanGoDeeper) return;
             GatherItems();
+            int boss = NextBossIndex;
             Floor++;
             AtGate = IsEscaping = false;
             WardenCame = WardenBeaten = false;
@@ -99,13 +108,14 @@ namespace DungeonCrawlers.Sim
             _lowerChestAt = Time + Config.LowerChestSeconds;
             ClearFloor();
 
-            NextDungeon.ReplaceIn(Config);
+            Config.BossIndex = boss;
+            Config.Dungeon.ReplaceIn(Config, Floor - 1);
+            PartyPosition = PreviousPartyPosition = Vector2.Zero;
             BuildMap();
             _grid = new SpatialGrid(Config.RoomHalfSize, GridCellSize);
             _grid.Rebuild(_enemies, EnemyCount);
             PlacePillars();
             PlacePuzzle();
-            PartyPosition = PreviousPartyPosition = Vector2.Zero;
             _trail = NewTrail();
             for (int i = 0; i < PartySize; i++)
             {
@@ -117,6 +127,7 @@ namespace DungeonCrawlers.Sim
                 hero.Position = hero.PreviousPosition = SlotPosition(i);
             }
 
+            BeginFloorCharms();
             for (int i = 0; i < _companions.Length; i++)
                 _companions[i].Position = _companions[i].PreviousPosition = CompanionPost(_companions[i].HeroIndex, i);
         }
@@ -268,7 +279,7 @@ namespace DungeonCrawlers.Sim
             {
                 case EscapeDanger.FallingStones:
                     for (int i = 0; i < 2; i++)
-                        AddEruption(NearParty(2f + 4f * i), Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds, HurtBy.Escape);
+                        AddEruption(NearParty(2f + 4f * i), Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds, HurtBy.Escape, DamageKind.Physical);
                     break;
 
                 case EscapeDanger.Hatching:
@@ -284,13 +295,13 @@ namespace DungeonCrawlers.Sim
                     {
                         Vector2 point = middle + along * (i - (CrackLength - 1) * 0.5f);
                         if (ClampToWalls(point, 0f) == point)
-                            AddEruption(point, Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds + 0.12f * i, HurtBy.Escape);
+                            AddEruption(point, Config.EruptionRadius, Config.EruptionDamage * growth, Config.EruptionWarningSeconds + 0.12f * i, HurtBy.Escape, Config.Dungeon.Element);
                     }
 
                     break;
 
                 case EscapeDanger.Flood:
-                    for (int i = 0; i < 2; i++) AddPool(NearParty(3f + 4f * i), Config.BossPoolDamage, HurtBy.Escape);
+                    for (int i = 0; i < 2; i++) AddPool(NearParty(3f + 4f * i), Config.BossPoolDamage, HurtBy.Escape, Config.Dungeon.Element);
                     break;
 
                 default:
@@ -303,7 +314,7 @@ namespace DungeonCrawlers.Sim
                         float x = start + (i - VolleyShots / 2) * VolleyGap;
                         var from = new Vector2(x, side * (Config.RoomHalfSize.Y - 0.3f));
                         if (Map != null) from.Y = PartyPosition.Y + side * Map.Reach(new Vector2(x, PartyPosition.Y), side, VolleyReach);
-                        if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage * Config.MarkedDamageScale, HurtBy.Escape);
+                        if (ClampToWalls(from, 0f) == from) FireAt(from, new Vector2(0f, -side), Config.BossShotDamage * Config.MarkedDamageScale, HurtBy.Escape, Config.Dungeon.Element);
                     }
 
                     break;

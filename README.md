@@ -82,7 +82,7 @@ With two prestige classes, a hero keeps the button, the automatic ability and th
 
 A round button pulses white when its ability would do the most good. Auto-cast starts switched on and uses the same rule. Each hero has their own switch, which is remembered between runs.
 
-The game opens on a main menu with Play and Quit. Pausing a run offers Resume, Leave the run and Quit game. Leaving or quitting ends the run but keeps the gold and experience it earned. The game also pauses by itself when it goes to the background.
+The game opens on a main menu with Play, Sound and Quit. Play shows three saves, each with its party, deepest depth, heroes and gold. Pick one to play it, or an empty one for a new game. Delete empties a save for good, after a question. Pausing a run offers Resume, Leave the run and Quit game. Leaving or quitting ends the run but keeps the gold and experience it earned. The game also pauses by itself when it goes to the background.
 
 When a hero falls, hold the party beside them for three seconds to revive them. A standing healer makes it faster: two seconds with a Cleric, and just over one with a High Priest. Only the best healer counts.
 
@@ -93,7 +93,7 @@ The depths take turns through five dungeons, each with its own floor plan, enemi
 Every run builds a new map around a great hall. There are five layouts: a crossroads, long galleries, a ring of rooms like a cloister, one winding way, and very long halls. Each dungeon uses the ones that suit it. Side rooms can be open or have blocks, islands, columns, dividing walls or niches in them. Rooms stay dark until the party has looked into them, and the small map at the top right fills in along the way. Walls stop everyone's shots and sight, so a hallway is a good place to make a horde line up, but enemies come from both ends. Only Wraiths and the Gravewarden pass through walls. Arrows beside the party point along the way to walk.
 
 - **The treasury** lies behind a locked door and holds the golden chest. Find the key in one of the side rooms, or pick, smash or knock the lock like that of a chest.
-- **Secret passages** hide behind a thin crack in a wall. One leads to a hidden room with a chest, and another is a shortcut. They open when the party comes close enough to notice them.
+- **Secret passages** look like any other wall. A Rogue, Ranger, Bard or Halfling finds one when the party walks right along that wall: a crack shows, and a moment later the wall gives way. One leads to a hidden room with a chest, and others are shortcuts. Nothing the party needs is ever behind one.
 - **Iron gates** hang in two hallways. When the party has walked through with a crowd at its heels, the gate falls behind it for six seconds. Shots and spells pass through the bars, and the horde has to wait or walk around. Then it stays up for at least twelve seconds. A boss smashes it for good.
 - **A healing spring** stands in one of the rooms. It gives every hero 45% of their health back, once per dungeon, and waits until the party is really hurt.
 - **Sleeping monsters** lie around the key, with a giant guardian that drops a power boost. They wake when someone comes close or hurts one of them.
@@ -468,9 +468,9 @@ A hero wears one trinket, which only works while they stand in the right place. 
 
 A Diamond has one hero in front, two in the middle and one at the back. A Square has two in front and two at the back. A Snake has a first, two in the middle and a last.
 
-Progress is saved in `profile.json` in Unity's persistent data folder. Delete it, and `profile.json.old`, to start over. Runs that used the stress test earn nothing.
+Progress is saved in Unity's persistent data folder: `profile.json` is the first save, `profile-2.json` and `profile-3.json` are the others, and each has a backup that ends in `.old`. Deleting a save in the game removes its files. Runs that used the stress test earn nothing.
 
-The same folder holds `runs.jsonl`, a history with one line per run: party, depth, result, shrines and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
+The same folder holds `runs.jsonl`, a history with one line per run: which save, party, depth, result, shrines and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
 
 ## Code
 

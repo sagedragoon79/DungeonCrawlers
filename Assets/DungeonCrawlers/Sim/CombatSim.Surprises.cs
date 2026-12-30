@@ -48,6 +48,7 @@ namespace DungeonCrawlers.Sim
                     PlaceCrackedWall();
                     break;
                 case SurpriseKind.LightsOut:
+                    if (IsAlwaysDark) return;
                     DarkTime = Config.DarkSeconds;
                     LightRadius = Config.TorchLight;
                     TorchBearer = FirstInLine();
@@ -66,8 +67,10 @@ namespace DungeonCrawlers.Sim
         {
             _goblinWaits = _canWake = false;
             if (GoblinIsHere) LoseGoblin();
-            SoulTime = DarkTime = Unrest = 0f;
+            SoulTime = Unrest = 0f;
             _souls.Clear();
+            if (IsAlwaysDark) return;
+            DarkTime = 0f;
             _braziers.Clear();
         }
 
@@ -339,7 +342,7 @@ namespace DungeonCrawlers.Sim
             float damage = Config.EruptionDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) *
                 (1f + Config.VaultRubbleGrowth * (_vaultTime - Config.VaultCalmSeconds));
             foreach (Hero hero in Heroes)
-                if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, damage / PartySize, Config.EruptionWarningSeconds, HurtBy.Dungeon);
+                if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, damage / PartySize, Config.EruptionWarningSeconds, HurtBy.Dungeon, DamageKind.Physical);
         }
 
         /// <returns>True when this step broke through.</returns>
@@ -418,7 +421,7 @@ namespace DungeonCrawlers.Sim
         private void UpdateDark()
         {
             if (!IsDark) return;
-            DarkTime = MathF.Max(0f, DarkTime - StepSeconds);
+            if (!IsAlwaysDark) DarkTime = MathF.Max(0f, DarkTime - StepSeconds);
             if (!IsDark)
             {
                 _braziers.Clear();
@@ -426,7 +429,7 @@ namespace DungeonCrawlers.Sim
             }
 
             if (Heroes[TorchBearer].IsDown) PassTorch();
-            float burnt = (Config.TorchLight - Config.TorchGlow) / Config.TorchSeconds * StepSeconds;
+            float burnt = (Config.TorchLight - Config.TorchGlow) / (IsAlwaysDark ? Config.LongTorchSeconds : Config.TorchSeconds) * StepSeconds;
             LightRadius = MathF.Max(Config.TorchGlow, LightRadius - burnt);
             for (int i = _braziers.Count - 1; i >= 0; i--)
             {
@@ -486,7 +489,7 @@ namespace DungeonCrawlers.Sim
             IsDark && Vector2.Distance(position, Heroes[TorchBearer].Position) > LightRadius;
 
         private float DamageOf(in Enemy enemy) => enemy.Damage * (IsInTheDark(enemy.Position) ? Config.DarkDamage : 1f) *
-                                                  (enemy.WeakenTime > 0f ? Config.WeakenedDamage : 1f);
+                                                  (enemy.WeakenTime > 0f ? Config.WeakenedDamage : 1f) * (Map?.Design?.Danger ?? 1f);
 
         // The waking dungeon
 

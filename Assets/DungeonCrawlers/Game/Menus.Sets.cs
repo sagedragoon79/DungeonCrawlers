@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using DungeonCrawlers.Sim;
 using UnityEngine;
@@ -5,10 +6,15 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The last page of the blacksmith: the three items made for the class of the chosen hero, and what they do together.
+    // A page of the blacksmith: the sets the chosen hero can use, for the class, for prestige classes and for roles.
     public sealed partial class Menus
     {
         private readonly EquipmentRow[] _pieces = new EquipmentRow[ItemSet.FullCount];
+        /// <summary>The class, two prestige classes and three roles.</summary>
+        private readonly Button[] _setTabs = new Button[6];
+
+        /// <summary>The set on the page, or null for the first one.</summary>
+        private ItemSet _set;
         private Text _setName;
         private Text _setSmall;
         private Text _setFull;
@@ -17,17 +23,35 @@ namespace DungeonCrawlers.Game
         {
             for (int i = 0; i < _pieces.Length; i++)
             {
-                ItemSlot slot = Slots[i];
-                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(slot), () => UsePiece(slot));
+                int piece = i;
+                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(piece), () => UsePiece(piece), 80f);
+            }
+
+            for (int i = 0; i < _setTabs.Length; i++)
+            {
+                int index = i;
+                _setTabs[i] = SmallButton(body, TopLeft, "", Vector2.zero, new Vector2(100f, 72f), () =>
+                {
+                    _set = _profile.SetsOf(_chosen)[index];
+                    RefreshTown();
+                });
+                _setTabs[i].GetComponentInChildren<Text>().fontSize = 16;
             }
 
             PixelFrame panel = _kit.Frame(body, "Set", _kit.Ui.Panel);
-            UiKit.Place(panel.rectTransform, TopLeft, new Vector2(SmithLeft, -472f), new Vector2(SmithWidth, 190f));
-            _setName = SetLine(panel.transform, 28, -14f, 34f);
+            UiKit.Place(panel.rectTransform, TopLeft, new Vector2(SmithLeft, SmithTop - 255f), new Vector2(SmithWidth, 143f));
+            _setName = SetLine(panel.transform, 28, -8f, 34f);
             _setName.color = ItemInfo.ColorOf(Rarity.Set);
-            _setSmall = SetLine(panel.transform, 22, -56f, 28f);
-            _setFull = SetLine(panel.transform, 22, -90f, 84f);
+            _setSmall = SetLine(panel.transform, 22, -43f, 28f);
+            _setFull = SetLine(panel.transform, 22, -70f, 64f);
             _setFull.horizontalOverflow = HorizontalWrapMode.Wrap;
+        }
+
+        /// <summary>Opens the page of one of the sets that the chosen hero can use.</summary>
+        public void ShowSet(ItemSet set)
+        {
+            _set = set;
+            ShowSmithPage(3);
         }
 
         private Text SetLine(Transform panel, int size, float y, float height)
@@ -37,36 +61,59 @@ namespace DungeonCrawlers.Game
             return label;
         }
 
-        private void MakePiece(ItemSlot slot) => Try(_profile.MakePiece(_chosen, slot) != null);
+        private void MakePiece(int index) => Try(_profile.MakePiece(_chosen, ShownSet, ShownSet.Places[index]) != null);
 
         /// <summary>The button beside a piece makes it, puts it on or takes it off.</summary>
-        private void UsePiece(ItemSlot slot)
+        private void UsePiece(int index)
         {
-            Item piece = _profile.PieceFor(_chosen, slot);
-            if (piece == null) MakePiece(slot);
-            else Try(_profile.WornBy(_chosen, slot) == piece ? _profile.TakeOff(_chosen, slot) : _profile.Wear(_chosen, piece));
+            ItemSlot place = ShownSet.Places[index];
+            Item piece = _profile.PieceFor(_chosen, ShownSet, place);
+            if (piece == null) MakePiece(index);
+            else Try(_chosen.Items.Contains(piece) ? _profile.TakeOff(_chosen, piece.WornIn) : _profile.WearPiece(_chosen, ShownSet, place));
+        }
+
+        private ItemSet ShownSet
+        {
+            get
+            {
+                IReadOnlyList<ItemSet> sets = _profile.SetsOf(_chosen);
+                return sets.Contains(_set) ? _set : sets[0];
+            }
         }
 
         private void RefreshSet()
         {
-            ItemSet set = ItemSet.For(_chosen.Type);
-            int worn = Profile.PiecesWorn(_chosen);
+            ItemSet set = ShownSet;
+            IReadOnlyList<ItemSet> sets = _profile.SetsOf(_chosen);
+            float width = (SmithWidth - 6f * (sets.Count - 1)) / sets.Count;
+            for (int i = 0; i < _setTabs.Length; i++)
+            {
+                _setTabs[i].gameObject.SetActive(i < sets.Count);
+                if (i >= sets.Count) continue;
+                UiKit.Place((RectTransform)_setTabs[i].transform, TopLeft, new Vector2(SmithLeft + i * (width + 6f), SmithTop - SmithHeight + 72f), new Vector2(width, 72f));
+                int pieces = Profile.PiecesWorn(_chosen, sets[i]);
+                SetAction(_setTabs[i], $"{sets[i].Owner}\n{Mathf.Min(pieces, ItemSet.FullCount)} of {ItemSet.FullCount}",
+                    sets[i] == set ? UiKit.Gold : pieces >= ItemSet.SmallCount ? Done : Color.white);
+            }
+
+            int worn = Mathf.Min(ItemSet.FullCount, Profile.PiecesWorn(_chosen, set));
             _smith.Details.text = $"Relic shards: {_profile.RelicShards}. Disenchant spare set pieces for more.";
+            int from = set.Group == SetGroup.Prestige ? ItemRoller.PrestigeSetLevel : new SimConfig().SetPieceLevel;
             for (int i = 0; i < _pieces.Length; i++)
             {
-                ItemSlot slot = Slots[i];
-                Item piece = _profile.PieceFor(_chosen, slot);
-                bool isWorn = piece != null && _profile.WornBy(_chosen, slot) == piece;
+                ItemSlot place = set.Places[i];
+                Item piece = _profile.PieceFor(_chosen, set, place);
+                bool isWorn = piece != null && _chosen.Items.Contains(piece);
                 Row row = _pieces[i].Buy;
-                _pieces[i].Icon.sprite = _kit.Art.Items[set.PieceKind(slot).Id];
+                _pieces[i].Icon.sprite = _kit.Art.Items[set.PieceKind(place).Id];
                 _pieces[i].Icon.color = piece != null ? Color.white : new Color(0.3f, 0.3f, 0.35f);
-                row.Title.text = set.PieceName(slot);
+                row.Title.text = piece?.Name ?? set.PieceName(place);
                 row.Title.color = piece != null ? ItemInfo.ColorOf(Rarity.Set) : UiKit.Muted;
-                row.Body.text = piece == null ? $"Bosses drop it from depth {new SimConfig().SetPieceLevel} on. Shards can make it too."
+                row.Body.text = piece == null ? $"Bosses drop it from depth {from} on. Shards can make it too."
                     : $"{ItemInfo.Describe(piece)}, {(isWorn ? "worn" : "in the bag")}";
                 row.Cost.text = piece != null ? "" : $"{_profile.RelicShards}/{Profile.ShardsForPiece} shards";
-                row.Cost.color = _profile.CanMakePiece(_chosen, slot) ? UiKit.Gold : CannotAfford;
-                bool canMake = _profile.CanMakePiece(_chosen, slot);
+                bool canMake = _profile.CanMakePiece(_chosen, set, place);
+                row.Cost.color = canMake ? UiKit.Gold : CannotAfford;
                 _pieces[i].Use.gameObject.SetActive(piece != null || canMake);
                 _pieces[i].UseLabel.text = isWorn ? "Worn" : canMake ? "Make" : "Wear";
                 _pieces[i].UseLabel.color = isWorn ? Done : canMake ? UiKit.Gold : Color.white;
@@ -79,6 +126,11 @@ namespace DungeonCrawlers.Game
             _setFull.color = worn >= ItemSet.FullCount ? Done : UiKit.Muted;
         }
 
-        private bool CanMakePiece(HeroProgress hero) => Slots.Any(s => _profile.CanMakePiece(hero, s));
+        /// <summary>Only for the set that suits the hero best, or the dot would never go away.</summary>
+        private bool CanMakePiece(HeroProgress hero)
+        {
+            ItemSet best = _profile.SetsOf(hero).Last(s => s.Group != SetGroup.Role);
+            return best.Places.Any(p => _profile.CanMakePiece(hero, best, p));
+        }
     }
 }

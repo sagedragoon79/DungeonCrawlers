@@ -18,8 +18,8 @@ namespace DungeonCrawlers.Game
             string text;
             if (simEvent.Type == SimEventType.BossChanged)
             {
-                ShowBanner(_kit.Art.Bosses[(int)sim.Config.Dungeon.Kind][0], BossRed, BossInfo.DescribeChange(sim.Config.Dungeon),
-                    BossInfo.FaceHeight(sim.Config.Dungeon));
+                ShowBanner(_kit.Art.Bosses[(int)sim.Config.BossHere.Type][0], BossRed, BossInfo.DescribeChange(sim.Config.BossHere.Type),
+                    BossInfo.FaceHeight(sim.Config.BossHere.Type));
                 return true;
             }
 
@@ -45,7 +45,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Call when the party has gone down through a gate.</summary>
         public void EnterFloor(CombatSim sim)
         {
-            ShowBanner(_kit.Art.GateIcon, UiKit.Gold, $"Floor {sim.Floor}: {sim.Config.Dungeon.Name}. {sim.Config.Dungeon.BossName} waits.");
+            ShowBanner(_kit.Art.GateIcon, UiKit.Gold, $"Floor {sim.Floor}: {sim.PlaceHere}. {sim.Config.BossHere.Name} waits.");
             _nextTextUpdate = 0f;
         }
 

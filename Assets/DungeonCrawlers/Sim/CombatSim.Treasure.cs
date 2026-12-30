@@ -61,11 +61,20 @@ namespace DungeonCrawlers.Sim
             Emit(SimEventType.ChestAppeared, chest.Position, Vector2.Zero, 1f, _chests.Count - 1);
         }
 
+        /// <summary>A captive waits in the prison if this floor has one the party is not in already.</summary>
+        private Vector2? PrisonSpot()
+        {
+            if (Map == null) return null;
+            foreach (MapRoom room in Map.Rooms)
+                if (room.Special?.Holds == RoomContent.Captive && !Map.IsIn(room, PartyPosition)) return room.Mark;
+            return null;
+        }
+
         private void UpdateCage()
         {
             if (Cage == null && Config.Captive != null && Time >= Config.CaptiveAppearsAt)
             {
-                Cage = new Cage(Config.Captive, FindChestPoint(_treasureRandom), Config.CageLockSeconds);
+                Cage = new Cage(Config.Captive, PrisonSpot() ?? FindChestPoint(_treasureRandom), Config.CageLockSeconds);
                 _cageFloor = Floor;
                 Emit(SimEventType.CageAppeared, Cage.Position, Vector2.Zero, 1f, 0);
             }
@@ -133,6 +142,7 @@ namespace DungeonCrawlers.Sim
             if (chest.Secret == ChestSecret.Trap && !chest.TrapIsDisarmed) SpringChest(chest);
             Scatter(chest.Stats.Coins, chest.Stats.Boosts, chest.Position);
             DropItem(chest.Position, chest.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
+            MaybeTame(chest);
         }
 
         /// <summary>Drops treasure in a circle.</summary>
@@ -178,7 +188,7 @@ namespace DungeonCrawlers.Sim
         private void MaybeDropBoost(Vector2 position, int experience)
         {
             float luck = 1f + PatronCard.StickyShare(LevelOf(PatronCardKind.StickyFingers));
-            float chance = experience * Config.DropChancePerExperience * (IsInTheDark(position) ? Config.DarkTreasure : 1f) * luck;
+            float chance = experience * Config.DropChancePerExperience * (HidesTreasure(position) ? Config.DarkTreasure : 1f) * luck;
             if (_treasureRandom.Next() >= chance || Time < _nextDrop) return;
             _nextDrop = Time + Config.SecondsBetweenDrops / luck;
             bool coins = _treasureRandom.Next() < Config.CoinShareOfDrops;

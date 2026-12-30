@@ -11,6 +11,8 @@ namespace DungeonCrawlers.Game
         private const float HopSeconds = 0.4f;
         private const float BeamHeight = 2.6f;
 
+        private static readonly Element[] Confetti = { Element.Fire, Element.Nature, Element.Frost, Element.Holy, Element.Arcane };
+
         private readonly List<SpriteRenderer> _items = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _itemGlows = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _itemBeams = new List<SpriteRenderer>();
@@ -37,6 +39,27 @@ namespace DungeonCrawlers.Game
                     return true;
                 case SimEventType.SetReleased:
                     ShowSet(sim.Heroes[simEvent.Subject].Class, position, simEvent.Radius);
+                    return true;
+                case SimEventType.HitBlocked:
+                    AddEffect(_art.Ring, position, 0f, new Color(0.85f, 0.92f, 1f), 0.25f, 0.4f, simEvent.Radius);
+                    Spray(Fx.Spark(Element.Light), position + new Vector2(0f, 0.4f), 3, 2.5f, 0.3f);
+                    return true;
+                case SimEventType.DieRolled:
+                    Play(new[] { _art.Items[Affix.LoadedDie.Id] }, position + new Vector2(0f, 1.1f), 1.2f, velocity: new Vector2(0f, 0.4f), order: ParticleOrder + 1);
+                    Rise(Fx.Spark(Element.Light), position, 6, 0.8f, UiKit.Gold);
+                    return true;
+                case SimEventType.FrogMade:
+                case SimEventType.MimicTamed:
+                    Fill(Fx.Puff(Element.Smoke), position, 0.5f, 5, 0.45f, 0.08f);
+                    Rise(Fx.Spark(Element.Nature), position, 5, 0.7f);
+                    return true;
+                case SimEventType.AbilityCopied:
+                    AddEffect(_art.Ring, position + simEvent.Direction.ToUnity(), 0f, ItemInfo.ColorOf(Rarity.Rare), 0.4f, 1.2f, 0.3f);
+                    Rise(Fx.Spark(Element.Arcane), position, 5, 0.7f);
+                    return true;
+                case SimEventType.PopperBurst:
+                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.4f, 0.5f, simEvent.Radius);
+                    foreach (Element colour in Confetti) Spray(Fx.Spark(colour), position + new Vector2(0f, 0.3f), 7, 5f, 0.7f);
                     return true;
                 default:
                     return false;
@@ -81,6 +104,36 @@ namespace DungeonCrawlers.Game
                     AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.4f, radius * 0.3f, radius);
                     Fill(Fx.Burst(Element.Holy), position, radius, 4, 0.4f, 0.08f);
                     Spray(Fx.Spark(Element.Holy), position, 6, 4f);
+                    break;
+                case PowerKind.CinderPath:
+                    // As long as it burns.
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector2 spot = position + OnCircle(120f * i + Random.Range(0f, 60f)) * (radius * 0.45f);
+                        Play(Fx.Flame, spot, Random.Range(2.5f, 3f), i * 0.08f, order: OrderFor(spot), framesPerSecond: 11f, scale: 0.7f, isMinor: true);
+                    }
+
+                    break;
+                case PowerKind.BrawlersFists:
+                    AddEffect(_art.Ring, position, 0f, Color.white, 0.25f, 0.3f, radius);
+                    Fill(Fx.Puff(Element.Dust), position, radius, 4, 0.35f, 0.06f);
+                    break;
+                case PowerKind.ReapersGrip:
+                    AddEffect(_art.Ring, position, 0f, new Color(1f, 0.35f, 0.4f), 0.25f, 0.4f, radius);
+                    Spray(Fx.Spark(Element.Blood), position, 6, 4f, 0.35f);
+                    break;
+                case PowerKind.ChannelersTouch:
+                    AddEffect(_art.Ring, position, 0f, new Color(0.75f, 0.55f, 1f), 0.35f, 0.3f, radius);
+                    Fill(Fx.Spark(Element.Arcane), position, radius, 6, 0.4f, 0.1f);
+                    break;
+                case PowerKind.MercysVisor:
+                    Rise(Fx.Plus, position, 4, 0.7f);
+                    break;
+                case PowerKind.Dawnstone:
+                case PowerKind.WarHorn:
+                case PowerKind.HeartOfTheCompany:
+                    AddEffect(_art.Ring, position, 0f, UiKit.Gold, 0.6f, 0.4f, radius);
+                    Rise(power == PowerKind.Dawnstone ? Fx.Shield : power == PowerKind.WarHorn ? Fx.Chevron : Fx.Plus, position, 7, 1f, width: 2f);
                     break;
                 default:
                     AddEffect(_art.Ring, position, 0f, ItemInfo.ColorOf(Rarity.Legendary), 0.5f, 0.3f, radius);

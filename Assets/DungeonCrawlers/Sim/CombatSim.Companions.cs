@@ -51,6 +51,8 @@ namespace DungeonCrawlers.Sim
                 if (companion.IsRaised && (companion.Life -= StepSeconds) <= 0f)
                 {
                     someoneCrumbled = true;
+                    if (companion.Type == CompanionType.Skeleton && Wears(hero, "necromancer"))
+                        After(0f, companion.HeroIndex, companion.Position, Config.BonesRadius, hero.Stats.AutoDamage * Config.BonesDamage, Ailments.Hold);
                     continue;
                 }
 
@@ -70,8 +72,8 @@ namespace DungeonCrawlers.Sim
 
                 if (companion.Cooldown > 0f) continue;
                 companion.Cooldown = Config.CompanionCooldown;
-                float strength = companion.IsBound ? MathF.Max(hero.Stats.CompanionDamage, Config.ServantDamage) : hero.Stats.CompanionDamage;
-                float dealt = DamageEnemy(prey, hero.Stats.Damage * strength, companion.HeroIndex);
+                float strength = companion.Type == CompanionType.Mimic ? Config.TameMimicDamage : companion.IsBound ? MathF.Max(hero.Stats.CompanionDamage, Config.ServantDamage) : hero.Stats.CompanionDamage;
+                float dealt = DamageEnemy(prey, hero.Stats.Damage * strength * PackStrength(hero), companion.HeroIndex);
                 if (companion.IsRaised && !companion.IsBound) hero.SignatureTotal += dealt;
             }
 

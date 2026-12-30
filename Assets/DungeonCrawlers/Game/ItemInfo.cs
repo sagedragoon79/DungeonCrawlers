@@ -21,16 +21,45 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Such as "Rare bow, item level 12".</summary>
-        public static string Describe(Item item) => $"{item.Quality} {item.Kind.Name.ToLowerInvariant()}, item level {item.Level}";
+        /// <summary>Such as "Rare bow, level 12".</summary>
+        public static string Describe(Item item) => $"{item.Quality} {item.Kind.Name.ToLowerInvariant()}, level {item.Level}";
 
-        /// <summary>What an item has besides its main bonus and the random ones.</summary>
-        public static string Extras(Item item)
+        /// <summary>A place on a hero, in short.</summary>
+        public static string NameOf(ItemSlot place)
         {
-            string text = item.Implicit > 0 ? item.Kind.Implicit.Describe(item.Implicit) : "";
-            if (item.Slot != ItemSlot.Weapon) return text;
-            string runes = item.Sockets == 1 ? "holds 1 rune" : $"holds {item.Sockets} runes";
-            return text == "" ? runes : $"{text}, {runes}";
+            switch (place)
+            {
+                case ItemSlot.Back: return "Cloak";
+                case ItemSlot.SecondCharm: return "Charm";
+                default: return place.ToString();
+            }
+        }
+
+        /// <summary>What goes there.</summary>
+        public static string PluralOf(ItemSlot place)
+        {
+            switch (place)
+            {
+                case ItemSlot.Chest: return "Chest pieces";
+                case ItemSlot.Legs: return "Leg pieces";
+                case ItemSlot.Gloves:
+                case ItemSlot.Boots: return place.ToString();
+                case ItemSlot.Charm:
+                case ItemSlot.SecondCharm: return "Rings and charms";
+                default: return NameOf(place) + "s";
+            }
+        }
+
+        /// <summary>What a Loaded Die does on this floor.</summary>
+        public static string Describe(DieFace face, float size, SimConfig config)
+        {
+            switch (face)
+            {
+                case DieFace.Damage: return $"damage +{size * 100f:0}%";
+                case DieFace.Speed: return $"attack speed +{size * 100f:0}%";
+                case DieFace.Crits: return $"critical hit chance +{size * config.DieCritShare * 100f:0}%";
+                default: return $"damage taken -{size * config.DieGuardShare * 100f:0}%";
+            }
         }
 
         /// <summary>One line with the loot of a run. Empty if there is none.</summary>

@@ -16,10 +16,16 @@ namespace DungeonCrawlers.Sim
         public int Version = CurrentVersion;
         public int Gold;
 
-        /// <summary>The deepest dungeon the party may enter.</summary>
+        /// <summary>The deepest depth the party may enter in any dungeon.</summary>
         public int DeepestDepth = 1;
 
+        /// <summary>The same for each dungeon, in the order of <see cref="DungeonKind"/>. 0 is a dungeon that is still locked.</summary>
+        public List<int> DungeonDepths = new List<int>();
+
         public int ChosenDepth = 1;
+
+        /// <summary>The name of a <see cref="DungeonKind"/>.</summary>
+        public string ChosenDungeon = "";
 
         /// <summary>A class and number for each place, such as "Ranger 2".</summary>
         public List<string> Party = new List<string>();
@@ -39,6 +45,15 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>What disenchanted set pieces leave behind as well. The blacksmith makes missing pieces from them.</summary>
         public int RelicShards;
+
+        /// <summary>The highest <see cref="Item.Serial"/> so far.</summary>
+        public int LastSerial;
+
+        /// <summary>False in saves from before 2026-12-30, when heroes had three places for items. Those items are gone.</summary>
+        public bool HasTwelveSlots;
+
+        /// <summary>Common and magic items that nobody needs turn into essence as soon as a run ends.</summary>
+        public bool TidiesUp;
 
         /// <summary>Adventurers waiting in the tavern for someone to hire them.</summary>
         public List<HeroProgress> Offers = new List<HeroProgress>();
@@ -103,11 +118,7 @@ namespace DungeonCrawlers.Sim
         public int Experience;
         public List<Rank> Skills = new List<Rank>();
 
-        /// <summary>From before there were random items. <see cref="Profile"/> trades these ranks for items once.</summary>
-        public List<Rank> Gear = new List<Rank>();
-        public bool HasTradedGear;
-
-        /// <summary>What the hero wears, at most one for each <see cref="ItemSlot"/>.</summary>
+        /// <summary>What the hero wears, at most one in each <see cref="ItemSlot"/>.</summary>
         public List<Item> Items = new List<Item>();
 
         /// <summary>Each <see cref="Rune"/> carved for this hero, and those that are set in the weapon now.</summary>
@@ -117,6 +128,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Each <see cref="Sim.Trinket"/> this hero owns, and the id of the one they wear, or empty.</summary>
         public List<Rank> Trinkets = new List<Rank>();
         public string Trinket = "";
+
+        /// <summary>The other one on a Double Buckle, or empty.</summary>
+        public string SecondTrinket = "";
+
+        /// <summary>A <see cref="HeroRole"/> by name: what the hero should be good at. Empty for a bit of everything.</summary>
+        public string Leaning = "";
+
+        /// <summary>What the hero wears for different runs, and the index of the one they wear now. That one is only as new as the last switch.</summary>
+        public List<Outfit> Outfits = new List<Outfit>();
+        public int Outfit;
 
         /// <summary>Names of run upgrades the hero always starts with, twice for one that starts at its second level.</summary>
         public List<string> Talents = new List<string>();

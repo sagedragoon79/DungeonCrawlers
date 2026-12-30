@@ -157,9 +157,10 @@ namespace DungeonCrawlers.Game
                 _rubble[i].transform.position = new Vector2(door.x + wall.Side * 0.3f, i == 0 ? min.y : max.y);
             if (!isApart) return;
 
-            int kind = (int)sim.Config.Dungeon.Kind;
+            int kind = (int)sim.Config.Dungeon.Kind, look = Depths.LookOf(sim.DepthHere);
             Vector2 middle = (min + max) * 0.5f, size = max - min;
-            _vaultFloor.sprite = _art.Floors[kind];
+            _vaultFloor.sprite = _art.Floors[kind][look];
+            _vaultFloor.color = _floor.color;
             _vaultFloor.drawMode = SpriteDrawMode.Tiled;
             _vaultFloor.size = size;
             _vaultFloor.transform.position = middle;
@@ -171,7 +172,8 @@ namespace DungeonCrawlers.Game
 
             void Place(SpriteRenderer view, Vector2 position, Vector2 extent)
             {
-                view.sprite = _art.Walls[kind];
+                view.sprite = _art.Walls[kind][look];
+                view.color = _floor.color;
                 view.drawMode = SpriteDrawMode.Tiled;
                 view.size = extent;
                 view.transform.position = position;
@@ -189,6 +191,8 @@ namespace DungeonCrawlers.Game
                 _braziers[i].enabled = _brazierRings[i].enabled = !IsUnseen(brazier);
                 _braziers[i].transform.position = brazier + new Vector2(0f, 0.4f);
                 _braziers[i].sortingOrder = EffectOrder;
+                // It is above everything, so a hero right in front of it counts too.
+                ShowHeroesBehind(_braziers[i], _braziers[i].color.a, sim, brazier.y - 0.7f);
                 _brazierRings[i].sprite = _art.Fit(_art.Ring, sim.Config.BrazierReach);
                 _brazierRings[i].transform.position = brazier;
                 _brazierRings[i].transform.localScale = Vector3.one * sim.Config.BrazierReach;
@@ -218,7 +222,7 @@ namespace DungeonCrawlers.Game
             PlaceDark(3, middle + new Vector2(radius + side, 0f), new Vector2(side * 2f, radius * 2f));
             PlaceDark(4, middle - new Vector2(radius + side, 0f), new Vector2(side * 2f, radius * 2f));
             Color color = Darkness;
-            color.a *= Mathf.Clamp01(Mathf.Min(sim.DarkTime, sim.Config.DarkSeconds - sim.DarkTime) / DuskSeconds);
+            if (!sim.IsAlwaysDark) color.a *= Mathf.Clamp01(Mathf.Min(sim.DarkTime, sim.Config.DarkSeconds - sim.DarkTime) / DuskSeconds);
             foreach (SpriteRenderer view in _dark) view.color = color;
         }
 

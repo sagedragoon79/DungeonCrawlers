@@ -10,14 +10,13 @@ namespace DungeonCrawlers.Tests
     public class MasteryTests
     {
         /// <summary>A player from before there was anything above level 30.</summary>
-        private static Profile Rich(int level = 30, int gold = 1080000, int gear = 10)
+        private static Profile Rich(int level = 30, int gold = 1080000, int gear = 0)
         {
             var profile = new Profile(new SaveData { Version = 1, Gold = gold, DeepestDepth = 19, ChosenDepth = 18 });
             foreach (HeroProgress hero in profile.Roster)
             {
                 hero.Level = level;
-                foreach (string id in new[] { "weapon", "armour", "charm" }) hero.Gear.Add(new Rank { Id = id, Value = gear });
-                hero.HasTradedGear = false;
+                if (gear > 0) Wardrobe.Dress(profile, hero, Rarity.Rare, gear);
                 foreach (Skill skill in Skill.All) hero.Skills.Add(new Rank { Id = skill.Id, Value = Skill.BasicRanks });
                 foreach (Upgrade talent in Profile.Talents(hero.Type)) hero.Talents.Add(talent.Name);
                 hero.Prestige = PrestigeClass.For(hero.Type)[0].Id;
@@ -42,7 +41,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.Gold, Is.EqualTo(1080000));
             HeroProgress hero = profile.Party[0];
             Assert.That(profile.SkillPoints(hero), Is.EqualTo(1));
-            Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
+            Assert.That(Profile.WornItems(hero).Count(), Is.InRange(11, 12));
             Assert.That(profile.Learn(hero, Skill.All[0]), "mastery begins at level 30");
             Assert.That(profile.CanPrestige(hero), Is.False);
 
@@ -90,7 +89,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(Profile.PrestigeChangeCost(hero), Is.EqualTo(40000));
             Assert.That(Profile.PrestigeChangeCost(other), Is.EqualTo(10000), "every hero has their own price");
             Assert.That(hero.Level, Is.EqualTo(30));
-            Assert.That(Profile.WornItems(hero).Count(), Is.EqualTo(3));
+            Assert.That(Profile.WornItems(hero).Count(), Is.InRange(11, 12));
         }
 
         [Test]
@@ -263,6 +262,8 @@ namespace DungeonCrawlers.Tests
             int before = profile.Sockets(profile.Party[0]);
             Assert.That(profile.Build(GreatWork.RunicAnvil));
             Assert.That(profile.Sockets(profile.Party[0]), Is.EqualTo(before + 1));
+            profile.TakeOff(profile.Party[0], ItemSlot.Weapon);
+            Assert.That(profile.Sockets(profile.Party[0]), Is.Zero, "a rune needs a weapon");
         }
 
         [Test]

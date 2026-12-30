@@ -16,7 +16,7 @@ namespace DungeonCrawlers.Sim
             {
                 Hero hero = Heroes[i];
                 HeroStats stats = hero.Stats;
-                hero.AutoWait = MathF.Max(0f, hero.AutoWait - StepSeconds);
+                hero.AutoWait = MathF.Max(0f, hero.AutoWait - StepSeconds * (1f + _neckRecharge));
                 hero.GuardTime = MathF.Max(0f, hero.GuardTime - StepSeconds);
                 hero.FrenzyTime = MathF.Max(0f, hero.FrenzyTime - StepSeconds);
                 KeepSpinning(i);
@@ -68,6 +68,18 @@ namespace DungeonCrawlers.Sim
             float below = hero.Stats.Auto == AutoAbility.GuardianAngel ? Config.AngelBelow : Config.HeroHurtBelow;
             if (wounded == null || wounded.Health >= wounded.Stats.MaxHealth * below) return false;
             Heal(wounded, hero.Stats.AutoHeal, hero);
+            if (Wears(hero, "spiritwalker"))
+            {
+                Guard(wounded, hero, Config.ForkedSeconds, Config.ForkedDamageTaken);
+                Hero second = MostWounded(hero, wounded);
+                if (second != null)
+                {
+                    Heal(second, hero.Stats.AutoHeal, hero);
+                    Guard(second, hero, Config.ForkedSeconds, Config.ForkedDamageTaken);
+                    Emit(SimEventType.LayOnHands, hero.Position, second.Position - hero.Position, 0f, healer);
+                }
+            }
+
             if (hero.Stats.AutoSeconds > 0f) Guard(wounded, hero, hero.Stats.AutoSeconds, Config.HoldTheLineDamageTaken);
             Emit(SimEventType.LayOnHands, hero.Position, wounded.Position - hero.Position, 0f, healer);
             return true;
@@ -295,6 +307,7 @@ namespace DungeonCrawlers.Sim
                     hero.SignatureTotal = stats.Signature == Signature.Assassinate
                         ? Execute(heroIndex, target, stats.SignatureDamage)
                         : DamageEnemy(target, stats.SignatureDamage, heroIndex);
+                    if (_enemies[target].Health <= 0f && Wears(hero, "assassin")) hero.SetCount = 1f;
                     return true;
 
                 case Signature.Miracle:
@@ -317,11 +330,11 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>One heavy blow on an area, with everything it leaves behind.</summary>
-        private void Strike(int heroIndex, Vector2 centre)
+        private void Strike(int heroIndex, Vector2 centre, float strength = 1f)
         {
             HeroStats stats = Heroes[heroIndex].Stats;
             Emit(SimEventType.PrestigeAbility, centre, Vector2.Zero, stats.SignatureRadius, heroIndex);
-            Heroes[heroIndex].SignatureTotal += DamageArea(centre, stats.SignatureRadius, stats.SignatureDamage, heroIndex,
+            Heroes[heroIndex].SignatureTotal += DamageArea(centre, stats.SignatureRadius, stats.SignatureDamage * strength, heroIndex,
                 stats.SignatureAilments, stats.SignaturePush);
         }
 

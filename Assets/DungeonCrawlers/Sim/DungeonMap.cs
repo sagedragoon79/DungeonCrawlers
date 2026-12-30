@@ -6,7 +6,7 @@ namespace DungeonCrawlers.Sim
 {
     public enum RoomKind
     {
-        /// <summary>The great hall in the middle, where the party starts.</summary>
+        /// <summary>The great hall, a large open space for the boss.</summary>
         Hall,
         Chamber,
 
@@ -42,6 +42,13 @@ namespace DungeonCrawlers.Sim
         public readonly RoomKind Kind;
         public readonly CellRect Cells;
 
+        /// <summary>What it is if it was drawn by hand, or null.</summary>
+        public SpecialRoom Special { get; internal set; }
+
+        /// <summary>The place for what a special room holds.</summary>
+        public Vector2 Mark { get; internal set; }
+        public bool IsFound { get; internal set; }
+
         /// <summary>What stands inside.</summary>
         public RoomShape Shape { get; internal set; }
 
@@ -66,6 +73,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The party has seen it, and knows that it is a door.</summary>
         public bool IsFound { get; internal set; }
+
+        /// <summary>When the party found it, for one that is hidden.</summary>
+        internal float FoundAt;
 
         /// <summary>The door at the other end of a hidden passage.</summary>
         public MapDoor OtherEnd { get; internal set; }
@@ -128,16 +138,23 @@ namespace DungeonCrawlers.Sim
         private const int Landing = 3;
 
         public readonly MapPlan Plan;
+
+        /// <summary>Null for a map that grew at random.</summary>
+        public readonly DesignedMap Design;
         public readonly int Width;
         public readonly int Height;
 
-        /// <summary>Half the size of the whole map in units. Its middle is the middle of the great hall.</summary>
+        /// <summary>Where the first cell begins. The middle of the great hall is at 0, 0.</summary>
+        public readonly Vector2 Corner;
+
+        /// <summary>Nothing lies further from the middle of the great hall than this.</summary>
         public readonly Vector2 HalfSize;
 
         private readonly bool[] _open;
 
         /// <summary>Cells under a gate that is shut. They are not open.</summary>
         private readonly bool[] _barred;
+        private readonly Furniture[] _furniture;
         private readonly bool[] _explored;
         private readonly bool[] _visible;
 
@@ -148,6 +165,14 @@ namespace DungeonCrawlers.Sim
         private readonly List<MapDoor> _doors = new List<MapDoor>();
         private readonly List<MapGate> _gates = new List<MapGate>();
         private readonly List<Vector2> _trapSpots = new List<Vector2>();
+        private readonly List<Vector2> _tombSpots = new List<Vector2>();
+        private readonly List<WebWall> _webs = new List<WebWall>();
+        private readonly List<FireHall> _fireHalls = new List<FireHall>();
+        private readonly List<Causeway> _causeways = new List<Causeway>();
+        private readonly List<Vector2> _portals = new List<Vector2>();
+
+        /// <summary>The letters of the drawing for floor that moves or is slippery, or null.</summary>
+        private char[] _ground;
 
         /// <summary>Where open hallways begin and end, as the last row of cells inside the hallway.</summary>
         private readonly List<(CellRect Cells, bool IsSideways)> _mouths = new List<(CellRect, bool)>();
@@ -162,7 +187,38 @@ namespace DungeonCrawlers.Sim
         public MapRoom PuzzleRoom { get; private set; }
         public IReadOnlyList<MapDoor> Doors => _doors;
         public IReadOnlyList<MapGate> Gates => _gates;
-        public MapLayout Layout { get; private set; }
+
+        // Only on maps drawn by hand.
+        public IReadOnlyList<WebWall> Webs => _webs;
+        public IReadOnlyList<FireHall> FireHalls => _fireHalls;
+
+        /// <summary>In the order the water takes them.</summary>
+        public IReadOnlyList<Causeway> Causeways => _causeways;
+        internal IReadOnlyList<Vector2> TombSpots => _tombSpots;
+
+        /// <summary>The first and second lead to each other, and so on.</summary>
+        public IReadOnlyList<Vector2> Portals => _portals;
+
+        /// <summary>Which way the floor carries whoever stands here, or zero.</summary>
+        public Vector2 FlowAt(Vector2 place) => _ground == null || CellAt(place) is var cell && cell < 0 ? Vector2.Zero : FlowOf(_ground[cell]);
+        public Vector2 FlowAt(int x, int y) => _ground == null ? Vector2.Zero : FlowOf(_ground[y * Width + x]);
+        public bool IsIceAt(Vector2 place) => _ground != null && CellAt(place) is var cell && cell >= 0 && _ground[cell] == '~';
+        public bool IsIce(int x, int y) => _ground != null && _ground[y * Width + x] == '~';
+
+        private static Vector2 FlowOf(char letter) =>
+            letter == '>' ? Vector2.UnitX : letter == '<' ? -Vector2.UnitX : letter == 'n' ? Vector2.UnitY : letter == 'u' ? -Vector2.UnitY : Vector2.Zero;
+
+        /// <summary>Where something stands that the drawing lists beside its rows.</summary>
+        internal Vector2 PlaceOf(int left, int top) => CentreOf(left + SideMargin, Design.Height - 1 - top + EdgeMargin);
+
+        /// <summary>The middle of every cell of a causeway.</summary>
+        public IEnumerable<Vector2> StonesOf(Causeway causeway)
+        {
+            foreach (int cell in causeway.Cells) yield return CentreOf(cell);
+        }
+
+        /// <summary>A chamber close to the great hall, where the party begins.</summary>
+        public MapRoom StartRoom { get; private set; }
 
         /// <summary>The middle of each hallway that everyone can walk through.</summary>
         internal List<Vector2> TrapSpots => _trapSpots;
@@ -179,18 +235,45 @@ namespace DungeonCrawlers.Sim
         /// <summary>Share of the floor the party has seen, from 0 to 1. Closed rooms count too.</summary>
         public float Explored { get; private set; }
 
-        public DungeonMap(MapPlan plan, SimRandom random)
+        /// <param name="roomCount">With the great hall and the closed rooms.</param>
+        public DungeonMap(MapPlan plan, int roomCount, SimRandom random)
         {
             Plan = plan;
-            Width = plan.HallWidth + 2 * (plan.HallwayLength + plan.ChamberWidth + SideMargin);
-            Height = plan.HallHeight + 2 * (plan.HallwayLength + plan.ChamberHeight + EdgeMargin);
-            HalfSize = new Vector2(Width, Height) * 0.5f;
+            MapSketch sketch = MapGrower.Grow(plan, roomCount, random, out _);
+            CellRect bounds = sketch.Bounds;
+            Width = bounds.Width + 2 * SideMargin;
+            Height = bounds.Height + 2 * EdgeMargin;
+            Corner = new Vector2(bounds.X - SideMargin, bounds.Y - EdgeMargin);
+            HalfSize = Vector2.Max(-Corner, Corner + new Vector2(Width, Height));
             _open = new bool[Width * Height];
             _barred = new bool[Width * Height];
+            _furniture = new Furniture[Width * Height];
             _explored = new bool[Width * Height];
             _visible = new bool[Width * Height];
             _clearance = new byte[Width * Height];
-            Build(random);
+            Build(sketch, random);
+            WallVersion++;
+            Survey();
+            foreach (MapRoom room in _rooms) room.Middle = MiddleOf(room);
+        }
+
+        /// <param name="plan">Decides about everything that the drawing leaves open.</param>
+        public DungeonMap(MapPlan plan, DesignedMap design, SimRandom random)
+        {
+            Design = design;
+            CellRect hall = design.Turned(design.Rooms[0].Cells);
+            Plan = plan.For(design);
+            Width = design.Width + 2 * SideMargin;
+            Height = design.Height + 2 * EdgeMargin;
+            Corner = new Vector2(-SideMargin - hall.X - hall.Width / 2, -EdgeMargin - hall.Y - hall.Height / 2);
+            HalfSize = Vector2.Max(-Corner, Corner + new Vector2(Width, Height));
+            _open = new bool[Width * Height];
+            _barred = new bool[Width * Height];
+            _furniture = new Furniture[Width * Height];
+            _explored = new bool[Width * Height];
+            _visible = new bool[Width * Height];
+            _clearance = new byte[Width * Height];
+            Copy(design, random);
             WallVersion++;
             Survey();
             foreach (MapRoom room in _rooms) room.Middle = MiddleOf(room);
@@ -198,137 +281,21 @@ namespace DungeonCrawlers.Sim
 
         // Building
 
-        // Rooms stand on a board of three by three with the great hall in the middle. The places around it are numbered
-        // from the lower left corner to the right, up, and back around: corners are even, sides are odd.
-        private static readonly (int Column, int Row)[] Ring = { (0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1) };
-
-        private enum Way
+        private void Build(MapSketch sketch, SimRandom random)
         {
-            None,
-            Open,
-            Locked,
-            Hidden,
-
-            /// <summary>The two places are one long room.</summary>
-            Merged
-        }
-
-        /// <summary>How the places around the hall are used.</summary>
-        private sealed class Board
-        {
-            /// <summary>From each place to the next one.</summary>
-            public readonly Way[] Around = new Way[8];
-
-            /// <summary>From the hall to each place. Only sides have one.</summary>
-            public readonly Way[] FromHall = new Way[8];
-            public int Treasury;
-            public int Secret;
-
-            /// <param name="around">One letter for each place: open, locked, hidden, merged, or a dot for a wall.</param>
-            /// <param name="fromHall">The same for the four sides.</param>
-            public Board(string around, string fromHall, int treasury, int secret)
-            {
-                for (int i = 0; i < 8; i++) Around[i] = WayOf(around[i]);
-                for (int i = 0; i < 4; i++) FromHall[i * 2 + 1] = WayOf(fromHall[i]);
-                Treasury = treasury;
-                Secret = secret;
-            }
-
-            private Board()
-            {
-            }
-
-            private static Way WayOf(char letter) =>
-                letter == 'o' ? Way.Open : letter == 'l' ? Way.Locked : letter == 'h' ? Way.Hidden : letter == 'm' ? Way.Merged : Way.None;
-
-            /// <summary>Turned by a number of quarters, and mirrored before that if asked for.</summary>
-            public Board Turned(int quarters, bool isMirrored)
-            {
-                var turned = new Board { Treasury = Move(Treasury), Secret = Move(Secret) };
-                for (int i = 0; i < 8; i++)
-                {
-                    turned.FromHall[Move(i)] = FromHall[i];
-                    // The way to the next place becomes the way from it when the board is mirrored.
-                    turned.Around[isMirrored ? Move(i + 1) : Move(i)] = Around[i];
-                }
-
-                return turned;
-
-                int Move(int place) => ((isMirrored ? -place : place) + quarters * 2 + 16) % 8;
-            }
-        }
-
-        private static Board BoardFor(MapLayout layout, SimRandom random)
-        {
-            switch (layout)
-            {
-                case MapLayout.Galleries: return new Board("ohhmolhm", "oooo", 6, 2);
-                case MapLayout.Cloister: return new Board("ooooolhh", "o.oh", 6, 7);
-                case MapLayout.Winding: return new Board("oh.omlho", "ooho", 6, 2);
-                case MapLayout.LongHalls: return new Board("mooomlhh", "oooh", 6, 7);
-                default: return Crossroads(random);
-            }
-        }
-
-        /// <summary>Every corner gets another job, and each has one way to the side before it and one to the side after it.</summary>
-        private static Board Crossroads(SimRandom random)
-        {
-            // A loop, the treasury with a hidden back door, the secret room, and a chamber with a hidden way out.
-            string[] jobs = Shuffle(new[] { "oo", "lh", "h.", "oh" }, random);
-            var around = new char[8];
-            int treasury = 0, secret = 0;
-            for (int i = 0; i < 4; i++)
-            {
-                int corner = i * 2, first = random.Next() < 0.5f ? 0 : 1;
-                around[(corner + 7) % 8] = jobs[i][first];
-                around[corner] = jobs[i][1 - first];
-                if (jobs[i] == "lh") treasury = corner;
-                if (jobs[i] == "h.") secret = corner;
-            }
-
-            return new Board(new string(around), "oooo", treasury, secret);
-        }
-
-        private void Build(SimRandom random)
-        {
-            Layout = Plan.Layouts[Pick(random, Plan.Layouts.Length)];
-            Board board = BoardFor(Layout, random).Turned(Pick(random, 4), random.Next() < 0.5f);
-            MapRoom hall = AddRoom(RoomKind.Hall, Slot(1, 1));
-            var places = new MapRoom[8];
-            for (int i = 0; i < 8; i++)
-            {
-                int next = (i + 1) % 8;
-                if (board.Around[i] == Way.Merged) places[i] = places[next] = AddRoom(RoomKind.Chamber, LongRoom(Ring[i], Ring[next], random));
-            }
-
-            for (int i = 0; i < 8; i++)
-            {
-                RoomKind kind = i == board.Treasury ? RoomKind.Treasury : i == board.Secret ? RoomKind.Secret : RoomKind.Chamber;
-                CellRect slot = Slot(Ring[i].Column, Ring[i].Row);
-                int width = Plan.ChamberWidth - Pick(random, Plan.ChamberShrink + 1), height = Plan.ChamberHeight - Pick(random, Plan.ChamberShrink + 1);
-                places[i] ??= AddRoom(kind, new CellRect(slot.X + Pick(random, slot.Width - width + 1), slot.Y + Pick(random, slot.Height - height + 1), width, height));
-            }
-
+            foreach (SketchedRoom sketched in sketch.Rooms) AddRoom(sketched.Kind, Moved(sketched.Cells));
+            StartRoom = _rooms[sketch.StartRoom];
+            if (Plan.Puzzles.Length > 0 && sketch.PuzzleRoom >= 0) PuzzleRoom = _rooms[sketch.PuzzleRoom];
             if (Plan.Roughness > 0)
                 foreach (MapRoom room in _rooms) Roughen(room.Cells, random);
+            foreach (SketchedWay way in sketch.Ways) Dig(sketch, way);
 
-            for (int i = 0; i < 8; i++)
-            {
-                Join(hall, (1, 1), places[i], Ring[i], board.FromHall[i], random);
-                Join(places[i], Ring[i], places[(i + 1) % 8], Ring[(i + 1) % 8], board.Around[i], random);
-            }
-
-            if (Plan.Puzzles.Length > 0)
-                for (int i = 0; i < 8; i++)
-                {
-                    bool isLong = board.Around[i] == Way.Merged || board.Around[(i + 7) % 8] == Way.Merged;
-                    if (places[i].Kind != RoomKind.Chamber || isLong) continue;
-                    if (PuzzleRoom == null || SizeOf(places[i]) > SizeOf(PuzzleRoom)) PuzzleRoom = places[i];
-                }
+            for (int i = 0; i < _rooms.Count; i++)
+                if (sketch.Rooms[i].Special != null) Arrange(_rooms[i], sketch.Rooms[i].Special, random);
 
             foreach (MapRoom room in _rooms)
             {
-                if (room.Kind != RoomKind.Chamber) continue;
+                if (room.Kind != RoomKind.Chamber || room.Special != null) continue;
                 // A shape is drawn for the puzzle room too, so the other rooms look the same with and without puzzles.
                 RoomShape shape = Plan.Shapes[Pick(random, Plan.Shapes.Length)];
                 Furnish(room, room == PuzzleRoom ? RoomShape.Open : shape);
@@ -339,11 +306,112 @@ namespace DungeonCrawlers.Sim
             foreach (MapDoor door in _doors) Set(door.Cells, false);
         }
 
-        /// <summary>The part of the map that belongs to one place on the board.</summary>
-        private CellRect Slot(int column, int row) => new CellRect(
-            SideMargin + (column > 0 ? Plan.ChamberWidth + Plan.HallwayLength : 0) + (column > 1 ? Plan.HallWidth + Plan.HallwayLength : 0),
-            EdgeMargin + (row > 0 ? Plan.ChamberHeight + Plan.HallwayLength : 0) + (row > 1 ? Plan.HallHeight + Plan.HallwayLength : 0),
-            column == 1 ? Plan.HallWidth : Plan.ChamberWidth, row == 1 ? Plan.HallHeight : Plan.ChamberHeight);
+        /// <summary>Builds what somebody has drawn.</summary>
+        private void Copy(DesignedMap design, SimRandom random)
+        {
+            foreach (DesignedMap.Room drawn in design.Rooms)
+            {
+                var room = new MapRoom(drawn.Kind, InDrawing(design.Turned(drawn.Cells)));
+                _rooms.Add(room);
+                if (drawn.IsStart) StartRoom = room;
+                if (drawn.HasPuzzle && Plan.Puzzles.Length > 0) PuzzleRoom = room;
+            }
+
+            foreach (DesignedMap.Fire drawn in design.Fires)
+            {
+                CellRect cells = InDrawing(design.Turned(drawn.Cells));
+                _fireHalls.Add(new FireHall(cells, MinOf(cells), drawn.IsSideways, drawn.IsReversed));
+            }
+
+            var gates = new List<CellRect>();
+            for (int y = 0; y < design.Height; y++)
+            for (int x = 0; x < design.Width; x++)
+            {
+                char letter = design.LetterAt(x, y);
+                int i = Index(x + SideMargin, y + EdgeMargin);
+                _furniture[i] = letter == 'z' ? Furniture.Web : SpecialRoom.PieceFor(letter);
+                _open[i] = letter != '#' && letter != 'D' && letter != 'H' && _furniture[i] == Furniture.None;
+                if (letter == '^') _trapSpots.Add(CentreOf(i));
+                if (letter == 't') _tombSpots.Add(CentreOf(i));
+                if (letter == '~' || FlowOf(letter) != Vector2.Zero) (_ground ??= new char[Width * Height])[i] = letter;
+                if (letter >= '1' && letter <= '9')
+                {
+                    while (_causeways.Count <= letter - '1') _causeways.Add(new Causeway());
+                    _causeways[letter - '1'].Cells.Add(i);
+                }
+
+                // The lower left corner of a block stands for all of it.
+                if (letter != 'D' && letter != 'H' && letter != 'z' && letter != 'g' || Is(x - 1, y, letter) || Is(x, y - 1, letter)) continue;
+                int width = 1, height = 1;
+                while (Is(x + width, y, letter)) width++;
+                while (Is(x, y + height, letter)) height++;
+                CellRect cells = InDrawing(new CellRect(x, y, width, height));
+                if (letter == 'g') gates.Add(cells);
+                else if (letter == 'z') _webs.Add(new WebWall(cells, MinOf(cells) + new Vector2(width, height) * 0.5f));
+                else if (AddDoor(cells, letter == 'H', height > width) is var door && door.IsSecret) door.OtherEnd = door;
+            }
+
+            foreach (Causeway causeway in _causeways)
+            {
+                foreach (int cell in causeway.Cells) causeway.Middle += CentreOf(cell);
+                causeway.Middle /= causeway.Cells.Count;
+                if (design.Water != WaterKind.Dammed) continue;
+                causeway.IsGone = true;
+                Flood(causeway);
+            }
+
+            foreach ((int left, int top) in design.Portals) _portals.Add(PlaceOf(left, top));
+
+            while (gates.Count > Plan.Gates) gates.RemoveAt(Pick(random, gates.Count));
+            foreach (CellRect cells in gates) _gates.Add(new MapGate(cells, MinOf(cells) + new Vector2(cells.Width, cells.Height) * 0.5f, cells.Height > cells.Width));
+
+            bool Is(int x, int y, char letter) => x >= 0 && y >= 0 && x < design.Width && y < design.Height && design.LetterAt(x, y) == letter;
+            CellRect InDrawing(CellRect cells) => new CellRect(cells.X + SideMargin, cells.Y + EdgeMargin, cells.Width, cells.Height);
+        }
+
+        internal void Cut(WebWall web)
+        {
+            web.IsCut = true;
+            for (int y = web.Cells.Y; y < web.Cells.Top; y++)
+            for (int x = web.Cells.X; x < web.Cells.Right; x++) _furniture[Index(x, y)] = Furniture.None;
+            Set(web.Cells, true);
+            WallVersion++;
+            Survey();
+        }
+
+        internal void Sink(Causeway causeway)
+        {
+            causeway.IsGone = true;
+            Flood(causeway);
+            WallVersion++;
+            Survey();
+        }
+
+        private void Flood(Causeway causeway)
+        {
+            foreach (int cell in causeway.Cells)
+            {
+                _open[cell] = false;
+                _furniture[cell] = Furniture.Water;
+            }
+        }
+
+        /// <summary>The water gives a path back.</summary>
+        internal void Drain(Causeway causeway)
+        {
+            causeway.IsGone = causeway.IsSinking = false;
+            foreach (int cell in causeway.Cells)
+            {
+                _open[cell] = true;
+                _furniture[cell] = Furniture.None;
+            }
+
+            WallVersion++;
+            Survey();
+        }
+
+        /// <summary>From cells around the great hall to cells of this map.</summary>
+        private CellRect Moved(CellRect cells) => new CellRect(cells.X - (int)Corner.X, cells.Y - (int)Corner.Y, cells.Width, cells.Height);
 
         private MapRoom AddRoom(RoomKind kind, CellRect cells)
         {
@@ -353,40 +421,100 @@ namespace DungeonCrawlers.Sim
             return room;
         }
 
-        /// <summary>One room over two neighbouring places and the gap between them.</summary>
-        private CellRect LongRoom((int Column, int Row) one, (int Column, int Row) other, SimRandom random)
+        /// <summary>A hallway from a room to the one on its right, or to the one above it.</summary>
+        private void Dig(MapSketch sketch, SketchedWay way)
         {
-            bool isWide = one.Row == other.Row;
-            bool swap = isWide ? other.Column < one.Column : other.Row < one.Row;
-            if (swap) (one, other) = (other, one);
-            CellRect a = Slot(one.Column, one.Row), b = Slot(other.Column, other.Row);
-            int width = Plan.ChamberWidth - Pick(random, Plan.ChamberShrink + 1), height = Plan.ChamberHeight - Pick(random, Plan.ChamberShrink + 1);
-            // The two halves lie as close together as their places allow.
-            if (isWide)
+            CellRect a = _rooms[way.From].Cells, b = _rooms[way.To].Cells;
+            int width = Plan.HallwayWidth, across = (int)(way.IsSideways ? Corner.Y : Corner.X), along = (int)(way.IsSideways ? Corner.X : Corner.Y);
+            int from = way.Start - across, to = way.End - across, turn = way.Turn - along;
+            int start = way.IsSideways ? a.Right : a.Top, end = way.IsSideways ? b.X : b.Y;
+            // A little into both rooms, in case their corners are rough.
+            int rough = Plan.Roughness;
+            Set(Lay(start - rough, from, turn + width - start + rough, width), true);
+            Set(Lay(turn, Math.Min(from, to), width, Math.Abs(to - from) + width), true);
+            Set(Lay(turn, to, end - turn + rough, width), true);
+
+            _landings.Add(Lay(start - Landing, from, Landing, width));
+            _landings.Add(Lay(end, to, Landing, width));
+            Close(way.Way, Lay(start, from, 1, width), Lay(end - 1, to, 1, width), sketch.Rooms[way.From].Kind == RoomKind.Treasury, way.IsSideways);
+            if (way.Way != Way.Open) return;
+            float middle = turn + width * 0.5f, side = (from + to + width) * 0.5f;
+            _trapSpots.Add(way.IsSideways ? At(middle, side) : At(side, middle));
+
+            // Measured along the hallway, and across it.
+            CellRect Lay(int u, int v, int length, int breadth) => way.IsSideways ? new CellRect(u, v, length, breadth) : new CellRect(v, u, breadth, length);
+        }
+
+        /// <summary>Puts everything into a room drawn by hand, except what would be in the way of a crowd.</summary>
+        private void Arrange(MapRoom room, SpecialRoom special, SimRandom random)
+        {
+            CellRect cells = room.Cells;
+            room.Special = special;
+            int turn = BestTurn(cells, special, (int)(random.Next() * special.Turns));
+            for (int y = 0; y < cells.Height; y++)
+            for (int x = 0; x < cells.Width; x++)
             {
-                int left = Math.Max(a.X, a.Right - width), right = Math.Min(b.Right, b.X + width);
-                return new CellRect(left, a.Y + Pick(random, a.Height - height + 1), right - left, height);
+                int i = Index(cells.X + x, cells.Y + y);
+                Furniture piece = special.At(x, y, turn);
+                if (piece == Furniture.None && !special.IsRock(x, y, turn)) continue;
+                if (IsLanding(cells.X + x, cells.Y + y)) continue;
+                // The upper half never stands alone.
+                if (piece == Furniture.Upper && _furniture[i - Width] == Furniture.None) continue;
+                _open[i] = false;
+                _furniture[i] = piece;
             }
 
-            int bottom = Math.Max(a.Y, a.Top - height), top = Math.Min(b.Top, b.Y + height);
-            return new CellRect(a.X + Pick(random, a.Width - width + 1), bottom, width, top - bottom);
+            // What hallways left standing can be in the way too. Then the piece that is closest to the problem goes.
+            while (!IsRoomy(cells, out (int X, int Y)? tight))
+            {
+                (int X, int Y) from = tight ?? (cells.X + cells.Width / 2, cells.Y + cells.Height / 2), nearest = (-1, -1);
+                for (int y = cells.Y; y < cells.Top; y++)
+                for (int x = cells.X; x < cells.Right; x++)
+                    if (!_open[Index(x, y)] && (nearest.X < 0 || Apart(x, y) < Apart(nearest.X, nearest.Y))) nearest = (x, y);
+                if (nearest.X < 0) break;
+                TakeAway(nearest.X, nearest.Y, cells);
+
+                int Apart(int x, int y) => (x - from.X) * (x - from.X) + (y - from.Y) * (y - from.Y);
+            }
+
+            (int markX, int markY) = special.MarkedCell(turn);
+            room.Mark = CentreOf(cells.X + markX, cells.Y + markY);
+        }
+
+        /// <summary>The turn that loses the fewest pieces to the hallways.</summary>
+        private int BestTurn(CellRect cells, SpecialRoom special, int first)
+        {
+            int best = first, fewest = int.MaxValue;
+            for (int i = 0; i < special.Turns; i++)
+            {
+                int turn = (first + i) % special.Turns, lost = 0;
+                for (int y = 0; y < cells.Height; y++)
+                for (int x = 0; x < cells.Width; x++)
+                    if (special.At(x, y, turn) != Furniture.None && IsLanding(cells.X + x, cells.Y + y)) lost++;
+                if (lost < fewest) (best, fewest) = (turn, lost);
+            }
+
+            return best;
+        }
+
+        private bool IsLanding(int x, int y) => _landings.Exists(l => x >= l.X && x < l.Right && y >= l.Y && y < l.Top);
+
+        /// <summary>Clears a piece and everything that touches it.</summary>
+        private void TakeAway(int x, int y, CellRect room)
+        {
+            if (x < room.X || y < room.Y || x >= room.Right || y >= room.Top || _open[Index(x, y)]) return;
+            _open[Index(x, y)] = true;
+            _furniture[Index(x, y)] = Furniture.None;
+            TakeAway(x + 1, y, room);
+            TakeAway(x - 1, y, room);
+            TakeAway(x, y + 1, room);
+            TakeAway(x, y - 1, room);
         }
 
         private static CellRect Overlap(CellRect a, CellRect b)
         {
             int x = Math.Max(a.X, b.X), y = Math.Max(a.Y, b.Y);
             return new CellRect(x, y, Math.Max(0, Math.Min(a.Right, b.Right) - x), Math.Max(0, Math.Min(a.Top, b.Top) - y));
-        }
-
-        private void Join(MapRoom from, (int Column, int Row) fromPlace, MapRoom to, (int Column, int Row) toPlace, Way way, SimRandom random)
-        {
-            if (way == Way.None || way == Way.Merged) return;
-            if (toPlace.Column < fromPlace.Column || toPlace.Row < fromPlace.Row) (from, fromPlace, to, toPlace) = (to, toPlace, from, fromPlace);
-            // A long room has hallways only where it belongs to this place, or they could cross others.
-            CellRect a = Overlap(from.Cells, Slot(fromPlace.Column, fromPlace.Row)), b = Overlap(to.Cells, Slot(toPlace.Column, toPlace.Row));
-            bool endsAtFirst = from.Kind == RoomKind.Treasury;
-            if (fromPlace.Row == toPlace.Row) JoinAcross(a, b, way, endsAtFirst, random);
-            else JoinUp(a, b, way, endsAtFirst, random);
         }
 
         /// <summary>Puts rock into a room, unless that would leave a place too narrow for a crowd.</summary>
@@ -459,8 +587,12 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>True when something three cells wide can walk everywhere in a room.</summary>
-        private bool IsRoomy(CellRect room)
+        private bool IsRoomy(CellRect room) => IsRoomy(room, out _);
+
+        /// <param name="tight">A cell that is too narrow. Without one, the room falls into two parts.</param>
+        private bool IsRoomy(CellRect room, out (int X, int Y)? tight)
         {
+            tight = null;
             var wide = new HashSet<int>();
             for (int y = room.Y; y < room.Top; y++)
             for (int x = room.X; x < room.Right; x++)
@@ -473,7 +605,9 @@ namespace DungeonCrawlers.Sim
                 bool isNear = false;
                 for (int v = -1; v <= 1; v++)
                 for (int u = -1; u <= 1; u++) isNear |= wide.Contains(Index(x + u, y + v));
-                if (!isNear) return false;
+                if (isNear) continue;
+                tight = (x, y);
+                return false;
             }
 
             var left = new HashSet<int>(wide);
@@ -522,55 +656,6 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>A hallway from a room to the one on its right.</summary>
-        /// <param name="endsLeft">Which end leads into the closed room.</param>
-        private void JoinAcross(CellRect a, CellRect b, Way way, bool endsLeft, SimRandom random)
-        {
-            ChooseEnds(a.Y, a.Height, b.Y, b.Height, random, out int from, out int to);
-            int width = Plan.HallwayWidth;
-            int turn = a.Right + 2 + Pick(random, b.X - a.Right - width - 3);
-            // A little into both rooms, in case their corners are rough.
-            int rough = Plan.Roughness;
-            Set(new CellRect(a.Right - rough, from, turn + width - a.Right + rough, width), true);
-            Set(new CellRect(turn, Math.Min(from, to), width, Math.Abs(to - from) + width), true);
-            Set(new CellRect(turn, to, b.X - turn + rough, width), true);
-
-            _landings.Add(new CellRect(a.Right - Landing, from, Landing, width));
-            _landings.Add(new CellRect(b.X, to, Landing, width));
-            Close(way, new CellRect(a.Right, from, 1, width), new CellRect(b.X - 1, to, 1, width), endsLeft, true);
-            if (way == Way.Open) _trapSpots.Add(At(turn + width * 0.5f, (from + to + width) * 0.5f));
-        }
-
-        /// <summary>A hallway from a room to the one above it.</summary>
-        private void JoinUp(CellRect a, CellRect b, Way way, bool endsBelow, SimRandom random)
-        {
-            ChooseEnds(a.X, a.Width, b.X, b.Width, random, out int from, out int to);
-            int width = Plan.HallwayWidth;
-            int turn = a.Top + 2 + Pick(random, b.Y - a.Top - width - 3);
-            int rough = Plan.Roughness;
-            Set(new CellRect(from, a.Top - rough, width, turn + width - a.Top + rough), true);
-            Set(new CellRect(Math.Min(from, to), turn, Math.Abs(to - from) + width, width), true);
-            Set(new CellRect(to, turn, width, b.Y - turn + rough), true);
-
-            _landings.Add(new CellRect(from, a.Top - Landing, width, Landing));
-            _landings.Add(new CellRect(to, b.Y, width, Landing));
-            Close(way, new CellRect(from, a.Top, width, 1), new CellRect(to, b.Y - 1, width, 1), endsBelow, false);
-            if (way == Way.Open) _trapSpots.Add(At((from + to + width) * 0.5f, turn + width * 0.5f));
-        }
-
-        /// <summary>Where a hallway leaves one room and enters the next: in line where that works, or with a bend.</summary>
-        private void ChooseEnds(int startA, int lengthA, int startB, int lengthB, SimRandom random, out int from, out int to)
-        {
-            int width = Plan.HallwayWidth;
-            int minA = startA + 1, maxA = startA + lengthA - width - 1;
-            int minB = startB + 1, maxB = startB + lengthB - width - 1;
-            from = minA + Pick(random, maxA - minA + 1);
-            to = minB + Pick(random, maxB - minB + 1);
-            int low = Math.Max(minA, minB), high = Math.Min(maxA, maxB);
-            bool bends = random.Next() < Plan.BendChance && Math.Abs(from - to) >= width;
-            if (!bends && low <= high) from = to = low + Pick(random, high - low + 1);
-        }
-
         private void Close(Way way, CellRect first, CellRect second, bool endsAtFirst, bool isSideways)
         {
             if (way == Way.Open)
@@ -599,8 +684,6 @@ namespace DungeonCrawlers.Sim
             return door;
         }
 
-        private static int SizeOf(MapRoom room) => room.Cells.Width * room.Cells.Height;
-
         /// <summary>Takes the rough edges away where a puzzle needs the floor.</summary>
         private void Clear(CellRect cells)
         {
@@ -616,17 +699,6 @@ namespace DungeonCrawlers.Sim
         }
 
         private static int Pick(SimRandom random, int count) => count <= 1 ? 0 : (int)(random.Next() * count);
-
-        private static T[] Shuffle<T>(T[] items, SimRandom random)
-        {
-            for (int i = items.Length - 1; i > 0; i--)
-            {
-                int other = Pick(random, i + 1);
-                (items[i], items[other]) = (items[other], items[i]);
-            }
-
-            return items;
-        }
 
         /// <summary>Measures everything that depends on where the walls are.</summary>
         private void Survey()
@@ -661,7 +733,7 @@ namespace DungeonCrawlers.Sim
         private int Index(int x, int y) => y * Width + x;
 
         /// <summary>The place of a corner between cells.</summary>
-        private Vector2 At(float x, float y) => new Vector2(x, y) - HalfSize;
+        private Vector2 At(float x, float y) => new Vector2(x, y) + Corner;
 
         public Vector2 CentreOf(int x, int y) => At(x + 0.5f, y + 0.5f);
         internal Vector2 CentreOf(int index) => CentreOf(index % Width, index / Width);
@@ -670,7 +742,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>The cell a place is in, or -1 for one that is off the map.</summary>
         internal int CellAt(Vector2 position)
         {
-            int x = (int)MathF.Floor(position.X + HalfSize.X), y = (int)MathF.Floor(position.Y + HalfSize.Y);
+            int x = (int)MathF.Floor(position.X - Corner.X), y = (int)MathF.Floor(position.Y - Corner.Y);
             return x < 0 || y < 0 || x >= Width || y >= Height ? -1 : Index(x, y);
         }
 
@@ -711,10 +783,20 @@ namespace DungeonCrawlers.Sim
         public bool IsOpen(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && _open[Index(x, y)];
         internal bool IsOpen(int index) => index >= 0 && _open[index];
 
-        /// <summary>Open, or closed only by the bars of a gate.</summary>
-        public bool IsFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && (_open[Index(x, y)] || _barred[Index(x, y)]);
-        internal bool IsFloor(int index) => index >= 0 && (_open[index] || _barred[index]);
-        internal bool IsFloorAt(Vector2 position) => CellAt(position) is var cell && cell >= 0 && (_open[cell] || _barred[cell]);
+        /// <summary>Open, or closed only by the bars of a gate or something low that stands there.</summary>
+        public bool IsFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && IsFloor(Index(x, y));
+        internal bool IsFloor(int index) => index >= 0 && (_open[index] || _barred[index] || _furniture[index] != Furniture.None);
+        internal bool IsFloorAt(Vector2 position) => IsFloor(CellAt(position));
+        internal bool IsIn(MapRoom room, Vector2 position)
+        {
+            Vector2 cell = position - Corner;
+            return cell.X >= room.Cells.X && cell.X < room.Cells.Right && cell.Y >= room.Cells.Y && cell.Y < room.Cells.Top;
+        }
+
+        public Furniture FurnitureAt(int x, int y) => _furniture[Index(x, y)];
+
+        /// <summary>Open, or closed by a gate that will rise again.</summary>
+        internal bool IsWay(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && (_open[Index(x, y)] || _barred[Index(x, y)]);
         internal bool IsBarred(int index) => _barred[index];
         public bool IsOpenAt(Vector2 position) => IsOpen(CellAt(position));
 
@@ -791,7 +873,7 @@ namespace DungeonCrawlers.Sim
         /// <param name="min">Its lower left corner, on the edge of a cell.</param>
         internal void Dig(Vector2 min, int width, int height)
         {
-            Vector2 cell = min + HalfSize;
+            Vector2 cell = min - Corner;
             Set(new CellRect((int)MathF.Round(cell.X), (int)MathF.Round(cell.Y), width, height), true);
             WallVersion++;
             Survey();
@@ -822,8 +904,8 @@ namespace DungeonCrawlers.Sim
             // The deepest wall first. In a corner, the next round takes care of the other one.
             for (int round = 0; round < 4; round++)
             {
-                int x0 = (int)MathF.Floor(point.X - margin + HalfSize.X), x1 = (int)MathF.Floor(point.X + margin + HalfSize.X);
-                int y0 = (int)MathF.Floor(point.Y - margin + HalfSize.Y), y1 = (int)MathF.Floor(point.Y + margin + HalfSize.Y);
+                int x0 = (int)MathF.Floor(point.X - margin - Corner.X), x1 = (int)MathF.Floor(point.X + margin - Corner.X);
+                int y0 = (int)MathF.Floor(point.Y - margin - Corner.Y), y1 = (int)MathF.Floor(point.Y + margin - Corner.Y);
                 float nearest = margin - 0.0005f;
                 Vector2 from = default;
                 for (int y = y0; y <= y1; y++)
@@ -854,8 +936,8 @@ namespace DungeonCrawlers.Sim
 
         private int NearestFloor(Vector2 point)
         {
-            int cx = Math.Clamp((int)MathF.Floor(point.X + HalfSize.X), 0, Width - 1);
-            int cy = Math.Clamp((int)MathF.Floor(point.Y + HalfSize.Y), 0, Height - 1);
+            int cx = Math.Clamp((int)MathF.Floor(point.X - Corner.X), 0, Width - 1);
+            int cy = Math.Clamp((int)MathF.Floor(point.Y - Corner.Y), 0, Height - 1);
             for (int ring = 0; ring < Width; ring++)
             {
                 int best = -1;
@@ -879,9 +961,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>
         /// True when no wall stands between two places. The places themselves can be inside a wall, because ghosts are.
         /// </summary>
-        public bool Sees(Vector2 from, Vector2 to)
+        public bool Sees(Vector2 from, Vector2 to) => IsClear(from, to, false);
+
+        /// <param name="toWalk">Low things are in the way as well.</param>
+        private bool IsClear(Vector2 from, Vector2 to, bool toWalk)
         {
-            Vector2 a = from + HalfSize, b = to + HalfSize, way = b - a;
+            Vector2 a = from - Corner, b = to - Corner, way = b - a;
             int x = (int)MathF.Floor(a.X), y = (int)MathF.Floor(a.Y);
             int endX = (int)MathF.Floor(b.X), endY = (int)MathF.Floor(b.Y);
             int stepX = way.X > 0f ? 1 : -1, stepY = way.Y > 0f ? 1 : -1;
@@ -903,7 +988,7 @@ namespace DungeonCrawlers.Sim
                     y += stepY;
                 }
 
-                if (!IsFloor(x, y)) return false;
+                if (toWalk ? !IsWay(x, y) : !IsFloor(x, y)) return false;
             }
 
             return true;
@@ -924,22 +1009,23 @@ namespace DungeonCrawlers.Sim
             float length = way.Length();
             if (length < 0.01f) return true;
             Vector2 side = new Vector2(-way.Y, way.X) / length * radius;
-            return Sees(from + side, to + side) && Sees(from - side, to - side);
+            // The middle too, because a column can be narrower than a boss.
+            return IsClear(from + side, to + side, true) && IsClear(from - side, to - side, true) && IsClear(from, to, true);
         }
 
         /// <summary>Works out what the party sees from here.</summary>
         internal void Look(Vector2 from, float radius)
         {
             Array.Clear(_visible, 0, _visible.Length);
-            int minX = Math.Max(0, (int)(from.X - radius + HalfSize.X)), maxX = Math.Min(Width - 1, (int)(from.X + radius + HalfSize.X));
-            int minY = Math.Max(0, (int)(from.Y - radius + HalfSize.Y)), maxY = Math.Min(Height - 1, (int)(from.Y + radius + HalfSize.Y));
+            int minX = Math.Max(0, (int)(from.X - radius - Corner.X)), maxX = Math.Min(Width - 1, (int)(from.X + radius - Corner.X));
+            int minY = Math.Max(0, (int)(from.Y - radius - Corner.Y)), maxY = Math.Min(Height - 1, (int)(from.Y + radius - Corner.Y));
             bool isNew = false;
             for (int y = minY; y <= maxY; y++)
             for (int x = minX; x <= maxX; x++)
             {
                 int i = Index(x, y);
                 Vector2 centre = CentreOf(x, y);
-                if (!_open[i] && !_barred[i] || Vector2.DistanceSquared(centre, from) > radius * radius || !Sees(from, centre)) continue;
+                if (!IsFloor(i) || Vector2.DistanceSquared(centre, from) > radius * radius || !Sees(from, centre)) continue;
                 _visible[i] = true;
                 isNew |= !_explored[i];
                 _explored[i] = true;

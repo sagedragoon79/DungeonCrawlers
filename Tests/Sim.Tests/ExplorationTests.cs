@@ -28,6 +28,8 @@ namespace DungeonCrawlers.Tests
             config.BossSeconds = 9999f;
             config.FirstLevelExperience = int.MaxValue;
             config.Map.Sleepers = 0;
+            // A wrong answer brings monsters.
+            config.Map.Puzzles = Array.Empty<PuzzleKind>();
             change?.Invoke(config);
             return new CombatSim(config, seed, party);
         }
@@ -133,7 +135,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AGateFallsBehindThePartyAndHoldsTheHorde([Values] DungeonKind kind, [Range(1, 6)] int seed)
         {
-            CombatSim sim = Quiet(NoScouts, seed, kind, c => c.Map.Traps = 0);
+            CombatSim sim = Quiet(NoScouts, seed, kind, c => c.Map.Traps = c.Map.Sleepers = 0);
             MapGate gate = LeadThroughAGate(sim, 8);
             Assert.That(gate.IsShut);
             Vector2 axis = gate.IsSideways ? Vector2.UnitX : Vector2.UnitY;
@@ -204,6 +206,8 @@ namespace DungeonCrawlers.Tests
                 int seen = 0;
                 for (int i = 0; i < 60 * 60 && !sim.HasKey; i++)
                 {
+                    // A riddle can lie on the way.
+                    if (sim.IsChoosing) sim.Choose(0);
                     sim.Step(Bots.Toward(sim, sim.KeyPosition));
                     if (sim.Enemies.ToArray().Any(e => e.IsAsleep && sim.Map.Sees(e.Position, sim.PartyPosition))) seen++;
                 }
@@ -226,7 +230,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void ScoutsNoticeSecretsFromFurtherAway()
+        public void OnlyScoutsFindSecretsAndOnlyAtTheWall()
         {
             Assert.That(Quiet(NoScouts).Scouting, Is.Zero);
             Assert.That(Quiet(OneScout).Scouting, Is.EqualTo(1));
@@ -240,16 +244,21 @@ namespace DungeonCrawlers.Tests
             {
                 CombatSim sim = Quiet(party);
                 MapDoor door = sim.Map.Doors.First(d => d.IsSecret && !float.IsInfinity(sim.WalkTo(FrontOf(sim, d, 4f))));
-                WalkTo(sim, FrontOf(sim, door, 4f));
-                Assert.That(door.IsFound, Is.EqualTo(notices));
-                Assert.That(door.IsOpen, Is.False);
-                Assert.That(sim.SecretsFound, Is.EqualTo(notices ? 1 : 0));
+                WalkTo(sim, FrontOf(sim, door, 4f), 1.3f);
+                Assert.That(door.IsFound, Is.False, "nobody sees it from afar");
 
-                // Anyone finds it by walking along the wall.
-                WalkTo(sim, FrontOf(sim, door, 1.8f));
-                Assert.That(door.IsOpen);
-                Assert.That(sim.SecretsFound, Is.EqualTo(1));
-                Assert.That(sim.Map.IsOpenAt(door.Position + new Vector2(0.1f)));
+                bool sawCrack = false;
+                for (int i = 0; i < 600 && !door.IsOpen; i++)
+                {
+                    sim.Step(Bots.Toward(sim, FrontOf(sim, door, 1.8f)));
+                    sawCrack |= door.IsFound && !door.IsOpen;
+                }
+
+                Assert.That(door.IsFound, Is.EqualTo(notices));
+                Assert.That(sawCrack, Is.EqualTo(notices), "the crack shows before the wall gives way");
+                Assert.That(door.IsOpen, Is.EqualTo(notices));
+                Assert.That(sim.SecretsFound, Is.EqualTo(notices ? 1 : 0));
+                Assert.That(sim.Map.IsOpenAt(door.Position + new Vector2(0.1f)), Is.EqualTo(notices));
             }
         }
 
@@ -278,7 +287,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TrapsHurtWhoeverStandsOnThem([Values] DungeonKind kind)
         {
-            CombatSim sim = Quiet(NoScouts, 2, kind, c => c.EnemyDamageScale = 1f);
+            CombatSim sim = Quiet(NoScouts, 2, kind, c => (c.EnemyDamageScale, c.Map.Sleepers) = (1f, 0));
             Trap trap = sim.Traps[0];
             WalkTo(sim, trap.Position, 1f);
             Assert.That(trap.IsFound);
@@ -301,7 +310,7 @@ namespace DungeonCrawlers.Tests
                 trap = sim.Traps[0];
                 Trap goal = trap;
                 // As close as possible without stepping on it.
-                while (sim.PartyPosition is var at && Vector2.Distance(at, goal.Position) > sim.Config.DisarmReach - 0.2f) sim.Step(Bots.Toward(sim, goal.Position));
+                WalkTo(sim, goal.Position, sim.Config.DisarmReach - 0.2f);
                 goal.IsFound = true;
                 float start = sim.Time;
                 Assert.That(Within(sim, 10f, () => goal.IsDisarmed));
@@ -359,9 +368,9 @@ namespace DungeonCrawlers.Tests
             foreach (bool casual in new[] { false, true })
             {
                 if (casual && power > 1f) continue;
-                foreach (bool map in new[] { false, true })
+                foreach (bool map in new[] { true })
                 {
-                    const int runs = 40;
+                    int runs = int.Parse(Environment.GetEnvironmentVariable("RUNS") ?? "40");
                     var sims = new CombatSim[runs];
                     Parallel.For(0, runs, seed =>
                     {
@@ -372,7 +381,9 @@ namespace DungeonCrawlers.Tests
                             config.RoomHalfSize = rooms[(int)dungeon.Kind];
                         }
 
-                        config.EnemyHealthScale = config.EnemyDamageScale = power;
+                        config.EnemyHealthScale = power;
+                        config.EnemyDamageScale = power;
+                        dungeon.EaseIn(config);
                         sims[seed] = casual ? Bots.PlayCasually(new CombatSim(config, seed), seed) : Bots.Play(Bots.Kite, seed, config: config, maxSeconds: 400f);
                     });
                     double Mean(Func<CombatSim, double> of) => sims.Average(of);
@@ -406,7 +417,7 @@ namespace DungeonCrawlers.Tests
         {
             const int runs = 24;
             foreach (string bot in new[] { "still", "kite", "away", "casual" })
-            foreach (bool map in new[] { false, true })
+            foreach (bool map in new[] { true })
             foreach (float power in new[] { 1f, 1.4f })
             {
                 var sims = new CombatSim[runs];

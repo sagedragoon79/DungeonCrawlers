@@ -42,6 +42,8 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _tops = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _rims = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _shadows = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _basins = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _furniture = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _doors = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _padlocks = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _wallCracks = new List<SpriteRenderer>();
@@ -75,7 +77,10 @@ namespace DungeonCrawlers.Game
         private DungeonMap _shownMap;
         private int _shownVersion;
         private int _shownSight;
-        private bool _fogMoves;
+
+        /// <summary>Pixels of the fog on their way to another brightness.</summary>
+        private List<int> _fogMoves = new List<int>();
+        private List<int> _stillMoves = new List<int>();
 
         private void BuildMap()
         {
@@ -107,21 +112,24 @@ namespace DungeonCrawlers.Game
             DrawSpring(sim);
             DrawPuzzle(sim);
             DrawSleepers(sim);
+            DrawDesign(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _doors, _padlocks, _wallCracks, _gates })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _shoreCorners, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows, _iceFloor, _banks, _movingFloor[0], _movingFloor[1], _movingFloor[2], _movingFloor[3] })
                     Match(pool, 0, null, "", 0);
                 return;
             }
 
-            if (_shownVersion != map.WallVersion)
+            if (_shownVersion != map.WallVersion || _shownSecrets != sim.SecretsFound)
             {
                 _shownVersion = map.WallVersion;
+                _shownSecrets = sim.SecretsFound;
                 _shownSight = -1;
                 RaiseWalls(sim);
             }
 
             DrawDoors(map);
+            DrawLamps(sim);
             DrawGates(map);
             DrawFog(map);
             if (!_key.enabled) return;
@@ -135,7 +143,7 @@ namespace DungeonCrawlers.Game
         private void RaiseWalls(CombatSim sim)
         {
             DungeonMap map = sim.Map;
-            int kind = (int)sim.Config.Dungeon.Kind;
+            int kind = (int)sim.Config.Dungeon.Kind, look = Depths.LookOf(sim.DepthHere);
             FindFloor(map, sim.PartyPosition);
             _parts = new WallPart[map.Width * map.Height];
             for (int y = 0; y < map.Height; y++)
@@ -146,9 +154,9 @@ namespace DungeonCrawlers.Game
             FindRuns(map, (x, y) => !IsFloor(map, x, y) && PartAt(map, x, y) == WallPart.None);
             Lay(map, _rock, _art.Square, "Rock", FloorOrder + 1, false, Rock);
             FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Face);
-            Lay(map, _faces, _art.Walls[kind], "Wall", FloorOrder + 1, true, Color.white);
+            Lay(map, _faces, _art.Walls[kind][look], "Wall", FloorOrder + 1, true, StoneLight[look]);
             FindRuns(map, (x, y) => PartAt(map, x, y) == WallPart.Top);
-            Lay(map, _tops, _art.WallTops[kind], "Wall top", FloorOrder + 1, true, Color.white);
+            Lay(map, _tops, _art.WallTops[kind][look], "Wall top", FloorOrder + 1, true, StoneLight[look]);
             FindRuns(map, (x, y) => IsFloor(map, x, y) && !IsFloor(map, x, y + 1), 1);
             Lay(map, _shadows, _art.Square, "Wall shadow", FloorOrder + 2, false, new Color(0f, 0f, 0f, 0.35f));
             // Only the upper third of the cell, right below the wall.
@@ -158,14 +166,80 @@ namespace DungeonCrawlers.Game
                 shadow.transform.position += new Vector3(0f, (1f - ShadowHeight) * 0.5f, 0f);
             }
 
-            RaiseRims(map, _art.RimColors[kind]);
+            RaiseRims(map, _art.RimColors[kind][look] * StoneLight[look]);
+            Furnish(map);
+            LayFloors(map, look);
+            Decorate(sim, kind, look);
+        }
+
+        private readonly List<SpriteRenderer> _shoreCorners = new List<SpriteRenderer>();
+
+        private void Furnish(DungeonMap map)
+        {
+            // A lake is one large picture inside its shore.
+            FindRuns(map, (x, y) => map.FurnitureAt(x, y) == Furniture.Water && IsInside(map, x, y));
+            Lay(map, _basins, _art.Furniture[(int)Furniture.Water][0], "Water", FloorOrder + 1, true, Color.white);
+
+            int count = 0;
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                Furniture piece = map.FurnitureAt(x, y);
+                if (piece <= Furniture.Upper || !IsFloor(map, x, y) || piece == Furniture.Water && IsInside(map, x, y)) continue;
+                if (count == _furniture.Count) _furniture.Add(NewRenderer(null, "Furniture"));
+                SpriteRenderer view = _furniture[count++];
+                Sprite[] frames = _art.Furniture[(int)piece];
+                bool isFlat = piece >= Furniture.Pit && piece <= Furniture.Water;
+                bool Goes(int dx, int dy) => map.FurnitureAt(x + dx, y + dy) == piece;
+                view.sprite = frames[isFlat ? (Goes(0, 1) ? 0 : 1) + (Goes(1, 0) ? 0 : 2) + (Goes(0, -1) ? 0 : 4) + (Goes(-1, 0) ? 0 : 8)
+                    : piece == Furniture.Shelf || piece == Furniture.Table || piece == Furniture.Pew ? Goes(-1, 0) ? Goes(1, 0) ? 2 : 3 : Goes(1, 0) ? 1 : 0
+                    : (x * 7 + y * 13 + x * y) % frames.Length];
+                Vector2 middle = map.CentreOf(x, y).ToUnity();
+                view.transform.position = isFlat ? middle : middle - new Vector2(0f, 0.4f);
+                view.sortingOrder = isFlat ? FloorOrder + 1 : OrderFor(middle);
+            }
+
+            Match(_furniture, count, null, "Furniture", 0);
+            RoundCorners(map);
+        }
+
+        /// <summary>Where a shore turns inwards, the last piece of its rim lies in a cell that has no rim of its own.</summary>
+        private void RoundCorners(DungeonMap map)
+        {
+            int count = 0;
+            for (int y = 1; y < map.Height - 1; y++)
+            for (int x = 1; x < map.Width - 1; x++)
+            {
+                Furniture piece = map.FurnitureAt(x, y);
+                if (piece < Furniture.Pit || piece > Furniture.Water || !IsFloor(map, x, y)) continue;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    int dx = corner % 2 == 0 ? -1 : 1, dy = corner < 2 ? 1 : -1;
+                    if (map.FurnitureAt(x + dx, y) != piece || map.FurnitureAt(x, y + dy) != piece || map.FurnitureAt(x + dx, y + dy) == piece) continue;
+                    if (count == _shoreCorners.Count) _shoreCorners.Add(NewRenderer(null, "Shore corner", FloorOrder + 2));
+                    SpriteRenderer view = _shoreCorners[count++];
+                    view.sprite = _art.ShoreCorners[(int)piece][corner];
+                    view.transform.position = map.CentreOf(x, y).ToUnity();
+                }
+            }
+
+            Match(_shoreCorners, count, null, "Shore corner", FloorOrder + 2);
+        }
+
+        /// <summary>The same thing lies on all four sides.</summary>
+        private static bool IsInside(DungeonMap map, int x, int y)
+        {
+            Furniture piece = map.FurnitureAt(x, y);
+            return x > 0 && y > 0 && x < map.Width - 1 && y < map.Height - 1 && map.FurnitureAt(x + 1, y) == piece && map.FurnitureAt(x - 1, y) == piece &&
+                   map.FurnitureAt(x, y + 1) == piece && map.FurnitureAt(x, y - 1) == piece;
         }
 
         private void FindFloor(DungeonMap map, System.Numerics.Vector2 party)
         {
             _reached = new bool[map.Width * map.Height];
-            System.Numerics.Vector2 cell = party + map.HalfSize;
+            System.Numerics.Vector2 cell = party - map.Corner;
             Visit((int)cell.X, (int)cell.Y);
+            foreach (System.Numerics.Vector2 portal in map.Portals) Visit((int)(portal.X - map.Corner.X), (int)(portal.Y - map.Corner.Y));
             while (_toVisit.Count > 0)
             {
                 (int x, int y) = _toVisit.Dequeue();
@@ -218,7 +292,7 @@ namespace DungeonCrawlers.Game
                     if (count == _rims.Count) _rims.Add(NewRenderer(_art.Square, "Wall rim", FloorOrder + 2));
                     SpriteRenderer rim = _rims[count++];
                     float along = (start + end) * 0.5f, across = line + 0.5f + (dx + dy) * (0.5f - RimWidth * 0.5f);
-                    Vector2 corner = -map.HalfSize.ToUnity();
+                    Vector2 corner = map.Corner.ToUnity();
                     rim.transform.position = corner + (dy != 0 ? new Vector2(along, across) : new Vector2(across, along));
                     rim.transform.localScale = dy != 0 ? new Vector3(end - start, RimWidth, 1f) : new Vector3(RimWidth, end - start, 1f);
                     rim.color = color;
@@ -290,7 +364,8 @@ namespace DungeonCrawlers.Game
                 Vector2 middle = door.Position.ToUnity();
                 if (door.IsSecret)
                 {
-                    // Like any other wall, but for a thin crack.
+                    // Like any other wall until someone finds the crack.
+                    if (!door.IsFound) continue;
                     if (hidden == _wallCracks.Count) _wallCracks.Add(NewRenderer(_art.WallCrack, "Wall crack", FloorOrder + 3));
                     _wallCracks[hidden++].transform.position = middle;
                     continue;
@@ -438,9 +513,9 @@ namespace DungeonCrawlers.Game
             Array.Fill(_fogGoal, 1f);
             Color32 dark = Rock;
             Array.Fill(_fogPixels, dark);
-            _fogMoves = true;
+            _fogMoves.Clear();
             _fog.sprite = Sprite.Create(_fogTexture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
-            _fog.transform.position = Vector3.zero;
+            _fog.transform.position = map.Corner.ToUnity() + new Vector2(map.Width, map.Height) * 0.5f;
         }
 
         private void DrawFog(DungeonMap map)
@@ -448,22 +523,28 @@ namespace DungeonCrawlers.Game
             if (_shownSight != map.SightVersion)
             {
                 _shownSight = map.SightVersion;
-                _fogMoves = true;
+                _fogMoves.Clear();
                 for (int y = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++)
-                    _fogGoal[(y + FogBorder) * _fogTexture.width + x + FogBorder] = FogAt(map, x, y);
+                {
+                    int i = (y + FogBorder) * _fogTexture.width + x + FogBorder;
+                    _fogGoal[i] = FogAt(map, x, y);
+                    if (_fogNow[i] != _fogGoal[i]) _fogMoves.Add(i);
+                }
             }
 
-            if (!_fogMoves) return;
-            _fogMoves = false;
+            if (_fogMoves.Count == 0) return;
             float step = FogSpeed * Time.deltaTime;
-            for (int i = 0; i < _fogNow.Length; i++)
+            // Most of a large map stands still, so only the places that change are looked at.
+            foreach (int i in _fogMoves)
             {
-                if (_fogNow[i] == _fogGoal[i]) continue;
-                _fogMoves = true;
                 _fogNow[i] = Mathf.MoveTowards(_fogNow[i], _fogGoal[i], step);
                 _fogPixels[i].a = (byte)(_fogNow[i] * 255f);
+                if (_fogNow[i] != _fogGoal[i]) _stillMoves.Add(i);
             }
+
+            (_fogMoves, _stillMoves) = (_stillMoves, _fogMoves);
+            _stillMoves.Clear();
 
             _fogTexture.SetPixels32(_fogPixels);
             _fogTexture.Apply(false);
@@ -488,7 +569,7 @@ namespace DungeonCrawlers.Game
         private bool IsUnseen(Vector2 position)
         {
             if (_shownMap == null) return false;
-            Vector2 cell = position + _shownMap.HalfSize.ToUnity();
+            Vector2 cell = position - _shownMap.Corner.ToUnity();
             int x = Mathf.FloorToInt(cell.x), y = Mathf.FloorToInt(cell.y);
             return _shownMap.IsFloor(x, y) && !_shownMap.IsExplored(x, y);
         }
@@ -563,7 +644,7 @@ namespace DungeonCrawlers.Game
                     Spray(Fx.StoneShard, position, 5, 3f);
                     return true;
                 default:
-                    return false;
+                    return ReadDesignEvent(sim, simEvent);
             }
         }
 

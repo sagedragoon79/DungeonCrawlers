@@ -60,6 +60,7 @@ namespace DungeonCrawlers.Game
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
         private readonly Card[] _slots = new Card[CombatSim.PartySize];
+        private Text _gateOutfit;
         private readonly TraitNames[] _slotTraits = new TraitNames[CombatSim.PartySize];
         private readonly Image[] _slotFrames = new Image[CombatSim.PartySize];
 
@@ -111,6 +112,7 @@ namespace DungeonCrawlers.Game
         private void BuildTown()
         {
             BuildTownScreen();
+            BuildDungeonScreen();
             BuildGateScreen();
             BuildSmithScreen();
             BuildTrainingScreen();
@@ -124,6 +126,7 @@ namespace DungeonCrawlers.Game
         {
             _confirming = null;
             ForgetItem();
+            _showsBag = false;
             _page = 0;
             Open(screen, first, 0f);
             RefreshTown();
@@ -143,6 +146,7 @@ namespace DungeonCrawlers.Game
         {
             if (_profile != null) _goldShown = _profile.Data.Gold;
             if (_open == _townScreen) RefreshPlaces();
+            else if (_open == _dungeonScreen) RefreshDungeons();
             else if (_open == _gateScreen) RefreshGate();
             else if (_open == _smith.Screen) RefreshSmith();
             else if (_open == _training.Screen) RefreshTraining();
@@ -163,7 +167,7 @@ namespace DungeonCrawlers.Game
             _kit.WithIcon(SmallButton(_townScreen.transform, TopLeft, "Menu", new Vector2(24f, -12f), new Vector2(150f, 60f),
                 () => MainMenuClicked?.Invoke()), "Back");
             _townGold = AddPurse(_townScreen);
-            AddPlace(0, _kit.Art.TownGate, "Dungeon gate", () => Show(_gateScreen, _start));
+            AddPlace(0, _kit.Art.TownGate, "Dungeon gate", OpenDungeons);
             AddPlace(1, _kit.Art.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
             AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
             AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
@@ -187,7 +191,7 @@ namespace DungeonCrawlers.Game
         {
             _townGold.text = GoldText;
             int deepest = _profile.Data.DeepestDepth;
-            SetPlace(0, "Choose four heroes and enter the dungeon.",
+            SetPlace(0, "Choose a dungeon and four heroes, and go in.",
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
             int forgeable = _profile.Roster.Count(HasSmithNews);
@@ -225,7 +229,8 @@ namespace DungeonCrawlers.Game
         private void BuildGateScreen()
         {
             _gateScreen = Room("Gate screen", "Choose your party");
-            _gateGold = AddHeader(_gateScreen);
+            BackButton(_gateScreen, OpenDungeons);
+            _gateGold = AddPurse(_gateScreen);
             for (int i = 0; i < _slots.Length; i++)
             {
                 int index = i;
@@ -243,7 +248,12 @@ namespace DungeonCrawlers.Game
             _gateClasses = AddHeroButtons(_gateScreen.transform, AllClasses.Length, false, new Vector2(0f, -320f), new Vector2(108f, 120f),
                 index => PickClass(AllClasses[index]));
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
-            UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(1060f, 110f));
+            UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(910f, 110f));
+            _gateOutfit = SmallButton(_gateScreen.transform, Top, "", new Vector2(542f, -448f), new Vector2(160f, 84f), () =>
+            {
+                HeroProgress hero = _profile.Party[_slot];
+                Try(_profile.ChangeOutfit(hero, (Profile.OutfitNumber(hero) + 1) % Profile.OutfitCount));
+            }).GetComponentInChildren<Text>();
 
             _shallower = IconButton(_gateScreen.transform, Bottom, "Left", new Vector2(-548f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(-1));
@@ -318,6 +328,7 @@ namespace DungeonCrawlers.Game
             }
 
             HeroProgress current = _profile.Party[_slot];
+            _gateOutfit.text = $"{Profile.NameOf(current)}\noutfit {Profile.OutfitNumber(current) + 1} of {Profile.OutfitCount}";
             for (int i = 0; i < _gateClasses.Length; i++)
             {
                 // Shows who would join, so a second Ranger is clearly not the first one.
@@ -330,13 +341,13 @@ namespace DungeonCrawlers.Game
 
             _oathCount.text = OathsAtGate;
 
-            int depth = _profile.Data.ChosenDepth, deepest = _profile.Data.DeepestDepth;
+            int depth = _profile.Data.ChosenDepth, deepest = _profile.DeepestIn(_profile.ChosenDungeon);
             _depth.text = $"Depth {depth}";
-            Dungeon dungeon = Depths.DungeonAt(depth);
-            _dungeon.text = $"{dungeon.Name}: {dungeon.Hint}";
+            Dungeon dungeon = _profile.ChosenDungeon;
+            _dungeon.text = $"{dungeon.Name}, {dungeon.Places[Depths.LookOf(depth)]}";
             _depthDetails.text = depth == 1
-                ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest dungeon"
-                : $"Enemy health x{Depths.HealthAt(depth):0.0}\nGold {Times(Depths.GoldAt(depth))}, XP {Times(Depths.ExperienceAt(depth))}";
+                ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest depth"
+                : $"Enemy health x{Depths.HealthAt(depth) * Depths.GearAt(depth):0.0}\nGold {Times(Depths.GoldAt(depth))}, XP {Times(Depths.ExperienceAt(depth))}";
             _shallower.gameObject.SetActive(depth > 1);
             _deeper.gameObject.SetActive(depth < deepest);
         }

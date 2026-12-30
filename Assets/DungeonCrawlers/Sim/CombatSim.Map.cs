@@ -51,6 +51,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The room where monsters sleep, or null once they are there.</summary>
         private MapRoom _den;
+        private float _sleepersSeenAt;
         private bool _sleepersWait;
         private bool _sleepersAreSeen;
 
@@ -71,7 +72,7 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>From how far away the party notices traps and secret passages.</summary>
+        /// <summary>From how far away the party notices traps.</summary>
         public float NoticeRadius => Config.NoticeRadius + Config.NoticePerScouting * Scouting;
 
         // Setting up
@@ -86,13 +87,17 @@ namespace DungeonCrawlers.Sim
             _den = null;
             _lookedFrom = -1;
             Puzzle = null;
-            Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, _mapRandom);
+            Map = Config.Map == null || Config.IsOneRoom ? null
+                : FindDesign() is DesignedMap design ? new DungeonMap(Config.Map, design, _mapRandom)
+                : new DungeonMap(Config.Map, Config.Map.RoomsAt(Config.Depth + Floor - 1, _mapRandom), _mapRandom);
             if (Map == null) return;
 
             Config.RoomHalfSize = Map.HalfSize;
             _toParty = new FlowField(Map);
             _toGoblinGoal = new FlowField(Map);
-            _toParty.Lead(Vector2.Zero);
+            PartyPosition = PreviousPartyPosition = Map.StartRoom.Middle;
+            _toParty.Lead(PartyPosition);
+            FurnishDesign();
             FurnishRooms();
             SetTraps();
         }
@@ -100,18 +105,23 @@ namespace DungeonCrawlers.Sim
         private void FurnishRooms()
         {
             var chambers = new List<MapRoom>();
+            var specials = new List<MapRoom>();
             MapRoom treasury = null, secret = null;
             foreach (MapRoom room in Map.Rooms)
             {
-                if (room.Kind == RoomKind.Chamber && room != Map.PuzzleRoom) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
+                if (room.Special != null) specials.Add(room);
+                else if (room.Kind == RoomKind.Chamber && room != Map.PuzzleRoom && room != Map.StartRoom) chambers.Insert((int)(_mapRandom.Next() * (chambers.Count + 1)), room);
                 if (room.Kind == RoomKind.Treasury) treasury = room;
                 if (room.Kind == RoomKind.Secret) secret = room;
             }
 
+            // A small map may have hardly any other room left.
+            if (chambers.Count < 2) chambers.AddRange(specials);
+
             // The key lies in the most distant chamber, among monsters that sleep. It is the only thing there.
             MapRoom den = chambers[0];
             foreach (MapRoom room in chambers)
-                if (WalkTo(room.Middle) > WalkTo(den.Middle)) den = room;
+                if (WalkTo(PlaceIn(room)) > WalkTo(PlaceIn(den))) den = room;
             chambers.Remove(den);
             if (Config.Map.Sleepers > 0) _den = den;
 
@@ -121,20 +131,47 @@ namespace DungeonCrawlers.Sim
             for (int i = Floor > 1 ? Math.Max(0, chests.Length - 1) : 0; i < chests.Length; i++)
             {
                 MapRoom room = i == chests.Length - 1 ? treasury : i == chests.Length - 2 ? secret : NextChamber();
-                _unseenChests.Add(NewChest(chests[i], SpotIn(room, _mapRandom)));
+                _unseenChests.Add(NewChest(chests[i], i < chests.Length - 2 && SpecialSpot(RoomContent.Chest) is Vector2 spot ? spot : SpotIn(room, _mapRandom)));
             }
 
             if (Floor == 1)
                 foreach (ShrineStats stats in Config.Shrines)
-                    _unseenShrines.Add(new Shrine(stats, SpotIn(NextChamber(), _mapRandom),
+                    _unseenShrines.Add(new Shrine(stats, stats.Kind == ShrineKind.Altar && SpecialSpot(RoomContent.Shrine) is Vector2 spot ? spot : SpotIn(NextChamber(), _mapRandom),
                         stats.Kind == ShrineKind.Altar ? DrawBlessings() : Array.Empty<Blessing>()));
 
-            if (Config.Map.HasSpring) SpringPosition = NextChamber().Middle;
+            if (Config.Map.HasSpring) SpringPosition = SpecialSpot(RoomContent.Spring) ?? PlaceIn(NextChamber());
             if (chests.Length == 0) return;
             KeyIsHere = true;
-            KeyPosition = den.Middle;
+            KeyPosition = FarSideOf(den);
 
             MapRoom NextChamber() => chambers[next++ % chambers.Count];
+
+            // Each special room is used once, and never if it is the den.
+            Vector2? SpecialSpot(RoomContent content)
+            {
+                MapRoom room = specials.Find(r => r.Special.Holds == content && r != den);
+                specials.Remove(room);
+                return room?.Mark;
+            }
+        }
+
+        /// <summary>Something may stand in the middle of a special room.</summary>
+        private static Vector2 PlaceIn(MapRoom room) => room.Special != null ? room.Mark : room.Middle;
+
+        /// <summary>Away from where the party comes in, so that sleepers are seen before they wake.</summary>
+        private Vector2 FarSideOf(MapRoom room)
+        {
+            const int margin = 3;
+            Vector2 best = PlaceIn(room);
+            CellRect cells = room.Cells;
+            for (int y = margin; y < cells.Height - margin; y++)
+            for (int x = margin; x < cells.Width - margin; x++)
+            {
+                Vector2 spot = Map.CentreOf(cells.X + x, cells.Y + y);
+                if (Map.IsOpenAt(spot) && WalkTo(spot) is var way && !float.IsInfinity(way) && way > WalkTo(best)) best = spot;
+            }
+
+            return best;
         }
 
         /// <summary>Somewhere in a room with space to walk around it.</summary>
@@ -171,9 +208,11 @@ namespace DungeonCrawlers.Sim
             if (Map == null) return;
             _toParty.Lead(PartyPosition);
             LookAround();
+            FindSpecialRooms();
             UpdateKey();
             UpdateDoors();
             UpdateGates();
+            UpdateDesign();
             UpdateSpring();
             UpdateSleepers();
             UpdateTraps();
@@ -207,6 +246,18 @@ namespace DungeonCrawlers.Sim
             }
         }
 
+        /// <summary>A room has to be entered. What can be seen from the door says enough until then.</summary>
+        private void FindSpecialRooms()
+        {
+            for (int i = 0; i < Map.Rooms.Count; i++)
+            {
+                MapRoom room = Map.Rooms[i];
+                if (room.Special == null || room.IsFound || !Map.IsIn(room, PartyPosition)) continue;
+                room.IsFound = true;
+                Emit(SimEventType.RoomFound, room.Middle, Vector2.Zero, 1f, i);
+            }
+        }
+
         private void UpdateKey()
         {
             if (!KeyIsHere) return;
@@ -224,20 +275,23 @@ namespace DungeonCrawlers.Sim
 
         private void UpdateDoors()
         {
+            ReadTornMap();
             for (int i = 0; i < Map.Doors.Count; i++)
             {
                 MapDoor door = Map.Doors[i];
                 if (door.IsOpen) continue;
-                float distance = Vector2.Distance(door.Position, PartyPosition);
+                float distance = door.IsSecret ? DistanceToWall(door) : Vector2.Distance(door.Position, PartyPosition);
                 if (!door.IsFound)
                 {
-                    if (distance > (door.IsSecret ? NoticeRadius : Sight) || !SeesDoor(door)) continue;
+                    // Nobody sees a hidden one from afar, and without an eye for such things nobody ever does.
+                    if (door.IsSecret && Scouting == 0 || distance > (door.IsSecret ? Config.SecretReach : Sight) || !SeesDoor(door)) continue;
                     door.IsFound = true;
                     if (door.IsSecret)
                     {
                         // The other end of a passage is no secret to someone who knows this one.
                         bool isNew = !door.OtherEnd.IsFound;
                         door.OtherEnd.IsFound = true;
+                        door.FoundAt = Time;
                         if (isNew) SecretsFound++;
                     }
 
@@ -245,7 +299,7 @@ namespace DungeonCrawlers.Sim
                 }
 
                 bool near = distance <= DoorReach;
-                if (!(door.IsSecret ? near : near && HasKey || WorkOn(door))) continue;
+                if (!(door.IsSecret ? near && Time >= door.FoundAt + Config.SecretOpenSeconds : near && HasKey || WorkOn(door))) continue;
                 Map.Open(door);
                 _toParty.Lead(PartyPosition);
                 if (!door.IsSecret)
@@ -257,6 +311,13 @@ namespace DungeonCrawlers.Sim
 
                 Emit(SimEventType.DoorOpened, door.Position, Vector2.Zero, 2f, i);
             }
+        }
+
+        /// <summary>From the party to the nearest stone of a hidden door, which can be as wide as a hallway.</summary>
+        private float DistanceToWall(MapDoor door)
+        {
+            Vector2 min = Map.MinOf(door.Cells), max = min + new Vector2(door.Cells.Width, door.Cells.Height);
+            return Vector2.Distance(PartyPosition, Vector2.Clamp(PartyPosition, min, max));
         }
 
         /// <summary>A door is part of the wall, so what counts is the floor right in front of it.</summary>
@@ -386,8 +447,8 @@ namespace DungeonCrawlers.Sim
             if (_den != null)
             {
                 // Before anyone can look inside: what stands in the room may hide them until the party is right beside them.
-                if (!Map.IsExploredAt(_den.Middle) && WalkTo(_den.Middle) > Config.SleepersAppear) return;
-                PutToSleep(_den.Middle);
+                if (!Map.IsExploredAt(PlaceIn(_den)) && WalkTo(PlaceIn(_den)) > Config.SleepersAppear) return;
+                PutToSleep(KeyPosition);
                 _den = null;
             }
 
@@ -402,8 +463,11 @@ namespace DungeonCrawlers.Sim
                     Emit(SimEventType.SleepersFound, enemy.Position, Vector2.Zero, 1f, 0);
                 }
 
+                bool isInSight = enemy.IsAsleep && Map.Sees(enemy.Position, PartyPosition);
+                // Around a corner they can be very close. The player gets a moment to stop.
+                if (isInSight) _sleepersSeenAt = MathF.Min(_sleepersSeenAt, Time);
                 isAwake = enemy.IsAsleep && (enemy.Health < enemy.MaxHealth ||
-                    Vector2.Distance(enemy.Position, PartyPosition) < Config.WakeDistance && Map.Sees(enemy.Position, PartyPosition));
+                    isInSight && Time > _sleepersSeenAt + Config.WakeSeconds && Vector2.Distance(enemy.Position, PartyPosition) < Config.WakeDistance);
                 if (isAwake) Emit(SimEventType.SleepersWoke, enemy.Position, Vector2.Zero, 1f, 0);
             }
 
@@ -428,6 +492,7 @@ namespace DungeonCrawlers.Sim
             _enemies[before].IsGuardian = true;
             _sleepersWait = true;
             _sleepersAreSeen = false;
+            _sleepersSeenAt = float.PositiveInfinity;
         }
 
         // Traps
@@ -532,13 +597,21 @@ namespace DungeonCrawlers.Sim
             float damage = Config.TrapDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * (holds ? 0.5f : 1f) * Config.MarkedDamageScale;
             for (int h = 0; h < PartySize; h++)
             {
-                if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;
-                HurtHero(h, damage, HurtBy.Trap);
+                if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius || EscapesTrap(h)) continue;
+                HurtHero(h, damage, HurtBy.Trap, KindOf(trap.Kind));
                 if (holds) WebTime = MathF.Max(WebTime, Config.TrapHoldSeconds);
             }
 
-            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage, HurtBy.Trap);
+            if (trap.Kind == TrapKind.Spores) AddPool(trap.Position, Config.Sporecap.PoolDamage, HurtBy.Trap, DamageKind.Poison);
         }
+
+        private static DamageKind KindOf(TrapKind trap) => trap switch
+        {
+            TrapKind.Flames => DamageKind.Fire,
+            TrapKind.Spores => DamageKind.Poison,
+            TrapKind.Frost => DamageKind.Frost,
+            _ => DamageKind.Physical
+        };
 
         // Finding the way
 
