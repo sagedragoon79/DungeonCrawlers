@@ -70,8 +70,10 @@ namespace DungeonCrawlers.Game
                     yield return Capture(picture);
                 }
 
-                yield return WalkTo(device.Position, () => DistanceTo(sim, device.Position) < 1.5f);
-                _spot = device.Position;
+                // Behind a brazier, so that it shows how the brazier fades in front of a hero.
+                System.Numerics.Vector2 place = device.Position + new System.Numerics.Vector2(0f, isFire ? 1.1f : 0f);
+                yield return WalkTo(place, () => DistanceTo(sim, place) < (isFire ? 0.4f : 1.5f));
+                _spot = place;
                 if (!isFire)
                 {
                     yield return Wait(6f, () => device.Progress > 0.5f);

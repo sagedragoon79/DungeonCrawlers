@@ -9,7 +9,10 @@ namespace DungeonCrawlers.Game
     {
         private const float FloorFrames = 8f;
         private const float PortalFrames = 7f;
-        private const int LightRays = 48;
+        private const int LightRays = 96;
+
+        /// <summary>Pixels of the lamp's light per unit. It is soft, so a few are enough.</summary>
+        private const float LightDetail = 5f;
         private const float SeeThrough = 0.4f;
 
         /// <summary>Eggs tremble for this long before they hatch.</summary>
@@ -24,17 +27,21 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _portalGlows = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _iceFloor = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _banks = new List<SpriteRenderer>();
-        private readonly List<Vector3> _lightPoints = new List<Vector3>();
-        private readonly List<Color32> _lightColors = new List<Color32>();
-        private readonly List<int> _lightCorners = new List<int>();
+        private readonly float[] _lightReach = new float[LightRays];
         private readonly List<SpriteRenderer>[] _movingFloor =
         {
             new List<SpriteRenderer>(), new List<SpriteRenderer>(), new List<SpriteRenderer>(), new List<SpriteRenderer>()
         };
 
         private SpriteRenderer _sun;
-        private MeshRenderer _light;
-        private Mesh _lightShape;
+        private SpriteRenderer _light;
+        private Texture2D _lightTexture;
+        private Color32[] _lightPixels;
+
+        /// <summary>For each pixel of the light: its ray or -1, how far it is from the lamp, and how bright it is.</summary>
+        private int[] _lightRay;
+        private float[] _lightAway;
+        private float[] _lightShare;
         private int _floorFrame = -1;
 
         private void DrawDevices(CombatSim sim)
@@ -188,57 +195,65 @@ namespace DungeonCrawlers.Game
                     if (view.enabled) view.sprite = MovingFloor(sim.Map)[way * 4 + frame];
         }
 
-        /// <summary>One shape from the lamp to the walls, with soft edges. Its rays end exactly where a wall begins.</summary>
+        /// <summary>
+        /// One picture that turns with the lamp. In every frame its pixels behind a wall are cleared, so the light ends
+        /// where a wall begins.
+        /// </summary>
         private void DrawLampLight(CombatSim sim)
         {
             bool shines = sim.Map?.Design != null && sim.Map.Design.HasBeam;
-            if (_sun == null) BuildLamp();
+            if (_sun == null) _sun = NewRenderer(_art.Sun, "Great lamp", FloorOrder + 5);
             _sun.enabled = shines;
             shines &= !sim.IsEscaping;
-            _light.enabled = shines;
+            if (_light != null) _light.enabled = shines;
             if (!shines) return;
-            Color color = LampLight;
-            color.a = 0.34f + 0.03f * Mathf.Sin(sim.Time * 5f);
-            Color faded = color;
-            faded.a = 0f;
-            float half = sim.Config.BeamDegrees * 0.5f * Mathf.Deg2Rad;
-            _lightPoints.Clear();
-            _lightColors.Clear();
-            for (int i = 0; i <= LightRays; i++)
-            {
-                float side = i * 2f / LightRays - 1f, angle = sim.BeamAngle + side * half * 1.1f;
-                Vector2 way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                Color ray = Color.Lerp(faded, color, (1f - Mathf.Abs(side)) * 5f);
-                // Each ray has its own point at the lamp, or the soft edges would dim the middle too.
-                _lightPoints.Add(Vector3.zero);
-                _lightColors.Add(ray);
-                _lightPoints.Add(way * LightReach(sim, way));
-                _lightColors.Add(ray);
-            }
-
-            _lightShape.Clear();
-            _lightShape.SetVertices(_lightPoints);
-            _lightShape.SetColors(_lightColors);
-            _lightShape.SetTriangles(_lightCorners, 0);
-        }
-
-        private void BuildLamp()
-        {
-            _sun = NewRenderer(_art.Sun, "Great lamp", FloorOrder + 5);
-            var child = new GameObject("Lamp light");
-            child.transform.SetParent(transform, false);
-            _lightShape = new Mesh { name = "Lamp light" };
-            _lightShape.MarkDynamic();
-            child.AddComponent<MeshFilter>().sharedMesh = _lightShape;
-            _light = child.AddComponent<MeshRenderer>();
-            _light.sharedMaterial = _material;
-            _light.sortingOrder = GroundOrder + 2;
+            if (_light == null) BuildLight(sim.Config);
             for (int i = 0; i < LightRays; i++)
             {
-                _lightCorners.Add(i * 2);
-                _lightCorners.Add(i * 2 + 1);
-                _lightCorners.Add(i * 2 + 3);
+                float angle = sim.BeamAngle + ((i + 0.5f) * 2f / LightRays - 1f) * LightHalf(sim.Config);
+                _lightReach[i] = LightReach(sim, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
             }
+
+            for (int i = 0; i < _lightPixels.Length; i++)
+                if (_lightRay[i] >= 0)
+                    _lightPixels[i].a = (byte)(255f * _lightShare[i] * Mathf.Clamp01((_lightReach[_lightRay[i]] - _lightAway[i]) * LightDetail + 0.5f));
+            _lightTexture.SetPixels32(_lightPixels);
+            _lightTexture.Apply(false);
+            _light.transform.rotation = Quaternion.Euler(0f, 0f, sim.BeamAngle * Mathf.Rad2Deg);
+            Color color = LampLight;
+            color.a = 0.34f + 0.03f * Mathf.Sin(sim.Time * 5f);
+            _light.color = color;
+        }
+
+        /// <summary>A little wider than the light that counts, because its edges are soft.</summary>
+        private static float LightHalf(SimConfig config) => config.BeamDegrees * 0.55f * Mathf.Deg2Rad;
+
+        private void BuildLight(SimConfig config)
+        {
+            float half = LightHalf(config);
+            int width = Mathf.CeilToInt(config.BeamReach * LightDetail) + 1, height = 2 * Mathf.CeilToInt(config.BeamReach * Mathf.Tan(half) * LightDetail) + 2;
+            _lightTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Lamp light"
+            };
+            _lightPixels = new Color32[width * height];
+            _lightRay = new int[width * height];
+            _lightAway = new float[width * height];
+            _lightShare = new float[width * height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                float along = (x + 0.5f) / LightDetail, across = (y + 0.5f - height * 0.5f) / LightDetail, side = Mathf.Atan2(across, along) / half;
+                // White even where it is clear, or the smooth edges would turn dark.
+                _lightPixels[i] = new Color32(255, 255, 255, 0);
+                _lightRay[i] = Mathf.Abs(side) < 1f ? Mathf.Min(LightRays - 1, (int)((side + 1f) * 0.5f * LightRays)) : -1;
+                _lightAway[i] = Mathf.Sqrt(along * along + across * across);
+                _lightShare[i] = Mathf.Clamp01((1f - Mathf.Abs(side)) * 5f);
+            }
+
+            Sprite sprite = Sprite.Create(_lightTexture, new Rect(0f, 0f, width, height), new Vector2(0f, 0.5f), LightDetail, 0, SpriteMeshType.FullRect);
+            _light = NewRenderer(sprite, "Lamp light", GroundOrder + 2);
         }
 
         /// <summary>Goes from cell to cell until the first one that isn't floor.</summary>

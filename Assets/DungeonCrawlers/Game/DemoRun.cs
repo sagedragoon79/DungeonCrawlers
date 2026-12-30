@@ -770,6 +770,8 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < 200; i++)
             {
                 _game.StartRun();
+                // A Torn Map would show a secret passage before anyone stands at its wall.
+                foreach (Hero hero in _game.Sim.Heroes) hero.Stats.TornMap = 0f;
                 if (_game.Sim.Puzzle?.Kind == kind) yield break;
                 // The next one needs another seed, which is the time.
                 yield return new WaitForSecondsRealtime(0.02f);
@@ -808,10 +810,21 @@ namespace DungeonCrawlers.Game
             yield return ShowGate(sim);
             yield return WalkTo(sim.KeyPosition, () => DistanceTo(sim, sim.KeyPosition) < 3f || sim.HasKey);
             yield return Capture("Key");
+            bool hasSecret = false;
             foreach (MapDoor door in sim.Map.Doors)
             {
+                // The other end of a passage is found together with the first, and would show it open already.
+                if (door.IsSecret && (hasSecret || door.IsFound)) continue;
                 System.Numerics.Vector2 front = MapInfo.InFrontOf(door, sim);
                 if (door.IsOpen || float.IsInfinity(sim.WalkTo(front))) continue;
+                hasSecret |= door.IsSecret;
+                if (door.IsSecret)
+                {
+                    // Nothing gives it away from here.
+                    yield return WalkTo(front, () => DistanceTo(sim, door.Position) < 5f || door.IsFound);
+                    if (!door.IsFound) yield return Capture("SecretWall");
+                }
+
                 // A crack shows only for a moment before the wall gives way.
                 yield return WalkTo(front, () => door.IsFound && (door.IsSecret || DistanceTo(sim, door.Position) < 5f) || door.IsOpen);
                 yield return Capture(door.IsSecret ? "SecretDoor" : "LockedDoor");
