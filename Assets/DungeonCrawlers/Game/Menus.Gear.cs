@@ -285,6 +285,10 @@ namespace DungeonCrawlers.Game
             ShowItem(null);
         }
 
+        /// <summary>Whether a gamepad stands on Back while the bag shows, and on the chosen place while the hero does.</summary>
+        public bool IsGearFocused(bool showsBag) => _showsBag == showsBag &&
+            EventSystem.current.currentSelectedGameObject == (showsBag ? _bagBack : _worn[(int)_itemSlot].Button).gameObject;
+
         /// <summary>What a gamepad had chosen has just disappeared.</summary>
         private void FocusOn(Button button)
         {
