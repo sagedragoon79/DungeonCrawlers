@@ -148,6 +148,8 @@ namespace DungeonCrawlers.Game
                 _bonuses[i] = ItemAction(panel, 0, i, 1, () => ChooseBonus(index));
                 _bonusLabels[i] = _bonuses[i].GetComponentInChildren<Text>();
                 _bonusLabels[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                _bonusLabels[i].rectTransform.offsetMin += new Vector2(8f, 0f);
+                _bonusLabels[i].rectTransform.offsetMax -= new Vector2(8f, 0f);
             }
 
             _itemPower = ItemLine(panel, 17, -146f, 56f);
