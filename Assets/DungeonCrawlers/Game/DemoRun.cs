@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using DungeonCrawlers.Sim;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace DungeonCrawlers.Game
 {
@@ -357,6 +358,7 @@ namespace DungeonCrawlers.Game
             Item helm = Profile.WornBy(veteran, ItemSlot.Helm);
             if (helm != null) helm.IsLocked = true;
             _game.Menus.ChooseSlot(ItemSlot.Helm);
+            yield return CheckGearFocus();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("GearOutfit");
             Item weapon = ItemRoller.Make(random, 10, veteran.Type, ItemSlot.Weapon, Rarity.Legendary);
@@ -401,6 +403,27 @@ namespace DungeonCrawlers.Game
             (veteran.Level, veteran.Prestige, veteran.SecondPrestige) = before;
             (veteran.Leaning, veteran.Outfit) = ("", 0);
             veteran.Outfits.Clear();
+        }
+
+        /// <summary>Presses Back, the place it leads to, and Back again, the way a gamepad does. Ends with the hero on the page.</summary>
+        private IEnumerator CheckGearFocus()
+        {
+            for (int press = 0; press <= 3; press++)
+            {
+                yield return new WaitForSecondsRealtime(0.2f);
+                bool showsBag = press % 2 == 0;
+                GameObject focused = EventSystem.current.currentSelectedGameObject;
+                if (!_game.Menus.IsGearFocused(showsBag))
+                {
+                    Debug.LogError($"DEMO gear focus is wrong after {press} presses: {(focused == null ? "nothing" : focused.name)}");
+                    _game.Menus.CloseBag();
+                    yield break;
+                }
+
+                if (press < 3) ExecuteEvents.Execute(focused, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            }
+
+            Debug.Log("DEMO gear focus works");
         }
 
         private void WearSet(HeroProgress hero, ItemSet set, int pieces, SimRandom random)
