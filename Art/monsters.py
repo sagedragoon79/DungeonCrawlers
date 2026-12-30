@@ -337,11 +337,11 @@ def emberdrake(f=0):
     # wings, which have to end below the upper edge of the picture
     for d in(-1,1):
         c=lambda x,y:(47.5+d*x,y+b)
-        s.poly([c(12,48),c(20,24+u),c(34,13+u),c(46,18+u),c(46,34+u),c(41,30+u),c(38,46+u),c(32,40+u),c(28,56),c(18,58)],'orange')
-        for x,y in((45,33),(37,44),(28,54)): s.line([c(21,23+u),c(x,y+u*.8)],(6,7,7,0),2,edge=False)
-        s.line([c(12,48),c(20,24+u),c(34,13+u),c(46,18+u)],'crimson',4); s.poly([c(31,14+u),c(35,8+u),c(37,14+u)],'bone')
+        s.poly([c(12,48),c(20,24+u),c(32,13+u),c(42,18+u),c(42,34+u),c(39,30+u),c(37,46+u),c(32,40+u),c(28,56),c(18,58)],'orange')
+        for x,y in((41,33),(36,44),(28,54)): s.line([c(21,23+u),c(x,y+u*.8)],(6,7,7,0),2,edge=False)
+        s.line([c(12,48),c(20,24+u),c(32,13+u),c(42,18+u)],'crimson',4); s.poly([c(29,14+u),c(33,8+u),c(35,14+u)],'bone')
     # tail
-    s.line([(66,78),(80,84),(90,78+w),(88,68+w)],'crimson',7); s.poly([(82,68+w),(88,56+w),(94,68+w)],'lava')
+    s.line([(66,78),(80,84),(87,78+w),(86,68+w)],'crimson',7); s.poly([(80,68+w),(86,56+w),(92,68+w)],'lava')
     # hind legs and body
     for d in(-1,1): s.ell(47.5+d*20,76,11,13,'crimson'); s.rows(86,[(int(47.5+d*22)-9,int(47.5+d*22)+9)]*5,'crimson'); s.px(2,*[(int(47.5+d*22)-7+q*6,90) for q in range(3)],*[(int(47.5+d*22)-6+q*6,90) for q in range(3)])
     s.poly([(32,46+b),(63,46+b),(69,66),(64,86),(31,86),(26,66)],'crimson')

@@ -191,6 +191,8 @@ namespace DungeonCrawlers.Game
                 _braziers[i].enabled = _brazierRings[i].enabled = !IsUnseen(brazier);
                 _braziers[i].transform.position = brazier + new Vector2(0f, 0.4f);
                 _braziers[i].sortingOrder = EffectOrder;
+                // It is above everything, so a hero right in front of it counts too.
+                ShowHeroesBehind(_braziers[i], _braziers[i].color.a, sim, brazier.y - 0.7f);
                 _brazierRings[i].sprite = _art.Fit(_art.Ring, sim.Config.BrazierReach);
                 _brazierRings[i].transform.position = brazier;
                 _brazierRings[i].transform.localScale = Vector3.one * sim.Config.BrazierReach;

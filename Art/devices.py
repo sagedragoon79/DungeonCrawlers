@@ -87,15 +87,33 @@ def belt(way,f):
             if d<8: g[y,x]=10; g[y,(x-1)%32]=1
     return turned(g,way)
 def river(way,f):
-    """Shallow water that runs. Lighter than the water nobody can cross."""
-    g=np.full((32,32),15,np.int8); rnd=random.Random(5)
-    for k in range(9):
-        y,x,w=rnd.randint(0,31),rnd.randint(0,31),rnd.randint(6,13)
-        for i in range(w): g[y,(x+i+f*8)%32]=17 if k%3 else 18
-    for k in range(6):
-        y,x=rnd.randint(0,31),rnd.randint(0,31)
-        for i in range(8): g[y,(x+i+f*8)%32]=14
+    """Water that runs: long bands that wind along with the current, and foam on some of them. Lighter than the water nobody can cross."""
+    g=np.full((32,32),15,np.int8)
+    for k,(y0,p,thick) in enumerate(((2,0,3),(8,2.1,2),(13,4,4),(20,1.2,2),(26,5.1,3))):
+        for x in range(32):
+            u=(x-f*8)%32; y=round(y0+1.6*math.sin(u/32*2*math.pi+p))
+            for t in range(thick): g[(y+t)%32,x]=16 if k%2 else 14
+            if (u+k*11)%32<17: g[y%32,x]=17
+            if (u+k*11)%32 in range(3,9) and k%2==0: g[y%32,x]=18 if k else 20
     return turned(g,way)
+def bank(sides):
+    """The rim of a river or of ice on some sides: 1 up, 2 right, 4 down, 8 left. Pale, because the game colours it."""
+    g=np.full((32,32),-1,np.int8); yy,xx=np.mgrid[0:32,0:32]; far=np.full((32,32),99.)
+    for bit,d in((1,yy),(2,31-xx),(4,31-yy),(8,xx)):
+        if sides&bit: far=np.minimum(far,d)
+    # Two sides that meet have a round corner.
+    for a,b,d,e in((1,2,yy,31-xx),(2,4,31-xx,31-yy),(4,8,31-yy,xx),(8,1,xx,yy)):
+        if sides&a and sides&b: near=(d<9)&(e<9); far=np.where(near,np.minimum(far,9-np.hypot(9-d,9-e)),far)
+    g[far<5]=24
+    if sides&1: g[(yy<8)&(far>=5)&(far<8)]=24
+    g[far<4]=22; g[far<3]=21; g[(far<3)&((xx+yy*3)%11<2)]=23; g[far<1]=20
+    return g
+def bankcorner(k):
+    """Where the rim turns inwards: upper left, upper right, lower left, lower right."""
+    yy,xx=np.mgrid[0:32,0:32]; far=np.hypot(xx,yy); g=np.full((32,32),-1,np.int8); g[far<5]=24; g[far<4]=22; g[far<3]=21; g[far<1]=20
+    if k%2: g=g[:,::-1]
+    if k>1: g=g[::-1]
+    return g.copy()
 def ice():
     g=np.full((64,64),21,np.int8); rnd=random.Random(3)
     for k in range(9):
@@ -122,19 +140,13 @@ def sun():
         a=k*math.pi/6; b=.16; R=39 if k%2==0 else 31
         s.poly([(47.5+R*math.cos(a),47.5+R*math.sin(a)),(47.5+18*math.cos(a+b*2),47.5+18*math.sin(a+b*2)),(47.5+18*math.cos(a-b*2),47.5+18*math.sin(a-b*2))],'gold')
     s.ell(47.5,47.5,19,19,'gold'); s.ell(47.5,47.5,13,13,(10,11,11,20)); return s
-def slice():
-    """A thin piece of light, wider and wider. Many of them make a beam that walls can cut off."""
-    g=np.full((32,128),-1,np.int8)
-    for x in range(128):
-        half=max(1,round((x+1)/8)); g[16-half:16+half,x]=19
-    return g
 class Flat:
     def __init__(f,g): f.g=g; f.h,f.w=g.shape
 DEVICES=dict(Seal=[seal(0),seal(1)],Clutch=[clutch(i) for i in range(3)],Choir=[choir(0),choir(1)],Lever=[lever(0),lever(1)],Sluice=[sluice(0),sluice(1)],
  Boulder=[boulder(f) for f in range(4)],Crest=[crest(f) for f in range(4)],Ball=[ball()],Muzzle=[muzzle(0),muzzle(1)],Portal=[portal(f) for f in range(4)],Sun=[sun()],
- Belt=[Flat(belt(w,f)) for w in range(4) for f in range(4)],River=[Flat(river(w,f)) for w in range(4) for f in range(4)],Ice=[Flat(ice())],Light=[Flat(slice())])
+ Belt=[Flat(belt(w,f)) for w in range(4) for f in range(4)],River=[Flat(river(w,f)) for w in range(4) for f in range(4)],Ice=[Flat(ice())],Bank=[Flat(bank(i)) for i in range(1,16)],BankCorner=[Flat(bankcorner(i)) for i in range(4)])
 TILES=('Belt','River','Ice')
-def foot(name,s): return (s.w/2,3) if name in('Seal','Clutch','Choir','Lever','Sluice','Crest') else (0,16) if name=='Light' else (s.w/2,s.h/2)
+def foot(name,s): return (s.w/2,3) if name in('Seal','Clutch','Choir','Lever','Sluice','Crest') else (s.w/2,s.h/2)
 if __name__=='__main__':
     im=Image.new('RGB',(700,430),(58,68,102)); x=y=4; row=0
     for n,v in DEVICES.items():

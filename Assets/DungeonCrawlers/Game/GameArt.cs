@@ -131,7 +131,8 @@ namespace DungeonCrawlers.Game
         public readonly Sprite[] River;
         public readonly Sprite Ice;
         public readonly Sprite Sun;
-        public readonly Sprite LightSlice;
+        /// <summary>One for each way to have a rim on some of the four sides, and one for each corner that turns inwards.</summary>
+        public readonly Sprite[] Banks, BankCorners;
 
         /// <summary>Over the heads of sleeping monsters.</summary>
         public readonly Sprite Sleep;
@@ -305,7 +306,8 @@ namespace DungeonCrawlers.Game
             River = _roomSheet.Frames("Use/River");
             Ice = _roomSheet.One("Use/Ice");
             Sun = _roomSheet.One("Use/Sun");
-            LightSlice = _roomSheet.One("Use/Light");
+            Banks = _roomSheet.Frames("Use/Bank");
+            BankCorners = _roomSheet.Frames("Use/BankCorner");
             Sleep = _sheet.One("Sleep");
             Traps = Names<TrapKind>().Select(n => _sheet.Frames("Trap/" + n)).ToArray();
             Pickups = Names<PickupType>().Select(n => _sheet.One("Pickup/" + n)).ToArray();

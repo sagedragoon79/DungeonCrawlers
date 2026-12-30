@@ -9,11 +9,13 @@ namespace DungeonCrawlers.Game
     {
         private const float FloorFrames = 8f;
         private const float PortalFrames = 7f;
-        private const int LightSlices = 10;
+        private const int LightRays = 48;
+        private const float SeeThrough = 0.4f;
 
         /// <summary>Eggs tremble for this long before they hatch.</summary>
         private const float HatchWarning = 8f;
 
+        private static readonly Color RiverBank = new Color(0.66f, 0.62f, 0.5f), IceBank = new Color(0.8f, 0.93f, 1f);
         private static readonly Color LampLight = new Color32(0xfe, 0xe7, 0x61, 0xff);
 
         private readonly List<SpriteRenderer> _devices = new List<SpriteRenderer>();
@@ -21,13 +23,18 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _portals = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _portalGlows = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _iceFloor = new List<SpriteRenderer>();
-        private readonly List<SpriteRenderer> _light = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _banks = new List<SpriteRenderer>();
+        private readonly List<Vector3> _lightPoints = new List<Vector3>();
+        private readonly List<Color32> _lightColors = new List<Color32>();
+        private readonly List<int> _lightCorners = new List<int>();
         private readonly List<SpriteRenderer>[] _movingFloor =
         {
             new List<SpriteRenderer>(), new List<SpriteRenderer>(), new List<SpriteRenderer>(), new List<SpriteRenderer>()
         };
 
         private SpriteRenderer _sun;
+        private MeshRenderer _light;
+        private Mesh _lightShape;
         private int _floorFrame = -1;
 
         private void DrawDevices(CombatSim sim)
@@ -40,6 +47,7 @@ namespace DungeonCrawlers.Game
                 Device device = devices[i];
                 Vector2 position = device.Position.ToUnity();
                 SpriteRenderer view = _devices[i];
+                float alpha = view.color.a;
                 view.color = Color.white;
                 float tremble = 0f;
                 switch (device.Kind)
@@ -62,6 +70,7 @@ namespace DungeonCrawlers.Game
 
                 view.transform.position = position + new Vector2(tremble, device.Kind == DeviceKind.Brazier ? 0.4f : -0.6f);
                 view.sortingOrder = OrderFor(position);
+                ShowHeroesBehind(view, alpha, sim, position.y);
                 if (device.Kind == DeviceKind.Brazier) continue;
                 bool isBusy = !device.IsOpen && device.Progress > 0f;
                 if (isBusy) DrawWork(position + new Vector2(0f, device.Kind == DeviceKind.Crystal ? 2.3f : 1.5f), device.Progress);
@@ -77,6 +86,24 @@ namespace DungeonCrawlers.Game
             }
 
             Match(_deviceReach, rings, _art.Ring, "Crystal reach", GroundOrder + 1);
+        }
+
+        /// <summary>Whatever stands in front of a hero turns see-through, because a player must never lose the party.</summary>
+        /// <param name="alpha">How solid it was in the last frame.</param>
+        /// <param name="foot">Heroes above this line are behind it.</param>
+        private static void ShowHeroesBehind(SpriteRenderer view, float alpha, CombatSim sim, float foot)
+        {
+            Bounds bounds = view.bounds;
+            float goal = 1f;
+            foreach (Hero hero in sim.Heroes)
+            {
+                Vector2 place = hero.Position.ToUnity();
+                if (place.y > foot && place.y < bounds.max.y && place.x > bounds.min.x - 0.3f && place.x < bounds.max.x + 0.3f) goal = SeeThrough;
+            }
+
+            Color color = view.color;
+            color.a = Mathf.MoveTowards(alpha, goal, Time.deltaTime * 4f);
+            view.color = color;
         }
 
         /// <summary>Two gates that belong together have the same colour. They pale while they rest.</summary>
@@ -114,6 +141,39 @@ namespace DungeonCrawlers.Game
                 FindRuns(map, (x, y) => IsFloor(map, x, y) && map.FlowAt(x, y) == flow);
                 Lay(map, _movingFloor[way], MovingFloor(map)[way * 4], "Moving floor", FloorOrder + 1, true, Color.white);
             }
+
+            LayBanks(map);
+        }
+
+        /// <summary>A rim of stones wherever the floor meets a river or ice.</summary>
+        private void LayBanks(DungeonMap map)
+        {
+            int count = 0;
+            void Add(int x, int y, Sprite sprite)
+            {
+                if (count == _banks.Count) _banks.Add(NewRenderer(null, "Bank", FloorOrder + 2));
+                SpriteRenderer view = _banks[count++];
+                view.sprite = sprite;
+                view.color = map.IsIce(x, y) ? IceBank : RiverBank;
+                view.transform.position = map.CentreOf(x, y).ToUnity();
+            }
+
+            bool HasBank(int x, int y) => map.IsIce(x, y) || map.FlowAt(x, y) != System.Numerics.Vector2.Zero && map.Design != null && map.Design.IsRiver;
+            bool IsDry(int x, int y) => IsFloor(map, x, y) && !IsSpecialFloor(map, x, y) && map.FurnitureAt(x, y) != Furniture.Water;
+            for (int y = 1; y < map.Height - 1; y++)
+            for (int x = 1; x < map.Width - 1; x++)
+            {
+                if (!IsFloor(map, x, y) || !HasBank(x, y)) continue;
+                int sides = (IsDry(x, y + 1) ? 1 : 0) + (IsDry(x + 1, y) ? 2 : 0) + (IsDry(x, y - 1) ? 4 : 0) + (IsDry(x - 1, y) ? 8 : 0);
+                if (sides > 0) Add(x, y, _art.Banks[sides - 1]);
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    int dx = corner % 2 == 0 ? -1 : 1, dy = corner < 2 ? 1 : -1;
+                    if (IsDry(x + dx, y + dy) && !IsDry(x + dx, y) && !IsDry(x, y + dy)) Add(x, y, _art.BankCorners[corner]);
+                }
+            }
+
+            Match(_banks, count, null, "Bank", FloorOrder + 2);
         }
 
         private Sprite[] MovingFloor(DungeonMap map) => map.Design != null && map.Design.IsRiver ? _art.River : _art.Belt;
@@ -128,42 +188,86 @@ namespace DungeonCrawlers.Game
                     if (view.enabled) view.sprite = MovingFloor(sim.Map)[way * 4 + frame];
         }
 
-        /// <summary>Many thin slices of light, each as long as the walls allow.</summary>
+        /// <summary>One shape from the lamp to the walls, with soft edges. Its rays end exactly where a wall begins.</summary>
         private void DrawLampLight(CombatSim sim)
         {
             bool shines = sim.Map?.Design != null && sim.Map.Design.HasBeam;
-            if (_sun == null) _sun = NewRenderer(_art.Sun, "Great lamp", FloorOrder + 5);
+            if (_sun == null) BuildLamp();
             _sun.enabled = shines;
             shines &= !sim.IsEscaping;
-            Match(_light, shines ? LightSlices : 0, _art.LightSlice, "Lamp light", GroundOrder + 2);
+            _light.enabled = shines;
             if (!shines) return;
-            float part = sim.Config.BeamDegrees * Mathf.Deg2Rad / LightSlices;
-            float height = _art.LightSlice.bounds.size.y, length = _art.LightSlice.bounds.size.x;
-            for (int i = 0; i < LightSlices; i++)
+            Color color = LampLight;
+            color.a = 0.34f + 0.03f * Mathf.Sin(sim.Time * 5f);
+            Color faded = color;
+            faded.a = 0f;
+            float half = sim.Config.BeamDegrees * 0.5f * Mathf.Deg2Rad;
+            _lightPoints.Clear();
+            _lightColors.Clear();
+            for (int i = 0; i <= LightRays; i++)
             {
-                float angle = sim.BeamAngle + (i - (LightSlices - 1) * 0.5f) * part, reach = LightReach(sim, angle);
-                Transform slice = _light[i].transform;
-                slice.position = Vector3.zero;
-                slice.rotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg);
-                slice.localScale = new Vector3(reach / length, 2f * reach * Mathf.Tan(part * 0.5f) / height, 1f);
-                Color color = LampLight;
-                color.a = 0.34f + 0.04f * Mathf.Sin(sim.Time * 5f + i * 1.7f);
-                _light[i].color = color;
+                float side = i * 2f / LightRays - 1f, angle = sim.BeamAngle + side * half * 1.1f;
+                Vector2 way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                Color ray = Color.Lerp(faded, color, (1f - Mathf.Abs(side)) * 5f);
+                // Each ray has its own point at the lamp, or the soft edges would dim the middle too.
+                _lightPoints.Add(Vector3.zero);
+                _lightColors.Add(ray);
+                _lightPoints.Add(way * LightReach(sim, way));
+                _lightColors.Add(ray);
+            }
+
+            _lightShape.Clear();
+            _lightShape.SetVertices(_lightPoints);
+            _lightShape.SetColors(_lightColors);
+            _lightShape.SetTriangles(_lightCorners, 0);
+        }
+
+        private void BuildLamp()
+        {
+            _sun = NewRenderer(_art.Sun, "Great lamp", FloorOrder + 5);
+            var child = new GameObject("Lamp light");
+            child.transform.SetParent(transform, false);
+            _lightShape = new Mesh { name = "Lamp light" };
+            _lightShape.MarkDynamic();
+            child.AddComponent<MeshFilter>().sharedMesh = _lightShape;
+            _light = child.AddComponent<MeshRenderer>();
+            _light.sharedMaterial = _material;
+            _light.sortingOrder = GroundOrder + 2;
+            for (int i = 0; i < LightRays; i++)
+            {
+                _lightCorners.Add(i * 2);
+                _lightCorners.Add(i * 2 + 1);
+                _lightCorners.Add(i * 2 + 3);
             }
         }
 
-        private static float LightReach(CombatSim sim, float angle)
+        /// <summary>Goes from cell to cell until the first one that isn't floor.</summary>
+        private static float LightReach(CombatSim sim, Vector2 way)
         {
-            const float step = 0.25f;
             DungeonMap map = sim.Map;
-            var way = new System.Numerics.Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            for (float at = 1f; at < sim.Config.BeamReach; at += step)
+            float startX = -map.Corner.X, startY = -map.Corner.Y, at = 0f;
+            int x = Mathf.FloorToInt(startX), y = Mathf.FloorToInt(startY), stepX = way.x < 0f ? -1 : 1, stepY = way.y < 0f ? -1 : 1;
+            float perX = 1f / Mathf.Max(1e-5f, Mathf.Abs(way.x)), perY = 1f / Mathf.Max(1e-5f, Mathf.Abs(way.y));
+            float nextX = (stepX > 0 ? x + 1 - startX : startX - x) * perX, nextY = (stepY > 0 ? y + 1 - startY : startY - y) * perY;
+            while (at < sim.Config.BeamReach)
             {
-                System.Numerics.Vector2 cell = way * at - map.Corner;
-                if (!map.IsFloor((int)cell.X, (int)cell.Y)) return at;
+                if (nextX < nextY)
+                {
+                    at = nextX;
+                    nextX += perX;
+                    x += stepX;
+                }
+                else
+                {
+                    at = nextY;
+                    nextY += perY;
+                    y += stepY;
+                }
+
+                if (!map.IsFloor(x, y)) break;
             }
 
-            return sim.Config.BeamReach;
+            return Mathf.Min(at, sim.Config.BeamReach);
         }
 
         /// <returns>False if the event is about something else.</returns>

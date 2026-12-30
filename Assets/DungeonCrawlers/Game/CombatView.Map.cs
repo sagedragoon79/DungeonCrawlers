@@ -115,7 +115,7 @@ namespace DungeonCrawlers.Game
             DrawDesign(sim);
             if (isOneRoom)
             {
-                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _shoreCorners, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows, _iceFloor, _movingFloor[0], _movingFloor[1], _movingFloor[2], _movingFloor[3] })
+                foreach (List<SpriteRenderer> pool in new[] { _rock, _faces, _tops, _rims, _shadows, _basins, _shoreCorners, _furniture, _doors, _padlocks, _wallCracks, _gates, _decals, _lamps, _lampGlows, _iceFloor, _banks, _movingFloor[0], _movingFloor[1], _movingFloor[2], _movingFloor[3] })
                     Match(pool, 0, null, "", 0);
                 return;
             }

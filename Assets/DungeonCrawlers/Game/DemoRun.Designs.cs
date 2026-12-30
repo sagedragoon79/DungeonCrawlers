@@ -59,13 +59,28 @@ namespace DungeonCrawlers.Game
             }
             else if (device != null)
             {
+                // A torch is fed by coming near, and has to burn down a little first.
+                bool isFire = device.Kind == DeviceKind.Brazier;
+                if (isFire)
+                {
+                    yield return WalkTo(device.Position, () => DistanceTo(sim, device.Position) < 3.5f);
+                    _spot = sim.PartyPosition;
+                    yield return Wait(8f);
+                    _spot = null;
+                    yield return Capture(picture);
+                }
+
                 yield return WalkTo(device.Position, () => DistanceTo(sim, device.Position) < 1.5f);
                 _spot = device.Position;
-                yield return Wait(6f, () => device.Progress > 0.5f);
-                yield return Capture(picture);
+                if (!isFire)
+                {
+                    yield return Wait(6f, () => device.Progress > 0.5f);
+                    yield return Capture(picture);
+                }
+
                 yield return Wait(8f, () => device.IsOpen);
                 // The camera needs a moment, and so does a cannon.
-                yield return Wait(device.Kind == DeviceKind.Lever ? 3f : 0.4f, () => map.FireHalls.Any(h => h.Front > h.Length * 0.12f));
+                yield return Wait(device.Kind == DeviceKind.Lever ? 3f : 0.4f, () => map.FireHalls.Any(h => h.Front > 4.5f));
                 _spot = null;
                 yield return Capture(picture + "Used");
                 yield break;

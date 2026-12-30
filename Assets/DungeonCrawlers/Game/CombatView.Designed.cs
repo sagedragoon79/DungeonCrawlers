@@ -46,6 +46,7 @@ namespace DungeonCrawlers.Game
                 _tombs[i].sprite = _art.Tomb[tomb.IsOpen ? 1 : 0];
                 _tombs[i].transform.position = position - new Vector2(0f, 0.7f);
                 _tombs[i].sortingOrder = OrderFor(position);
+                ShowHeroesBehind(_tombs[i], _tombs[i].color.a, sim, position.y);
                 if (!tomb.IsOpen && tomb.Progress > 0f) DrawWork(position + new Vector2(0f, 1.6f), tomb.Progress);
             }
         }
@@ -185,6 +186,8 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>The water creeps over the stones of a path before it takes them.</summary>
+        private readonly HashSet<Vector2Int> _wetCells = new HashSet<Vector2Int>();
+
         private void DrawTides(CombatSim sim)
         {
             int count = 0;
@@ -192,18 +195,38 @@ namespace DungeonCrawlers.Game
                 foreach (Causeway causeway in sim.Map.Causeways)
                 {
                     if (!causeway.IsSinking || causeway.IsGone) continue;
+                    _wetCells.Clear();
+                    // The lake around it takes part, or its old rim would leave gaps at the corners.
                     foreach (System.Numerics.Vector2 stone in sim.Map.StonesOf(causeway))
                     {
-                        if (count == _tides.Count) _tides.Add(NewRenderer(null, "Tide", FloorOrder + 3));
-                        SpriteRenderer tide = _tides[count++];
                         System.Numerics.Vector2 cell = stone - sim.Map.Corner;
-                        int x = (int)cell.X, y = (int)cell.Y;
-                        bool Goes(int dx, int dy) => sim.Map.FurnitureAt(x + dx, y + dy) == Furniture.Water || causeway.Covers(sim.Map, x + dx, y + dy);
-                        // The same shore as around a lake, still shallow enough to see the stones.
-                        tide.sprite = _art.Furniture[(int)Furniture.Water][(Goes(0, 1) ? 0 : 1) + (Goes(1, 0) ? 0 : 2) + (Goes(0, -1) ? 0 : 4) + (Goes(-1, 0) ? 0 : 8)];
-                        tide.transform.position = stone.ToUnity();
-                        var color = new Color(1f, 1f, 1f, 0.55f + 0.15f * Mathf.Sin(sim.Time * 3f));
-                        tide.color = color;
+                        for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                            if (IsWet((int)cell.X + dx, (int)cell.Y + dy)) _wetCells.Add(new Vector2Int((int)cell.X + dx, (int)cell.Y + dy));
+                    }
+
+                    bool IsWet(int x, int y) => sim.Map.FurnitureAt(x, y) == Furniture.Water || causeway.Covers(sim.Map, x, y);
+                    // The same shore as around a lake, still shallow enough to see the stones.
+                    var color = new Color(1f, 1f, 1f, 0.55f + 0.15f * Mathf.Sin(sim.Time * 3f));
+                    foreach (Vector2Int cell in _wetCells)
+                    {
+                        int x = cell.x, y = cell.y;
+                        AddTide(_art.Furniture[(int)Furniture.Water][(IsWet(x, y + 1) ? 0 : 1) + (IsWet(x + 1, y) ? 0 : 2) + (IsWet(x, y - 1) ? 0 : 4) + (IsWet(x - 1, y) ? 0 : 8)]);
+                        for (int corner = 0; corner < 4; corner++)
+                        {
+                            int dx = corner % 2 == 0 ? -1 : 1, dy = corner < 2 ? 1 : -1;
+                            if (IsWet(x + dx, y) && IsWet(x, y + dy) && !IsWet(x + dx, y + dy)) AddTide(_art.ShoreCorners[(int)Furniture.Water][corner], 1);
+                        }
+
+                        void AddTide(Sprite sprite, int above = 0)
+                        {
+                            if (count == _tides.Count) _tides.Add(NewRenderer(null, "Tide"));
+                            SpriteRenderer tide = _tides[count++];
+                            tide.sprite = sprite;
+                            tide.sortingOrder = FloorOrder + 3 + above;
+                            tide.transform.position = sim.Map.CentreOf(x, y).ToUnity();
+                            tide.color = color;
+                        }
                     }
                 }
 
