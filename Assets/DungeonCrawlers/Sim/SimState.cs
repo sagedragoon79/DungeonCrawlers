@@ -192,6 +192,12 @@ namespace DungeonCrawlers.Sim
         WindUp,
         Dash,
 
+        /// <summary>In the air. <see cref="Enemy.DashDirection"/> is its speed.</summary>
+        Leap,
+
+        /// <summary>Turned to stone.</summary>
+        Stone,
+
         /// <summary>The Gravewarden's scythe is stuck in the floor for a moment.</summary>
         Spent
     }
@@ -217,6 +223,9 @@ namespace DungeonCrawlers.Sim
         public float ActionTime;
         public Vector2 DashDirection;
 
+        /// <summary>A Cantor's song shields it until this moment of the run.</summary>
+        internal float WardedUntil;
+
         public float FreezeTime;
         public float BurnTime;
 
@@ -238,7 +247,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>It died under a curse, which has burst since.</summary>
         internal bool WasCursed;
 
-        /// <summary>A Wraith that was a soul. It is worth little and leaves no soul of its own.</summary>
+        /// <summary>A Wraith that was a soul, or an armor that stood up again. It is worth little and leaves nothing behind.</summary>
         public bool IsRisen;
 
         /// <summary>Sent by a waking dungeon. Drops coins and a boost.</summary>
@@ -309,6 +318,9 @@ namespace DungeonCrawlers.Sim
         internal HurtBy Source;
         public DamageKind Kind;
 
+        /// <summary>Radians per second it can turn after the nearest hero.</summary>
+        public float Turn;
+
         /// <summary>One bit for each hero it has hit.</summary>
         internal int HeroesHit;
     }
@@ -349,6 +361,9 @@ namespace DungeonCrawlers.Sim
 
         internal HurtBy Source;
         public DamageKind Kind;
+
+        /// <summary>One more than the id of the enemy whose death puts an end to it, or 0.</summary>
+        internal int Owner;
 
         /// <summary>Falls from the sky and hurts enemies too.</summary>
         public bool IsStar;
@@ -411,7 +426,19 @@ namespace DungeonCrawlers.Sim
         Dive,
 
         /// <summary>About to burst out of the floor where it is.</summary>
-        Surface
+        Surface,
+
+        /// <summary>Screams in waves. <see cref="CombatSim.BossAim"/> points to the gap in the next one.</summary>
+        Shriek,
+
+        /// <summary>Fire from its mouth goes across the hall.</summary>
+        Breathes,
+
+        /// <summary>Draws the party in.</summary>
+        Gulp,
+
+        /// <summary>Calls light down, wave after wave.</summary>
+        Judges
     }
 
     public enum SimEventType
@@ -518,6 +545,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Radius is the boss's own.</summary>
         BossDazed,
         BossDived,
+
+        /// <summary>Direction points to the gap in the first ring of shots.</summary>
+        BossWarnShriek,
+
+        /// <summary>One ring of shots flies off, with a gap in this direction.</summary>
+        BossShrieked,
+
+        /// <summary>Radius is how far the pull reaches.</summary>
+        BossInhaled,
+        BossGulped,
         BossSurfaced,
         EggLaid,
         EggHatched,
@@ -548,8 +585,16 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>An attack set off a rune. Subject is the <see cref="RuneKind"/>.</summary>
         RuneReleased,
+
+        /// <summary>Subject is the <see cref="DamageKind"/>.</summary>
         Eruption,
         EnemiesHealed,
+
+        /// <summary>A Banshee has wailed.</summary>
+        EnemyWailed,
+
+        /// <summary>A heap of armor stood up again.</summary>
+        ArmorRose,
 
         /// <summary>Subject is the index of the chest.</summary>
         ChestAppeared,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace DungeonCrawlers.Sim
@@ -34,10 +35,18 @@ namespace DungeonCrawlers.Sim
         public readonly IReadOnlyList<DamageKind> Weak;
         public readonly IReadOnlyList<DamageKind> Tough;
 
+        /// <summary>Joins the others from <see cref="NewcomerDepth"/> on, and the second one from <see cref="StrangerDepth"/>.</summary>
+        public readonly IReadOnlyList<SpawnRule> Deeper;
+        public const int NewcomerDepth = 6;
+        public const int StrangerDepth = 16;
+
+        /// <summary>That many more lie around a key from <see cref="StrangerDepth"/> on.</summary>
+        private const int MoreSleepers = 4;
+
         private readonly Action<SimConfig> _change;
 
         private Dungeon(DungeonKind kind, string name, string hint, DamageKind element, DamageKind[] weak, DamageKind[] tough,
-            Action<SimConfig> change, params DungeonBoss[] bosses)
+            SpawnRule newcomer, SpawnRule stranger, Action<SimConfig> change, params DungeonBoss[] bosses)
         {
             Kind = kind;
             Name = name;
@@ -46,24 +55,27 @@ namespace DungeonCrawlers.Sim
             Element = element;
             Weak = weak;
             Tough = tough;
+            Deeper = new[] { newcomer, stranger };
             _change = change;
         }
 
         /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it only adds the hallways.</summary>
         public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt",
             "Halls full of undead, and a locked treasury",
-            DamageKind.Shadow, new[] { DamageKind.Holy }, new[] { DamageKind.Poison, DamageKind.Shadow }, config =>
+            DamageKind.Shadow, new[] { DamageKind.Holy }, new[] { DamageKind.Poison, DamageKind.Shadow },
+            new SpawnRule(EnemyType.Ghoul, 2, 2.5f), new SpawnRule(EnemyType.Banshee, 3, 1.5f), config =>
             {
                 config.Map = new MapPlan { SpecialRooms = SpecialRoom.For(DungeonKind.Crypt) };
                 config.PillarCount = 3;
-            }, DungeonBoss.BoneKing);
+            }, DungeonBoss.BoneKing, DungeonBoss.HeadlessRider);
 
         /// <summary>Indexed by <see cref="DungeonKind"/>.</summary>
         public static readonly IReadOnlyList<Dungeon> All = new[]
         {
             Crypt,
             new Dungeon(DungeonKind.Caverns, "Spider Caverns", "Swarms, and webs that slow you",
-            DamageKind.Poison, new[] { DamageKind.Poison, DamageKind.Shadow }, Array.Empty<DamageKind>(), config =>
+            DamageKind.Poison, new[] { DamageKind.Poison, DamageKind.Shadow }, Array.Empty<DamageKind>(),
+            new SpawnRule(EnemyType.BroodCarrier, 2, 1.2f), new SpawnRule(EnemyType.Leaper, 3, 2f), config =>
             {
                 config.Map = new MapPlan
                 {
@@ -82,9 +94,10 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Hatching;
                 config.EscapeDangerSeconds = 2f;
-            }, DungeonBoss.Broodmother),
+            }, DungeonBoss.Broodmother, DungeonBoss.NightShrieker),
             new Dungeon(DungeonKind.Forge, "The Ember Forge", "The floor erupts, so keep moving",
-            DamageKind.Fire, new[] { DamageKind.Frost }, new[] { DamageKind.Fire }, config =>
+            DamageKind.Fire, new[] { DamageKind.Frost }, new[] { DamageKind.Fire },
+            new SpawnRule(EnemyType.Salamander, 2, 1.1f), new SpawnRule(EnemyType.HollowArmor, 3, 1.2f), config =>
             {
                 config.Map = new MapPlan
                 {
@@ -105,9 +118,10 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Cracks;
                 config.EscapeDangerSeconds = 1.5f;
-            }, DungeonBoss.CinderGolem),
+            }, DungeonBoss.CinderGolem, DungeonBoss.EmberDrake),
             new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "Poison pools and charging boars",
-            DamageKind.Poison, new[] { DamageKind.Fire }, new[] { DamageKind.Holy }, config =>
+            DamageKind.Poison, new[] { DamageKind.Fire }, new[] { DamageKind.Holy },
+            new SpawnRule(EnemyType.BileToad, 2, 0.7f), new SpawnRule(EnemyType.Wisp, 3, 1.2f), config =>
             {
                 config.Map = new MapPlan
                 {
@@ -126,9 +140,10 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Flood;
                 config.EscapeDangerSeconds = 0.8f;
-            }, DungeonBoss.MireQueen),
+            }, DungeonBoss.MireQueen, DungeonBoss.HungryBloom),
             new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "Necromancers raise the dead",
-            DamageKind.Frost, new[] { DamageKind.Holy }, new[] { DamageKind.Frost }, config =>
+            DamageKind.Frost, new[] { DamageKind.Holy }, new[] { DamageKind.Frost },
+            new SpawnRule(EnemyType.Gargoyle, 2, 2.2f), new SpawnRule(EnemyType.Cantor, 3, 0.8f), config =>
             {
                 config.Map = new MapPlan
                 {
@@ -147,7 +162,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Volleys;
                 config.EscapeDangerSeconds = 2.2f;
-            }, DungeonBoss.PaleLich)
+            }, DungeonBoss.PaleLich, DungeonBoss.FallenSeraph)
         };
 
         /// <summary>The boss is the one <see cref="SimConfig.BossIndex"/> asks for, so set that first.</summary>
@@ -156,7 +171,16 @@ namespace DungeonCrawlers.Sim
             config.Dungeon = this;
             config.BossKind = Element;
             _change(config);
+            Deepen(config);
             config.BossHere.ApplyTo(config);
+        }
+
+        private void Deepen(SimConfig config)
+        {
+            if (config.Depth < NewcomerDepth) return;
+            bool isStrange = config.Depth >= StrangerDepth;
+            config.Spawns = config.Spawns.Concat(Deeper.Take(isStrange ? 2 : 1)).ToArray();
+            if (isStrange) config.Map.Sleepers += MoreSleepers;
         }
 
         /// <summary>
@@ -165,7 +189,7 @@ namespace DungeonCrawlers.Sim
         /// </summary>
         public void ReplaceIn(SimConfig config)
         {
-            var fresh = new SimConfig { BossIndex = config.BossIndex };
+            var fresh = new SimConfig { BossIndex = config.BossIndex, Depth = config.Depth };
             ApplyTo(fresh);
             config.Dungeon = this;
             config.Map = fresh.Map;

@@ -23,6 +23,11 @@ namespace DungeonCrawlers.Sim
         private float _bossTimer;
         private int _bossTurn;
         private Vector2 _bossAim = Vector2.UnitX;
+        private Vector2 _judgedSpot;
+        private float _shriekTurn;
+
+        /// <summary>Way to go before a galloping boss leaves the next fire.</summary>
+        private float _nextHoof;
         private readonly bool[] _hitByCharge = new bool[PartySize];
 
         public BossAction BossAction { get; private set; }
@@ -49,8 +54,19 @@ namespace DungeonCrawlers.Sim
             }
         }
 
+        /// <summary>How long the boss warns of its attack this time.</summary>
+        public float BossWarning { get; private set; }
+
+        /// <summary>Waves of an attack that comes in several, and rides of a gallop, that are still to come.</summary>
+        public int BossWavesLeft { get; private set; }
+
+        /// <summary>The boss is in the middle of several charges.</summary>
+        public bool BossGallops { get; private set; }
+
         private void ResetBoss()
         {
+            BossGallops = false;
+            BossWavesLeft = 0;
             BossIsEnraged = BossHasChanged = false;
             BossAction = BossAction.Chase;
             LanternCount = 0;
@@ -106,12 +122,34 @@ namespace DungeonCrawlers.Sim
                     if (_bossTimer > 0f) return true;
                     BossAction = BossAction.Charge;
                     _bossTimer = Config.BossChargeSeconds;
+                    _nextHoof = 0f;
                     Array.Clear(_hitByCharge, 0, PartySize);
                     Emit(SimEventType.BossCharged, boss.Position, _bossAim, boss.Radius, boss.Id);
                     return true;
 
                 case BossAction.Charge:
-                    Charge(ref boss);
+                    Charge(ref boss, target);
+                    return true;
+
+                case BossAction.Shriek:
+                    if (_bossTimer > 0f) return true;
+                    Shriek(boss);
+                    return true;
+
+                case BossAction.Breathes:
+                    if (_bossTimer <= 0f) Daze(boss, Config.BossDazedSeconds);
+                    return true;
+
+                case BossAction.Gulp:
+                    if (_bossTimer > 0f) return true;
+                    Emit(SimEventType.BossGulped, boss.Position, Vector2.Zero, Config.GulpRadius, boss.Id);
+                    ReturnToChase();
+                    return true;
+
+                case BossAction.Judges:
+                    if (_bossTimer > 0f) return true;
+                    if (--BossWavesLeft > 0) Judge();
+                    else ReturnToChase();
                     return true;
 
                 case BossAction.WarnFan:
@@ -164,7 +202,7 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private void Charge(ref Enemy boss)
+        private void Charge(ref Enemy boss, Hero target)
         {
             Vector2 from = boss.Position;
             float stride = Config.BossChargeSpeed * StepSeconds;
@@ -176,8 +214,106 @@ namespace DungeonCrawlers.Sim
                 HurtHero(i, Config.BossChargeDamage * Config.MarkedDamageScale, HurtBy.BossCharge, DamageKind.Physical);
             }
 
-            if (Vector2.Dot(boss.Position - from, _bossAim) < stride * CrashShare) Daze(boss, Config.BossDazedSeconds);
-            else if (_bossTimer <= 0f) ReturnToChase();
+            if (BossGallops) LeaveFire(from);
+            bool crashed = Vector2.Dot(boss.Position - from, _bossAim) < stride * CrashShare;
+            if (!crashed && _bossTimer > 0f) return;
+            if (BossGallops && --BossWavesLeft > 0)
+            {
+                _bossAim = DirectionTo(boss.Position, target.Position);
+                WarnCharge(boss, Config.GallopTurnSeconds);
+                return;
+            }
+
+            // The last ride leaves even a horse out of breath.
+            if (crashed || BossGallops) Daze(boss, Config.BossDazedSeconds);
+            else ReturnToChase();
+            BossGallops = false;
+        }
+
+        private void WarnCharge(in Enemy boss, float seconds)
+        {
+            BossAction = BossAction.WarnCharge;
+            _bossTimer = BossWarning = seconds;
+            Emit(SimEventType.BossWarnCharge, boss.Position, _bossAim, Config.BossChargeSpeed * Config.BossChargeSeconds, boss.Id);
+        }
+
+        /// <summary>Where the hooves were, fire breaks out a moment later.</summary>
+        private void LeaveFire(Vector2 hooves)
+        {
+            _nextHoof -= Config.BossChargeSpeed * StepSeconds;
+            if (_nextHoof > 0f) return;
+            _nextHoof = Config.GallopFireRadius * 2f;
+            AddEruption(hooves, Config.GallopFireRadius, Config.GallopFireDamage, Config.GallopFireSeconds, HurtBy.BossArea, Config.BossKind);
+        }
+
+        /// <summary>Shots in all directions but one. The gap then moves on, and the party has to go with it.</summary>
+        private void Shriek(in Enemy boss)
+        {
+            float gap = MathF.Atan2(_bossAim.Y, _bossAim.X), half = Config.ShriekGapDegrees * 0.5f * MathF.PI / 180f;
+            for (int i = 0; i < Config.ShriekShots; i++)
+                BossShoots(boss, gap + half + (MathF.PI * 2f - half * 2f) * i / (Config.ShriekShots - 1f));
+            Emit(SimEventType.BossShrieked, boss.Position, _bossAim, boss.Radius, boss.Id);
+            if (--BossWavesLeft <= 0)
+            {
+                ReturnToChase();
+                return;
+            }
+
+            _bossAim = Turned(_bossAim, _shriekTurn);
+            _bossTimer = BossWarning = Config.ShriekWaveSeconds;
+        }
+
+        private static Vector2 Turned(Vector2 way, float radians)
+        {
+            float sin = MathF.Sin(radians), cos = MathF.Cos(radians);
+            return new Vector2(way.X * cos - way.Y * sin, way.X * sin + way.Y * cos);
+        }
+
+        /// <summary>Fire goes across half of the hall like the hand of a clock. Behind the boss it is safe.</summary>
+        private void Breathe(in Enemy boss)
+        {
+            float side = _random.Next() < 0.5f ? -1f : 1f;
+            float middle = MathF.Atan2(_bossAim.Y, _bossAim.X);
+            for (int step = 0; step < Config.BreathSteps; step++)
+            {
+                float angle = middle + side * (step / (Config.BreathSteps - 1f) - 0.5f) * Config.BreathDegrees * MathF.PI / 180f;
+                for (int i = 0; i < Config.BreathLength; i++)
+                    EruptFrom(boss.Position, angle, Config.Boss.Radius + Config.BreathRadius * (2 * i + 1), Config.BreathRadius, Config.BreathDamage,
+                        Config.BossWarningSeconds + Config.BreathWait * step);
+            }
+        }
+
+        /// <summary>Light falls on every other square around the party, and the next wave on the squares between them.</summary>
+        private void Judge()
+        {
+            _bossTimer = BossWarning = Config.JudgementSeconds;
+            // Squares that stay where they are from wave to wave, so the safe ones are next to the ones that were hit.
+            float size = Config.JudgementRadius * 2f;
+            for (int x = -Config.JudgementColumns; x <= Config.JudgementColumns; x++)
+            for (int y = -Config.JudgementRows; y <= Config.JudgementRows; y++)
+            {
+                // The first wave starts with the square under the party.
+                if (((x + y + Config.JudgementWaves - BossWavesLeft) & 1) != 0) continue;
+                Vector2 point = _judgedSpot + new Vector2(x, y) * size;
+                if (IsOutside(point) || IsInPillar(point)) continue;
+                AddEruption(point, Config.JudgementRadius, Config.JudgementDamage, Config.JudgementSeconds, HurtBy.BossArea, Config.BossKind);
+            }
+        }
+
+        /// <summary>How fast the party slides towards a boss that breathes in.</summary>
+        private Vector2 PullOfBoss()
+        {
+            if (BossAction != BossAction.Gulp) return Vector2.Zero;
+            for (int i = 0; i < EnemyCount; i++)
+            {
+                if (_enemies[i].Type != EnemyType.Boss) continue;
+                if (_enemies[i].FreezeTime > 0f || _enemies[i].StopTime > 0f || !Sees(_enemies[i].Position, PartyPosition)) break;
+                Vector2 way = _enemies[i].Position - PartyPosition;
+                float distance = way.Length();
+                return distance < 0.5f || distance > Config.GulpReach ? Vector2.Zero : way / distance * Config.GulpPull;
+            }
+
+            return Vector2.Zero;
         }
 
         private void Daze(in Enemy boss, float seconds)
@@ -199,11 +335,12 @@ namespace DungeonCrawlers.Sim
         }
 
         private static bool HappensAround(BossMove move) =>
-            move == BossMove.Rings || move == BossMove.FireLines || move == BossMove.Eggs || move == BossMove.Lanterns;
+            move == BossMove.Rings || move == BossMove.FireLines || move == BossMove.Eggs || move == BossMove.Lanterns ||
+            move == BossMove.Shriek || move == BossMove.Breath || move == BossMove.Gulp;
 
         private void StartBossAttack(ref Enemy boss, Hero target)
         {
-            _bossTimer = Config.BossWarningSeconds;
+            _bossTimer = BossWarning = Config.BossWarningSeconds;
             // Aimed attacks keep the direction they start with, so moving during the warning dodges them.
             _bossAim = DirectionTo(boss.Position, target.Position);
             switch (NextBossMove(Vector2.Distance(boss.Position, target.Position)))
@@ -214,9 +351,45 @@ namespace DungeonCrawlers.Sim
                     break;
 
                 case BossMove.Charge:
-                    BossAction = BossAction.WarnCharge;
-                    Emit(SimEventType.BossWarnCharge, boss.Position, _bossAim,
-                        Config.BossChargeSpeed * Config.BossChargeSeconds, boss.Id);
+                    WarnCharge(boss, Config.BossWarningSeconds);
+                    break;
+
+                case BossMove.Gallop:
+                    BossGallops = true;
+                    BossWavesLeft = Config.GallopRides;
+                    WarnCharge(boss, Config.BossWarningSeconds);
+                    break;
+
+                case BossMove.Shriek:
+                    BossAction = BossAction.Shriek;
+                    BossWavesLeft = Config.ShriekWaves;
+                    _bossTimer = BossWarning = Config.ShriekWarningSeconds;
+                    _shriekTurn = (_random.Next() < 0.5f ? -1f : 1f) * Config.ShriekTurnDegrees * MathF.PI / 180f;
+                    // Not far from where the party stands, but it has to move.
+                    _bossAim = Turned(_bossAim, _shriekTurn);
+                    Emit(SimEventType.BossWarnShriek, boss.Position, _bossAim, Config.BossFanLength, boss.Id);
+                    break;
+
+                case BossMove.Breath:
+                    Breathe(boss);
+                    Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
+                    BossAction = BossAction.Breathes;
+                    _bossTimer += Config.BreathWait * Config.BreathSteps;
+                    break;
+
+                case BossMove.Gulp:
+                    BossAction = BossAction.Gulp;
+                    _bossTimer = BossWarning = Config.GulpSeconds;
+                    AddEruption(boss.Position, Config.GulpRadius, Config.GulpDamage, Config.GulpSeconds, HurtBy.BossArea, Config.BossKind);
+                    Emit(SimEventType.BossInhaled, boss.Position, Vector2.Zero, Config.GulpReach, boss.Id);
+                    break;
+
+                case BossMove.Judgement:
+                    BossAction = BossAction.Judges;
+                    BossWavesLeft = Config.JudgementWaves;
+                    _judgedSpot = PartyPosition;
+                    Judge();
+                    Emit(SimEventType.BossWarnFloor, boss.Position, Vector2.Zero, boss.Radius, boss.Id);
                     break;
 
                 case BossMove.Fan:
@@ -375,6 +548,14 @@ namespace DungeonCrawlers.Sim
             ref Enemy enemy = ref _enemies[index];
             enemy.ActionTime -= StepSeconds;
             if (enemy.ActionTime > 0f || enemy.Health <= 0f) return;
+            if (enemy.Type == EnemyType.ArmorHeap)
+            {
+                Emit(SimEventType.ArmorRose, enemy.Position, Vector2.Zero, enemy.Radius, enemy.Id);
+                enemy = NewEnemy(EnemyType.HollowArmor, enemy.Position);
+                enemy.IsRisen = true;
+                return;
+            }
+
             if (enemy.Type != EnemyType.Egg)
             {
                 enemy.Health = 0f;

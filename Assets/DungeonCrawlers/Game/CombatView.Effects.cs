@@ -231,12 +231,17 @@ namespace DungeonCrawlers.Game
             Spray(_deathShard, position, 2, 2.6f, isMinor: true);
         }
 
+        private static readonly Color DustWave = new Color(0.85f, 0.75f, 0.6f);
+
         /// <summary>Fire comes up through the floor, or stones fall on it.</summary>
-        private void AddEruption(CombatSim sim, Vector2 position, float radius)
+        private void AddEruption(CombatSim sim, Vector2 position, float radius, DamageKind kind)
         {
             if (AddBossEruption(sim, position, radius)) return;
-            bool isStone = StonesFall(sim);
-            Wave(position, EruptionColor(sim), 0.35f, radius * 0.6f, radius);
+            // A wail has waves of its own.
+            if (Mathf.Approximately(radius, sim.Config.Banshee.WailRadius) && !sim.IsEscaping) return;
+            // Something heavy came down.
+            bool isStone = StonesFall(sim) || kind == DamageKind.Physical;
+            Wave(position, kind == DamageKind.Physical ? DustWave : EruptionColor(sim), 0.35f, radius * 0.6f, radius);
             Fill(Fx.Burst(isStone ? Element.Dust : Element.Fire), position, radius, 4, 0.45f, 0.1f);
             if (isStone) Spray(Fx.StoneShard, position, 7, 4f, 0.6f);
             else Fill(Fx.LavaSpike, position, radius, 5, 0.5f, 0.1f, isStanding: true);

@@ -829,7 +829,7 @@ namespace DungeonCrawlers.Sim
             if (HasBoost(PickupType.Might)) damage *= Config.MightDamage;
             if (enemy.MarkTime > 0f) damage *= Config.MarkedDamage;
             if (IsInTheDark(enemy.Position)) damage *= Config.DarkDamageTaken;
-            damage *= BossOpenness(enemy);
+            damage *= BossOpenness(enemy) * Softness(enemy);
             if (Config.StatsFor(enemy.Type).IsUndead) damage *= stats.HolyDamage;
             if (enemy.IsBig) damage *= stats.BigEnemyDamage;
             if (stats.Rage > 0f) damage *= 1f + stats.Rage * (1f - hero.Health / stats.MaxHealth);

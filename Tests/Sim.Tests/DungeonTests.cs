@@ -12,9 +12,9 @@ namespace DungeonCrawlers.Tests
     {
         private static readonly HeroClass[] Standard = { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
 
-        private static SimConfig ConfigFor(DungeonKind kind, float scale = 1f)
+        private static SimConfig ConfigFor(DungeonKind kind, float scale = 1f, int boss = 0)
         {
-            var config = new SimConfig { EnemyHealthScale = scale, EnemyDamageScale = scale };
+            var config = new SimConfig { EnemyHealthScale = scale, EnemyDamageScale = scale, BossIndex = boss };
             Dungeon.All[(int)kind].ApplyTo(config);
             return config;
         }
@@ -135,9 +135,9 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EveryDungeonSendsAllItsEnemiesAndItsBossUsesAllItsMoves([Values] DungeonKind kind)
+        public void EveryDungeonSendsAllItsEnemiesAndItsBossUsesAllItsMoves([Values] DungeonKind kind, [Values(0, 1)] int boss)
         {
-            SimConfig config = ConfigFor(kind, 1f);
+            SimConfig config = ConfigFor(kind, 1f, boss);
             config.EnemyDamageScale = 0f;
             config.BossSeconds = 110f;
             config.Boss.Health = 1e9f;

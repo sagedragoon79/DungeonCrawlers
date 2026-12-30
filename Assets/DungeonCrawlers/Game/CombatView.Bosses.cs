@@ -65,6 +65,21 @@ namespace DungeonCrawlers.Game
                     Spray(Fx.Leaf, position, 12, 6f, 0.7f);
                     return true;
 
+                case SimEventType.BossShrieked:
+                    for (int i = 1; i <= 3; i++) Wave(position, Faded(Color.white, 0.6f), 0.25f + i * 0.15f, simEvent.Radius, simEvent.Radius + i * 1.6f);
+                    return true;
+
+                case SimEventType.BossInhaled:
+                    // Rings that shrink, because everything goes inward.
+                    for (int i = 1; i <= 3; i++) Wave(position, Faded(Poison, 0.8f), 0.4f + i * 0.2f, simEvent.Radius * i / 3f, 1f);
+                    return true;
+
+                case SimEventType.BossGulped:
+                    Wave(position, Danger, 0.4f, simEvent.Radius, simEvent.Radius * 0.3f);
+                    Circle(Fx.BoneSpike, position, 10, simEvent.Radius * 0.75f, 0.4f);
+                    Fill(Fx.Burst(Element.Nature), position, simEvent.Radius * 0.6f, 5, 0.4f, 0.05f);
+                    return true;
+
                 case SimEventType.EggLaid:
                     Play(Fx.Puff(Element.Nature), position, 0.4f);
                     Spray(Fx.Leaf, position, 2, 2f, isMinor: true);
@@ -103,6 +118,24 @@ namespace DungeonCrawlers.Game
                 return true;
             }
 
+            if (kind == BossType.HeadlessRider && Mathf.Approximately(radius, sim.Config.GallopFireRadius))
+            {
+                Play(Fx.Burst(Element.Shadow), position, 0.4f, isMinor: true);
+                for (int i = 0; i < 4; i++) Stand(Fx.ShadowFlame, position + OnCircle(i * 90f + 45f) * (radius * 0.5f), 0.6f, i * 0.03f);
+                return true;
+            }
+
+            if (kind == BossType.FallenSeraph && Mathf.Approximately(radius, sim.Config.JudgementRadius))
+            {
+                // Up to eighteen at once.
+                Streak(position + new Vector2(0f, 5f), new Vector2(0f, -5f), Element.Holy, 0.3f);
+                Play(Fx.Burst(Element.Holy), position, 0.4f, isMinor: true);
+                for (int i = 0; i < 3; i++) Stand(Fx.HolyFlame, position + OnCircle(i * 120f + 90f) * (radius * 0.55f), 0.5f, i * 0.03f);
+                return true;
+            }
+
+            // The bite has its own picture.
+            if (kind == BossType.HungryBloom && Mathf.Approximately(radius, sim.Config.GulpRadius)) return true;
             if (kind == BossType.MireQueen && Mathf.Approximately(radius, sim.Config.BossSurfaceRadius))
             {
                 Fill(Fx.Burst(Element.Nature), position, radius, 7, 0.5f, 0.12f);
@@ -144,6 +177,11 @@ namespace DungeonCrawlers.Game
                 return;
             }
 
+            if (sim.BossAction == BossAction.Gulp) StirPull(position, sim.Config.GulpReach);
+            if (sim.BossAction == BossAction.Breathes) Play(Fx.Burst(Element.Fire), position + UnityEngine.Random.insideUnitCircle * (radius * 0.3f), 0.35f, order: ParticleOrder);
+            if (sim.BossAction == BossAction.Judges)
+                Rise(Fx.Spark(Element.Holy), position, 2, 0.6f, width: radius);
+
             if (sim.BossAction == BossAction.Dazed)
             {
                 // Stars go around above its head.
@@ -167,14 +205,32 @@ namespace DungeonCrawlers.Game
             {
                 case BossType.BoneKing:
                 case BossType.PaleLich:
+                case BossType.HeadlessRider:
+                case BossType.NightShrieker:
                     Play(Fx.ShadowFlame, foot, 0.5f, order: OrderFor(foot), isMinor: true);
                     break;
+                case BossType.FallenSeraph:
+                    Play(Fx.HolyFlame, foot, 0.5f, order: OrderFor(foot), isMinor: true);
+                    break;
+                case BossType.EmberDrake:
                 case BossType.CinderGolem:
                     Play(Fx.Flame, foot, 0.5f, order: OrderFor(foot), isMinor: true);
                     break;
                 default:
                     Play(Fx.Puff(Element.Nature), foot, 0.5f, velocity: new Vector2(0f, 0.7f), order: OrderFor(foot), isMinor: true);
                     break;
+            }
+        }
+
+        /// <summary>Leaves and dust fly into the boss's mouth from as far as it can pull.</summary>
+        private void StirPull(Vector2 mouth, float reach)
+        {
+            const float seconds = 0.55f;
+            if (_bossAuraTurn % 5 == 0) Wave(mouth, Faded(Poison, 0.7f), seconds, reach * 0.6f, 1f);
+            for (int i = 0; i < 9; i++)
+            {
+                Vector2 way = OnCircle(UnityEngine.Random.Range(0f, 360f)) * (reach * UnityEngine.Random.Range(0.3f, 0.75f));
+                Play(i < 4 ? Fx.Leaf : Fx.Puff(Element.Dust), mouth + way, seconds, velocity: way * (-0.8f / seconds), isMinor: true);
             }
         }
 

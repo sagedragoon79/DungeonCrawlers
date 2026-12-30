@@ -60,6 +60,7 @@ namespace DungeonCrawlers.Game
         private readonly List<SpriteRenderer> _hazardMarks = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _falling = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _dashLanes = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _songs = new List<SpriteRenderer>();
         private SpriteRenderer _bossFill;
         private SpriteRenderer _bossLane;
         private SimEvent _bossAttack;
@@ -79,9 +80,9 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < shots.Length; i++)
             {
                 EnemyShot shot = shots[i];
-                // Only a boss's shots go through heroes.
+                // Only a boss's shots go through heroes. The others are made of whatever they do.
                 Sprite[] frames = shot.Slow > 0f ? _art.Attacks.Web
-                    : shot.Pierces ? _art.Attacks.BossShot(sim.Config.BossHere.Type) : _art.Attacks.Arrow;
+                    : shot.Pierces ? _art.Attacks.BossShot(sim.Config.BossHere.Type) : _art.Attacks.ShotOf(shot.Kind);
                 _enemyShots[i].sprite = Flicker(frames, ShotFramesPerSecond, i);
                 _enemyShots[i].transform.SetPositionAndRotation(
                     Vector2.Lerp(shot.PreviousPosition.ToUnity(), shot.Position.ToUnity(), blend),
@@ -150,7 +151,7 @@ namespace DungeonCrawlers.Game
             if (frames == null || !isMud && StonesFall(sim)) return;
             SpriteRenderer mark = Next(_hazardMarks, ref marks, "Hazard mark", MarkOrder);
             mark.sprite = isMud ? Flicker(frames, 9f) : frames[Mathf.Min((int)(done * frames.Length), frames.Length - 1)];
-            mark.color = isMud ? Faded(MudRipple, 0.8f) : IsBoneRing(sim, hazard.Radius) ? BoneCracks : GlowingCracks;
+            mark.color = isMud ? Faded(MudRipple, 0.8f) : IsBoneRing(sim, hazard.Radius) || hazard.Kind == DamageKind.Physical ? BoneCracks : GlowingCracks;
             mark.transform.position = hazard.Position.ToUnity();
         }
 
@@ -161,7 +162,7 @@ namespace DungeonCrawlers.Game
         /// <summary>Rocks from the ceiling and the fireballs of imps are seen on their way down.</summary>
         private void DrawFalling(CombatSim sim, in Hazard hazard, ref int falling)
         {
-            if (hazard.Type != HazardType.Eruption || hazard.Warning > FallSeconds) return;
+            if (hazard.Type != HazardType.Eruption || hazard.Warning > FallSeconds || hazard.Kind == DamageKind.Physical) return;
             bool isRock = StonesFall(sim);
             if (!isRock && !Mathf.Approximately(hazard.Radius, sim.Config.Imp.LobRadius)) return;
             SpriteRenderer view = Next(_falling, ref falling, "Falling", FallingOrder);
@@ -202,6 +203,13 @@ namespace DungeonCrawlers.Game
             bool burst = sim.BossAction == BossAction.WarnBurst || sim.BossAction == BossAction.Spiral;
             bool fan = sim.BossAction == BossAction.WarnFan;
             bool charge = sim.BossAction == BossAction.WarnCharge;
+            if (sim.BossAction == BossAction.Shriek && !sim.IsOver)
+            {
+                _bossWarning.enabled = _bossFill.enabled = _bossLane.enabled = false;
+                DrawShriek(sim);
+                return;
+            }
+
             _bossWarning.enabled = _bossFill.enabled = (burst || charge || fan) && !sim.IsOver;
             _bossLane.enabled = charge && !sim.IsOver;
             foreach (SpriteRenderer edge in _bossEdges) edge.enabled = false;
@@ -209,7 +217,7 @@ namespace DungeonCrawlers.Game
             // Lanes lie above every other mark, circles and cones among them.
             _bossWarning.sortingOrder = _bossFill.sortingOrder = charge ? LaneOrder : GroundOrder + 4;
 
-            float done = Mathf.Clamp01((_time - _bossAttackAt) / sim.Config.BossWarningSeconds);
+            float done = Mathf.Clamp01((_time - _bossAttackAt) / sim.BossWarning);
             Color color = Danger;
             color.a = (charge ? 0.5f : 0.3f) + 0.08f * Mathf.Sin(Time.time * 25f);
             _bossWarning.color = _bossFill.color = color;
@@ -244,6 +252,25 @@ namespace DungeonCrawlers.Game
             DrawLane(_bossLane, _art.Attacks.Lane, middle, rotation, radius, width);
             _bossLane.color = LaneArrows;
             DrawLaneEdges(middle, direction, rotation, radius, width, color);
+        }
+
+        /// <summary>Four cones cover everything around the boss but the gap the party has to be in.</summary>
+        private void DrawShriek(CombatSim sim)
+        {
+            Vector2 position = _bossAttack.Position.ToUnity();
+            float gap = Degrees(sim.BossAim.ToUnity()), wide = sim.Config.BossFanDegrees, radius = _bossAttack.Radius;
+            float first = gap + (sim.Config.ShriekGapDegrees + wide) * 0.5f, last = gap + 360f - (sim.Config.ShriekGapDegrees + wide) * 0.5f;
+            Color color = Danger;
+            color.a = 0.34f + 0.1f * Mathf.Sin(Time.time * 25f);
+            for (int i = 0; i < _bossEdges.Length; i++)
+            {
+                _bossEdges[i].enabled = true;
+                _bossEdges[i].sortingOrder = GroundOrder + 4;
+                _bossEdges[i].color = color;
+                Place(_bossEdges[i], _art.Cone, position, Quaternion.Euler(0f, 0f, Mathf.Lerp(first, last, i / (_bossEdges.Length - 1f))), radius, radius);
+            }
+
+            GatherPower(sim, position, 0.5f);
         }
 
         private void Place(SpriteRenderer area, Sprite shape, Vector2 position, Quaternion rotation, float fullRadius, float radius)
@@ -295,8 +322,12 @@ namespace DungeonCrawlers.Game
         {
             switch (kind)
             {
-                case BossType.Broodmother: return Element.Smoke;
+                case BossType.Broodmother:
+                case BossType.NightShrieker: return Element.Smoke;
+                case BossType.FallenSeraph: return Element.Holy;
+                case BossType.EmberDrake:
                 case BossType.CinderGolem: return Element.Fire;
+                case BossType.HungryBloom:
                 case BossType.MireQueen: return Element.Nature;
                 case BossType.PaleLich: return Element.Shadow;
                 default: return Element.Bone;
@@ -332,6 +363,22 @@ namespace DungeonCrawlers.Game
 
             Wave(position, Color.Lerp(Danger, Color.white, 0.3f), 0.3f, radius, radius * 2f);
             Circle(Fx.Burst(element), position, 6, radius, 0.35f, 0f);
+        }
+
+        /// <summary>Up in an arc, while its place on the floor moves on in a line.</summary>
+        private static Vector2 LeapHeight(CombatSim sim, in Enemy enemy) =>
+            new Vector2(0f, 1.3f * Mathf.Sin(Mathf.Clamp01(enemy.ActionTime / sim.Config.LeapSeconds) * Mathf.PI));
+
+        /// <summary>How far a song shields others.</summary>
+        private void DrawSong(Vector2 position, float reach, ref int songs)
+        {
+            SpriteRenderer ring = Next(_songs, ref songs, "Song", GroundOrder + 2);
+            ring.sprite = Fx.Wave(reach, out float stretch, out _);
+            ring.color = Faded(UiKit.Gold, 0.4f + 0.15f * Mathf.Sin(_time * 4f));
+            ring.transform.position = position;
+            ring.transform.localScale = Vector3.one * stretch;
+            if (UnityEngine.Random.value < _frameSeconds / 0.3f)
+                Rise(_note, position + OnCircle(UnityEngine.Random.Range(0f, 360f)) * (reach * 0.5f), 1, 0.8f, UiKit.Gold);
         }
 
         /// <summary>Whoever strikes jumps at the hero, and whoever shoots is pushed back a little.</summary>

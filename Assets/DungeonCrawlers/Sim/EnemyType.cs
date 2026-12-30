@@ -47,6 +47,41 @@ namespace DungeonCrawlers.Sim
         /// <summary>Raises skeletons from a distance.</summary>
         Necromancer,
 
+        // These wait deeper down. See Dungeon.Deeper.
+
+        /// <summary>Goes into a frenzy once it is badly hurt.</summary>
+        Ghoul,
+
+        /// <summary>Stops to wail, which hurts everybody around it. It falls silent when it dies.</summary>
+        Banshee,
+
+        /// <summary>Its young jump off when it dies.</summary>
+        BroodCarrier,
+
+        /// <summary>Jumps on the spot where a hero stands.</summary>
+        Leaper,
+
+        /// <summary>Spits three flames at once.</summary>
+        Salamander,
+
+        /// <summary>Falls to pieces when it is beaten. See <see cref="ArmorHeap"/>.</summary>
+        HollowArmor,
+
+        /// <summary>Stands up again unless it is smashed in time.</summary>
+        ArmorHeap,
+
+        /// <summary>Spits poison that stays on the floor.</summary>
+        BileToad,
+
+        /// <summary>Its lights turn after the hero they fly at.</summary>
+        Wisp,
+
+        /// <summary>Dives at heroes, then turns to stone for a moment and hardly feels anything.</summary>
+        Gargoyle,
+
+        /// <summary>Its song shields the enemies around it, but no Cantor.</summary>
+        Cantor,
+
         /// <summary>Hunts a party that lingers after the boss is dead. Drifts through pillars.</summary>
         Gravewarden,
 
@@ -138,6 +173,21 @@ namespace DungeonCrawlers.Sim
         Dive,
 
         /// <summary>Hides behind lanterns that have to be broken.</summary>
-        Lanterns
+        Lanterns,
+
+        /// <summary>Several charges in a row, each aimed anew, which leave fire behind.</summary>
+        Gallop,
+
+        /// <summary>Rings of shots with one gap, which moves on from ring to ring.</summary>
+        Shriek,
+
+        /// <summary>Breathes fire from one side to the other.</summary>
+        Breath,
+
+        /// <summary>Draws the party in and bites whoever is close at the end.</summary>
+        Gulp,
+
+        /// <summary>Light falls on every other square, then on those in between.</summary>
+        Judgement
     }
 }

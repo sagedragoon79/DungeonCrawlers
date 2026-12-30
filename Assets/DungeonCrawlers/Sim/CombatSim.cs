@@ -179,7 +179,7 @@ namespace DungeonCrawlers.Sim
             // Walking straight at a pillar would otherwise stop the party until the player steers around it.
             Vector2 around = AroundPillars(PartyPosition, move, 1f);
             if (around != move) move = around * move.Length();
-            PartyPosition = ClampToRoom(PartyPosition + move * speed * StepSeconds, 1f);
+            PartyPosition = ClampToRoom(PartyPosition + (move * speed + PullOfBoss()) * StepSeconds, 1f);
             _trail.Record(PartyPosition);
 
             // The front row turns toward the horde rather than the stick, so retreating keeps the
