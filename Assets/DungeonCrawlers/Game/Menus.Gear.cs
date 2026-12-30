@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The first page of the blacksmith: what a hero wears, the bag of the party, and the smith's work on items.
+    // The first page of the blacksmith: what a hero wears, what the bag has for them, and the smith's work on items.
     public sealed partial class Menus
     {
         private const int BagRows = 4;
@@ -16,11 +16,13 @@ namespace DungeonCrawlers.Game
 
         // The hero stands in the middle, with a square for every place around them. The bag takes the place of all that once a
         // square is pressed, so everything stays big enough for a thumb on a phone.
-        private const float DollWidth = 330f;
-        private const float DollTop = -224f;
-        private const float SquareSize = 82f;
-        private const float SquareStep = 87.5f;
-        private const float RowStep = 91f;
+        private const float DollWidth = 346f;
+        private const float DollTop = SmithTop;
+        private const float SquareSize = 86f;
+        private const float SquareStep = 97.5f;
+        private const float RowStep = 81.5f;
+        private const float WorkStep = 89f;
+        private const float ButtonHeight = 72f;
         private const float ItemWidth = SmithWidth - DollWidth - 8f;
 
         /// <summary>The columns beside the hero, from top to bottom. What is in the hands goes below the hero.</summary>
@@ -71,16 +73,10 @@ namespace DungeonCrawlers.Game
         private Button _wear;
         private Button _sell;
         private Button _disenchant;
-        private Button _reforge;
-        private Button _reroll;
+        private Button _improve;
         private Button _lock;
-        private Button _leaning;
         private Button _outfit;
         private Button _dressHero;
-        private Button _wearBest;
-        private Button _tidyUp;
-        private Button _sellRest;
-        private Button _disenchantRest;
         private Button _mystery;
 
         private ItemSlot _itemSlot;
@@ -110,35 +106,34 @@ namespace DungeonCrawlers.Game
             AddSquare(doll, ItemSlot.Weapon, middle - SquareSize - 1f, 4);
             AddSquare(doll, ItemSlot.Offhand, middle + 1f, 4);
             _doll = _kit.Portrait(doll, "Hero");
-            UiKit.Place(_doll.rectTransform, TopLeft, new Vector2(SmithLeft + middle - 80f, DollTop - 84f), Vector2.one * 160f);
-            _leaning = SmallButton(doll, TopLeft, "", new Vector2(SmithLeft + SquareSize + 6f, DollTop - 1f), new Vector2(between, 78f), () =>
-            {
-                Profile.ChangeLeaning(_chosen);
-                Work(true);
-            });
-            _leaning.GetComponentInChildren<Text>().fontSize = 18;
-            _outfit = SmallButton(doll, TopLeft, "", new Vector2(SmithLeft + SquareSize + 6f, DollTop - 3f * SquareStep - 1f), new Vector2(between, 78f), () =>
+            UiKit.Place(_doll.rectTransform, TopLeft, new Vector2(SmithLeft + middle - 80f, DollTop - 109f), Vector2.one * 160f);
+            _dressHero = SmallButton(doll, TopLeft, "", new Vector2(SmithLeft + SquareSize + 6f, DollTop - 1f), new Vector2(between, SquareSize - 4f),
+                () => Dress(_profile.WearBest(_chosen)));
+            _dressHero.GetComponentInChildren<Text>().fontSize = 20;
+            _outfit = SmallButton(doll, TopLeft, "", new Vector2(SmithLeft + SquareSize + 6f, DollTop - 3f * SquareStep - 1f), new Vector2(between, SquareSize - 4f), () =>
             {
                 ForgetItem();
                 Work(_profile.ChangeOutfit(_chosen, (Profile.OutfitNumber(_chosen) + 1) % Profile.OutfitCount));
             });
             _outfit.GetComponentInChildren<Text>().fontSize = 20;
 
-            _bagBack = _kit.WithIcon(SmallButton(bag, TopLeft, "Back", new Vector2(SmithLeft, DollTop), new Vector2(DollWidth / 2f - 3f, 62f), CloseBag), "Back");
-            _bagMore = SmallButton(bag, TopLeft, "", new Vector2(SmithLeft + DollWidth / 2f + 3f, DollTop), new Vector2(DollWidth / 2f - 3f, 62f), TurnBag);
+            _bagBack = _kit.WithIcon(SmallButton(bag, TopLeft, "Back", new Vector2(SmithLeft, DollTop), new Vector2(DollWidth / 2f - 3f, ButtonHeight), CloseBag), "Back");
+            _bagMore = SmallButton(bag, TopLeft, "", new Vector2(SmithLeft + DollWidth / 2f + 3f, DollTop), new Vector2(DollWidth / 2f - 3f, ButtonHeight), TurnBag);
             for (int i = 0; i < _bag.Length; i++)
             {
                 int row = i;
-                _bag[i] = AddItemButton(bag, new Vector2(SmithLeft, DollTop - 68f - i * RowStep), new Vector2(DollWidth, RowStep - 2f), () => ChooseRow(row));
+                _bag[i] = AddItemButton(bag, new Vector2(SmithLeft, DollTop - 77f - i * RowStep), new Vector2(DollWidth, RowStep - 2f), () => ChooseRow(row));
             }
 
             _bagEmpty = _kit.Label(bag, 20, TextAnchor.UpperCenter, true);
             _bagEmpty.color = UiKit.Muted;
-            UiKit.Place(_bagEmpty.rectTransform, TopLeft, new Vector2(SmithLeft + 10f, DollTop - 90f), new Vector2(DollWidth - 20f, 200f));
+            UiKit.Place(_bagEmpty.rectTransform, TopLeft, new Vector2(SmithLeft + 10f, DollTop - 100f), new Vector2(DollWidth - 20f, 200f));
+            _mystery = SmallButton(bag, TopLeft, "", new Vector2(SmithLeft, DollTop - SmithHeight + ButtonHeight), new Vector2(DollWidth, ButtonHeight), BuyMystery);
+            _mystery.GetComponentInChildren<Text>().fontSize = 20;
 
             _itemPanel = _kit.Frame(body, "Item", _kit.Ui.Panel);
             Transform panel = _itemPanel.transform;
-            UiKit.Place(_itemPanel.rectTransform, TopLeft, new Vector2(SmithLeft + DollWidth + 8f, DollTop), new Vector2(ItemWidth, 433f));
+            UiKit.Place(_itemPanel.rectTransform, TopLeft, new Vector2(SmithLeft + DollWidth + 8f, DollTop), new Vector2(ItemWidth, SmithHeight));
             _itemName = ItemLine(panel, 22, -10f, 28f);
             _itemKind = ItemLine(panel, 17, -36f, 22f);
             _itemKind.color = UiKit.Muted;
@@ -147,49 +142,27 @@ namespace DungeonCrawlers.Game
             _itemMain.rectTransform.sizeDelta -= new Vector2(70f, 0f);
             _itemIcon = _kit.Portrait(panel, "Picture");
             UiKit.Place(_itemIcon.rectTransform, TopRight, new Vector2(-16f, -66f), Vector2.one * 64f);
-            const float half = (ItemWidth - 30f) / 2f;
             for (int i = 0; i < _bonuses.Length; i++)
             {
                 int index = i;
-                _bonuses[i] = SmallButton(panel, TopLeft, "", new Vector2(12f + i % 2 * (half + 6f), -150f - i / 2 * 54f), new Vector2(half, 52f), () => ChooseBonus(index));
+                _bonuses[i] = ItemAction(panel, 0, i, 1, () => ChooseBonus(index));
                 _bonusLabels[i] = _bonuses[i].GetComponentInChildren<Text>();
-                _bonusLabels[i].fontSize = 16;
                 _bonusLabels[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _bonusLabels[i].rectTransform.offsetMin += new Vector2(10f, 0f);
-                _bonusLabels[i].rectTransform.offsetMax -= new Vector2(10f, 0f);
             }
 
-            // The fourth place is free, because no item has more than three bonuses.
-            _lock = SmallButton(panel, TopLeft, "", new Vector2(18f + half, -204f), new Vector2(half, 52f), () =>
+            _itemPower = ItemLine(panel, 17, -146f, 56f);
+            _itemPower.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _wear = ItemAction(panel, 1, 0, 1, WearOrTakeOff);
+            _sell = ItemAction(panel, 1, 1, 1, SellItem);
+            _disenchant = ItemAction(panel, 1, 2, 1, DisenchantItem);
+            _lock = ItemAction(panel, 2, 0, 1, () =>
             {
                 Item item = ShownItem;
                 if (item == null) return;
                 item.IsLocked = !item.IsLocked;
                 Work(true);
             });
-            _lock.GetComponentInChildren<Text>().fontSize = 16;
-
-            _itemPower = ItemLine(panel, 17, -262f, 54f);
-            _itemPower.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _wear = ItemAction(panel, 0, 0, 3, WearOrTakeOff);
-            _sell = ItemAction(panel, 0, 1, 3, SellItem);
-            _disenchant = ItemAction(panel, 0, 2, 3, DisenchantItem);
-            // A set piece gives two things, which need the room.
-            _disenchant.GetComponentInChildren<Text>().fontSize = 16;
-            _reforge = ItemAction(panel, 1, 0, 2, () => Work(_profile.Reforge(ShownItem)));
-            _reroll = ItemAction(panel, 1, 1, 2, () => Work(_profile.Reroll(ShownItem, _bonus, _chosen)));
-
-            _dressHero = BottomAction(body, 0, () => Dress(_profile.WearBest(_chosen)));
-            _wearBest = BottomAction(body, 1, () => Dress(_profile.WearBest()));
-            _sellRest = BottomAction(body, 2, SellRest);
-            _disenchantRest = BottomAction(body, 3, DisenchantRest);
-            _mystery = BottomAction(body, 4, BuyMystery);
-            _tidyUp = SmallButton(body, TopLeft, "", new Vector2(SmithLeft + SmithWidth - 190f, -104f), new Vector2(182f, 54f), () =>
-            {
-                _profile.TidiesUp = !_profile.TidiesUp;
-                Try(true);
-            });
-            _tidyUp.GetComponentInChildren<Text>().fontSize = 16;
+            _improve = ItemAction(panel, 2, 1, 2, () => Work(_bonus < 0 ? _profile.Reforge(ShownItem) : _profile.Reroll(ShownItem, _bonus, _chosen)));
         }
 
         private Text ItemLine(Transform panel, int size, float y, float height)
@@ -199,21 +172,21 @@ namespace DungeonCrawlers.Game
             return label;
         }
 
-        /// <param name="count">How many buttons share the row.</param>
-        private Button ItemAction(Transform panel, int row, int column, int count, Action onClick)
+        /// <param name="row">Counted from the top of the buttons, which fill the lower part of the panel.</param>
+        /// <param name="span">How many of the three columns it covers.</param>
+        private Button ItemAction(Transform panel, int row, int column, int span, Action onClick)
         {
-            float width = (ItemWidth - 24f - 6f * (count - 1)) / count;
-            Button button = SmallButton(panel, TopLeft, "", new Vector2(12f + column * (width + 6f), -319f - row * 54f), new Vector2(width, 52f), onClick);
-            button.GetComponentInChildren<Text>().fontSize = 17;
+            Button button = SmallButton(panel, TopLeft, "", Vector2.zero, Vector2.one, onClick);
+            PlaceAction(button, row, column, span, 3);
+            button.GetComponentInChildren<Text>().fontSize = 16;
             return button;
         }
 
-        private Button BottomAction(Transform body, int index, Action onClick)
+        private static void PlaceAction(Button button, int row, int column, int span, int columns)
         {
-            const float width = (SmithWidth - 24f) / 5f;
-            Button button = SmallButton(body, TopLeft, "", new Vector2(SmithLeft + index * (width + 6f), -663f), new Vector2(width, 52f), onClick);
-            button.GetComponentInChildren<Text>().fontSize = 16;
-            return button;
+            float step = (ItemWidth - 24f + 6f) / columns;
+            UiKit.Place((RectTransform)button.transform, TopLeft, new Vector2(12f + column * step, 8f + (3 - row) * WorkStep - SmithHeight),
+                new Vector2(span * step - 6f, WorkStep - 5f));
         }
 
         private GameObject AddSide(Transform body, string name)
@@ -363,20 +336,6 @@ namespace DungeonCrawlers.Game
             Work(changes > 0);
         }
 
-        private void SellRest()
-        {
-            if (_profile.Leftovers.Count == 0 || !IsSure(_sellRest)) return;
-            ForgetItem();
-            Work(_profile.SellLeftovers());
-        }
-
-        private void DisenchantRest()
-        {
-            if (_profile.Leftovers.Count == 0 || !IsSure(_disenchantRest)) return;
-            ForgetItem();
-            Work(_profile.DisenchantLeftovers());
-        }
-
         private void BuyMystery()
         {
             Item item = _profile.BuyMystery(_chosen, _itemSlot);
@@ -414,9 +373,7 @@ namespace DungeonCrawlers.Game
 
         private void RefreshGear()
         {
-            // What belongs to a hero takes no room, but it can be spare as well.
-            int bound = _profile.Bag.Count() - _profile.BagCount;
-            _smith.Details.text = $"Bag: {_profile.BagCount} of {Profile.BagSize}{(bound == 0 ? "" : $", plus {bound} bound")}. Essence: {_profile.Essence:N0}.";
+            _smith.Details.text = BagText;
             // It may have been sold to make room.
             if (_item != null && !_profile.CanWear(_chosen, _item)) _item = null;
             _dollSide.SetActive(!_showsBag);
@@ -443,36 +400,16 @@ namespace DungeonCrawlers.Game
 
             RefreshBag();
             RefreshItem();
-            HeroRole? leaning = Profile.LeaningOf(_chosen);
-            SetAction(_leaning, "Dress for:\n" + LeaningName(leaning), leaning == null ? Color.white : UiKit.Gold);
             int outfit = Profile.OutfitNumber(_chosen);
             SetAction(_outfit, $"Outfit\n{outfit + 1} of {Profile.OutfitCount}", outfit == 0 ? Color.white : UiKit.Gold);
 
-            IReadOnlyList<Item> spare = _profile.Leftovers;
-            int leftovers = spare.Count, price = _profile.MysteryPrice(_itemSlot), opensAt = ItemBase.FirstDepth(_itemSlot);
-            bool canImprove = _profile.Party.Any(_profile.HasUpgrade);
+            int price = _profile.MysteryPrice(_itemSlot), opensAt = ItemBase.FirstDepth(_itemSlot);
             SetAction(_dressHero, "Dress\nthis hero", upgrades.Count > 0 ? UiKit.Gold : UiKit.Muted);
-            SetAction(_wearBest, "Dress the\nwhole party", canImprove ? UiKit.Gold : UiKit.Muted);
-            SetAction(_tidyUp, _profile.TidiesUp ? "Tidy up after runs:\ncommon, magic" : "Tidy up after runs:\noff", _profile.TidiesUp ? Done : Color.white);
-            SetAction(_sellRest, leftovers == 0 ? "Nothing\nto sell"
-                : _selling == (object)_sellRest ? $"Sell {leftovers}\nfor good?"
-                : $"Sell {leftovers} spare\n{spare.Sum(Profile.SellPrice):N0} gold", leftovers == 0 ? UiKit.Muted : Color.white);
-            SetAction(_disenchantRest, leftovers == 0 ? "Nothing to\ndisenchant"
-                : _selling == (object)_disenchantRest ? $"Destroy {leftovers}\nfor good?"
-                : $"Disenchant {leftovers}\n{spare.Sum(Profile.EssenceFrom):N0} essence", leftovers == 0 ? UiKit.Muted : Color.white);
             string place = ItemInfo.NameOf(_itemSlot).ToLowerInvariant();
             bool isOpen = opensAt <= _profile.SmithLevel;
             SetAction(_mystery, isOpen ? $"Mystery {place}\n{price:N0} gold" : $"Mystery {place}\nfrom depth {opensAt}",
                 !isOpen ? UiKit.Muted : _profile.CanBuyMystery(_itemSlot) ? UiKit.Gold : CannotAfford);
         }
-
-        private static string LeaningName(HeroRole? leaning) => leaning switch
-        {
-            HeroRole.Tank => "toughness",
-            HeroRole.Damage => "damage",
-            HeroRole.Support => "helping others",
-            _ => "everything"
-        };
 
         /// <summary>Tells which other outfits need an item.</summary>
         private string OutfitNote(Item item)
@@ -517,7 +454,7 @@ namespace DungeonCrawlers.Game
         {
             Item item = ShownItem;
             bool isWorn = item != null && _item == null;
-            foreach (Button button in new[] { _wear, _reforge, _reroll, _lock }) button.gameObject.SetActive(item != null);
+            foreach (Button button in new[] { _wear, _improve, _lock }) button.gameObject.SetActive(item != null);
             foreach (Button button in new[] { _sell, _disenchant }) button.gameObject.SetActive(item != null && !isWorn && !item.IsLocked);
             _itemKind.text = item == null ? "Pick one from the bag, or buy a mystery item." : ItemInfo.Describe(item) + (isWorn ? ", worn" : item.IsBound ? $", {Profile.NameOf(_chosen)}'s" : "");
             _itemIcon.enabled = item != null;
@@ -539,20 +476,24 @@ namespace DungeonCrawlers.Game
                 if (!isThere) continue;
                 Rank bonus = item.Affixes[i];
                 _bonusLabels[i].text = Affix.Find(bonus.Id)?.Describe(bonus.Value) ?? "Unknown";
+                // A few bonuses need a whole sentence.
+                _bonusLabels[i].fontSize = item.Affixes.Count < 3 ? 16 : _bonusLabels[i].text.Length > 40 ? 14 : 15;
+                PlaceAction(_bonuses[i], 0, i, 1, item.Affixes.Count);
                 _bonusLabels[i].color = i == _bonus ? UiKit.Gold : Color.white;
             }
 
             if (item == null) return;
-            SetAction(_lock, item.IsLocked ? "Locked: always kept" : "Lock", item.IsLocked ? UiKit.Gold : Color.white);
+            SetAction(_lock, item.IsLocked ? "Locked:\nalways kept" : "Lock", item.IsLocked ? UiKit.Gold : Color.white);
             SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : "Wear\nand bind", !isWorn && _profile.GainFrom(_chosen, item, _itemSlot) > 0f ? UiKit.Gold : Color.white);
-            SetAction(_sell, _selling == (object)item ? "Sell for good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
+            SetAction(_sell, _selling == (object)item ? "Sell\nfor good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
             SetAction(_disenchant, item.Kind.IsUnique ? "Can't be\ndisenchanted" : _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} {(item.ItemSet == null ? "essence" : "ess., shard")}", item.Kind.IsUnique ? UiKit.Muted : Color.white);
             bool canGrow = !item.Kind.IsUnique && item.Level < _profile.SmithLevel;
-            SetAction(_reforge, canGrow ? $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} ess." : item.Kind.IsUnique ? "Never changes" : "Best level for now",
-                !canGrow ? UiKit.Muted : _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);
-            _reroll.gameObject.SetActive(item.Affixes.Count > 0);
-            SetAction(_reroll, _bonus < 0 ? "Press a bonus\nto change it" : $"Change this bonus\n{Profile.RerollPrice(item):N0} gold, {Profile.RerollEssence(item):N0} ess.",
-                _bonus < 0 ? UiKit.Muted : _profile.CanReroll(item, _bonus) ? UiKit.Gold : CannotAfford);
+            string hint = item.Affixes.Count == 0 ? "" : "\nPress a bonus to change it";
+            if (_bonus >= 0)
+                SetAction(_improve, $"Change this bonus\n{Profile.RerollPrice(item):N0} gold, {Profile.RerollEssence(item):N0} essence", _profile.CanReroll(item, _bonus) ? UiKit.Gold : CannotAfford);
+            else if (canGrow)
+                SetAction(_improve, $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} essence", _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);
+            else SetAction(_improve, item.Kind.IsUnique ? "Never changes" : "Best level for now" + hint, UiKit.Muted);
         }
 
         /// <summary>Pieces for a prestige class the hero has given up do nothing together.</summary>

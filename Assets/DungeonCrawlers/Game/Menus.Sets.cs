@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The last page of the blacksmith: the sets the chosen hero can use, for the class, for prestige classes and for roles.
+    // A page of the blacksmith: the sets the chosen hero can use, for the class, for prestige classes and for roles.
     public sealed partial class Menus
     {
         private readonly EquipmentRow[] _pieces = new EquipmentRow[ItemSet.FullCount];
@@ -24,13 +24,13 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _pieces.Length; i++)
             {
                 int piece = i;
-                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(piece), () => UsePiece(piece), 86f);
+                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(piece), () => UsePiece(piece), 80f);
             }
 
             for (int i = 0; i < _setTabs.Length; i++)
             {
                 int index = i;
-                _setTabs[i] = SmallButton(body, TopLeft, "", Vector2.zero, new Vector2(100f, 52f), () =>
+                _setTabs[i] = SmallButton(body, TopLeft, "", Vector2.zero, new Vector2(100f, 72f), () =>
                 {
                     _set = _profile.SetsOf(_chosen)[index];
                     RefreshTown();
@@ -39,11 +39,11 @@ namespace DungeonCrawlers.Game
             }
 
             PixelFrame panel = _kit.Frame(body, "Set", _kit.Ui.Panel);
-            UiKit.Place(panel.rectTransform, TopLeft, new Vector2(SmithLeft, -499f), new Vector2(SmithWidth, 158f));
-            _setName = SetLine(panel.transform, 28, -10f, 34f);
+            UiKit.Place(panel.rectTransform, TopLeft, new Vector2(SmithLeft, SmithTop - 255f), new Vector2(SmithWidth, 143f));
+            _setName = SetLine(panel.transform, 28, -8f, 34f);
             _setName.color = ItemInfo.ColorOf(Rarity.Set);
-            _setSmall = SetLine(panel.transform, 22, -48f, 28f);
-            _setFull = SetLine(panel.transform, 22, -76f, 78f);
+            _setSmall = SetLine(panel.transform, 22, -43f, 28f);
+            _setFull = SetLine(panel.transform, 22, -70f, 64f);
             _setFull.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -90,7 +90,7 @@ namespace DungeonCrawlers.Game
             {
                 _setTabs[i].gameObject.SetActive(i < sets.Count);
                 if (i >= sets.Count) continue;
-                UiKit.Place((RectTransform)_setTabs[i].transform, TopLeft, new Vector2(SmithLeft + i * (width + 6f), -663f), new Vector2(width, 52f));
+                UiKit.Place((RectTransform)_setTabs[i].transform, TopLeft, new Vector2(SmithLeft + i * (width + 6f), SmithTop - SmithHeight + 72f), new Vector2(width, 72f));
                 int pieces = Profile.PiecesWorn(_chosen, sets[i]);
                 SetAction(_setTabs[i], $"{sets[i].Owner}\n{Mathf.Min(pieces, ItemSet.FullCount)} of {ItemSet.FullCount}",
                     sets[i] == set ? UiKit.Gold : pieces >= ItemSet.SmallCount ? Done : Color.white);
