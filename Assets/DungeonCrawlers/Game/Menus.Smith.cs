@@ -6,12 +6,18 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The blacksmith: items, runes for the weapon, and trinkets that work in one place of the formation. Items have their own file.
+    // The blacksmith: items, runes for the weapon, and trinkets that work in one place of the formation. Items, sets and the bag
+    // have their own files.
     public sealed partial class Menus
     {
         private const float SmithLeft = 320f;
         private const float SmithWidth = 740f;
-        private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets", "Sets" };
+
+        /// <summary>Where the pages start, below the tabs, and how much room they have.</summary>
+        private const float SmithTop = -236f;
+        private const float SmithHeight = 476f;
+
+        private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets", "Sets", "Bag" };
 
         /// <summary>A rune or trinket to buy, with a button beside it to use it or put it away.</summary>
         private sealed class EquipmentRow
@@ -45,14 +51,16 @@ namespace DungeonCrawlers.Game
             _smith = AddHeroPanel("Blacksmith");
             // Levels don't matter here, and the lists need the room.
             _smith.Experience.transform.parent.gameObject.SetActive(false);
+            _smith.Name.rectTransform.anchoredPosition += new Vector2(0f, 6f);
+            _smith.Details.rectTransform.anchoredPosition += new Vector2(0f, 11f);
             float width = SmithWidth / SmithPages.Length;
             for (int i = 0; i < SmithPages.Length; i++)
             {
                 int page = i;
-                Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -168f),
-                    new Vector2(width - 8f, 54f), () => ShowSmithPage(page));
+                Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -160f),
+                    new Vector2(width - 6f, 72f), () => ShowSmithPage(page));
                 _smithTabs[i] = tab.GetComponentInChildren<Text>();
-                _smithDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-20f, 0f));
+                _smithDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-14f, 16f));
                 RectTransform body = _kit.Box(_smith.Body, SmithPages[i], Color.clear).rectTransform;
                 UiKit.Fill(body);
                 _smithBodies[i] = body.gameObject;
@@ -60,6 +68,7 @@ namespace DungeonCrawlers.Game
 
             BuildGearPage(_smithBodies[0].transform);
             BuildSetPage(_smithBodies[3].transform);
+            BuildBagPage(_smithBodies[4].transform);
             for (int i = 0; i < _runes.Length; i++)
             {
                 Rune rune = Rune.All[i];
@@ -79,7 +88,7 @@ namespace DungeonCrawlers.Game
         {
             const float useWidth = 112f;
             Transform body = _smithBodies[page].transform;
-            float y = -228f - index * (height + 5f);
+            float y = SmithTop - index * (height + 5f);
             var row = new EquipmentRow { Buy = AddRow(body, new Vector2(SmithLeft, y), new Vector2(SmithWidth - useWidth - 6f, height), 22, 18, buy) };
             row.Icon = _kit.Portrait(row.Buy.Button.transform, "Icon");
             row.Icon.sprite = icon;
@@ -109,10 +118,13 @@ namespace DungeonCrawlers.Game
             _smithDots[1].enabled = CanCarve(_chosen);
             _smithDots[2].enabled = NeedsTrinket(_chosen);
             _smithDots[3].enabled = CanMakePiece(_chosen);
+            // Better gear already shows on the first page.
+            _smithDots[4].enabled = false;
             if (_smithPage == 0) RefreshGear();
             else if (_smithPage == 1) RefreshRunes();
             else if (_smithPage == 2) RefreshTrinkets();
-            else RefreshSet();
+            else if (_smithPage == 3) RefreshSet();
+            else RefreshBagPage();
         }
 
         private void RefreshRunes()

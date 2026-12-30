@@ -188,6 +188,9 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(3);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("ClassSet");
+                game.Menus.ShowSmithPage(4);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Capture("Bag");
                 game.Menus.ShowSmithPage(0);
             }
 
