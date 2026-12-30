@@ -81,6 +81,7 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++)
                 Heroes[i].Position = Heroes[i].PreviousPosition = SlotPosition(i);
             BeginFloorCharms();
+            PutOnSets();
             CallCompanions();
             PlacePillars();
             PlacePuzzle();
@@ -343,6 +344,7 @@ namespace DungeonCrawlers.Sim
             {
                 if (knight == target || knight.IsDown || knight.TauntTime <= 0f || knight.Stats.Signature != Signature.ShieldWall) continue;
                 knight.SignatureTotal += damage * (1f - Config.ShieldWallDamageTaken);
+                if (Wears(knight, "knight")) knight.SetCount += damage * (1f - Config.ShieldWallDamageTaken);
                 return Block(knight, damage, Config.ShieldWallDamageTaken);
             }
 
@@ -361,9 +363,11 @@ namespace DungeonCrawlers.Sim
         {
             Hero hero = Heroes[index];
             if (hero.IsDown || hero.LeapTime > 0f || Misses(index)) return;
+            if (IsCovered(index, damage, source, kind, biter)) return;
             if (biter >= 0) ChillBiter(hero, biter);
             if (biter >= 0 && hero.Stats.Thorns > 0f) DamageEnemy(biter, hero.Stats.Damage * hero.Stats.Thorns, index);
             if (biter >= 0 && hero.TauntTime > 0f && hero.Stats.Signature == Signature.DayOfWrath) DamageEnemy(biter, hero.Stats.SignatureDamage, index);
+            if (hero.TauntTime > 0f && Wears(hero, "avenger")) hero.SetCount = MathF.Min(Config.MemoryBlows, hero.SetCount + 1f);
             damage *= Config.EnemyDamageScale * FloorDamage * CursedDamage;
             if (IsUntouched(index, damage) || Blocks(index, damage)) return;
             damage = ShieldFromArmor(hero, damage, kind);
@@ -380,15 +384,21 @@ namespace DungeonCrawlers.Sim
             damage = ShieldFromAegis(damage);
             damage = ShieldFromWall(hero, damage);
             if (FindSanctuary(hero.Position, out Hero cleric)) damage = Block(cleric, damage, cleric.Stats.SanctuaryDamageTaken);
-            if (hero.GuardTime > 0f) damage = Block(hero.GuardedBy, damage, hero.GuardDamageTaken);
+            if (hero.GuardTime > 0f)
+            {
+                if (hero.GuardedBy == hero && Wears(hero, "juggernaut")) hero.SetCount += damage * (1f - hero.GuardDamageTaken);
+                damage = Block(hero.GuardedBy, damage, hero.GuardDamageTaken);
+            }
+
             if (hero.TauntTime > 0f)
             {
                 // For a Juggernaut this counts the damage of the Leap.
                 if (hero.Stats.Signature != Signature.Leap) hero.SignatureTotal += damage * (1f - TauntDamageTaken(hero));
+                if (Wears(hero, "knight")) hero.SetCount += damage * (1f - TauntDamageTaken(hero));
                 damage = Block(hero, damage, TauntDamageTaken(hero));
             }
 
-            damage = ShareBlow(index, damage, source);
+            damage = Absorb(hero, ShareBlow(index, damage, source));
             hero.LoseHealth(damage, source);
             Emit(SimEventType.HeroHurt, hero.Position, Vector2.Zero, 0f, index);
             if (hero.Health <= 0f) Fall(index, source);
@@ -404,6 +414,8 @@ namespace DungeonCrawlers.Sim
             hero.IsDown = true;
             hero.ReviveProgress = 0f;
             hero.TauntTime = hero.RallyTime = hero.GuardTime = hero.FrenzyTime = 0f;
+            hero.Barrier = 0f;
+            BreakSong();
             HeroesFallen++;
             hero.GhostTime = hero.Stats.GhostSeconds;
             hero.AddFall(source, Time);
@@ -423,6 +435,7 @@ namespace DungeonCrawlers.Sim
             if (Follows(RunRule.BloodMoon)) _moonlight[Array.IndexOf(Heroes, hero)] += gained;
             if (healer != null) healer.HealthRestored += gained;
             if (healer != null && WearsSetOf(healer, HeroClass.Cleric)) healer.WastedHealing += amount - gained;
+            if (healer != null && amount > gained && Wears(healer, "high-priest")) AddBarrier(hero, amount - gained, Config.SecondSkin);
             return gained;
         }
 

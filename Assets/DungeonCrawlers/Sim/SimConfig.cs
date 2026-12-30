@@ -1107,9 +1107,9 @@ namespace DungeonCrawlers.Sim
             level < SetPieceLevel ? 0f : System.Math.Min(MostSetPieceChance, SetPieceChance + SetPieceChanceGrowth * (level - SetPieceLevel));
 
         public int SetPieceLevel = 10;
-        public float SetPieceChance = 0.4f;
-        public float SetPieceChanceGrowth = 0.03f;
-        public float MostSetPieceChance = 0.8f;
+        public float SetPieceChance = 0.55f;
+        public float SetPieceChanceGrowth = 0.04f;
+        public float MostSetPieceChance = 0.95f;
 
         /// <summary>An item shows itself for this long before it can fly to the party.</summary>
         public float ItemRestSeconds = 0.8f;
@@ -1271,6 +1271,92 @@ namespace DungeonCrawlers.Sim
         public int StormBolts = 5;
         public float StormReach = 7f;
         public float StormDamage = 1f;
+
+        // Sets for roles.
+        public float ShepherdReach = 3f;
+        public float ShepherdAbove = 0.35f;
+        public float ShepherdDamageTaken = 0.25f;
+        public float TallyDamage = 0.12f;
+        public int TallyKills = 15;
+        public float OpenHandShield = 0.07f;
+        public float OpenHandSeconds = 1f;
+
+        // Sets for prestige classes, in the order of their classes. Damage is compared with one attack, or with the ability they belong to.
+        public float PyreStrength = 1.25f;
+        public float AegisSeconds = 1f;
+        public int AegisHeroes = 2;
+        public float MemoryDamage = 0.8f;
+        public float MemorySeconds = 1f;
+        public float MemoryBlows = 10f;
+        public float HuntReach = 5f;
+        public float HuntDamage = 1.3f;
+        public float PackDamage = 0.05f;
+        public float PackKills = 20f;
+        public float PackSeconds = 5f;
+        public float ThunderArrows = 1f;
+        public float ThunderRadius = 1.6f;
+        public float ThunderDamage = 0.7f;
+        public float EmberRadius = 1.7f;
+        public float EmberDamage = 0.4f;
+        public float GlassRadius = 1.8f;
+        public float GlassDamage = 0.6f;
+        public float HeldBreathReach = 8f;
+        public float HeldBreathDamage = 2.5f;
+        public float MostMissiles = 40f;
+
+        /// <summary>The most that healing can put on top of full health, as a share of that.</summary>
+        public float SecondSkin = 0.35f;
+        public int BellPulses = 3;
+        public float BellRadius = 2f;
+        public float BellDamage = 3.5f;
+        public float ListSeconds = 7.5f;
+        public float PartnerRadius = 1.2f;
+        public float PartnerDamage = 1f;
+        public int GiftDaggers = 24;
+        public float GiftDamage = 4f;
+        public float HugeSeconds = 7f;
+        public float HugeReach = 1.35f;
+        public float HugeDamage = 1.3f;
+        public float HugeDamageTaken = 0.8f;
+        public float TwinReach = 7f;
+        public float TwinSeconds = 3f;
+        public float BlossomSeconds = 8f;
+        public float BlossomHeal = 0.03f;
+        public float BonesRadius = 2f;
+        public float BonesDamage = 4f;
+        public float DemonSeconds = 6f;
+        public float DemonDamage = 0.3f;
+        public int Letters = 3;
+        public float LetterReach = 5f;
+        public float FrenzyHeal = 0.03f;
+        public float FrenzyPerKill = 0.8f;
+        public float MostFrenzy = 10f;
+        public float DamRadius = 3.2f;
+        public float DamDamage = 5f;
+        public float DamReturned = 10f;
+        public float DamHeal = 1f;
+        public float DamPush = 2f;
+        public float MoreLeaps = 2f;
+        public int SecondLeapCrowd = 3;
+        public int ChorusSpins = 4;
+        public float ChorusRadius = 1.3f;
+        public float ChorusDamage = 5f;
+        public int GardenTicks = 8;
+        public float GardenDamage = 0.8f;
+        public float WallSeconds = 1f;
+        public float MirrorRadius = 3.5f;
+        public float MirrorReturned = 7f;
+        public float SongHaste = 0.15f;
+        public float MostSongs = 5f;
+        public float DaCapoDamage = 0.6f;
+        public int QuarrelTicks = 6;
+        public float QuarrelDamage = 0.4f;
+        public float ForkedSeconds = 4f;
+        public float ForkedDamageTaken = 0.6f;
+        public float VolcanoSeconds = 2f;
+        public float VolcanoRadius = 1.2f;
+        public float VolcanoDamage = 10f;
+        public float RootedDamage = 1.75f;
 
         /// <summary>Chance that an enemy drops a pickup, for each point of experience it is worth.</summary>
         public float DropChancePerExperience = 0.01f;

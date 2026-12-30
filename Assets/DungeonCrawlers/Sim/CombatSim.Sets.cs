@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace DungeonCrawlers.Sim
 {
-    // What heroes do who wear all three items of their class. The rules are described in ItemSet.
+    // What heroes do who wear all three items of their class. The rules are described in ItemSet. Other sets are in CombatSim.PrestigeSets.cs.
     public sealed partial class CombatSim
     {
         /// <summary>The Barbarian's growing strength is shown once for so many kills.</summary>
@@ -11,15 +11,23 @@ namespace DungeonCrawlers.Sim
 
         private float _finaleTime;
 
-        private bool WearsSetOf(Hero hero, HeroClass heroClass) => hero.Set != null && hero.Class == heroClass;
+        private bool WearsSetOf(Hero hero, HeroClass heroClass) => hero.Set?.Group == SetGroup.Class && hero.Class == heroClass;
 
         private void UpdateSets()
         {
             _finaleTime = MathF.Max(0f, _finaleTime - StepSeconds);
+            PassMarks();
+            UpdateAftershocks();
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
                 if (hero.Set == null) continue;
+                if (hero.Set.Prestige != null)
+                {
+                    UpdatePrestigeSet(i);
+                    continue;
+                }
+
                 if (hero.HarvestTime > 0f && (hero.HarvestTime -= StepSeconds) <= 0f) hero.Harvest = 0;
                 if (hero.IsDown || hero.WastedHealing <= 0f || (hero.GraceWait -= StepSeconds) > 0f) continue;
                 hero.GraceWait = Config.GraceSeconds;
@@ -42,6 +50,12 @@ namespace DungeonCrawlers.Sim
             Hero hero = Heroes[heroIndex];
             if (hero.Set == null) return;
             HeroStats stats = hero.Stats;
+            if (hero.Set.Prestige != null)
+            {
+                if (Wears(hero, "war-priest") && Every(hero, Config.BellPulses)) After(0.1f, heroIndex, at, Config.BellRadius, stats.Damage * Config.BellDamage);
+                return;
+            }
+
             switch (hero.Class)
             {
                 case HeroClass.Ranger when Every(hero, Config.QuillAttacks):
@@ -83,12 +97,14 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        private void AddShot(int heroIndex, Vector2 direction, float share)
+        /// <param name="from">Left out, it comes from the hero.</param>
+        private void AddShot(int heroIndex, Vector2 direction, float share, Vector2? from = null)
         {
             Hero hero = Heroes[heroIndex];
+            Vector2 start = from ?? hero.Position;
             Add(ref _projectiles, ref _projectileCount, new Projectile
             {
-                Id = _nextId++, HeroIndex = heroIndex, Style = hero.Stats.Shot, Position = hero.Position, PreviousPosition = hero.Position,
+                Id = _nextId++, HeroIndex = heroIndex, Style = hero.Stats.Shot, Position = start, PreviousPosition = start,
                 Velocity = direction * hero.Stats.ProjectileSpeed, Damage = hero.Stats.Damage * share, Life = ProjectileLifetime,
                 HitsLeft = hero.Stats.Pierce
             });
@@ -112,7 +128,19 @@ namespace DungeonCrawlers.Sim
         private void ReleaseSetAbility(int heroIndex)
         {
             Hero hero = Heroes[heroIndex];
-            if (WearsSetOf(hero, HeroClass.Paladin))
+            if (Wears(hero, HeroRole.Support))
+            {
+                foreach (Hero ally in Heroes)
+                {
+                    AddBarrier(ally, ally.Stats.MaxHealth * Config.OpenHandShield, Config.OpenHandShield);
+                    ally.SignatureWait = MathF.Max(0f, ally.SignatureWait - Config.OpenHandSeconds);
+                }
+
+                ShowSet(heroIndex, hero.Position, 2f);
+            }
+
+            if (hero.Set?.Prestige != null) ReleasePrestigeAbility(heroIndex);
+            else if (WearsSetOf(hero, HeroClass.Paladin))
             {
                 foreach (Hero ally in Heroes)
                     if (!ally.IsDown && ally.GuardTime < Config.DawnSeconds) Guard(ally, hero, Config.DawnSeconds, Config.DawnDamageTaken);
@@ -141,7 +169,9 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < PartySize; i++)
             {
                 Hero hero = Heroes[i];
-                if (hero.Set == null || hero.IsDown) continue;
+                if (hero.IsDown) continue;
+                CountSetKill(i, dead);
+                if (hero.Set?.Group != SetGroup.Class) continue;
                 if (hero.Class == HeroClass.Barbarian && Vector2.Distance(dead.Position, hero.Position) <= Config.HarvestReach)
                 {
                     hero.Harvest = Math.Min(hero.Harvest + 1, Config.HarvestKills);

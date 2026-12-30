@@ -60,6 +60,7 @@ namespace DungeonCrawlers.Game
         private readonly Row[] _talents = new Row[TalentRows];
         private readonly Row[] _prestiges = new Row[PrestigeCards];
         private readonly Card[] _slots = new Card[CombatSim.PartySize];
+        private Text _gateOutfit;
         private readonly TraitNames[] _slotTraits = new TraitNames[CombatSim.PartySize];
         private readonly Image[] _slotFrames = new Image[CombatSim.PartySize];
 
@@ -243,7 +244,12 @@ namespace DungeonCrawlers.Game
             _gateClasses = AddHeroButtons(_gateScreen.transform, AllClasses.Length, false, new Vector2(0f, -320f), new Vector2(108f, 120f),
                 index => PickClass(AllClasses[index]));
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
-            UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(1060f, 110f));
+            UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(910f, 110f));
+            _gateOutfit = SmallButton(_gateScreen.transform, Top, "", new Vector2(542f, -448f), new Vector2(160f, 84f), () =>
+            {
+                HeroProgress hero = _profile.Party[_slot];
+                Try(_profile.ChangeOutfit(hero, (Profile.OutfitNumber(hero) + 1) % Profile.OutfitCount));
+            }).GetComponentInChildren<Text>();
 
             _shallower = IconButton(_gateScreen.transform, Bottom, "Left", new Vector2(-548f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(-1));
@@ -318,6 +324,7 @@ namespace DungeonCrawlers.Game
             }
 
             HeroProgress current = _profile.Party[_slot];
+            _gateOutfit.text = $"{Profile.NameOf(current)}\noutfit {Profile.OutfitNumber(current) + 1} of {Profile.OutfitCount}";
             for (int i = 0; i < _gateClasses.Length; i++)
             {
                 // Shows who would join, so a second Ranger is clearly not the first one.

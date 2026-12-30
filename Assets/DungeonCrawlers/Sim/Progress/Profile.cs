@@ -478,7 +478,11 @@ namespace DungeonCrawlers.Sim
         {
             HeroStats stats = config.StatsFor(hero.Type).Clone();
             PrestigeClass prestige = PrestigeOf(hero);
-            PrestigeClass.ApplyTo(stats, prestige, SecondPrestigeOf(hero));
+            PrestigeClass second = SecondPrestigeOf(hero);
+            ItemSet set = FullSetOf(hero, false);
+            // The set of a prestige class brings the abilities of that class along.
+            if (second != null && set?.Prestige == second) PrestigeClass.ApplyTo(stats, second, prestige);
+            else PrestigeClass.ApplyTo(stats, prestige, second);
             hero.People.ApplyTo(stats);
             HeroLevels.Grow(stats, 1, hero.Level);
             foreach (Skill skill in Skill.All) skill.ApplyTo(stats, SkillRank(hero, skill));
@@ -493,7 +497,9 @@ namespace DungeonCrawlers.Sim
             };
             foreach (Rune rune in SetRunes(hero)) setup.Runes.Add((rune, RuneRank(hero, rune)));
             setup.Powers.AddRange(WornItems(hero).Select(i => i.LegendaryPower).Where(p => p != null));
-            setup.Set = FullSetOf(hero);
+            setup.Set = set;
+            setup.RoleSet = FullSetOf(hero, true);
+            setup.SecondPrestige = second;
             setup.Trinket = WornTrinket(hero);
             if (setup.Trinket != null) setup.TrinketRank = TrinketRank(hero, setup.Trinket);
             setup.SecondTrinket = SecondTrinket(hero);

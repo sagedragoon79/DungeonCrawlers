@@ -53,7 +53,11 @@ namespace DungeonCrawlers.Sim
         /// <summary>The floor and the dungeon change in the middle of a run, but wishes that came true stay fulfilled.</summary>
         private ItemRoller.Source LootSource()
         {
-            _loot ??= new ItemRoller.Source { Party = Heroes.Select(h => h.Class).ToArray(), Luck = Config.Luck, Wishes = Config.Wishes };
+            _loot ??= new ItemRoller.Source
+            {
+                Party = Heroes.Select(h => h.Class).ToArray(), Luck = Config.Luck, Wishes = Config.Wishes,
+                Prestiges = Heroes.Select(h => new[] { h.Prestige, h.SecondPrestige }.Where(p => p != null).ToArray()).ToArray()
+            };
             _loot.Level = LootLevel;
             _loot.Dungeon = Config.Dungeon;
             return _loot;

@@ -79,6 +79,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>An <see cref="ItemSlot"/> by name, for what is worn in the second of two places. Empty for the first.</summary>
         public string Place = "";
 
+        /// <summary>Tells it apart from every other item, for an <see cref="Outfit"/>. 0 while it is in none.</summary>
+        public int Serial;
+
+        /// <summary>The player keeps it where it is: nothing sells it or swaps it by itself.</summary>
+        public bool IsLocked;
+
         /// <summary>The player has not looked at it yet.</summary>
         public bool IsNew;
 
@@ -103,8 +109,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>Physical for an item without an element.</summary>
         public DamageKind ElementKind => Enum.TryParse(Element, out DamageKind kind) ? kind : DamageKind.Physical;
 
-        /// <summary>Whether a hero of a class can use it. Set pieces are for one class only.</summary>
-        public bool IsFor(HeroClass heroClass) => Kind.IsFor(heroClass) && (ItemSet == null || ItemSet.Class == heroClass);
+        /// <summary>Whether a hero of a class can use it. Set pieces are for one class only, unless they are made for a role.</summary>
+        public bool IsFor(HeroClass heroClass) => Kind.IsFor(heroClass) && (ItemSet == null || ItemSet.IsFor(heroClass));
 
         /// <summary>The random bonuses this version of the game knows.</summary>
         public IEnumerable<(Affix Affix, int Value)> KnownAffixes =>
@@ -140,13 +146,14 @@ namespace DungeonCrawlers.Sim
         /// One number to compare items for a hero of a class. About as much as this many percent of damage. Leaves out what the
         /// pieces of a set do together.
         /// </summary>
-        public float WorthFor(HeroClass heroClass, ItemSlot? place = null)
+        /// <param name="leaning">What the hero should be good at. Null for a bit of everything.</param>
+        public float WorthFor(HeroClass heroClass, ItemSlot? place = null, HeroRole? leaning = null)
         {
             float worth = ElementDamage + (LegendaryPower == null ? 0f : PowerWorth);
             // Runes work in the first hand only.
             if (place != ItemSlot.Offhand) worth += SocketWorth * Sockets;
             foreach ((Affix affix, float value) in BonusesIn(place ?? Slot))
-                if (affix.IsFor(heroClass)) worth += affix.WorthOf(value);
+                if (affix.IsFor(heroClass)) worth += affix.WorthOf(value, leaning);
             return worth;
         }
 

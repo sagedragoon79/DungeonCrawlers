@@ -81,7 +81,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>How much stronger the attack is that a hero is about to make.</summary>
         private float NextAttack(Hero hero)
         {
-            float factor = 1f;
+            float factor = NextSetAttack(hero);
             if (hero.IsAnswering) factor *= Config.AnsweringDamage;
             hero.IsAnswering = false;
             if (!hero.Has(PowerKind.RunningStart) || hero.WalkTime < Config.RunningStartSeconds) return factor;
@@ -211,6 +211,7 @@ namespace DungeonCrawlers.Sim
         private float ShieldFromPowers(Hero hero, float damage, DamageKind kind)
         {
             if (_coldFeetTime > 0f) damage *= Config.ColdFeetDamageTaken;
+            if (hero.HugeTime > 0f) damage = Block(hero, damage, Config.HugeDamageTaken);
             if (hero.Has(PowerKind.LongRoad)) damage = Block(hero, damage, 1f - MathF.Min(Config.MostLongRoad, _floorTime * Config.LongRoadPerSecond));
             if (hero.Has(PowerKind.StandFast) && !_isWalking) damage = Block(hero, damage, Config.StandFastDamageTaken);
             if (!hero.Has(PowerKind.ChameleonCloak)) return damage;

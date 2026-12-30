@@ -40,6 +40,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>What disenchanted set pieces leave behind as well. The blacksmith makes missing pieces from them.</summary>
         public int RelicShards;
 
+        /// <summary>The highest <see cref="Item.Serial"/> so far.</summary>
+        public int LastSerial;
+
         /// <summary>False in saves from before 2026-12-30, when heroes had three places for items. Those items are gone.</summary>
         public bool HasTwelveSlots;
 
@@ -122,6 +125,13 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The other one on a Double Buckle, or empty.</summary>
         public string SecondTrinket = "";
+
+        /// <summary>A <see cref="HeroRole"/> by name: what the hero should be good at. Empty for a bit of everything.</summary>
+        public string Leaning = "";
+
+        /// <summary>What the hero wears for different runs, and the index of the one they wear now. That one is only as new as the last switch.</summary>
+        public List<Outfit> Outfits = new List<Outfit>();
+        public int Outfit;
 
         /// <summary>Names of run upgrades the hero always starts with, twice for one that starts at its second level.</summary>
         public List<string> Talents = new List<string>();

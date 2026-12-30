@@ -11,7 +11,7 @@ namespace DungeonCrawlers.Game
     {
         private const float SmithLeft = 320f;
         private const float SmithWidth = 740f;
-        private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets", "Class set" };
+        private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets", "Sets" };
 
         /// <summary>A rune or trinket to buy, with a button beside it to use it or put it away.</summary>
         private sealed class EquipmentRow

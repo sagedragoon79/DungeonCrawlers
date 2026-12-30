@@ -37,6 +37,15 @@ namespace DungeonCrawlers.Sim
         /// <summary>Rings are the plain choice, so they are as common as this share of what fits their place.</summary>
         private const float RingShare = 0.45f;
 
+        /// <summary>How many of the set pieces are for a role, and how many of the rest are for a prestige class if there can be any.</summary>
+        private const float RoleSetShare = 0.35f;
+        private const float PrestigeSetShare = 0.6f;
+
+        /// <summary>Sets for prestige classes do not come up before this item level.</summary>
+        public const int PrestigeSetLevel = 14;
+
+        private static readonly HeroRole[] Roles = (HeroRole[])Enum.GetValues(typeof(HeroRole));
+
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
 
         private static readonly DamageKind[] Elements = { DamageKind.Fire, DamageKind.Frost, DamageKind.Poison, DamageKind.Shadow, DamageKind.Holy };
@@ -68,6 +77,9 @@ namespace DungeonCrawlers.Sim
             public int Level = 1;
             public Dungeon Dungeon = Dungeon.Crypt;
             public IReadOnlyList<HeroClass> Party = AllClasses;
+
+            /// <summary>The prestige classes of each of them, in the same order. Empty when nobody has one.</summary>
+            public IReadOnlyList<IReadOnlyList<PrestigeClass>> Prestiges = Array.Empty<IReadOnlyList<PrestigeClass>>();
 
             /// <summary>1 is normal. At 2, rare and legendary items come up twice as often.</summary>
             public float Luck = 1f;
@@ -108,15 +120,27 @@ namespace DungeonCrawlers.Sim
             return rarity > atLeast ? rarity : atLeast;
         }
 
-        /// <summary>A piece of the set of someone in the party.</summary>
-        public static Item DropSetPiece(SimRandom random, Source source) =>
-            Make(random, source.Level, Pick(random, source.Party), Pick(random, ItemSet.Places), Rarity.Set);
+        /// <summary>A piece of a set that someone in the party can use.</summary>
+        public static Item DropSetPiece(SimRandom random, Source source)
+        {
+            int index = Math.Min(source.Party.Count - 1, (int)(random.Next() * source.Party.Count));
+            HeroClass wearer = source.Party[index];
+            IReadOnlyList<PrestigeClass> prestiges = index < source.Prestiges.Count ? source.Prestiges[index] : Array.Empty<PrestigeClass>();
+            ItemSet set = random.Next() < RoleSetShare ? ItemSet.For(Pick(random, Roles))
+                : source.Level >= PrestigeSetLevel && prestiges.Count > 0 && random.Next() < PrestigeSetShare ? ItemSet.For(Pick(random, prestiges))
+                : ItemSet.For(wearer);
+            return MakePiece(random, source.Level, wearer, set, Pick(random, set.Places));
+        }
+
+        public static Item MakePiece(SimRandom random, int level, HeroClass wearer, ItemSet set, ItemSlot place) =>
+            Make(random, level, wearer, place, Rarity.Set, null, set);
 
         /// <summary>An item that a hero of this class can wear in this place.</summary>
         /// <param name="dungeon">Where it is found, or null.</param>
-        public static Item Make(SimRandom random, int level, HeroClass wearer, ItemSlot place, Rarity rarity, Dungeon dungeon = null)
+        /// <param name="set">What a set piece belongs to. Left out, it is the set of the class.</param>
+        public static Item Make(SimRandom random, int level, HeroClass wearer, ItemSlot place, Rarity rarity, Dungeon dungeon = null, ItemSet set = null)
         {
-            ItemSet set = rarity == Rarity.Set ? ItemSet.For(wearer) : null;
+            if (rarity == Rarity.Set) set ??= ItemSet.For(wearer);
             ItemBase kind = set?.PieceKind(place) ?? PickKind(random, wearer, place, dungeon);
             // Nothing legendary to be had here yet.
             if (rarity == Rarity.Legendary && !LegendaryPower.All.Any(p => p.IsFor(kind))) rarity = Rarity.Rare;

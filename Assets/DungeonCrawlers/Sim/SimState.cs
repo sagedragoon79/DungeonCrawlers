@@ -38,8 +38,28 @@ namespace DungeonCrawlers.Sim
         public readonly IReadOnlyList<LegendaryPower> Powers;
         private readonly int[] _powers = new int[Enum.GetValues(typeof(PowerKind)).Length];
 
-        /// <summary>The set the hero wears all pieces of, or null.</summary>
+        /// <summary>What the hero took on top of <see cref="Prestige"/>, or null.</summary>
+        public readonly PrestigeClass SecondPrestige;
+
+        /// <summary>The set for a class or a prestige class that the hero wears all pieces of, or null.</summary>
         public readonly ItemSet Set;
+
+        /// <summary>The same for the neck and both charms.</summary>
+        public readonly ItemSet RoleSet;
+
+        /// <summary>What the set of a prestige class counts: kills, blows, songs. And the seconds until it is over or happens again.</summary>
+        internal float SetCount;
+        internal float SetTime;
+        internal float SetWait;
+
+        /// <summary>A Mountain Bear is huge for so many more seconds.</summary>
+        public float HugeTime;
+
+        /// <summary>Kills that the next attack of a Tally counts.</summary>
+        internal int TallyKills;
+
+        /// <summary>Damage that is taken off before the hero loses any health.</summary>
+        public float Barrier;
 
         /// <summary>Recent kills of a Red Harvest, and the seconds until they are forgotten.</summary>
         public int Harvest;
@@ -198,6 +218,8 @@ namespace DungeonCrawlers.Sim
             Powers = setup.Powers.ToArray();
             foreach (LegendaryPower power in Powers) _powers[(int)power.Kind]++;
             Set = setup.Set;
+            RoleSet = setup.RoleSet;
+            SecondPrestige = setup.SecondPrestige;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
             Stats = setup.Stats.Clone();
@@ -276,6 +298,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Hits of a hero with a Grudge Stone so far.</summary>
         internal int Grudge;
+
+        /// <summary>Seconds left in the reach of an Earth Totem with Deep Roots.</summary>
+        internal float RootedTime;
 
         // Poison adds up with every drop, and all of it wears off together.
         public int PoisonDrops;
@@ -455,6 +480,9 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Below one when a Copycat Shell has made it.</summary>
         internal float Strength;
+
+        /// <summary>A storm that has come out of another one, or has split already.</summary>
+        internal bool HasSplit;
     }
 
     public enum BossAction

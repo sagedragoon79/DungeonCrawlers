@@ -46,6 +46,12 @@ namespace DungeonCrawlers.Sim
         /// </summary>
         public ItemSet Set;
 
+        /// <summary>The same for the neck and both charms.</summary>
+        public ItemSet RoleSet;
+
+        /// <summary>What the hero took on top of <see cref="Prestige"/>, or null.</summary>
+        public PrestigeClass SecondPrestige;
+
         public HeroSetup(HeroClass heroClass, HeroStats stats, PrestigeClass prestige = null)
         {
             Class = heroClass;

@@ -10,7 +10,7 @@ namespace DungeonCrawlers.Tests
     public class SetTests
     {
         private static readonly HeroClass[] AllClasses = (HeroClass[])Enum.GetValues(typeof(HeroClass));
-        private static readonly IReadOnlyList<ItemSlot> AllSlots = ItemSet.Places;
+        private static readonly IReadOnlyList<ItemSlot> AllSlots = ItemSet.Suit;
 
         private static Item Piece(HeroClass heroClass, ItemSlot slot, int level = 10) =>
             ItemRoller.Make(new SimRandom(3), level, heroClass, slot, Rarity.Set);
@@ -29,9 +29,9 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void EveryClassHasASetItCanWear()
         {
-            Assert.That(ItemSet.All.Select(s => s.Class), Is.EqualTo(AllClasses));
+            Assert.That(ItemSet.All.Where(s => s.Group == SetGroup.Class).Select(s => s.Class), Is.EqualTo(AllClasses));
             Assert.That(ItemSet.All.Select(s => s.Id), Is.Unique);
-            Assert.That(ItemSet.All.SelectMany(s => AllSlots.Select(s.PieceName)), Is.Unique);
+            Assert.That(ItemSet.All.SelectMany(s => s.Places.Select(s.PieceName)), Is.Unique);
             foreach (HeroClass heroClass in AllClasses)
             foreach (ItemSlot slot in AllSlots)
             {
@@ -100,17 +100,17 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.Wear(cleric, worn));
             for (int i = 0; i < Profile.ShardsForPiece; i++) InBag(profile, Piece(cleric.Type, ItemSlot.Helm));
             Assert.That(profile.Leftovers, Is.Empty, "set pieces are never cleared out");
-            Assert.That(profile.MakePiece(cleric, ItemSlot.Legs), Is.Null);
+            Assert.That(profile.MakePiece(cleric, ItemSet.For(cleric.Type), ItemSlot.Legs), Is.Null);
             foreach (Item spare in profile.Bag.ToArray()) Assert.That(profile.Disenchant(spare));
             Assert.That(profile.RelicShards, Is.EqualTo(Profile.ShardsForPiece));
-            Assert.That(profile.MakePiece(cleric, ItemSlot.Helm), Is.Null, "that one is not missing");
+            Assert.That(profile.MakePiece(cleric, ItemSet.For(cleric.Type), ItemSlot.Helm), Is.Null, "that one is not missing");
 
-            Item made = profile.MakePiece(cleric, ItemSlot.Legs);
+            Item made = profile.MakePiece(cleric, ItemSet.For(cleric.Type), ItemSlot.Legs);
             Assert.That(made.ItemSet, Is.SameAs(ItemSet.For(HeroClass.Cleric)));
             Assert.That(made.Level, Is.EqualTo(14));
             Assert.That(profile.RelicShards, Is.Zero);
-            Assert.That(profile.PieceFor(cleric, ItemSlot.Legs), Is.SameAs(made));
-            Assert.That(new Profile(profile.Data).PieceFor(cleric, ItemSlot.Helm), Is.SameAs(worn));
+            Assert.That(profile.PieceFor(cleric, ItemSet.For(cleric.Type), ItemSlot.Legs), Is.SameAs(made));
+            Assert.That(new Profile(profile.Data).PieceFor(cleric, ItemSet.For(cleric.Type), ItemSlot.Helm), Is.SameAs(worn));
         }
 
         [Test]
