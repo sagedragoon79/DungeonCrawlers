@@ -64,6 +64,7 @@ namespace DungeonCrawlers.Game
             else if (_open == _traitScreen) _leaveTraits();
             else if (_open == _questScreen) _leaveQuests();
             else if (_open == _musicScreen) _leaveMusic();
+            else if (_open == _smith.Screen && _showsBag) CloseBag();
             else if (_open == _oathScreen) Show(_gateScreen, _start);
             else if (_open == _gateScreen) OpenDungeons();
             else if (_open == _learnedScreen) TechniqueSeen?.Invoke();

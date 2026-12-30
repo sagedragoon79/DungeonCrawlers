@@ -24,7 +24,7 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _pieces.Length; i++)
             {
                 int piece = i;
-                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(piece), () => UsePiece(piece));
+                _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(piece), () => UsePiece(piece), 86f);
             }
 
             for (int i = 0; i < _setTabs.Length; i++)
@@ -39,11 +39,11 @@ namespace DungeonCrawlers.Game
             }
 
             PixelFrame panel = _kit.Frame(body, "Set", _kit.Ui.Panel);
-            UiKit.Place(panel.rectTransform, TopLeft, new Vector2(SmithLeft, -472f), new Vector2(SmithWidth, 184f));
-            _setName = SetLine(panel.transform, 28, -14f, 34f);
+            UiKit.Place(panel.rectTransform, TopLeft, new Vector2(SmithLeft, -499f), new Vector2(SmithWidth, 158f));
+            _setName = SetLine(panel.transform, 28, -10f, 34f);
             _setName.color = ItemInfo.ColorOf(Rarity.Set);
-            _setSmall = SetLine(panel.transform, 22, -56f, 28f);
-            _setFull = SetLine(panel.transform, 22, -90f, 84f);
+            _setSmall = SetLine(panel.transform, 22, -48f, 28f);
+            _setFull = SetLine(panel.transform, 22, -76f, 78f);
             _setFull.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 

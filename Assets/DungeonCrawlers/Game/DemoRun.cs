@@ -356,6 +356,7 @@ namespace DungeonCrawlers.Game
             Item helm = Profile.WornBy(veteran, ItemSlot.Helm);
             if (helm != null) helm.IsLocked = true;
             _game.Menus.ChooseSlot(ItemSlot.Helm);
+            _game.Menus.CloseBag();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("GearOutfit");
             Item weapon = ItemRoller.Make(random, 10, veteran.Type, ItemSlot.Weapon, Rarity.Legendary);

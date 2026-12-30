@@ -35,6 +35,8 @@ namespace DungeonCrawlers.Game
         {
             _smithPage = page;
             ForgetItem();
+            _showsBag = false;
+            _firstButton = _smith.First;
             RefreshTown();
         }
 
@@ -73,11 +75,11 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        private EquipmentRow AddEquipmentRow(int page, int index, Sprite icon, Action buy, Action use)
+        private EquipmentRow AddEquipmentRow(int page, int index, Sprite icon, Action buy, Action use, float height = 74f)
         {
-            const float useWidth = 112f, height = 74f;
+            const float useWidth = 112f;
             Transform body = _smithBodies[page].transform;
-            float y = -228f - index * 79f;
+            float y = -228f - index * (height + 5f);
             var row = new EquipmentRow { Buy = AddRow(body, new Vector2(SmithLeft, y), new Vector2(SmithWidth - useWidth - 6f, height), 22, 18, buy) };
             row.Icon = _kit.Portrait(row.Buy.Button.transform, "Icon");
             row.Icon.sprite = icon;

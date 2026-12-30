@@ -126,6 +126,7 @@ namespace DungeonCrawlers.Game
         {
             _confirming = null;
             ForgetItem();
+            _showsBag = false;
             _page = 0;
             Open(screen, first, 0f);
             RefreshTown();
