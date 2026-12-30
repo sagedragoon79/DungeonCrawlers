@@ -36,7 +36,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Of the legendary items the hero wears. Often empty.</summary>
         public readonly IReadOnlyList<LegendaryPower> Powers;
-        private readonly int _powers;
+        private readonly int[] _powers = new int[Enum.GetValues(typeof(PowerKind)).Length];
 
         /// <summary>The set the hero wears all pieces of, or null.</summary>
         public readonly ItemSet Set;
@@ -60,6 +60,19 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Seconds until a Fallen Star comes down again.</summary>
         internal float StarWait;
+
+        // Charms.
+        public DieFace Die;
+        internal bool DieIsNew;
+
+        /// <summary>Seconds in which the ghost of a fallen hero still fights.</summary>
+        public float GhostTime;
+        internal float FrogWait = 6f;
+        internal float CopycatWait = 10f;
+        internal int PopperKills;
+
+        /// <summary>The time from which a holy weapon can heal again.</summary>
+        internal float HolyWait;
 
         /// <summary>Kept between runs, unlike the level of the run itself.</summary>
         public int Level;
@@ -166,7 +179,7 @@ namespace DungeonCrawlers.Sim
             Trinket = setup.Trinket;
             TrinketRank = setup.TrinketRank;
             Powers = setup.Powers.ToArray();
-            foreach (LegendaryPower power in Powers) _powers |= 1 << (int)power.Kind;
+            foreach (LegendaryPower power in Powers) _powers[(int)power.Kind]++;
             Set = setup.Set;
             Level = StartingLevel = setup.Level;
             Experience = setup.Experience;
@@ -179,7 +192,10 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        public bool Has(PowerKind power) => (_powers & 1 << (int)power) != 0;
+        public bool Has(PowerKind power) => _powers[(int)power] > 0;
+
+        /// <summary>How many items with this power the hero wears. Two is only possible for rings and charms.</summary>
+        public int Count(PowerKind power) => _powers[(int)power];
 
         public bool SignatureReady => !IsDown && SignatureWait <= 0f;
     }
@@ -237,6 +253,14 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Like a freeze, but there is no ice to shatter.</summary>
         public float StopTime;
+
+        /// <summary>Seconds left as a harmless frog.</summary>
+        public float FrogTime;
+
+        // Poison adds up with every drop, and all of it wears off together.
+        public int PoisonDrops;
+        public float PoisonTime;
+        internal int PoisonedBy;
         public float HoldTime;
         public float CurseTime;
         public float WeakenTime;
@@ -408,6 +432,9 @@ namespace DungeonCrawlers.Sim
         public float Radius;
         public float Life;
         public float NextTick;
+
+        /// <summary>Below one when a Copycat Shell has made it.</summary>
+        internal float Strength;
     }
 
     public enum BossAction
@@ -730,7 +757,19 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Subject is the mirror.</summary>
         MirrorTurned,
-        RiddleAsked
+        RiddleAsked,
+
+        /// <summary>A hit that did nothing. Subject is the hero.</summary>
+        HitBlocked,
+
+        /// <summary>For the charms, Subject is the hero who wears it.</summary>
+        DieRolled,
+        FrogMade,
+        MimicTamed,
+
+        /// <summary>Direction leads to the hero whose ability it was.</summary>
+        AbilityCopied,
+        PopperBurst
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

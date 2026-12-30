@@ -142,6 +142,7 @@ namespace DungeonCrawlers.Sim
             if (chest.Secret == ChestSecret.Trap && !chest.TrapIsDisarmed) SpringChest(chest);
             Scatter(chest.Stats.Coins, chest.Stats.Boosts, chest.Position);
             DropItem(chest.Position, chest.Stats.IsGolden ? Rarity.Rare : Rarity.Magic);
+            MaybeTame(chest);
         }
 
         /// <summary>Drops treasure in a circle.</summary>

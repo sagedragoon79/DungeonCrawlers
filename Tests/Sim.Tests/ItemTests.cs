@@ -14,7 +14,7 @@ namespace DungeonCrawlers.Tests
         private static readonly HeroClass[] Party = { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
 
         private static Item Make(HeroClass heroClass, ItemSlot slot, Rarity rarity, int level = 10, int seed = 1) =>
-            ItemRoller.Make(new SimRandom(seed), level, heroClass, slot, rarity);
+            Wardrobe.Make(heroClass, slot, rarity, level, seed);
 
         private static Item Give(Profile profile, HeroProgress hero, Item item)
         {
@@ -38,10 +38,13 @@ namespace DungeonCrawlers.Tests
             Assert.That(LegendaryPower.All.Select(p => p.Id), Is.Unique);
             Assert.That(Affix.All.Select(a => a.Id), Is.Unique);
             Assert.That(ItemBase.All.Select(b => b.Id), Is.Unique);
+            Assert.That(ItemBase.All.Where(b => b.Slot == ItemSlot.Offhand).Select(b => b.Id), Is.EqualTo(new[] { "shield", "talisman", "tome" }));
+            foreach (Affix affix in Affix.All) Assert.That(ItemBase.All.Any(b => b.Own.Contains(affix) || b.Bonuses.Contains(affix)), affix.Id);
             foreach (HeroClass heroClass in AllClasses)
             {
                 Assert.That(ItemBase.For(heroClass, ItemSlot.Weapon).Count, Is.GreaterThanOrEqualTo(2), $"{heroClass} has a choice");
                 foreach (ItemSlot slot in AllSlots) Assert.That(ItemBase.For(heroClass, slot), Is.Not.Empty, $"{heroClass} {slot}");
+                Assert.That(ItemBase.For(heroClass, ItemSlot.Weapon).Select(b => b.IsTwoHanded).Distinct().Count(), Is.EqualTo(2), $"{heroClass} can use either sort");
             }
         }
 
@@ -49,23 +52,42 @@ namespace DungeonCrawlers.Tests
         public void EveryItemHasTheBonusesOfItsRarity()
         {
             var random = new SimRandom(3);
-            for (int i = 0; i < 4000; i++)
+            for (int i = 0; i < 6000; i++)
             {
                 HeroClass heroClass = AllClasses[i % AllClasses.Length];
-                ItemSlot slot = AllSlots[i % 3];
-                var rarity = (Rarity)(i / 7 % 4);
-                Item item = ItemRoller.Make(random, 1 + i % Item.MaxLevel, heroClass, slot, rarity);
-                Assert.That(item.Slot, Is.EqualTo(slot));
-                Assert.That(item.Quality, Is.EqualTo(rarity));
-                Assert.That(item.Kind.IsFor(heroClass));
-                Assert.That(item.Affixes.Count, rarity == Rarity.Common ? Is.Zero : rarity == Rarity.Magic ? Is.InRange(1, 2) : Is.InRange(3, 4));
-                Assert.That(item.Affixes.Select(a => a.Id), Is.Unique);
-                Assert.That(item.KnownAffixes.All(a => a.Affix.FitsIn(slot) && a.Affix.IsFor(heroClass) && a.Value > 0));
+                ItemSlot place = AllSlots[i % AllSlots.Length];
+                var wanted = (Rarity)(i / 7 % 4);
+                Item item = ItemRoller.Make(random, 1 + i % Item.MaxLevel, heroClass, place, wanted);
+                ItemBase kind = item.Kind;
+                Assert.That(kind.Fits(place, heroClass));
+                Rarity rarity = item.Quality;
+                if (kind.IsWild && wanted == Rarity.Common) Assert.That(rarity, Is.EqualTo(Rarity.Magic));
+                else Assert.That(rarity, wanted == Rarity.Legendary ? Is.EqualTo(Rarity.Legendary).Or.EqualTo(Rarity.Rare) : Is.EqualTo(wanted));
                 Assert.That(item.LegendaryPower != null, Is.EqualTo(rarity == Rarity.Legendary));
-                Assert.That(item.Sockets, slot == ItemSlot.Weapon ? Is.InRange(1, 3) : Is.Zero);
+
+                // Decided by the player: magic items have one bonus, rare ones two and legendary ones three.
+                Assert.That(item.Affixes.Count, Is.EqualTo((int)rarity), item.Name);
+                Assert.That(item.Affixes.Select(a => a.Id), Is.Unique);
+                Assert.That(item.KnownAffixes.All(a => kind.Bonuses.Contains(a.Affix) && a.Affix.IsFor(heroClass) && a.Value > 0));
+                Assert.That(kind.Own, Has.Member(item.OwnAffix));
+                bool isWeapon = item.Slot == ItemSlot.Weapon;
+                Assert.That(item.Sockets, Is.EqualTo(isWeapon ? (int)rarity : 0));
+                Assert.That(item.ElementKind != DamageKind.Physical, Is.EqualTo(isWeapon && rarity >= Rarity.Rare));
+                Assert.That(item.Armor > 0, Is.EqualTo(kind.ArmorShare > 0f));
+                if (item.Slot == ItemSlot.Helm || item.Slot == ItemSlot.Chest || item.Slot == ItemSlot.Legs) Assert.That(item.Armor, Is.GreaterThan(0));
                 Assert.That(item.Name, Is.Not.Empty);
-                Assert.That(item.WorthFor(heroClass), Is.GreaterThan(0f));
+                Assert.That(item.RawTexts, Is.Not.Empty.And.None.Contains("{0}"));
+                Assert.That(item.WorthFor(heroClass, place), Is.GreaterThan(0f));
             }
+        }
+
+        [Test]
+        public void LegendaryGlovesHaveEverythingGlovesCan()
+        {
+            Item gloves = Make(HeroClass.Rogue, ItemSlot.Gloves, Rarity.Rare);
+            gloves.Rarity = "Legendary";
+            gloves.Affixes.Add(ItemRoller.RollAffix(new SimRandom(1), gloves, HeroClass.Rogue));
+            Assert.That(gloves.KnownAffixes.Select(a => a.Affix), Is.EquivalentTo(new[] { Affix.Haste, Affix.CritChance, Affix.CritDamage }));
         }
 
         [Test]
@@ -73,38 +95,26 @@ namespace DungeonCrawlers.Tests
         {
             foreach (ItemSlot slot in AllSlots)
                 for (int level = 2; level <= Item.MaxLevel; level++)
-                {
-                    Assert.That(Item.MainAt(slot, level), Is.GreaterThan(Item.MainAt(slot, level - 1)));
                     Assert.That(Make(HeroClass.Rogue, slot, Rarity.Rare, level).WorthFor(HeroClass.Rogue),
-                        Is.GreaterThanOrEqualTo(Make(HeroClass.Rogue, slot, Rarity.Rare, level - 1).WorthFor(HeroClass.Rogue)));
-                }
+                        Is.GreaterThanOrEqualTo(Make(HeroClass.Rogue, slot, Rarity.Rare, level - 1).WorthFor(HeroClass.Rogue)), $"{slot} {level}");
+            for (int level = 2; level <= Item.MaxLevel; level++)
+                Assert.That(Item.MainAt(ItemBase.Find("bow"), level), Is.GreaterThan(Item.MainAt(ItemBase.Find("bow"), level - 1)));
         }
 
         [Test]
         public void SetPiecesAreBetweenRareAndLegendary()
         {
-            foreach (ItemSlot slot in AllSlots)
             foreach (int level in new[] { 10, 16, 25 })
             {
-                float Average(Rarity rarity) => Enumerable.Range(1, 200).Average(seed =>
-                    Make(HeroClass.Ranger, slot, rarity, level, seed).Bonuses.Sum(b => b.Affix.WorthOf(b.Value)));
+                float Average(Rarity rarity) => Enumerable.Range(1, 300).Average(seed =>
+                {
+                    Item item = Make(HeroClass.Ranger, ItemSlot.Chest, rarity, level, seed);
+                    return item.WorthFor(HeroClass.Ranger) - (item.LegendaryPower == null ? 0f : 22f);
+                });
                 float rare = Average(Rarity.Rare), set = Average(Rarity.Set), legendary = Average(Rarity.Legendary);
                 Assert.That(set, Is.GreaterThan(rare * 1.02f));
                 Assert.That(legendary, Is.GreaterThan(set * 1.05f));
             }
-        }
-
-        [Test]
-        public void OldLegendaryItemsGetTheBetterNumbersOnce()
-        {
-            var item = new Item { Base = "bow", Name = "Kingsbane", Rarity = "Legendary", Level = 10, Main = 50, Implicit = 5, Power = "kingsbane" };
-            item.Affixes.Add(new Rank { Id = Affix.Health.Id, Value = 10 });
-            var profile = new Profile();
-            profile.Data.Bag.Add(item);
-            profile = new Profile(profile.Data);
-            Assert.That((item.Main, item.Implicit, item.Affixes[0].Value), Is.EqualTo((62, 6, 12)));
-            profile = new Profile(profile.Data);
-            Assert.That(item.Main, Is.EqualTo(62));
         }
 
         [Test]
@@ -133,6 +143,7 @@ namespace DungeonCrawlers.Tests
 
             var profile = new Profile();
             Item charm = Make(profile.Party[0].Type, ItemSlot.Charm, Rarity.Common);
+            charm.Affixes.Clear();
             charm.Affixes.Add(new Rank { Id = Affix.Luck.Id, Value = 20 });
             Give(profile, profile.Party[0], charm);
             Assert.That(profile.StartRun(new SimConfig(), 1).Config.Luck, Is.EqualTo(1.2f).Within(0.001f));
@@ -143,9 +154,11 @@ namespace DungeonCrawlers.Tests
         {
             var profile = new Profile();
             HeroProgress ranger = profile.Party.First(h => h.Type == HeroClass.Ranger), wizard = profile.Party.First(h => h.Type == HeroClass.Wizard);
-            Item first = Give(profile, ranger, Make(HeroClass.Ranger, ItemSlot.Weapon, Rarity.Magic));
+            Item first = Make(HeroClass.Ranger, ItemSlot.Weapon, Rarity.Magic), second = Make(HeroClass.Ranger, ItemSlot.Weapon, Rarity.Rare);
+            first.Base = second.Base = "bow";
+            Give(profile, ranger, first);
             Assert.That(profile.Bag, Is.Empty);
-            Item second = Give(profile, ranger, Make(HeroClass.Ranger, ItemSlot.Weapon, Rarity.Rare));
+            Give(profile, ranger, second);
             Assert.That(profile.WornBy(ranger, ItemSlot.Weapon), Is.SameAs(second));
             Assert.That(profile.Bag, Is.EqualTo(new[] { first }));
             Assert.That(profile.Wear(wizard, first), Is.False, "a Wizard cannot shoot");
@@ -163,7 +176,10 @@ namespace DungeonCrawlers.Tests
             HeroProgress hero = profile.Party.First(h => h.Type == HeroClass.Paladin);
             HeroStats bare = profile.Prepare(hero, new SimConfig()).Stats;
             Item weapon = Make(hero.Type, ItemSlot.Weapon, Rarity.Common), charm = Make(hero.Type, ItemSlot.Charm, Rarity.Common);
-            weapon.Base = "mace";
+            weapon.Implicit = 0;
+            charm.Base = "ring";
+            charm.Implicit = 0;
+            charm.Main = 7;
             charm.Affixes.Add(new Rank { Id = Affix.Power.Id, Value = 10 });
             Give(profile, hero, weapon);
             Give(profile, hero, charm);
@@ -176,19 +192,24 @@ namespace DungeonCrawlers.Tests
         public void ThePartyWearsTheBestOfTheBagWithOnePress()
         {
             var profile = new Profile();
-            for (int i = 0; i < 40; i++)
-                profile.Data.Bag.Add(Make(profile.Party[i % 4].Type, AllSlots[i % 3], (Rarity)(i / 5 % 4), 1 + i % 12, i));
+            for (int i = 0; i < 96; i++)
+                profile.Data.Bag.Add(Make(profile.Party[i % 4].Type, AllSlots[i / 4 % 12], (Rarity)(i / 5 % 4), 1 + i % 12, i));
             Assert.That(profile.Party.All(profile.HasUpgrade));
-            Assert.That(profile.WearBest(), Is.GreaterThanOrEqualTo(12));
+            Assert.That(profile.WearBest(), Is.GreaterThanOrEqualTo(44));
             Assert.That(profile.Party.Any(profile.HasUpgrade), Is.False);
             Assert.That(profile.WearBest(), Is.Zero);
-            Assert.That(profile.Data.Bag.Count + profile.Party.Sum(h => h.Items.Count), Is.EqualTo(40), "nothing gets lost");
-            foreach (HeroProgress hero in profile.Party) Assert.That(Profile.WornItems(hero).Select(i => i.Slot), Is.EquivalentTo(AllSlots));
+            Assert.That(profile.Data.Bag.Count + profile.Party.Sum(h => h.Items.Count), Is.EqualTo(96), "nothing gets lost");
+            foreach (HeroProgress hero in profile.Party)
+            {
+                bool bothHands = profile.WornBy(hero, ItemSlot.Weapon).Kind.IsTwoHanded;
+                Assert.That(Profile.WornItems(hero).Select(i => i.WornIn), Is.EquivalentTo(AllSlots.Where(s => !bothHands || s != ItemSlot.Offhand)));
+                Assert.That(Profile.WornItems(hero).All(i => i.Kind.Fits(i.WornIn, hero.Type)));
+            }
 
             int gold = profile.Gold, worth = profile.Leftovers.Sum(Profile.SellPrice);
             Assert.That(profile.SellLeftovers());
             Assert.That(profile.Gold, Is.EqualTo(gold + worth));
-            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary));
+            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary || profile.OwnerOf(i) != null || profile.Roster.Any(h => profile.GainFrom(h, i) > 0f)));
         }
 
         [Test]
@@ -214,30 +235,40 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void WhatHeroesWoreBeforeItemsWereBoundIsTheirs()
+        public void GearFromBeforeTheTwelvePlacesIsGone()
         {
-            // A save from the first beta, which has neither owners nor essence.
-            var data = new Profile().Data;
-            HeroProgress ranger = data.Heroes.First(h => h.Class == "Ranger");
-            Item worn = Make(HeroClass.Ranger, ItemSlot.Weapon, Rarity.Rare), spare = Make(HeroClass.Ranger, ItemSlot.Charm, Rarity.Magic);
-            worn.BoundTo = spare.BoundTo = null;
-            ranger.Items.Add(worn);
-            data.Bag.Add(spare);
+            var data = new SaveData { Gold = 5000, Essence = 40, RelicShards = 2, DeepestDepth = 9 };
+            data.RuneStones.Add(new Rank { Id = "bone", Value = 3 });
+            data.Heroes.Add(new HeroProgress { Class = "Ranger", Level = 30, Prestige = PrestigeClass.For(HeroClass.Ranger)[0].Id });
+            data.Heroes[0].Items.Add(new Item { Base = "bow", Name = "Kingsbane", Rarity = "Legendary", Level = 9, Main = 50, Power = "kingsbane" });
+            data.Heroes[0].Items.Add(new Item { Base = "mail", Name = "Mail", Rarity = "Rare", Level = 9, Main = 50 });
+            data.Bag.Add(new Item { Base = "luckycoin", Name = "Coin", Rarity = "Rare", Level = 9 });
 
             var profile = new Profile(data);
-            HeroProgress owner = profile.Party.First(h => h.Type == HeroClass.Ranger);
-            Assert.That(profile.WornBy(owner, ItemSlot.Weapon), Is.SameAs(worn));
-            Assert.That(profile.OwnerOf(worn), Is.SameAs(owner));
-            Assert.That(spare.IsBound, Is.False, "nobody knows who wore what is in the bag");
-            Assert.That(profile.Wear(owner, spare));
+            Assert.That(profile.Bag, Is.Empty);
+            Assert.That((profile.Gold, profile.Essence, profile.RelicShards), Is.EqualTo((5000, 0, 0)));
+            Assert.That(data.RuneStones[0].Value, Is.EqualTo(3));
+            foreach (HeroProgress hero in profile.Party)
+            {
+                Item[] worn = Profile.WornItems(hero).ToArray();
+                Assert.That(worn.Length, Is.InRange(11, 12));
+                Assert.That(worn.All(i => i.Level == 9 && i.Quality <= Rarity.Magic && profile.OwnerOf(i) == hero));
+            }
+
+            HeroProgress ranger = profile.Roster.First(h => h.Type == HeroClass.Ranger);
+            Assert.That((ranger.Level, ranger.Prestige), Is.EqualTo((30, PrestigeClass.For(HeroClass.Ranger)[0].Id)));
+            string[] before = ranger.Items.Select(i => i.Name).ToArray();
+            Assert.That(profile.TakeOff(ranger, ItemSlot.Weapon));
+            Assert.That(new Profile(profile.Data).Bag.Count(), Is.EqualTo(1), "only once");
+            Assert.That(new Profile().Data.Heroes.SelectMany(h => h.Items), Is.Empty, "a new player finds everything");
         }
 
         [Test]
         public void DisenchantingPaysForUpgrades()
         {
-            var profile = new Profile(new SaveData { Gold = 10000000, DeepestDepth = 20 });
+            var profile = new Profile(new SaveData { Gold = 10000000, DeepestDepth = 20, HasTwelveSlots = true });
             HeroProgress hero = profile.Party[0];
-            Item item = Give(profile, hero, Make(hero.Type, ItemSlot.Armour, Rarity.Rare, 10));
+            Item item = Give(profile, hero, Make(hero.Type, ItemSlot.Chest, Rarity.Rare, 10));
             Assert.That(profile.CanReroll(item, 0), Is.False, "gold alone is not enough");
             Assert.That(profile.CanReforge(item), Is.False);
             Assert.That(profile.Disenchant(item), Is.False, "not while someone wears it");
@@ -261,14 +292,14 @@ namespace DungeonCrawlers.Tests
         public void SpareItemsCanAllBeDisenchantedAtOnce()
         {
             var profile = new Profile();
-            for (int i = 0; i < 40; i++)
-                profile.Data.Bag.Add(Make(profile.Party[i % 4].Type, AllSlots[i % 3], (Rarity)(i / 5 % 4), 1 + i % 12, i));
+            for (int i = 0; i < 96; i++)
+                profile.Data.Bag.Add(Make(profile.Party[i % 4].Type, AllSlots[i / 4 % 12], (Rarity)(i / 5 % 4), 1 + i % 12, i));
             profile.WearBest();
             int gold = profile.Gold, worth = profile.Leftovers.Sum(Profile.EssenceFrom);
             Assert.That(profile.DisenchantLeftovers());
             Assert.That(profile.Essence, Is.EqualTo(worth).And.GreaterThan(0));
             Assert.That(profile.Gold, Is.EqualTo(gold));
-            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary));
+            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary || profile.OwnerOf(i) != null || profile.Roster.Any(h => profile.GainFrom(h, i) > 0f)));
             Assert.That(profile.DisenchantLeftovers(), Is.False);
         }
 
@@ -289,7 +320,7 @@ namespace DungeonCrawlers.Tests
         {
             var profile = new Profile { Data = { Gold = 1000000, Essence = 1000 } };
             HeroProgress hero = profile.Party[0];
-            Item item = Make(hero.Type, ItemSlot.Armour, Rarity.Rare);
+            Item item = Make(hero.Type, ItemSlot.Chest, Rarity.Rare);
             string[] before = item.Affixes.Select(a => a.Id).ToArray();
             int price = Profile.RerollPrice(item);
             Assert.That(profile.Reroll(item, 1, hero));
@@ -306,46 +337,16 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AnOldFavouriteCanBeReforged()
         {
-            var profile = new Profile(new SaveData { Gold = 10000000, Essence = 1000, DeepestDepth = 20 });
+            var profile = new Profile(new SaveData { Gold = 10000000, Essence = 1000, DeepestDepth = 20, HasTwelveSlots = true });
             Item item = Make(HeroClass.Bard, ItemSlot.Weapon, Rarity.Legendary, 5);
             float before = item.WorthFor(HeroClass.Bard);
             string[] bonuses = item.Affixes.Select(a => a.Id).ToArray();
             Assert.That(profile.Reforge(item));
             Assert.That(item.Level, Is.EqualTo(20));
-            Assert.That(item.Main, Is.EqualTo(Item.MainAt(ItemSlot.Weapon, 20) * 1.24f).Within(2));
+            Assert.That(item.Main, Is.EqualTo(Item.MainAt(item.Kind, 20) * 1.24f).Within(2));
             Assert.That(item.WorthFor(HeroClass.Bard), Is.GreaterThan(before * 1.4f));
             Assert.That(item.Affixes.Select(a => a.Id), Is.EqualTo(bonuses));
             Assert.That(profile.Reforge(item), Is.False, "it is as good as it gets for now");
-        }
-
-        [Test]
-        public void OldGearBecomesItemsThatAreAtLeastAsGood([Values(1, 4, 5, 10, 14, 16, 20)] int rank)
-        {
-            var data = new SaveData { Version = 1 };
-            foreach (HeroClass heroClass in AllClasses)
-            {
-                var hero = new HeroProgress { Class = heroClass.ToString() };
-                foreach (string id in new[] { "weapon", "armour", "charm" }) hero.Gear.Add(new Rank { Id = id, Value = rank });
-                data.Heroes.Add(hero);
-            }
-
-            var profile = new Profile(data);
-            var bare = new Profile(new SaveData { Version = 1 });
-            foreach (HeroProgress hero in profile.Roster)
-            {
-                HeroStats plain = bare.Prepare(bare.Roster.First(h => h.Type == hero.Type), new SimConfig()).Stats;
-                HeroStats armed = profile.Prepare(hero, new SimConfig()).Stats;
-                Assert.That(armed.Damage, Is.GreaterThanOrEqualTo(plain.Damage * (1f + rank * 0.08f) * 0.999f));
-                Assert.That(armed.MaxHealth, Is.GreaterThanOrEqualTo(plain.MaxHealth * (1f + rank * 0.08f) * 0.999f));
-                Assert.That(armed.SignatureCooldown, Is.LessThanOrEqualTo(plain.SignatureCooldown / (1f + rank * 0.05f) * 1.001f));
-                Assert.That(profile.Sockets(hero), Is.GreaterThanOrEqualTo(rank >= 8 ? 3 : rank >= 4 ? 2 : 1), "set runes keep working");
-            }
-
-            string[] names = profile.Roster.SelectMany(h => h.Items).Select(i => i.Name).ToArray();
-            var again = new Profile(profile.Data);
-            Assert.That(again.Roster.SelectMany(h => h.Items).Select(i => i.Name), Is.EqualTo(names), "only once");
-            profile.TakeOff(profile.Party[0], ItemSlot.Weapon);
-            Assert.That(new Profile(profile.Data).WornBy(profile.Party[0], ItemSlot.Weapon), Is.Null, "not even after it is taken off");
         }
 
         [Test]
@@ -481,7 +482,6 @@ namespace DungeonCrawlers.Tests
                     {
                         // The same as before there were random bonuses.
                         item.Affixes.Clear();
-                        item.Implicit = 0;
                     }
 
                 int before = profile.Gold;
@@ -499,11 +499,10 @@ namespace DungeonCrawlers.Tests
             foreach (HeroProgress hero in profile.Roster)
             {
                 hero.Level = 30;
-                foreach (string id in new[] { "weapon", "armour", "charm" }) hero.Gear.Add(new Rank { Id = id, Value = 10 });
+                Wardrobe.Dress(profile, hero, Rarity.Rare, 10);
                 foreach (Skill skill in Skill.All) hero.Skills.Add(new Rank { Id = skill.Id, Value = Skill.BasicRanks });
                 foreach (Upgrade talent in Profile.Talents(hero.Type)) hero.Talents.Add(talent.Name);
                 hero.Prestige = PrestigeClass.For(hero.Type)[0].Id;
-                hero.HasTradedGear = false;
             }
 
             return new Profile(profile.Data);
@@ -512,9 +511,9 @@ namespace DungeonCrawlers.Tests
         private static void Shop(Profile profile, int budget)
         {
             int end = profile.Gold - budget;
-            for (int i = 0; profile.Gold - profile.MysteryPrice >= end; i++)
+            for (int i = 0; profile.Gold - profile.MysteryPrice(ItemSlot.Weapon) >= end; i++)
             {
-                profile.BuyMystery(profile.Party[i % 4], AllSlots[i / 4 % 3]);
+                profile.BuyMystery(profile.Party[i % 4], AllSlots[i / 4 % 12]);
                 profile.WearBest();
             }
         }

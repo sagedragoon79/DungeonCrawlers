@@ -7,8 +7,8 @@ namespace DungeonCrawlers.Sim
     // What heroes wear, the bag the party shares, and what the blacksmith does with items.
     public sealed partial class Profile
     {
-        /// <summary>When more comes in, the least valuable items are sold.</summary>
-        public const int BagSize = 60;
+        /// <summary>When more comes in, the least valuable items are sold. What belongs to a hero already doesn't count.</summary>
+        public const int BagSize = 120;
 
         private const float MysteryCost = 150f;
         private const float RerollCost = 60f;
@@ -18,22 +18,29 @@ namespace DungeonCrawlers.Sim
         /// <summary>Prices at the blacksmith grow this much faster than the gold of a run.</summary>
         private const float PriceGrowth = 1.6f;
 
+        /// <summary>What anything but a weapon or a chest costs at the blacksmith, and what it sells for, compared with those.</summary>
+        private const float SmallPrice = 0.4f;
+        private const float SmallSale = 0.6f;
+
+        /// <summary>What a hero wears is old once the party is this many levels deeper.</summary>
+        private const int OldAfter = 4;
+
         // Indexed by rarity.
         private static readonly float[] SellPrices = { 8f, 15f, 40f, 120f, 120f };
         private static readonly float[] ReforgeFactors = { 1f, 1.5f, 2.5f, 4f, 4f };
-
-        /// <summary>What the slots were called when gear had ranks instead of random bonuses.</summary>
-        private static readonly string[] OldGear = { "weapon", "armour", "charm" };
 
         private static readonly ItemSlot[] AllSlots = (ItemSlot[])Enum.GetValues(typeof(ItemSlot));
 
         private int _keptItems;
 
-        /// <summary>What nobody wears, with the latest finds first.</summary>
+        /// <summary>What nobody wears, with the latest finds first. Includes what is bound to a hero.</summary>
         public IEnumerable<Item> Bag => Enumerable.Reverse(Data.Bag).Where(i => i.Kind != null);
 
-        /// <returns>Null for an empty slot.</returns>
-        public Item WornBy(HeroProgress hero, ItemSlot slot) => WornItems(hero).FirstOrDefault(i => i.Slot == slot);
+        /// <summary>How many items take up room in the bag.</summary>
+        public int BagCount => Data.Bag.Count(i => !i.IsBound);
+
+        /// <returns>Null for an empty place.</returns>
+        public Item WornBy(HeroProgress hero, ItemSlot place) => WornItems(hero).FirstOrDefault(i => i.WornIn == place);
 
         /// <summary>Leaves out items this version of the game does not know. They stay in the save.</summary>
         public static IEnumerable<Item> WornItems(HeroProgress hero) => hero.Items.Where(i => i.Kind != null);
@@ -45,69 +52,94 @@ namespace DungeonCrawlers.Sim
         /// <summary>
         /// How much better the hero would be with an item than with what they have in its place. Below zero it is worse.
         /// </summary>
-        public float GainFrom(HeroProgress hero, Item item)
-        {
-            Item[] outfit = OutfitOf(hero);
-            float before = WorthOf(hero, outfit);
-            outfit[(int)item.Slot] = item;
-            return WorthOf(hero, outfit) - before;
-        }
+        public float GainFrom(HeroProgress hero, Item item, ItemSlot? place = null) =>
+            WorthOf(hero, With(hero, item, place ?? BestPlaceFor(hero, item))) - WorthOf(hero, OutfitOf(hero));
 
-        /// <summary>Puts on an item from the bag, which binds it to the hero. What the hero wore goes into the bag.</summary>
-        public bool Wear(HeroProgress hero, Item item)
+        /// <summary>Where an item helps a hero most. Rings, charms and one-handed weapons can have two places.</summary>
+        public ItemSlot BestPlaceFor(HeroProgress hero, Item item) =>
+            AllSlots.Where(p => item.Kind.Fits(p, hero.Type)).OrderByDescending(p => WorthOf(hero, With(hero, item, p))).First();
+
+        /// <summary>Puts on an item from the bag where it helps most.</summary>
+        public bool Wear(HeroProgress hero, Item item) => CanWear(hero, item) && Wear(hero, item, BestPlaceFor(hero, item));
+
+        /// <summary>
+        /// Puts on an item from the bag, which binds it to the hero. What it replaces goes into the bag. That can be two things
+        /// for a two-handed weapon, and an offhand brings the best one-handed weapon along if there is none yet.
+        /// </summary>
+        public bool Wear(HeroProgress hero, Item item, ItemSlot place)
         {
-            if (!CanWear(hero, item)) return false;
-            TakeOff(hero, item.Slot);
-            Data.Bag.Remove(item);
-            hero.Items.Add(item);
-            item.BoundTo = KeyOf(hero);
-            item.IsNew = false;
+            if (!CanWear(hero, item) || !item.Kind.Fits(place, hero.Type)) return false;
+            Item[] outfit = With(hero, item, place);
+            foreach (ItemSlot slot in AllSlots)
+                if (WornBy(hero, slot) != outfit[(int)slot]) TakeOff(hero, slot);
+            foreach (ItemSlot slot in AllSlots)
+            {
+                Item wanted = outfit[(int)slot];
+                if (wanted == null || hero.Items.Contains(wanted)) continue;
+                Data.Bag.Remove(wanted);
+                hero.Items.Add(wanted);
+                wanted.Place = slot == wanted.Slot ? "" : slot.ToString();
+                wanted.BoundTo = KeyOf(hero);
+                wanted.IsNew = false;
+            }
+
             return true;
         }
 
         /// <summary>The item goes into the bag, but only the same hero can put it on again.</summary>
-        public bool TakeOff(HeroProgress hero, ItemSlot slot)
+        public bool TakeOff(HeroProgress hero, ItemSlot place)
         {
-            Item worn = WornBy(hero, slot);
+            Item worn = WornBy(hero, place);
             if (worn == null) return false;
             hero.Items.Remove(worn);
+            worn.Place = "";
             worn.BoundTo = KeyOf(hero);
             Data.Bag.Add(worn);
             return true;
         }
 
         /// <summary>True when something in the bag is better than what the hero wears.</summary>
-        public bool HasUpgrade(HeroProgress hero) => HasUpgrade(hero, null);
+        public bool HasUpgrade(HeroProgress hero) => BestOutfitFor(hero).Count > 0;
 
-        /// <param name="slot">Null for all of them.</param>
-        public bool HasUpgrade(HeroProgress hero, ItemSlot? slot) =>
-            BestOutfitFor(hero).Any(i => slot == null || i.Slot == slot);
+        /// <summary>Where the bag has something better for a hero.</summary>
+        public IReadOnlyList<ItemSlot> UpgradesFor(HeroProgress hero) => BestOutfitFor(hero).Select(c => c.Place).ToArray();
 
         /// <summary>Gives everyone in the party the best the bag has for them. The biggest improvement goes first.</summary>
         /// <returns>How many items changed hands.</returns>
-        public int WearBest()
+        public int WearBest() => WearBest(Party);
+
+        /// <summary>Gives one hero the best the bag has for them, whether they are in the party or not.</summary>
+        public int WearBest(HeroProgress hero) => WearBest(new[] { hero });
+
+        private int WearBest(IReadOnlyList<HeroProgress> heroes)
         {
             int changes = 0;
+            // Everyone works towards their best outfit, so nothing is bound only to be replaced.
+            var plans = heroes.ToDictionary(h => h, BestOutfitFor);
             while (true)
             {
-                (HeroProgress Hero, Item Item, float Gain) best = (null, null, 0f);
-                foreach (HeroProgress hero in Party)
-                foreach (Item item in BestOutfitFor(hero))
+                (HeroProgress Hero, ItemSlot Place, Item Item, float Gain) best = (null, default, null, 0f);
+                foreach (HeroProgress hero in heroes)
+                foreach ((ItemSlot place, Item item) in plans[hero])
                 {
                     // The first piece of a set can be worse than what it replaces, so only the outfit has to be better.
-                    float gain = MathF.Max(0.01f, GainFrom(hero, item));
-                    if (gain > best.Gain) best = (hero, item, gain);
+                    float gain = MathF.Max(0.01f, item.WorthFor(hero.Type, place) - (WornBy(hero, place)?.WorthFor(hero.Type, place) ?? 0f));
+                    if (gain > best.Gain) best = (hero, place, item, gain);
                 }
 
-                // Everyone works towards their best outfit, so nothing is bound only to be replaced.
-                if (!Wear(best.Hero, best.Item)) return changes;
+                if (best.Item == null || !Wear(best.Hero, best.Item, best.Place)) return changes;
                 changes++;
+                foreach (HeroProgress hero in heroes)
+                    if (hero == best.Hero || plans[hero].Any(c => c.Item.IsBound)) plans[hero] = BestOutfitFor(hero);
             }
         }
 
         // Selling
 
-        public static int SellPrice(Item item) => Math.Max(5, Prices.RoundDown(SellPrices[(int)item.Quality] * Depths.GoldAt(item.Level)));
+        private static bool IsBig(ItemSlot slot) => slot == ItemSlot.Weapon || slot == ItemSlot.Chest;
+
+        public static int SellPrice(Item item) =>
+            Math.Max(5, Prices.RoundDown(SellPrices[(int)item.Quality] * (IsBig(item.Slot) ? 1f : SmallSale) * Depths.GoldAt(item.Level)));
 
         public bool Sell(Item item)
         {
@@ -117,11 +149,17 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>
-        /// What nobody in the party, nor the hero it belongs to, would be better off with. Legendary items and set
-        /// pieces are left for the player to decide.
+        /// What no hero would put on, neither those in the party nor those at home. Legendary items and set pieces are left for
+        /// the player to decide.
         /// </summary>
-        public IReadOnlyList<Item> Leftovers =>
-            Bag.Where(i => i.Quality < Rarity.Legendary && !(i.IsBound ? Known : Party).Any(h => CanWear(h, i) && GainFrom(h, i) > 0f)).ToArray();
+        public IReadOnlyList<Item> Leftovers
+        {
+            get
+            {
+                var wanted = new HashSet<Item>(Known.SelectMany(BestOutfitFor).Select(c => c.Item));
+                return Bag.Where(i => i.Quality < Rarity.Legendary && !wanted.Contains(i)).ToArray();
+            }
+        }
 
         /// <returns>False when there is nothing to sell.</returns>
         public bool SellLeftovers()
@@ -135,24 +173,29 @@ namespace DungeonCrawlers.Sim
 
         private static float PriceAt(int level) => MathF.Pow(Depths.GoldAt(level), PriceGrowth);
 
+        private static float PriceShare(ItemSlot slot) => IsBig(slot) ? 1f : SmallPrice;
+
         /// <summary>The level of items the blacksmith makes.</summary>
         public int SmithLevel => Math.Min(Data.DeepestDepth, Item.MaxLevel);
 
-        public int MysteryPrice => Prices.RoundDown(MysteryCost * PriceAt(SmithLevel));
+        public int MysteryPrice(ItemSlot place) => Prices.RoundDown(MysteryCost * PriceShare(place) * PriceAt(SmithLevel));
+
+        /// <summary>The blacksmith only makes what the party could have found by now.</summary>
+        public bool CanBuyMystery(ItemSlot place) => ItemBase.FirstDepth(place) <= SmithLevel && Gold >= MysteryPrice(place);
 
         /// <summary>Buys an item that the hero can wear. It is at least magic, and nobody knows more before paying.</summary>
-        /// <returns>Null when there is not enough gold.</returns>
-        public Item BuyMystery(HeroProgress hero, ItemSlot slot)
+        /// <returns>Null when that is not possible.</returns>
+        public Item BuyMystery(HeroProgress hero, ItemSlot place)
         {
-            if (Gold < MysteryPrice) return null;
-            Data.Gold -= MysteryPrice;
-            Item item = ItemRoller.Make(_random, SmithLevel, hero.Type, slot, ItemRoller.RollRarity(_random, Rarity.Magic, 1f));
+            if (!CanBuyMystery(place)) return null;
+            Data.Gold -= MysteryPrice(place);
+            Item item = ItemRoller.Make(_random, SmithLevel, hero.Type, place, ItemRoller.RollRarity(_random, Rarity.Magic, 1f));
             Collect(item);
             return item;
         }
 
-        public static int RerollPrice(Item item) =>
-            (int)MathF.Min(1e9f, Prices.RoundDown(RerollCost * PriceAt(item.Level) * MathF.Pow(RerollGrowth, Math.Min(item.Rerolls, 30))));
+        public static int RerollPrice(Item item) => (int)MathF.Min(1e9f, Prices.RoundDown(
+            RerollCost * PriceShare(item.Slot) * PriceAt(item.Level) * MathF.Pow(RerollGrowth, Math.Min(item.Rerolls, 30))));
 
         public bool CanReroll(Item item, int affix) =>
             affix >= 0 && affix < item.Affixes.Count && Gold >= RerollPrice(item) && Data.Essence >= RerollEssence(item);
@@ -166,12 +209,13 @@ namespace DungeonCrawlers.Sim
             Data.Gold -= RerollPrice(item);
             Data.Essence -= RerollEssence(item);
             item.Rerolls++;
-            // Rolled while the old one is still there, so it is always a different one.
-            item.Affixes[affix] = ItemRoller.RollAffix(_random, item, hero.Type);
+            // Rolled while the old one is still there, so it is a different one wherever that is possible.
+            item.Affixes[affix] = ItemRoller.RollAffix(_random, item, hero.Type, affix);
             return true;
         }
 
-        public int ReforgePrice(Item item) => Prices.RoundDown(ReforgeCost * ReforgeFactors[(int)item.Quality] * PriceAt(SmithLevel));
+        public int ReforgePrice(Item item) =>
+            Prices.RoundDown(ReforgeCost * ReforgeFactors[(int)item.Quality] * PriceShare(item.Slot) * PriceAt(SmithLevel));
 
         public bool CanReforge(Item item) => item.Level < SmithLevel && Gold >= ReforgePrice(item) && Data.Essence >= ReforgeEssence(item);
 
@@ -190,8 +234,8 @@ namespace DungeonCrawlers.Sim
         private void Collect(Item item)
         {
             Data.Bag.Add(item);
-            while (Data.Bag.Count > BagSize)
-                Sell(Data.Bag.OrderBy(i => i.Quality).ThenBy(i => i.Level).First());
+            while (BagCount > BagSize)
+                Sell(Data.Bag.Where(i => !i.IsBound).OrderBy(i => i.Quality).ThenBy(i => i.Level).First());
         }
 
         private void KeepItems(CombatSim run)
@@ -202,8 +246,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>The bonuses of all items together. Those of the same kind are added up first.</summary>
         private static void WearItems(HeroStats stats, HeroProgress hero)
         {
-            foreach (var bonus in WornItems(hero).SelectMany(i => i.Bonuses).GroupBy(b => b.Affix))
+            foreach (var bonus in WornItems(hero).SelectMany(i => i.BonusesIn(i.WornIn)).GroupBy(b => b.Affix))
                 bonus.Key.ApplyTo(stats, bonus.Sum(b => b.Value));
+            foreach (Item item in WornItems(hero)) stats.ElementDamage[item.ElementKind] += item.ElementDamage / 100f;
             ItemSet set = ItemSet.For(hero.Type);
             if (PiecesWorn(hero) >= ItemSet.SmallCount) set.ApplySmallTo(stats);
         }
@@ -211,34 +256,39 @@ namespace DungeonCrawlers.Sim
         private float LuckOfParty => 1f + Party.SelectMany(WornItems).SelectMany(i => i.KnownAffixes)
             .Where(a => a.Affix == Affix.Luck).Sum(a => a.Value) / 100f;
 
-        /// <summary>
-        /// Turns gear from before there were random items into items that are at least as good. The old ranks stay in the
-        /// save, so an older version of the game can still read it.
-        /// </summary>
-        private static void TradeOldGear(HeroProgress hero)
-        {
-            if (hero.HasTradedGear) return;
-            hero.HasTradedGear = true;
-            foreach (ItemSlot slot in AllSlots)
-            {
-                int rank = RankOf(hero.Gear, OldGear[(int)slot]);
-                if (rank > 0 && WornItems(hero).All(i => i.Slot != slot)) hero.Items.Add(HeirloomFor(hero, slot, rank));
-            }
-        }
+        /// <summary>What the party could use most from a run at a depth.</summary>
+        private IEnumerable<GearWish> WishesAt(int depth) => from hero in Party
+            from place in AllSlots
+            where !(place == ItemSlot.Offhand && WornBy(hero, ItemSlot.Weapon)?.Kind.IsTwoHanded == true)
+            let worn = WornBy(hero, place)
+            where worn == null || worn.Level <= depth - OldAfter
+            select new GearWish(hero.Type, place);
 
-        private static Item HeirloomFor(HeroProgress hero, ItemSlot slot, int rank)
+        /// <summary>
+        /// Items from before there were twelve places for them are gone, along with what came from them. Everyone gets plain
+        /// gear instead that fits the deepest dungeon the party has reached.
+        /// </summary>
+        private void StartOverWithGear()
         {
-            int main = rank * (slot == ItemSlot.Charm ? 5 : 8), level = 1;
-            while (level < Item.MaxLevel && Item.MainAt(slot, level) < main) level++;
-            // The same every time, in case the save is never written.
-            var random = new SimRandom((int)hero.Type * 97 + hero.Number * 13 + (int)slot);
-            Item item = ItemRoller.Make(random, level, hero.Type, slot, rank < 15 ? Rarity.Magic : Rarity.Rare);
-            item.Main = Math.Max(item.Main, main);
-            // A weapon used to hold a second rune at +4 and a third at +8.
-            if (slot == ItemSlot.Weapon) item.Sockets = Math.Max(item.Sockets, rank >= 8 ? 3 : rank >= 4 ? 2 : 1);
-            item.Name = $"{NameOf(hero)}'s {item.Kind.Name}";
-            item.IsNew = false;
-            return item;
+            Data.HasTwelveSlots = true;
+            Data.Bag.Clear();
+            Data.Essence = Data.RelicShards = 0;
+            foreach (HeroProgress hero in Known)
+            {
+                hero.Items.Clear();
+                if (SmithLevel == 1) continue;
+                // The same every time, in case the save is never written.
+                var random = new SimRandom((int)hero.Type * 97 + hero.Number * 13);
+                foreach (ItemSlot place in ItemRoller.PlacesAt(SmithLevel))
+                {
+                    if (place == ItemSlot.Offhand && WornBy(hero, ItemSlot.Weapon).Kind.IsTwoHanded) continue;
+                    Item item = ItemRoller.Make(random, SmithLevel, hero.Type, place, Rarity.Common);
+                    item.Place = place == item.Slot ? "" : place.ToString();
+                    item.BoundTo = KeyOf(hero);
+                    item.IsNew = false;
+                    hero.Items.Add(item);
+                }
+            }
         }
     }
 }

@@ -121,6 +121,7 @@ namespace DungeonCrawlers.Sim
                 hero.Position = hero.PreviousPosition = SlotPosition(i);
             }
 
+            BeginFloorCharms();
             for (int i = 0; i < _companions.Length; i++)
                 _companions[i].Position = _companions[i].PreviousPosition = CompanionPost(_companions[i].HeroIndex, i);
         }

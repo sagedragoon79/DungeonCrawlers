@@ -99,7 +99,13 @@ namespace DungeonCrawlers.Game
                 case SimEventType.RuneReleased:
                 case SimEventType.RuleStruck:
                 case SimEventType.FigureDone:
-                case SimEventType.PatronHelped: return SoundKind.Rune;
+                case SimEventType.PatronHelped:
+                case SimEventType.DieRolled: return SoundKind.Rune;
+                case SimEventType.HitBlocked: return SoundKind.Shield;
+                case SimEventType.FrogMade: return SoundKind.Smoke;
+                case SimEventType.MimicTamed: return SoundKind.Goblin;
+                case SimEventType.AbilityCopied: return SoundKind.Arcane;
+                case SimEventType.PopperBurst: return SoundKind.Blast;
 
                 case SimEventType.HeroHurt: return SoundKind.Hurt;
                 case SimEventType.HeroDowned: return SoundKind.Fallen;

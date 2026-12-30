@@ -14,7 +14,7 @@ import effects
 import heroes
 from canvas import CLASSES,DIRS,PAL,RACES
 from equipment import RUNES,TRINKETS
-from items import ITEMS
+from items import ITEMS,hopping
 from monsters import BOSSES,COMPANIONS,ENEMIES,EYES,asleep,bear
 from passages import PASSAGES,TRAPS,spring,walltop
 from puzzles import FEET,PUZZLES
@@ -24,7 +24,7 @@ from scenery import BLESSINGS,KINDS,PICKUPS,PILLAR_RADII,THINGS,floor,mimic,pill
 from surprises import SURPRISES,crackedwall,goblin
 from ui import TILED,UI
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Assets/DungeonCrawlers/Resources/Art')
-SIZE=2048; EFFECT_ROWS=1024; PUZZLE_SIZE=512; ROOM_ROWS=512; ROOM_SIZE=1024; UI_SIZE=512; ATTACK_SIZE=1024; BOSS_ROWS=512; BOSS_SIZE=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
+SIZE=2048; EFFECT_ROWS=1024; PUZZLE_SIZE=512; ROOM_ROWS=512; ROOM_SIZE=1024; UI_SIZE=512; ITEM_ROWS=256; ATTACK_SIZE=1024; BOSS_ROWS=512; BOSS_SIZE=1024; GAP=2; WALK=(0,1,3) # poses 0 and 2 look the same
 
 def image(g):
     a=np.zeros(g.shape+(4,),np.uint8); f=g>=0; a[f,:3]=PAL[g[f]]; a[f,3]=255; return a
@@ -44,7 +44,6 @@ for n,fn in PICKUPS.items(): add(f'Pickup/{n}',[fn().g])
 for n,fn in BLESSINGS.items(): add(f'Blessing/{n}',[fn().g])
 for n,fn in RUNES.items(): add(f'Rune/{n}',[fn().g])
 for n,fn in TRINKETS.items(): add(f'Trinket/{n}',[fn().g])
-for n,fn in ITEMS.items(): add(f'Item/{n}',[fn().g])
 for n,s in RULES.items(): add(f'Rule/{n}',[s.g])
 add('FallingStar',[STAR().g],STAR_PIVOT)
 for n,fn in TRAPS.items(): add(f'Trap/{n}',[fn().g,fn(True).g])
@@ -73,5 +72,6 @@ pack('bosses',[(n,[fn(f).g for f in range(4)],(48,48),False) for n,fn in BOSSES.
 pack('effects',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n=='Bolt' or n.startswith(('Ray/','Streak/'))) for n,f,p in effects.all_effects()],EFFECT_ROWS)
 pack('puzzles',[(n,[s.g for s in f],FEET.get(n) or (f[0].w/2,f[0].h/2),False) for n,f in PUZZLES.items()],PUZZLE_SIZE,PUZZLE_SIZE)
 pack('rooms',[(n,[s.g for s in f],rooms.foot(n,f[0]),False) for n,f in rooms.ROOMS.items()],ROOM_ROWS,ROOM_SIZE)
+pack('items',[(n,[fn().g],(16,16),False) for n,fn in ITEMS.items()]+[('Frog',[hopping(f).g for f in range(4)],(12,12),False)],ITEM_ROWS,512)
 pack('ui',[(n,[s.g for s in f],(f[0].w/2,f[0].h/2),n in TILED) for n,f in UI.items()],UI_SIZE,UI_SIZE)
 pack('attacks',[(n,f,p or (f[0].shape[1]/2,f[0].shape[0]/2),n.endswith('Lane')) for n,f,p in attacks.all_attacks()],ATTACK_SIZE,ATTACK_SIZE)

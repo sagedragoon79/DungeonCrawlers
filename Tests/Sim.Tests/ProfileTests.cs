@@ -545,10 +545,11 @@ namespace DungeonCrawlers.Tests
             profile.DisenchantLeftovers();
             // Half goes into new items for the weakest slot, the rest into the bonuses of what they wear.
             int budget = profile.Gold / 2;
-            while (profile.MysteryPrice <= profile.Gold - budget)
+            while (profile.MysteryPrice(ItemSlot.Weapon) <= profile.Gold - budget)
             {
-                (HeroProgress member, ItemSlot slot) = profile.Party.SelectMany(m => new[] { ItemSlot.Weapon, ItemSlot.Armour, ItemSlot.Charm }, (m, s) => (m, s))
-                    .OrderBy(x => profile.WornBy(x.m, x.s)?.WorthFor(x.m.Type) ?? 0f).First();
+                (HeroProgress member, ItemSlot slot) = profile.Party.SelectMany(m => ItemRoller.PlacesAt(profile.SmithLevel), (m, s) => (m, s))
+                    .Where(x => x.s != ItemSlot.Offhand || profile.WornBy(x.m, ItemSlot.Weapon)?.Kind.IsTwoHanded != true)
+                    .OrderBy(x => profile.WornBy(x.m, x.s) is Item worn ? worn.Level + 3 * (int)worn.Quality : 0).First();
                 profile.BuyMystery(member, slot);
                 profile.WearBest();
             }

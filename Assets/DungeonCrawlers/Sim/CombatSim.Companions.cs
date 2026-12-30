@@ -70,7 +70,7 @@ namespace DungeonCrawlers.Sim
 
                 if (companion.Cooldown > 0f) continue;
                 companion.Cooldown = Config.CompanionCooldown;
-                float strength = companion.IsBound ? MathF.Max(hero.Stats.CompanionDamage, Config.ServantDamage) : hero.Stats.CompanionDamage;
+                float strength = companion.Type == CompanionType.Mimic ? Config.TameMimicDamage : companion.IsBound ? MathF.Max(hero.Stats.CompanionDamage, Config.ServantDamage) : hero.Stats.CompanionDamage;
                 float dealt = DamageEnemy(prey, hero.Stats.Damage * strength, companion.HeroIndex);
                 if (companion.IsRaised && !companion.IsBound) hero.SignatureTotal += dealt;
             }

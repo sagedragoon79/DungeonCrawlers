@@ -20,7 +20,7 @@ namespace DungeonCrawlers.Tests
         };
 
         private static string Describe(CombatSim sim) => string.Join(", ", MarkedAttacks(sim.Config).Select(a => $"{a.Name} " +
-            string.Join("/", sim.Heroes.Select(h => $"{100f * a.Damage * sim.Config.EnemyDamageScale * (a.Name.EndsWith("bite") ? 1f : sim.Config.MarkedDamageScale) * h.Stats.DamageTaken / h.Stats.MaxHealth:0}"))));
+            string.Join("/", sim.Heroes.Select(h => $"{100f * a.Damage * sim.Config.EnemyDamageScale * (a.Name.EndsWith("bite") ? 1f : sim.Config.MarkedDamageScale) * h.Stats.DamageTaken * (1f - h.Stats.Resistance.Physical) / h.Stats.MaxHealth:0}"))));
 
         [Test]
         public void OneMarkedBossAttackTakesALargeShareOfAnyHero([Values] HeroClass heroClass)
@@ -39,8 +39,8 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void MarkedAttacksKeepTheirShareOnTheWayDown()
         {
-            // Bots with this much health have usually got to these depths, see HitReport.
-            foreach ((int depth, float wizard) in new[] { (1, 90f), (5, 178f), (9, 272f), (12, 335f), (14, 390f) })
+            // Bots with this much health, armor included, have usually got to these depths, see HitReport.
+            foreach ((int depth, float wizard) in new[] { (1, 90f), (5, 191f), (9, 303f), (12, 385f), (14, 435f) })
             {
                 var config = new SimConfig();
                 Depths.ApplyTo(config, depth);

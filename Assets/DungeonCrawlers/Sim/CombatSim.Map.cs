@@ -271,6 +271,7 @@ namespace DungeonCrawlers.Sim
 
         private void UpdateDoors()
         {
+            ReadTornMap();
             for (int i = 0; i < Map.Doors.Count; i++)
             {
                 MapDoor door = Map.Doors[i];
@@ -583,7 +584,7 @@ namespace DungeonCrawlers.Sim
             float damage = Config.TrapDamage * (1f + Config.EnemyDamageGrowthPerWave * (Wave - 1)) * (holds ? 0.5f : 1f) * Config.MarkedDamageScale;
             for (int h = 0; h < PartySize; h++)
             {
-                if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius) continue;
+                if (Vector2.Distance(Heroes[h].Position, trap.Position) > Config.TrapRadius || EscapesTrap(h)) continue;
                 HurtHero(h, damage, HurtBy.Trap, KindOf(trap.Kind));
                 if (holds) WebTime = MathF.Max(WebTime, Config.TrapHoldSeconds);
             }
