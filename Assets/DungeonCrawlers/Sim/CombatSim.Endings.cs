@@ -58,9 +58,10 @@ namespace DungeonCrawlers.Sim
         public int WardensBeaten { get; private set; }
         public bool CanGoDeeper => Floor < Config.MaxFloors;
 
-        /// <summary>Who waits at the end of the stairs. Never the same one twice in a row.</summary>
+        /// <summary>Who waits at the end of the stairs. Never the same one twice in a row, except that a map drawn by hand is made for the first.</summary>
         public DungeonBoss NextBoss => Config.Dungeon.Bosses[NextBossIndex];
-        private int NextBossIndex => (Config.BossIndex + 1) % Config.Dungeon.Bosses.Count;
+        private int NextBossIndex =>
+            Config.HasDesignedMaps && Config.Map != null && DesignedMap.For(Config.Dungeon.Kind, Config.Depth + Floor) != null ? 0 : (Config.BossIndex + 1) % Config.Dungeon.Bosses.Count;
 
         /// <summary>When the boss of this floor arrives, on the clock of the whole run.</summary>
         public float BossArrivesAt => _floorStart + (Floor == 1 ? Config.BossSeconds : Config.LowerFloorSeconds);

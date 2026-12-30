@@ -116,6 +116,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Hallways with hidden doors, if there are enough to hide.</summary>
         public int HiddenWays = 3;
 
+        /// <summary>The same plan with the hall of a drawing, and its puzzle if it has one of its own.</summary>
+        internal MapPlan For(DesignedMap design)
+        {
+            var plan = (MapPlan)MemberwiseClone();
+            plan.HallWidth = design.Rooms[0].Cells.Width;
+            plan.HallHeight = design.Rooms[0].Cells.Height;
+            if (design.Mirrors > 0 && Puzzles.Length > 0) plan.Puzzles = new[] { PuzzleKind.Mirrors };
+            return plan;
+        }
+
         /// <summary>Rooms stand in line with each other.</summary>
         public bool IsOrderly => Style == MapStyle.Orderly || Style == MapStyle.Mirrored;
 

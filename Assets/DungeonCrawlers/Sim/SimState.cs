@@ -725,6 +725,27 @@ namespace DungeonCrawlers.Sim
         TrapSprung,
         TrapDisarmed,
 
+        /// <summary>The party stands on a map drawn by hand. Subject is the kind of dungeon.</summary>
+        DesignedMapEntered,
+
+        /// <summary>For these two, Subject is the index of the tomb. A boss has called the dead from the second one.</summary>
+        TombOpened,
+        TombCalled,
+
+        /// <summary>Subject is the index of the web on the map.</summary>
+        WebCut,
+
+        /// <summary>For these two, Subject is the index of the hall of fire on the map.</summary>
+        FireWarned,
+        FireStarted,
+
+        /// <summary>The water covers a path, and then closes it.</summary>
+        CausewaySinks,
+        CausewayGone,
+
+        /// <summary>The great puzzle of the floor is solved.</summary>
+        BossWeakened,
+
         /// <summary>For these three, Subject is the index of the gate on the map.</summary>
         GateFell,
         GateRose,

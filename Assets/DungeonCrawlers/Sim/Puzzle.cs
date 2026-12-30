@@ -284,7 +284,7 @@ namespace DungeonCrawlers.Sim
             }
 
             var anywhere = free.ToList();
-            for (int mirrors = config.MirrorsToCrystal; mirrors > 1 && free.Count > 0; mirrors--)
+            for (int mirrors = map.Design?.Mirrors > 0 ? map.Design.Mirrors : config.MirrorsToCrystal; mirrors > 1 && free.Count > 0; mirrors--)
             foreach (List<int> starts in new[] { lamps, anywhere })
             {
                 // Best if it begins in the room that is kept free for puzzles.
@@ -338,7 +338,7 @@ namespace DungeonCrawlers.Sim
                     length++;
                 }
 
-                if (length > config.LongestLight) return null;
+                if (length > (map.Design?.Mirrors > 0 ? map.Design.LongestLight : config.LongestLight)) return null;
                 places.Add(next);
                 from = next;
                 if (i == mirrors) break;
@@ -351,7 +351,7 @@ namespace DungeonCrawlers.Sim
 
             plan.Crystal = from;
             int span = places.Max(p => p % map.Width) - places.Min(p => p % map.Width) + places.Max(p => p / map.Width) - places.Min(p => p / map.Width);
-            return length < config.ShortestLight || span < LeastSpan ? null : plan;
+            return length < (map.Design?.Mirrors > 0 ? map.Design.ShortestLight : config.ShortestLight) || span < LeastSpan ? null : plan;
         }
 
         /// <summary>Places along a straight line, the closest first. They end at a wall, or at something that already stands there.</summary>

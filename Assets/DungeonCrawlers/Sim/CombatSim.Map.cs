@@ -87,7 +87,9 @@ namespace DungeonCrawlers.Sim
             _den = null;
             _lookedFrom = -1;
             Puzzle = null;
-            Map = Config.Map == null || Config.IsOneRoom ? null : new DungeonMap(Config.Map, Config.Map.RoomsAt(Config.Depth + Floor - 1, _mapRandom), _mapRandom);
+            Map = Config.Map == null || Config.IsOneRoom ? null
+                : FindDesign() is DesignedMap design ? new DungeonMap(Config.Map, design, _mapRandom)
+                : new DungeonMap(Config.Map, Config.Map.RoomsAt(Config.Depth + Floor - 1, _mapRandom), _mapRandom);
             if (Map == null) return;
 
             Config.RoomHalfSize = Map.HalfSize;
@@ -95,6 +97,7 @@ namespace DungeonCrawlers.Sim
             _toGoblinGoal = new FlowField(Map);
             PartyPosition = PreviousPartyPosition = Map.StartRoom.Middle;
             _toParty.Lead(PartyPosition);
+            FurnishDesign();
             FurnishRooms();
             SetTraps();
         }
@@ -209,6 +212,7 @@ namespace DungeonCrawlers.Sim
             UpdateKey();
             UpdateDoors();
             UpdateGates();
+            UpdateDesign();
             UpdateSpring();
             UpdateSleepers();
             UpdateTraps();

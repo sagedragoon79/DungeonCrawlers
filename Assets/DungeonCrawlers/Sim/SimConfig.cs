@@ -494,6 +494,43 @@ namespace DungeonCrawlers.Sim
         /// <summary>How far the party still has to walk to the key when the sleepers lie down around it. Further than anyone can see.</summary>
         public float SleepersAppear = 24f;
 
+        // Maps drawn by hand
+
+        /// <summary>The last depth of every stage has a map drawn by hand. Without this, all maps are random.</summary>
+        public bool HasDesignedMaps = true;
+
+        /// <summary>Seconds to open a tomb with nobody who can help, how many wake up in it, and how many a boss calls from one.</summary>
+        public float TombLockSeconds = 3f;
+        public int TombDead = 5;
+        public int TombCalled = 3;
+        public float TombRiseSeconds = 0.8f;
+        public float TombCallSeconds = 12f;
+
+        /// <summary>Tombs with an item, at most.</summary>
+        public int RichTombs = 4;
+
+        public float WebCutSeconds = 1.6f;
+        public float WebReach = 1.5f;
+
+        /// <summary>Seconds from one fire to the next in the same hall. The halls take turns.</summary>
+        public float FireBeat = 12f;
+        public float FireWarning = 1.8f;
+
+        /// <summary>Units in a second, which is faster than anyone runs.</summary>
+        public float FireSpeed = 16f;
+        public float FireDepth = 1.6f;
+        public float FireDamage = 26f;
+        public float FireEnemyShare = 0.6f;
+        public float FireBossShare = 0.02f;
+
+        /// <summary>Seconds until the water takes the first causeway, from one to the next, and between the first sign and the end.</summary>
+        public float FirstSinking = 30f;
+        public float SecondsBetweenSinkings = 9f;
+        public float SinkingWarning = 7f;
+
+        /// <summary>Share of its health a boss loses when the great puzzle is solved.</summary>
+        public float WeakenedShare = 0.3f;
+
         public float TrapRadius = 1.6f;
         public float TrapWarningSeconds = 0.55f;
         public float TrapRestSeconds = 3f;

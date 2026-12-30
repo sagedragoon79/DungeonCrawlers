@@ -135,6 +135,9 @@ namespace DungeonCrawlers.Sim
         private const int Landing = 3;
 
         public readonly MapPlan Plan;
+
+        /// <summary>Null for a map that grew at random.</summary>
+        public readonly DesignedMap Design;
         public readonly int Width;
         public readonly int Height;
 
@@ -159,6 +162,10 @@ namespace DungeonCrawlers.Sim
         private readonly List<MapDoor> _doors = new List<MapDoor>();
         private readonly List<MapGate> _gates = new List<MapGate>();
         private readonly List<Vector2> _trapSpots = new List<Vector2>();
+        private readonly List<Vector2> _tombSpots = new List<Vector2>();
+        private readonly List<WebWall> _webs = new List<WebWall>();
+        private readonly List<FireHall> _fireHalls = new List<FireHall>();
+        private readonly List<Causeway> _causeways = new List<Causeway>();
 
         /// <summary>Where open hallways begin and end, as the last row of cells inside the hallway.</summary>
         private readonly List<(CellRect Cells, bool IsSideways)> _mouths = new List<(CellRect, bool)>();
@@ -173,6 +180,20 @@ namespace DungeonCrawlers.Sim
         public MapRoom PuzzleRoom { get; private set; }
         public IReadOnlyList<MapDoor> Doors => _doors;
         public IReadOnlyList<MapGate> Gates => _gates;
+
+        // Only on maps drawn by hand.
+        public IReadOnlyList<WebWall> Webs => _webs;
+        public IReadOnlyList<FireHall> FireHalls => _fireHalls;
+
+        /// <summary>In the order the water takes them.</summary>
+        public IReadOnlyList<Causeway> Causeways => _causeways;
+        internal IReadOnlyList<Vector2> TombSpots => _tombSpots;
+
+        /// <summary>The middle of every cell of a causeway.</summary>
+        public IEnumerable<Vector2> StonesOf(Causeway causeway)
+        {
+            foreach (int cell in causeway.Cells) yield return CentreOf(cell);
+        }
 
         /// <summary>A chamber close to the great hall, where the party begins.</summary>
         public MapRoom StartRoom { get; private set; }
@@ -214,6 +235,28 @@ namespace DungeonCrawlers.Sim
             foreach (MapRoom room in _rooms) room.Middle = MiddleOf(room);
         }
 
+        /// <param name="plan">Decides about everything that the drawing leaves open.</param>
+        public DungeonMap(MapPlan plan, DesignedMap design, SimRandom random)
+        {
+            Design = design;
+            CellRect hall = design.Turned(design.Rooms[0].Cells);
+            Plan = plan.For(design);
+            Width = design.Width + 2 * SideMargin;
+            Height = design.Height + 2 * EdgeMargin;
+            Corner = new Vector2(-SideMargin - hall.X - hall.Width / 2, -EdgeMargin - hall.Y - hall.Height / 2);
+            HalfSize = Vector2.Max(-Corner, Corner + new Vector2(Width, Height));
+            _open = new bool[Width * Height];
+            _barred = new bool[Width * Height];
+            _furniture = new Furniture[Width * Height];
+            _explored = new bool[Width * Height];
+            _visible = new bool[Width * Height];
+            _clearance = new byte[Width * Height];
+            Copy(design, random);
+            WallVersion++;
+            Survey();
+            foreach (MapRoom room in _rooms) room.Middle = MiddleOf(room);
+        }
+
         // Building
 
         private void Build(MapSketch sketch, SimRandom random)
@@ -239,6 +282,86 @@ namespace DungeonCrawlers.Sim
 
             HangGates(random);
             foreach (MapDoor door in _doors) Set(door.Cells, false);
+        }
+
+        /// <summary>Builds what somebody has drawn.</summary>
+        private void Copy(DesignedMap design, SimRandom random)
+        {
+            foreach (DesignedMap.Room drawn in design.Rooms)
+            {
+                var room = new MapRoom(drawn.Kind, InDrawing(design.Turned(drawn.Cells)));
+                _rooms.Add(room);
+                if (drawn.IsStart) StartRoom = room;
+                if (drawn.HasPuzzle && Plan.Puzzles.Length > 0) PuzzleRoom = room;
+            }
+
+            foreach (DesignedMap.Fire drawn in design.Fires)
+            {
+                CellRect cells = InDrawing(design.Turned(drawn.Cells));
+                _fireHalls.Add(new FireHall(cells, MinOf(cells), drawn.IsSideways, drawn.IsReversed));
+            }
+
+            var gates = new List<CellRect>();
+            for (int y = 0; y < design.Height; y++)
+            for (int x = 0; x < design.Width; x++)
+            {
+                char letter = design.LetterAt(x, y);
+                int i = Index(x + SideMargin, y + EdgeMargin);
+                _furniture[i] = letter == 'z' ? Furniture.Web : SpecialRoom.PieceFor(letter);
+                _open[i] = letter != '#' && letter != 'D' && letter != 'H' && _furniture[i] == Furniture.None;
+                if (letter == '^') _trapSpots.Add(CentreOf(i));
+                if (letter == 't') _tombSpots.Add(CentreOf(i));
+                if (letter >= '1' && letter <= '9')
+                {
+                    while (_causeways.Count <= letter - '1') _causeways.Add(new Causeway());
+                    _causeways[letter - '1'].Cells.Add(i);
+                }
+
+                // The lower left corner of a block stands for all of it.
+                if (letter != 'D' && letter != 'H' && letter != 'z' && letter != 'g' || Is(x - 1, y, letter) || Is(x, y - 1, letter)) continue;
+                int width = 1, height = 1;
+                while (Is(x + width, y, letter)) width++;
+                while (Is(x, y + height, letter)) height++;
+                CellRect cells = InDrawing(new CellRect(x, y, width, height));
+                if (letter == 'g') gates.Add(cells);
+                else if (letter == 'z') _webs.Add(new WebWall(cells, MinOf(cells) + new Vector2(width, height) * 0.5f));
+                else if (AddDoor(cells, letter == 'H', height > width) is var door && door.IsSecret) door.OtherEnd = door;
+            }
+
+            foreach (Causeway causeway in _causeways)
+            {
+                foreach (int cell in causeway.Cells) causeway.Middle += CentreOf(cell);
+                causeway.Middle /= causeway.Cells.Count;
+            }
+
+            while (gates.Count > Plan.Gates) gates.RemoveAt(Pick(random, gates.Count));
+            foreach (CellRect cells in gates) _gates.Add(new MapGate(cells, MinOf(cells) + new Vector2(cells.Width, cells.Height) * 0.5f, cells.Height > cells.Width));
+
+            bool Is(int x, int y, char letter) => x >= 0 && y >= 0 && x < design.Width && y < design.Height && design.LetterAt(x, y) == letter;
+            CellRect InDrawing(CellRect cells) => new CellRect(cells.X + SideMargin, cells.Y + EdgeMargin, cells.Width, cells.Height);
+        }
+
+        internal void Cut(WebWall web)
+        {
+            web.IsCut = true;
+            for (int y = web.Cells.Y; y < web.Cells.Top; y++)
+            for (int x = web.Cells.X; x < web.Cells.Right; x++) _furniture[Index(x, y)] = Furniture.None;
+            Set(web.Cells, true);
+            WallVersion++;
+            Survey();
+        }
+
+        internal void Sink(Causeway causeway)
+        {
+            causeway.IsGone = true;
+            foreach (int cell in causeway.Cells)
+            {
+                _open[cell] = false;
+                _furniture[cell] = Furniture.Water;
+            }
+
+            WallVersion++;
+            Survey();
         }
 
         /// <summary>From cells around the great hall to cells of this map.</summary>

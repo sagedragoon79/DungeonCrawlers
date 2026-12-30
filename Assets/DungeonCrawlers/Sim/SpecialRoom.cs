@@ -28,7 +28,10 @@ namespace DungeonCrawlers.Sim
         Candle,
         Pit,
         Lava,
-        Water
+        Water,
+
+        /// <summary>Only on maps drawn by hand, where the party can cut it.</summary>
+        Web
     }
 
     /// <summary>What a run puts into a special room before it fills the others.</summary>
@@ -79,7 +82,8 @@ namespace DungeonCrawlers.Sim
         /// <summary>Counted from the lower left corner.</summary>
         private char LetterAt(int x, int y, int turn) => _rows[turn / 2 == 0 ? Height - 1 - y : y][turn % 2 == 0 ? x : Width - 1 - x];
         public bool IsRock(int x, int y, int turn) => LetterAt(x, y, turn) == '#';
-        public Furniture At(int x, int y, int turn) => Letters.TryGetValue(LetterAt(x, y, turn), out Furniture piece) ? piece : Furniture.None;
+        public Furniture At(int x, int y, int turn) => PieceFor(LetterAt(x, y, turn));
+        internal static Furniture PieceFor(char letter) => Letters.TryGetValue(letter, out Furniture piece) ? piece : Furniture.None;
 
         /// <summary>The cell for what the room holds.</summary>
         public (int X, int Y) MarkedCell(int turn)
