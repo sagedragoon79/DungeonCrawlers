@@ -10,6 +10,9 @@ namespace DungeonCrawlers.Sim
     {
         public string EndedAt;
 
+        /// <summary>The save that was played, counting from 1. Runs from before there were three have none.</summary>
+        public int Slot;
+
         /// <summary>"Won", "Lost" or "Quit".</summary>
         public string Result;
 
@@ -96,11 +99,12 @@ namespace DungeonCrawlers.Sim
         public List<TechniqueRecord> Techniques = new List<TechniqueRecord>();
 
         /// <param name="profile">The profile that started the run, before its next depth is chosen.</param>
-        public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt)
+        public static RunRecord Of(CombatSim run, Profile profile, DateTime endedAt, int slot = 1)
         {
             var record = new RunRecord
             {
                 EndedAt = endedAt.ToString("s"),
+                Slot = slot,
                 Result = run.IsOver ? run.Outcome.ToString() : "Quit",
                 Depth = profile.Data.ChosenDepth,
                 Dungeon = run.FirstDungeon.Name,

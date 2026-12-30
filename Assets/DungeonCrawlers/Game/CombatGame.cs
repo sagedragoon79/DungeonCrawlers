@@ -16,6 +16,9 @@ namespace DungeonCrawlers.Game
         private Profile _profile;
         private ProfileStore _store;
         private RunHistory _history;
+
+        /// <summary>The save being played, counting from 1. In the main menu and in the demo it is 0, and nothing is saved.</summary>
+        private int _slot;
         private PlayerInput _input;
         private CombatView _view;
         private Hud _hud;
@@ -49,9 +52,10 @@ namespace DungeonCrawlers.Game
 
             // The demo brings its own progress and must never touch the player's.
             _demo = DemoRun.FromCommandLine();
-            _store = _demo == null ? new ProfileStore(Application.persistentDataPath) : null;
+            _store = new ProfileStore(_demo?.SaveFolder ?? Application.persistentDataPath);
             _history = _demo == null ? new RunHistory(Application.persistentDataPath) : null;
-            _profile = _demo?.Profile ?? _store.Load();
+            // Stands in until the player picks a save.
+            _profile = _demo?.Profile ?? new Profile();
 
             var config = new SimConfig();
             var art = new GameArt(config.Paladin.ArcDegrees, config.BossFanDegrees);
@@ -73,6 +77,9 @@ namespace DungeonCrawlers.Game
             _music.Sounds = _sounds;
             _music.Build(_demo != null);
             _hud.Menus.Music = _music;
+            _hud.Menus.PlayClicked += ShowSaves;
+            _hud.Menus.SaveChosen += PlaySave;
+            _hud.Menus.SaveDeleted += DeleteSave;
             _hud.Menus.PartyChanged += NewSim;
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
@@ -193,8 +200,29 @@ namespace DungeonCrawlers.Game
             _hud.Menus.ShowTown(_profile);
         }
 
+        /// <summary>Lets the player pick a save, or empty one.</summary>
+        public void ShowSaves() => _hud.Menus.ShowSaves(_store.Look());
+
+        private void PlaySave(int slot)
+        {
+            _profile = _store.Load(slot);
+            _slot = slot;
+            // A new game takes its slot right away.
+            Save();
+            EnterTown();
+        }
+
+        public void DeleteSave(int slot)
+        {
+            _store.Delete(slot);
+            ShowSaves();
+        }
+
         private void EnterMainMenu()
         {
+            // From here on nothing may write to the save, because the player can delete it.
+            Save();
+            _slot = 0;
             _inTown = true;
             NewSim();
             _hud.Menus.ShowMain();
@@ -246,7 +274,10 @@ namespace DungeonCrawlers.Game
             _hud.Menus.ShowEnd(Sim, _profile, openedDepth);
         }
 
-        private void Save() => _store?.Save(_profile);
+        private void Save()
+        {
+            if (_slot > 0) _store.Save(_slot, _profile);
+        }
 
         // A phone may close the game without warning once it is in the background.
         private void OnApplicationPause(bool isPaused)
@@ -263,7 +294,7 @@ namespace DungeonCrawlers.Game
             KeepAndSave();
         }
 
-        private void Record() => _history?.Add(RunRecord.Of(Sim, _profile, System.DateTime.Now));
+        private void Record() => _history?.Add(RunRecord.Of(Sim, _profile, System.DateTime.Now, _slot));
 
         private void KeepAndSave()
         {

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>The main menu, the town, the upgrade cards, the pause menu and the end of a run. At most one screen is open.</summary>
+    /// <summary>The main menu, the saves, the town, the upgrade cards, the pause menu and the end of a run. At most one screen is open.</summary>
     public sealed partial class Menus : MonoBehaviour
     {
         /// <summary>A menu that pops up mid-fight ignores input this long, so a stray press cannot choose.</summary>
@@ -66,6 +66,7 @@ namespace DungeonCrawlers.Game
             _kit = kit;
             _group = gameObject.AddComponent<CanvasGroup>();
             BuildSystemScreens();
+            BuildSavesScreen();
             BuildTown();
             BuildUpgradeScreen();
             BuildRiddleScreen();
