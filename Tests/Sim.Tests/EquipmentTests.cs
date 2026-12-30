@@ -194,7 +194,7 @@ namespace DungeonCrawlers.Tests
         public void BossesLeaveTheirOwnRuneAndDeeperOnesLeaveMore([Values(1, 2, 7, 20)] int depth)
         {
             var config = new SimConfig();
-            Depths.ApplyTo(config, depth);
+            Depths.ApplyTo(config, Dungeon.All[(depth - 1) % Dungeon.All.Count], depth);
             config.BossSeconds = 0f;
             config.Boss.Health = 0.001f;
             config.EnemyDamageScale = 0f;
@@ -206,7 +206,7 @@ namespace DungeonCrawlers.Tests
                 sim.Step(Vector2.Zero);
             }
 
-            Assert.That(sim.RuneStones[0], Is.EqualTo(Rune.OfBoss(Depths.DungeonAt(depth))));
+            Assert.That(sim.RuneStones[0], Is.EqualTo(Rune.OfBoss(Dungeon.All[(depth - 1) % Dungeon.All.Count])));
             Assert.That(sim.RuneStones.Count, Is.EqualTo(1 + (depth - 1) / 5));
             Assert.That(sim.RuneStones, Has.No.Member(Rune.OfGravewarden));
         }

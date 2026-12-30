@@ -16,10 +16,16 @@ namespace DungeonCrawlers.Sim
         public int Version = CurrentVersion;
         public int Gold;
 
-        /// <summary>The deepest dungeon the party may enter.</summary>
+        /// <summary>The deepest depth the party may enter in any dungeon.</summary>
         public int DeepestDepth = 1;
 
+        /// <summary>The same for each dungeon, in the order of <see cref="DungeonKind"/>. 0 is a dungeon that is still locked.</summary>
+        public List<int> DungeonDepths = new List<int>();
+
         public int ChosenDepth = 1;
+
+        /// <summary>The name of a <see cref="DungeonKind"/>.</summary>
+        public string ChosenDungeon = "";
 
         /// <summary>A class and number for each place, such as "Ranger 2".</summary>
         public List<string> Party = new List<string>();

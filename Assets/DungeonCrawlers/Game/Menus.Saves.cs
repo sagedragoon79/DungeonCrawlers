@@ -67,7 +67,7 @@ namespace DungeonCrawlers.Game
             card.NewGame.text = slot.IsEmpty ? "New game" : slot.IsDamaged ? "Cannot be read" : "";
             card.NewGame.color = slot.IsEmpty ? UiKit.Gold : CannotAfford;
             card.PlayedAt.text = slot.IsEmpty ? "Empty" : "Played " + slot.PlayedAt.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
-            card.Details.text = profile == null ? "" : $"Depth {profile.Data.DeepestDepth} open\n" +
+            card.Details.text = profile == null ? "" : $"Depth {profile.Data.DeepestDepth}, {Count(Dungeon.All.Count(profile.IsOpen), "dungeon")}\n" +
                 $"{profile.HeroCount} of {Profile.HeroesInTheWorld} heroes\n<color=#ffd966>{profile.Gold:N0} gold</color>";
             for (int i = 0; i < CombatSim.PartySize; i++)
             {
@@ -76,6 +76,8 @@ namespace DungeonCrawlers.Game
                 if (profile != null) card.Party[i].sprite = PortraitOf(profile.Party[i]);
             }
         }
+
+        private static string Count(int number, string what) => $"{number} {what}{(number == 1 ? "" : "s")}";
 
         private void BuildSavesScreen()
         {

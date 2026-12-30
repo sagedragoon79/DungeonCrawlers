@@ -3,10 +3,19 @@ using System;
 namespace DungeonCrawlers.Sim
 {
     /// <summary>Beating the boss opens the next depth, where enemies are tougher and rewards are better.
-    /// The dungeons take turns, and every full round adds something to them.</summary>
+    /// A depth is equally hard and pays the same in every dungeon, and every five depths add something.</summary>
     public static class Depths
     {
         public const int Max = 30;
+
+        /// <summary>Beating this depth in the newest dungeon opens the next one. 0 opens all of them from the start.</summary>
+        public const int OpensNext = 2;
+
+        /// <summary>In every open dungeon the party may start this many depths above the deepest one it has reached anywhere.</summary>
+        public const int HeadStart = 5;
+
+        /// <summary>The number of depths until something is added. The last of them belongs to the dungeon's main boss.</summary>
+        public const int Stage = 5;
 
         private const float HealthGrowth = 1.3f;
         private const float DamageGrowth = 1.17f;
@@ -44,13 +53,15 @@ namespace DungeonCrawlers.Sim
         /// <summary>By then a party has found something for every place.</summary>
         private const int DressedDepth = 13;
 
-        /// <summary>From the second round on, some enemies are champions and bosses get angry.</summary>
-        private const float ChampionsPerRound = 0.03f;
+        /// <summary>From the second stage on, some enemies are champions and bosses get angry.</summary>
+        private const float ChampionsPerStage = 0.03f;
 
-        public static Dungeon DungeonAt(int depth) => Dungeon.All[(depth - 1) % Dungeon.All.Count];
+        /// <summary>0 for the first five depths, 1 for the next.</summary>
+        private static int StageOf(int depth) => (depth - 1) / Stage;
 
-        /// <summary>0 on the first visit to every dungeon, 1 on the second.</summary>
-        private static int RoundOf(int depth) => (depth - 1) / Dungeon.All.Count;
+        /// <summary>The main boss waits for everybody who comes for the first time, and at the end of a stage. Elsewhere it can be any.</summary>
+        public static int BossAt(Dungeon dungeon, int depth, SimRandom random) =>
+            depth == 1 || depth % Stage == 0 ? 0 : (int)(random.Next() * dungeon.Bosses.Count);
 
         public static float HealthAt(int depth) => Grow(depth, HealthGrowth, AbyssDepth, AbyssHealthGrowth);
         public static float DamageAt(int depth) => Grow(depth, DamageGrowth, AbyssDepth, AbyssDamageGrowth) * BiteEaseAt(depth);
@@ -70,19 +81,21 @@ namespace DungeonCrawlers.Sim
         private static float Grow(int depth, float factor, int until, float factorBelow) =>
             MathF.Pow(factor, Math.Min(depth, until) - 1) * MathF.Pow(factorBelow, Math.Max(0, depth - until));
 
-        public static void ApplyTo(SimConfig config, int depth)
+        /// <summary>The boss is the one <see cref="SimConfig.BossIndex"/> asks for, so set that first.</summary>
+        public static void ApplyTo(SimConfig config, Dungeon dungeon, int depth)
         {
             config.Depth = depth;
-            DungeonAt(depth).ApplyTo(config);
-            int round = RoundOf(depth);
-            config.ChampionChance = ChampionsPerRound * round;
-            if (round > 0) config.BossRageBelow = 0.5f;
-            config.BossKnowsDeepMove = round > 1;
-            config.RuneStones = 1 + round;
+            dungeon.ApplyTo(config);
+            int stage = StageOf(depth);
+            config.ChampionChance = ChampionsPerStage * stage;
+            if (stage > 0) config.BossRageBelow = 0.5f;
+            config.BossKnowsDeepMove = stage > 1;
+            config.RuneStones = 1 + stage;
             config.EnemyHealthScale *= HealthAt(depth) * GearAt(depth);
             config.EnemyDamageScale *= DamageAt(depth) * GearAt(depth);
             config.BossHealthScale *= BossHealthAt(depth);
             config.MarkedDamageScale *= MarkedDamageAt(depth) * (1f + MarkedGearShare * (GearAt(depth) - 1f)) / GearAt(depth);
+            dungeon.EaseIn(config);
             config.GoldScale *= GoldAt(depth);
             config.HeroExperienceScale *= ExperienceAt(depth);
         }

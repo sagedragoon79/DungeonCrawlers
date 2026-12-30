@@ -111,6 +111,7 @@ namespace DungeonCrawlers.Game
         private void BuildTown()
         {
             BuildTownScreen();
+            BuildDungeonScreen();
             BuildGateScreen();
             BuildSmithScreen();
             BuildTrainingScreen();
@@ -143,6 +144,7 @@ namespace DungeonCrawlers.Game
         {
             if (_profile != null) _goldShown = _profile.Data.Gold;
             if (_open == _townScreen) RefreshPlaces();
+            else if (_open == _dungeonScreen) RefreshDungeons();
             else if (_open == _gateScreen) RefreshGate();
             else if (_open == _smith.Screen) RefreshSmith();
             else if (_open == _training.Screen) RefreshTraining();
@@ -163,7 +165,7 @@ namespace DungeonCrawlers.Game
             _kit.WithIcon(SmallButton(_townScreen.transform, TopLeft, "Menu", new Vector2(24f, -12f), new Vector2(150f, 60f),
                 () => MainMenuClicked?.Invoke()), "Back");
             _townGold = AddPurse(_townScreen);
-            AddPlace(0, _kit.Art.TownGate, "Dungeon gate", () => Show(_gateScreen, _start));
+            AddPlace(0, _kit.Art.TownGate, "Dungeon gate", OpenDungeons);
             AddPlace(1, _kit.Art.Blacksmith, "Blacksmith", () => Show(_smith.Screen, _smith.First));
             AddPlace(2, _kit.Art.TrainingHall, "Training hall", () => Show(_training.Screen, _training.First));
             AddPlace(3, _kit.Art.GuildHall, "Guild hall", () => Show(_guildScreen, _guild[0].Button));
@@ -187,7 +189,7 @@ namespace DungeonCrawlers.Game
         {
             _townGold.text = GoldText;
             int deepest = _profile.Data.DeepestDepth;
-            SetPlace(0, "Choose four heroes and enter the dungeon.",
+            SetPlace(0, "Choose a dungeon and four heroes, and go in.",
                 deepest == 1 ? "Beat the boss first" : $"Depth {deepest} is open", false);
 
             int forgeable = _profile.Roster.Count(HasSmithNews);
@@ -225,7 +227,8 @@ namespace DungeonCrawlers.Game
         private void BuildGateScreen()
         {
             _gateScreen = Room("Gate screen", "Choose your party");
-            _gateGold = AddHeader(_gateScreen);
+            BackButton(_gateScreen, OpenDungeons);
+            _gateGold = AddPurse(_gateScreen);
             for (int i = 0; i < _slots.Length; i++)
             {
                 int index = i;
@@ -330,12 +333,12 @@ namespace DungeonCrawlers.Game
 
             _oathCount.text = OathsAtGate;
 
-            int depth = _profile.Data.ChosenDepth, deepest = _profile.Data.DeepestDepth;
+            int depth = _profile.Data.ChosenDepth, deepest = _profile.DeepestIn(_profile.ChosenDungeon);
             _depth.text = $"Depth {depth}";
-            Dungeon dungeon = Depths.DungeonAt(depth);
+            Dungeon dungeon = _profile.ChosenDungeon;
             _dungeon.text = $"{dungeon.Name}: {dungeon.Hint}";
             _depthDetails.text = depth == 1
-                ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest dungeon"
+                ? deepest == 1 ? "Beat the boss to\nopen depth 2" : "The easiest depth"
                 : $"Enemy health x{Depths.HealthAt(depth) * Depths.GearAt(depth):0.0}\nGold {Times(Depths.GoldAt(depth))}, XP {Times(Depths.ExperienceAt(depth))}";
             _shallower.gameObject.SetActive(depth > 1);
             _deeper.gameObject.SetActive(depth < deepest);

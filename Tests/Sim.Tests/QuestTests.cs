@@ -221,8 +221,9 @@ namespace DungeonCrawlers.Tests
             var profile = new Profile();
             CombatSim run = Win(profile, 4);
             Assert.That(run.Floor, Is.EqualTo(4));
-            foreach (string id in new[] { "bone-king", "broodmother", "cinder-golem", "mire-queen" })
-                Assert.That(profile.ProgressOf(Find(id)), Is.EqualTo(1), id);
+            // The two bosses of a dungeon take turns.
+            Assert.That(profile.ProgressOf(Find("bone-king")), Is.EqualTo(2));
+            Assert.That(profile.ProgressOf(Find("broodmother")), Is.Zero);
             Assert.That(profile.IsDone(Find("down-we-go")));
             Assert.That(profile.IsDone(Find("rock-bottom")));
             Assert.That(profile.IsDone(Find("depth-10")), Is.False);

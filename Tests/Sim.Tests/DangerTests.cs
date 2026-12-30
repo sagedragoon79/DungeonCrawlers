@@ -43,7 +43,7 @@ namespace DungeonCrawlers.Tests
             foreach ((int depth, float wizard) in new[] { (1, 90f), (5, 191f), (9, 303f), (12, 385f), (14, 435f) })
             {
                 var config = new SimConfig();
-                Depths.ApplyTo(config, depth);
+                Depths.ApplyTo(config, Dungeon.All[(depth - 1) % Dungeon.All.Count], depth);
                 float share = config.BossChargeDamage * config.EnemyDamageScale * config.MarkedDamageScale / wizard;
                 TestContext.WriteLine($"depth {depth}: {share:P0}");
                 Assert.That(share, Is.InRange(0.5f, 0.95f), $"depth {depth}");

@@ -107,7 +107,7 @@ namespace DungeonCrawlers.Sim
                 Slot = slot,
                 Result = run.IsOver ? run.Outcome.ToString() : "Quit",
                 Depth = profile.Data.ChosenDepth,
-                Dungeon = run.FirstDungeon.Name,
+                Dungeon = run.Config.Dungeon.Name,
                 Seconds = run.Time,
                 RunLevel = run.Level,
                 Kills = run.Kills,

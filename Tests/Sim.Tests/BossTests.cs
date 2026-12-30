@@ -392,7 +392,7 @@ namespace DungeonCrawlers.Tests
             SimConfig At(int depth)
             {
                 var config = new SimConfig();
-                Depths.ApplyTo(config, depth);
+                Depths.ApplyTo(config, Dungeon.All[(depth - 1) % Dungeon.All.Count], depth);
                 return config;
             }
 
