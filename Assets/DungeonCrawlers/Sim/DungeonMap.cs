@@ -42,6 +42,13 @@ namespace DungeonCrawlers.Sim
         public readonly RoomKind Kind;
         public readonly CellRect Cells;
 
+        /// <summary>What it is if it was drawn by hand, or null.</summary>
+        public SpecialRoom Special { get; internal set; }
+
+        /// <summary>The place for what a special room holds.</summary>
+        public Vector2 Mark { get; internal set; }
+        public bool IsFound { get; internal set; }
+
         /// <summary>What stands inside.</summary>
         public RoomShape Shape { get; internal set; }
 
@@ -141,6 +148,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Cells under a gate that is shut. They are not open.</summary>
         private readonly bool[] _barred;
+        private readonly Furniture[] _furniture;
         private readonly bool[] _explored;
         private readonly bool[] _visible;
 
@@ -196,6 +204,7 @@ namespace DungeonCrawlers.Sim
             HalfSize = Vector2.Max(-Corner, Corner + new Vector2(Width, Height));
             _open = new bool[Width * Height];
             _barred = new bool[Width * Height];
+            _furniture = new Furniture[Width * Height];
             _explored = new bool[Width * Height];
             _visible = new bool[Width * Height];
             _clearance = new byte[Width * Height];
@@ -216,9 +225,12 @@ namespace DungeonCrawlers.Sim
                 foreach (MapRoom room in _rooms) Roughen(room.Cells, random);
             foreach (SketchedWay way in sketch.Ways) Dig(sketch, way);
 
+            for (int i = 0; i < _rooms.Count; i++)
+                if (sketch.Rooms[i].Special != null) Arrange(_rooms[i], sketch.Rooms[i].Special, random);
+
             foreach (MapRoom room in _rooms)
             {
-                if (room.Kind != RoomKind.Chamber) continue;
+                if (room.Kind != RoomKind.Chamber || room.Special != null) continue;
                 // A shape is drawn for the puzzle room too, so the other rooms look the same with and without puzzles.
                 RoomShape shape = Plan.Shapes[Pick(random, Plan.Shapes.Length)];
                 Furnish(room, room == PuzzleRoom ? RoomShape.Open : shape);
@@ -262,6 +274,72 @@ namespace DungeonCrawlers.Sim
 
             // Measured along the hallway, and across it.
             CellRect Lay(int u, int v, int length, int breadth) => way.IsSideways ? new CellRect(u, v, length, breadth) : new CellRect(v, u, breadth, length);
+        }
+
+        /// <summary>Puts everything into a room drawn by hand, except what would be in the way of a crowd.</summary>
+        private void Arrange(MapRoom room, SpecialRoom special, SimRandom random)
+        {
+            CellRect cells = room.Cells;
+            room.Special = special;
+            int turn = BestTurn(cells, special, (int)(random.Next() * special.Turns));
+            for (int y = 0; y < cells.Height; y++)
+            for (int x = 0; x < cells.Width; x++)
+            {
+                int i = Index(cells.X + x, cells.Y + y);
+                Furniture piece = special.At(x, y, turn);
+                if (piece == Furniture.None && !special.IsRock(x, y, turn)) continue;
+                if (IsLanding(cells.X + x, cells.Y + y)) continue;
+                // The upper half never stands alone.
+                if (piece == Furniture.Upper && _furniture[i - Width] == Furniture.None) continue;
+                _open[i] = false;
+                _furniture[i] = piece;
+            }
+
+            // What hallways left standing can be in the way too. Then the piece that is closest to the problem goes.
+            while (!IsRoomy(cells, out (int X, int Y)? tight))
+            {
+                (int X, int Y) from = tight ?? (cells.X + cells.Width / 2, cells.Y + cells.Height / 2), nearest = (-1, -1);
+                for (int y = cells.Y; y < cells.Top; y++)
+                for (int x = cells.X; x < cells.Right; x++)
+                    if (!_open[Index(x, y)] && (nearest.X < 0 || Apart(x, y) < Apart(nearest.X, nearest.Y))) nearest = (x, y);
+                if (nearest.X < 0) break;
+                TakeAway(nearest.X, nearest.Y, cells);
+
+                int Apart(int x, int y) => (x - from.X) * (x - from.X) + (y - from.Y) * (y - from.Y);
+            }
+
+            (int markX, int markY) = special.MarkedCell(turn);
+            room.Mark = CentreOf(cells.X + markX, cells.Y + markY);
+        }
+
+        /// <summary>The turn that loses the fewest pieces to the hallways.</summary>
+        private int BestTurn(CellRect cells, SpecialRoom special, int first)
+        {
+            int best = first, fewest = int.MaxValue;
+            for (int i = 0; i < special.Turns; i++)
+            {
+                int turn = (first + i) % special.Turns, lost = 0;
+                for (int y = 0; y < cells.Height; y++)
+                for (int x = 0; x < cells.Width; x++)
+                    if (special.At(x, y, turn) != Furniture.None && IsLanding(cells.X + x, cells.Y + y)) lost++;
+                if (lost < fewest) (best, fewest) = (turn, lost);
+            }
+
+            return best;
+        }
+
+        private bool IsLanding(int x, int y) => _landings.Exists(l => x >= l.X && x < l.Right && y >= l.Y && y < l.Top);
+
+        /// <summary>Clears a piece and everything that touches it.</summary>
+        private void TakeAway(int x, int y, CellRect room)
+        {
+            if (x < room.X || y < room.Y || x >= room.Right || y >= room.Top || _open[Index(x, y)]) return;
+            _open[Index(x, y)] = true;
+            _furniture[Index(x, y)] = Furniture.None;
+            TakeAway(x + 1, y, room);
+            TakeAway(x - 1, y, room);
+            TakeAway(x, y + 1, room);
+            TakeAway(x, y - 1, room);
         }
 
         private static CellRect Overlap(CellRect a, CellRect b)
@@ -340,8 +418,12 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>True when something three cells wide can walk everywhere in a room.</summary>
-        private bool IsRoomy(CellRect room)
+        private bool IsRoomy(CellRect room) => IsRoomy(room, out _);
+
+        /// <param name="tight">A cell that is too narrow. Without one, the room falls into two parts.</param>
+        private bool IsRoomy(CellRect room, out (int X, int Y)? tight)
         {
+            tight = null;
             var wide = new HashSet<int>();
             for (int y = room.Y; y < room.Top; y++)
             for (int x = room.X; x < room.Right; x++)
@@ -354,7 +436,9 @@ namespace DungeonCrawlers.Sim
                 bool isNear = false;
                 for (int v = -1; v <= 1; v++)
                 for (int u = -1; u <= 1; u++) isNear |= wide.Contains(Index(x + u, y + v));
-                if (!isNear) return false;
+                if (isNear) continue;
+                tight = (x, y);
+                return false;
             }
 
             var left = new HashSet<int>(wide);
@@ -530,10 +614,20 @@ namespace DungeonCrawlers.Sim
         public bool IsOpen(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && _open[Index(x, y)];
         internal bool IsOpen(int index) => index >= 0 && _open[index];
 
-        /// <summary>Open, or closed only by the bars of a gate.</summary>
-        public bool IsFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && (_open[Index(x, y)] || _barred[Index(x, y)]);
-        internal bool IsFloor(int index) => index >= 0 && (_open[index] || _barred[index]);
-        internal bool IsFloorAt(Vector2 position) => CellAt(position) is var cell && cell >= 0 && (_open[cell] || _barred[cell]);
+        /// <summary>Open, or closed only by the bars of a gate or something low that stands there.</summary>
+        public bool IsFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && IsFloor(Index(x, y));
+        internal bool IsFloor(int index) => index >= 0 && (_open[index] || _barred[index] || _furniture[index] != Furniture.None);
+        internal bool IsFloorAt(Vector2 position) => IsFloor(CellAt(position));
+        internal bool IsIn(MapRoom room, Vector2 position)
+        {
+            Vector2 cell = position - Corner;
+            return cell.X >= room.Cells.X && cell.X < room.Cells.Right && cell.Y >= room.Cells.Y && cell.Y < room.Cells.Top;
+        }
+
+        public Furniture FurnitureAt(int x, int y) => _furniture[Index(x, y)];
+
+        /// <summary>Open, or closed by a gate that will rise again.</summary>
+        internal bool IsWay(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && (_open[Index(x, y)] || _barred[Index(x, y)]);
         internal bool IsBarred(int index) => _barred[index];
         public bool IsOpenAt(Vector2 position) => IsOpen(CellAt(position));
 
@@ -698,7 +792,10 @@ namespace DungeonCrawlers.Sim
         /// <summary>
         /// True when no wall stands between two places. The places themselves can be inside a wall, because ghosts are.
         /// </summary>
-        public bool Sees(Vector2 from, Vector2 to)
+        public bool Sees(Vector2 from, Vector2 to) => IsClear(from, to, false);
+
+        /// <param name="toWalk">Low things are in the way as well.</param>
+        private bool IsClear(Vector2 from, Vector2 to, bool toWalk)
         {
             Vector2 a = from - Corner, b = to - Corner, way = b - a;
             int x = (int)MathF.Floor(a.X), y = (int)MathF.Floor(a.Y);
@@ -722,7 +819,7 @@ namespace DungeonCrawlers.Sim
                     y += stepY;
                 }
 
-                if (!IsFloor(x, y)) return false;
+                if (toWalk ? !IsWay(x, y) : !IsFloor(x, y)) return false;
             }
 
             return true;
@@ -744,7 +841,7 @@ namespace DungeonCrawlers.Sim
             if (length < 0.01f) return true;
             Vector2 side = new Vector2(-way.Y, way.X) / length * radius;
             // The middle too, because a column can be narrower than a boss.
-            return Sees(from + side, to + side) && Sees(from - side, to - side) && Sees(from, to);
+            return IsClear(from + side, to + side, true) && IsClear(from - side, to - side, true) && IsClear(from, to, true);
         }
 
         /// <summary>Works out what the party sees from here.</summary>
@@ -759,7 +856,7 @@ namespace DungeonCrawlers.Sim
             {
                 int i = Index(x, y);
                 Vector2 centre = CentreOf(x, y);
-                if (!_open[i] && !_barred[i] || Vector2.DistanceSquared(centre, from) > radius * radius || !Sees(from, centre)) continue;
+                if (!IsFloor(i) || Vector2.DistanceSquared(centre, from) > radius * radius || !Sees(from, centre)) continue;
                 _visible[i] = true;
                 isNew |= !_explored[i];
                 _explored[i] = true;

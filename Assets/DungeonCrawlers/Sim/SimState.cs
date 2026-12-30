@@ -639,6 +639,9 @@ namespace DungeonCrawlers.Sim
         KeyFound,
         KeyTaken,
 
+        /// <summary>The party has entered a special room for the first time. Subject is the index of the room on the map.</summary>
+        RoomFound,
+
         /// <summary>For these three, Subject is the index of the door on the map.</summary>
         DoorFound,
         SecretFound,

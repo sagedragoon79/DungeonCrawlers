@@ -16,7 +16,10 @@ namespace DungeonCrawlers.Sim
         private const int LongestShortcut = 18;
 
         private const int MaxWaysPerRoom = 4;
-        private const int Attempts = 1500;
+
+        /// <summary>Nothing may stand where a hallway comes in, so with more there would be little left of what was drawn.</summary>
+        private const int MaxWaysPerSpecialRoom = 2;
+        private const int Attempts = 4000;
 
         /// <summary>After this many plans, two loops are enough. A small map may have no space for more.</summary>
         private const int PatientAttempts = 60;
@@ -25,11 +28,14 @@ namespace DungeonCrawlers.Sim
         private readonly MapPlan _plan;
         private readonly SimRandom _random;
         private readonly int _roomCount;
-        private int _openLoops;
+        private int _openLoops, _waysPerSpecialRoom, _mostSpecials;
         private MapSketch _sketch;
 
         /// <summary>The space each hallway takes.</summary>
         private readonly List<CellRect> _taken = new List<CellRect>();
+
+        /// <summary>Rooms drawn by hand that still need a place.</summary>
+        private readonly List<SpecialRoom> _specials = new List<SpecialRoom>();
 
         /// <summary>The mirror image of each room, which can be the room itself. Only used by mirrored plans.</summary>
         private readonly List<int> _twins = new List<int>();
@@ -48,6 +54,8 @@ namespace DungeonCrawlers.Sim
             for (attempts = 1; attempts <= Attempts; attempts++)
             {
                 grower._openLoops = attempts > PatientAttempts ? FewestLoops : plan.OpenLoops;
+                grower._waysPerSpecialRoom = attempts > PatientAttempts ? MaxWaysPerSpecialRoom + 1 : MaxWaysPerSpecialRoom;
+                grower._mostSpecials = attempts > PatientAttempts * 14 ? 0 : attempts > PatientAttempts * 7 ? 1 : 3;
                 if (grower.TryGrow()) return grower._sketch;
             }
 
@@ -63,8 +71,9 @@ namespace DungeonCrawlers.Sim
             _twins.Clear();
             Add(new CellRect(-_plan.HallWidth / 2, -_plan.HallHeight / 2, _plan.HallWidth, _plan.HallHeight), RoomKind.Hall);
             _twins.Add(0);
+            DrawSpecials();
             for (int i = 0; i < _roomCount * 40 && _sketch.Rooms.Count < _roomCount; i++) AddRoomSomewhere();
-            if (_sketch.Rooms.Count < _roomCount) return false;
+            if (_sketch.Rooms.Count < _roomCount || _specials.Count > 0) return false;
             CloseLoops();
             return HideRooms() && IsFair() && ChooseRooms();
         }
@@ -78,12 +87,15 @@ namespace DungeonCrawlers.Sim
             int count = _sketch.Rooms.Count;
             // The last room is where a winding dungeon goes on.
             int parent = _random.Next() < _plan.Winding ? count - 1 : Pick(count);
-            if (WaysOf(parent) >= MaxWaysPerRoom) return;
+            if (WaysOf(parent) >= MostWaysOf(parent)) return;
             CellRect from = _sketch.Rooms[parent].Cells;
             bool isSideways = _random.Next() < 0.5f, isBack = _random.Next() < 0.5f;
-            (int width, int height) = RoomSize();
+            SpecialRoom special = _specials.Count > 0 && _random.Next() < 0.4f ? _specials[0] : null;
+            (int width, int height) = special != null ? (special.Width, special.Height) : RoomSize();
             int gap = _plan.HallwayLength + Pick(_plan.HallwayStretch + 1);
             bool isOnAxis = IsMirrored && !isSideways && _twins[parent] == parent && _random.Next() < 0.5f;
+            // The middle of an odd number of cells is not on the axis.
+            if (isOnAxis && special != null && width % 2 > 0) return;
             if (isOnAxis) width += width % 2;
             CellRect cells;
             if (isSideways)
@@ -99,6 +111,7 @@ namespace DungeonCrawlers.Sim
             if (!FitsOnMap(cells) || hasTwin && !FitsOnMap(twin)) return;
 
             Add(cells);
+            _sketch.Rooms[count].Special = special;
             _twins.Add(count);
             if (hasTwin)
             {
@@ -107,9 +120,24 @@ namespace DungeonCrawlers.Sim
                 _twins.Add(count);
             }
 
-            if (TryJoin(parent, count)) return;
+            if (TryJoin(parent, count))
+            {
+                if (special != null) _specials.RemoveAt(0);
+                return;
+            }
+
             _sketch.Rooms.RemoveRange(count, _sketch.Rooms.Count - count);
             _twins.RemoveRange(count, _twins.Count - count);
+        }
+
+        private void DrawSpecials()
+        {
+            _specials.Clear();
+            _specials.AddRange(_plan.SpecialRooms);
+            Shuffle(_specials);
+            // Most rooms stay free for everything else a run needs.
+            int count = Math.Min(_specials.Count, Math.Min(_mostSpecials, Math.Max(1, (_roomCount - 7) / 2)));
+            _specials.RemoveRange(count, _specials.Count - count);
         }
 
         private (int Width, int Height) RoomSize()
@@ -247,6 +275,8 @@ namespace DungeonCrawlers.Sim
             return way.IsSideways ? new CellRect(from.Right, low, to.X - from.Right, breadth) : new CellRect(low, from.Top, breadth, to.Y - from.Top);
         }
 
+        private int MostWaysOf(int room) => _sketch.Rooms[room].Special != null ? _waysPerSpecialRoom : MaxWaysPerRoom;
+
         private int WaysOf(int room) => _sketch.Ways.FindAll(w => w.Joins(room)).Count;
 
         /// <summary>Joins rooms that are close to each other but far apart for someone who walks.</summary>
@@ -260,7 +290,7 @@ namespace DungeonCrawlers.Sim
             foreach ((int a, int b) in pairs)
             {
                 if (_sketch.Ways.Count - _sketch.Rooms.Count + 1 >= _plan.Loops) return;
-                if (_sketch.AreJoined(a, b) || WaysOf(a) >= MaxWaysPerRoom + (a == 0 ? 1 : 0) || WaysOf(b) >= MaxWaysPerRoom) continue;
+                if (_sketch.AreJoined(a, b) || WaysOf(a) >= MostWaysOf(a) + (a == 0 ? 1 : 0) || WaysOf(b) >= MostWaysOf(b)) continue;
                 if (_sketch.StepsFrom(a, false)[b] < shortest) continue;
                 TryJoin(a, b);
             }
@@ -310,7 +340,7 @@ namespace DungeonCrawlers.Sim
             float bestScore = float.MaxValue;
             for (int i = 1; i < _sketch.Rooms.Count; i++)
             {
-                if (_sketch.IsClosed(i) || treasury >= 0 && _sketch.AreJoined(i, treasury)) continue;
+                if (_sketch.IsClosed(i) || _sketch.Rooms[i].Special != null || treasury >= 0 && _sketch.AreJoined(i, treasury)) continue;
                 int[] steps = _sketch.StepsFrom(0, true, i);
                 bool isNeeded = false;
                 for (int k = 0; k < steps.Length; k++) isNeeded |= k != i && !_sketch.IsClosed(k) && steps[k] < 0;
@@ -350,7 +380,7 @@ namespace DungeonCrawlers.Sim
             var starts = new List<int>();
             for (int i = 1; i < _sketch.Rooms.Count; i++)
             {
-                if (_sketch.Rooms[i].Kind != RoomKind.Chamber) continue;
+                if (_sketch.Rooms[i].Kind != RoomKind.Chamber || _sketch.Rooms[i].Special != null) continue;
                 // Close to the hall, and with more than one way to go.
                 if (steps[i] <= 2 && _sketch.OpenWaysOf(i) >= 2) starts.Add(i);
             }
@@ -360,7 +390,7 @@ namespace DungeonCrawlers.Sim
             for (int i = 1; i < _sketch.Rooms.Count; i++)
             {
                 CellRect cells = _sketch.Rooms[i].Cells;
-                if (_sketch.Rooms[i].Kind != RoomKind.Chamber || i == _sketch.StartRoom || cells.Width < 11 || cells.Height < 8 || cells.Width >= 20 || cells.Height >= 20) continue;
+                if (_sketch.Rooms[i].Kind != RoomKind.Chamber || _sketch.Rooms[i].Special != null || i == _sketch.StartRoom || cells.Width < 11 || cells.Height < 8 || cells.Width >= 20 || cells.Height >= 20) continue;
                 if (_sketch.PuzzleRoom < 0 || cells.Width * cells.Height > SizeOf(_sketch.PuzzleRoom)) _sketch.PuzzleRoom = i;
             }
 

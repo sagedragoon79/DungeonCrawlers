@@ -137,6 +137,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.ShrineAppeared:
                 case SimEventType.PuzzleFound:
                 case SimEventType.KeyFound:
+                case SimEventType.RoomFound:
                 case SimEventType.DoorFound:
                 case SimEventType.SecretFound:
                 case SimEventType.SpringFound:

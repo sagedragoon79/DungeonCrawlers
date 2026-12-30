@@ -20,7 +20,7 @@ namespace DungeonCrawlers.Tests
             return new DungeonMap(plan, plan.RoomsAt(1 + seed % 30, random), random);
         }
 
-        private static string Draw(DungeonMap map)
+        internal static string Draw(DungeonMap map)
         {
             var text = new StringBuilder();
             for (int y = map.Height - 1; y >= 0; y--)
@@ -28,6 +28,7 @@ namespace DungeonCrawlers.Tests
                 for (int x = 0; x < map.Width; x++)
                 {
                     char c = map.IsOpen(x, y) ? '.' : '#';
+                    if (map.FurnitureAt(x, y) != Furniture.None) c = map.FurnitureAt(x, y).ToString()[0];
                     foreach (MapDoor door in map.Doors)
                         if (x >= door.Cells.X && x < door.Cells.Right && y >= door.Cells.Y && y < door.Cells.Top) c = door.IsSecret ? '?' : 'D';
                     foreach (MapGate gate in map.Gates)
@@ -124,6 +125,61 @@ namespace DungeonCrawlers.Tests
                 }
 
                 Assert.That(steps, Is.LessThan(250f), $"{room.Kind} stuck at {at}\n{Draw(map)}");
+            }
+        }
+
+        [Test]
+        public void SpecialRoomsAreWhole()
+        {
+            foreach (SpecialRoom room in SpecialRoom.All)
+            {
+                for (int y = 0; y < room.Height; y++)
+                for (int x = 0; x < room.Width; x++)
+                    if (room.At(x, y, 0) == Furniture.Upper) Assert.That(room.At(x, y - 1, 0), Is.EqualTo(Furniture.Coffin), room.Name);
+                Assert.That(room.Width, Is.InRange(12, 19), room.Name);
+                Assert.That(room.Height, Is.InRange(9, 14), room.Name);
+                // A crowd gets everywhere: each free cell belongs to a free square of three by three.
+                bool IsFree(int x, int y) => x >= 0 && y >= 0 && x < room.Width && y < room.Height && room.At(x, y, 0) == Furniture.None && !room.IsRock(x, y, 0);
+                bool IsWide(int x, int y) => Enumerable.Range(0, 9).All(i => IsFree(x + i % 3 - 1, y + i / 3 - 1));
+                for (int y = 0; y < room.Height; y++)
+                for (int x = 0; x < room.Width; x++)
+                    if (IsFree(x, y)) Assert.That(Enumerable.Range(0, 9).Any(i => IsWide(x + i % 3 - 1, y + i / 3 - 1)), $"{room.Name} is narrow at {x}, {y}");
+                (int markX, int markY) = room.MarkedCell(0);
+                Assert.That(room.At(markX, markY, 0), Is.EqualTo(Furniture.None), room.Name);
+            }
+        }
+
+        [Test]
+        public void EveryMapHasSpecialRoomsWithMostOfTheirThings()
+        {
+            var seen = new System.Collections.Generic.Dictionary<SpecialRoom, (int Planned, int Left)>();
+            for (int seed = 0; seed < 300; seed++)
+            {
+                DungeonMap map = MapFor(seed);
+                MapRoom[] rooms = map.Rooms.Where(r => r.Special != null).ToArray();
+                Assert.That(rooms.Length, Is.InRange(1, 3), $"seed {seed}");
+                foreach (MapRoom room in rooms)
+                {
+                    int planned = 0, left = 0;
+                    for (int y = 0; y < room.Cells.Height; y++)
+                    for (int x = 0; x < room.Cells.Width; x++)
+                    {
+                        if (room.Special.At(x, y, 0) != Furniture.None) planned++;
+                        if (map.FurnitureAt(room.Cells.X + x, room.Cells.Y + y) != Furniture.None) left++;
+                    }
+
+(int planned, int left) sum = seen.TryGetValue(room.Special, out var before) ? before : default;
+                    seen[room.Special] = (sum.planned + planned, sum.left + left);
+                    Assert.That(left, Is.GreaterThan(0), $"{room.Special.Name}, seed {seed}\n{Draw(map)}");
+                    Assert.That(map.IsOpenAt(room.Mark), room.Special.Name);
+                }
+            }
+
+            Assert.That(seen.Keys, Is.EquivalentTo(SpecialRoom.All));
+            foreach ((SpecialRoom room, (int planned, int left)) in seen)
+            {
+                Console.WriteLine($"{room.Name}: {(float)left / planned:P0}");
+                Assert.That(left, Is.GreaterThan(planned * 0.5f), room.Name);
             }
         }
 

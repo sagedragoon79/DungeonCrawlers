@@ -138,6 +138,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>One of these stands in a room of its own on each floor. None if this is empty.</summary>
         public PuzzleKind[] Puzzles = { PuzzleKind.Plates, PuzzleKind.Stones, PuzzleKind.Mirrors, PuzzleKind.Riddle };
 
+        /// <summary>A few of these stand between the others.</summary>
+        public SpecialRoom[] SpecialRooms = System.Array.Empty<SpecialRoom>();
+
         public int Traps = 4;
         public TrapKind Trap = TrapKind.Spikes;
     }

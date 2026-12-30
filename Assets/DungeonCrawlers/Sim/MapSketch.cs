@@ -38,6 +38,9 @@ namespace DungeonCrawlers.Sim
     {
         public CellRect Cells;
         public RoomKind Kind = RoomKind.Chamber;
+
+        /// <summary>Drawn by hand, or null.</summary>
+        public SpecialRoom Special;
     }
 
     /// <summary>

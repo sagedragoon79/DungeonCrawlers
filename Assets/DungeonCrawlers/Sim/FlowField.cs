@@ -76,10 +76,10 @@ namespace DungeonCrawlers.Sim
             for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (dx == 0 && dy == 0 || !_map.IsFloor(x + dx, y + dy)) continue;
+                if (dx == 0 && dy == 0 || !_map.IsWay(x + dx, y + dy)) continue;
                 bool slanted = dx != 0 && dy != 0;
                 // Nobody squeezes past a corner.
-                if (slanted && (!_map.IsFloor(x + dx, y) || !_map.IsFloor(x, y + dy))) continue;
+                if (slanted && (!_map.IsWay(x + dx, y) || !_map.IsWay(x, y + dy))) continue;
                 int to = from + dy * _map.Width + dx;
                 int total = cost + (slanted ? Slanted : Straight) + (_map.Clearance(to) == 1 ? WallCost : 0) + (_map.IsBarred(to) ? GateCost : 0);
                 if (total >= _cost[to]) continue;

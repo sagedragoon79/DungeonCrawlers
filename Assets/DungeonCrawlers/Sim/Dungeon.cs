@@ -54,7 +54,7 @@ namespace DungeonCrawlers.Sim
             "Halls full of undead, and a locked treasury",
             DamageKind.Shadow, new[] { DamageKind.Holy }, new[] { DamageKind.Poison, DamageKind.Shadow }, config =>
             {
-                config.Map = new MapPlan();
+                config.Map = new MapPlan { SpecialRooms = SpecialRoom.For(DungeonKind.Crypt) };
                 config.PillarCount = 3;
             }, DungeonBoss.BoneKing);
 
@@ -68,7 +68,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 20, HallHeight = 16, ChamberWidth = 13, BendChance = 0.9f, Roughness = 3, Trap = TrapKind.Webs,
-                    Style = MapStyle.Winding, Winding = 0.65f, OpenLoops = 2,
+                    Style = MapStyle.Winding, SpecialRooms = SpecialRoom.For(DungeonKind.Caverns), Winding = 0.65f, OpenLoops = 2,
                     Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Dividers }
                 };
                 config.PillarCount = 9;
@@ -89,7 +89,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 24, HallHeight = 18, ChamberWidth = 14, HallwayWidth = 7, HallwayLength = 10, BendChance = 0.3f, Traps = 3, Trap = TrapKind.Flames,
-                    Style = MapStyle.LongHalls, LongRooms = 0.6f, LargestWidth = 116, LargestHeight = 84,
+                    Style = MapStyle.LongHalls, SpecialRooms = SpecialRoom.For(DungeonKind.Forge), LongRooms = 0.6f, LargestWidth = 116, LargestHeight = 84,
                     Shapes = new[] { RoomShape.Open, RoomShape.Block, RoomShape.Columns, RoomShape.Dividers }
                 };
                 config.PillarCount = 4;
@@ -112,7 +112,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 28, ChamberWidth = 16, HallwayWidth = 7, HallwayLength = 7, BendChance = 0.7f, Roughness = 2, Trap = TrapKind.Spores,
-                    Style = MapStyle.Islands, Rooms = 11, ChamberShrink = 6, LargeRooms = 0.25f, Loops = 8,
+                    Style = MapStyle.Islands, SpecialRooms = SpecialRoom.For(DungeonKind.Marsh), Rooms = 11, ChamberShrink = 6, LargeRooms = 0.25f, Loops = 8,
                     Shapes = new[] { RoomShape.Open, RoomShape.Island, RoomShape.Island, RoomShape.Cross }
                 };
                 config.PillarCount = 6;
@@ -133,7 +133,7 @@ namespace DungeonCrawlers.Sim
                 config.Map = new MapPlan
                 {
                     HallWidth = 32, HallHeight = 12, ChamberWidth = 12, BendChance = 0.2f, Traps = 5, Trap = TrapKind.Frost,
-                    Style = MapStyle.Mirrored,
+                    Style = MapStyle.Mirrored, SpecialRooms = SpecialRoom.For(DungeonKind.Sanctum),
                     Shapes = new[] { RoomShape.Columns, RoomShape.Columns, RoomShape.Niches, RoomShape.Cross }
                 };
                 config.PillarCount = 8;

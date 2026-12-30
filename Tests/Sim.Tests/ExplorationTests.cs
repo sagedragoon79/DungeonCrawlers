@@ -28,6 +28,8 @@ namespace DungeonCrawlers.Tests
             config.BossSeconds = 9999f;
             config.FirstLevelExperience = int.MaxValue;
             config.Map.Sleepers = 0;
+            // A wrong answer brings monsters.
+            config.Map.Puzzles = Array.Empty<PuzzleKind>();
             change?.Invoke(config);
             return new CombatSim(config, seed, party);
         }
@@ -133,7 +135,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AGateFallsBehindThePartyAndHoldsTheHorde([Values] DungeonKind kind, [Range(1, 6)] int seed)
         {
-            CombatSim sim = Quiet(NoScouts, seed, kind, c => c.Map.Traps = 0);
+            CombatSim sim = Quiet(NoScouts, seed, kind, c => c.Map.Traps = c.Map.Sleepers = 0);
             MapGate gate = LeadThroughAGate(sim, 8);
             Assert.That(gate.IsShut);
             Vector2 axis = gate.IsSideways ? Vector2.UnitX : Vector2.UnitY;
@@ -242,7 +244,7 @@ namespace DungeonCrawlers.Tests
             {
                 CombatSim sim = Quiet(party);
                 MapDoor door = sim.Map.Doors.First(d => d.IsSecret && !float.IsInfinity(sim.WalkTo(FrontOf(sim, d, 4f))));
-                WalkTo(sim, FrontOf(sim, door, 4f));
+                WalkTo(sim, FrontOf(sim, door, 4f), 1.3f);
                 Assert.That(door.IsFound, Is.EqualTo(notices));
                 Assert.That(door.IsOpen, Is.False);
                 Assert.That(sim.SecretsFound, Is.EqualTo(notices ? 1 : 0));
@@ -280,7 +282,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TrapsHurtWhoeverStandsOnThem([Values] DungeonKind kind)
         {
-            CombatSim sim = Quiet(NoScouts, 2, kind, c => c.EnemyDamageScale = 1f);
+            CombatSim sim = Quiet(NoScouts, 2, kind, c => (c.EnemyDamageScale, c.Map.Sleepers) = (1f, 0));
             Trap trap = sim.Traps[0];
             WalkTo(sim, trap.Position, 1f);
             Assert.That(trap.IsFound);
@@ -303,7 +305,7 @@ namespace DungeonCrawlers.Tests
                 trap = sim.Traps[0];
                 Trap goal = trap;
                 // As close as possible without stepping on it.
-                while (sim.PartyPosition is var at && Vector2.Distance(at, goal.Position) > sim.Config.DisarmReach - 0.2f) sim.Step(Bots.Toward(sim, goal.Position));
+                WalkTo(sim, goal.Position, sim.Config.DisarmReach - 0.2f);
                 goal.IsFound = true;
                 float start = sim.Time;
                 Assert.That(Within(sim, 10f, () => goal.IsDisarmed));

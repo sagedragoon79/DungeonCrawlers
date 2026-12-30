@@ -12,6 +12,7 @@ namespace DungeonCrawlers.Game
         private const float MiniMapSeconds = 0.1f;
 
         private static readonly Color32 Unknown = new Color32(0, 0, 0, 0);
+        private static readonly Color32 Blocked = new Color32(0x3a, 0x44, 0x66, 0xff);
         private static readonly Color32 Seen = new Color32(0x5a, 0x69, 0x88, 0xff);
         private static readonly Color32 InSight = new Color32(0x8b, 0x9b, 0xb4, 0xff);
         private static readonly Color32 PartyDot = new Color32(0x63, 0xc7, 0x4d, 0xff);
@@ -55,6 +56,7 @@ namespace DungeonCrawlers.Game
             for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
                 _miniMapPixels[y * map.Width + x] = !map.IsFloor(x, y) ? Unknown
+                    : map.FurnitureAt(x, y) != Furniture.None && map.IsExplored(x, y) ? Blocked
                     : map.IsVisible(x, y) ? InSight : map.IsExplored(x, y) ? Seen : Unknown;
 
             foreach (MapDoor door in map.Doors)
@@ -139,6 +141,9 @@ namespace DungeonCrawlers.Game
             switch (simEvent.Type)
             {
                 // The banner has room for about 46 letters.
+                case SimEventType.RoomFound:
+                    ShowBanner(_kit.Art.PuzzleMark, UiKit.Gold, sim.Map.Rooms[simEvent.Subject].Special.Name);
+                    return true;
                 case SimEventType.KeyFound:
                     ShowBanner(_kit.Art.Key, UiKit.Gold, "A key! It must fit a locked door somewhere.");
                     return true;
