@@ -49,6 +49,7 @@ namespace DungeonCrawlers.Sim
             Data = data ?? new SaveData();
             Data.DeepestDepth = Math.Clamp(Data.DeepestDepth, 1, Depths.Max);
             Data.ChosenDepth = Math.Clamp(Data.ChosenDepth, 1, Data.DeepestDepth);
+            OpenDungeons();
             foreach (HeroProgress hero in Data.Heroes) Recognise(hero);
             // Nobody loses a hero they could already play: old saves had the first of every class.
             foreach (HeroClass heroClass in Data.Version < SaveData.CurrentVersion ? AllClasses : Starters)
@@ -112,9 +113,6 @@ namespace DungeonCrawlers.Sim
             RememberParty();
             return true;
         }
-
-        public void ChangeDepth(int change) =>
-            Data.ChosenDepth = Math.Clamp(Data.ChosenDepth + change, 1, Data.DeepestDepth);
 
         // Training hall
 
@@ -424,11 +422,12 @@ namespace DungeonCrawlers.Sim
 
         private const int PuzzlesToRemember = 8;
 
-        /// <summary>Starts a run with the chosen party and depth.</summary>
+        /// <summary>Starts a run with the chosen party, dungeon and depth.</summary>
         /// <param name="config">Changed by this call, so pass a new one each time.</param>
         public CombatSim StartRun(SimConfig config, int seed)
         {
-            Depths.ApplyTo(config, Data.ChosenDepth);
+            config.BossIndex = Depths.BossAt(ChosenDungeon, Data.ChosenDepth, new SimRandom(seed ^ 0x2B05));
+            Depths.ApplyTo(config, ChosenDungeon, Data.ChosenDepth);
             foreach (GuildUpgrade upgrade in GuildUpgrade.All) upgrade.ApplyTo(config, GuildRank(upgrade));
             config.FreeCards += WorkRank(GreatWork.WarRoom);
             config.SecondChances += WorkRank(GreatWork.PhoenixStatue);
@@ -523,8 +522,7 @@ namespace DungeonCrawlers.Sim
             KeepQuests(run);
             SpendOmen(run);
             // Falling on the way out costs the hoard, not the victory over the boss.
-            if (run.BossesBeaten > 0)
-                Data.DeepestDepth = Math.Clamp(run.Config.Depth + 1, Data.DeepestDepth, Depths.Max);
+            if (run.BossesBeaten > 0) KeepDepth(run);
 
             if (!run.IsOver || _offersRenewed) return;
             _offersRenewed = true;

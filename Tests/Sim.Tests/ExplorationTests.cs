@@ -376,7 +376,9 @@ namespace DungeonCrawlers.Tests
                             config.RoomHalfSize = rooms[(int)dungeon.Kind];
                         }
 
-                        config.EnemyHealthScale = config.EnemyDamageScale = power;
+                        config.EnemyHealthScale = power;
+                        config.EnemyDamageScale = power;
+                        dungeon.EaseIn(config);
                         sims[seed] = casual ? Bots.PlayCasually(new CombatSim(config, seed), seed) : Bots.Play(Bots.Kite, seed, config: config, maxSeconds: 400f);
                     });
                     double Mean(Func<CombatSim, double> of) => sims.Average(of);

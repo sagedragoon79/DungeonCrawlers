@@ -109,7 +109,7 @@ namespace DungeonCrawlers.Game
             Open(_upgradeScreen, _upgrades[0].Button, GuardSeconds);
         }
 
-        public void ShowEnd(CombatSim sim, Profile profile, bool openedDepth)
+        public void ShowEnd(CombatSim sim, Profile profile, string opened)
         {
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
@@ -117,7 +117,6 @@ namespace DungeonCrawlers.Game
             PlaySound(won ? SoundKind.Victory : SoundKind.Defeat);
             _endTitle.color = won ? UiKit.Gold : Color.white;
             string boss = sim.Config.BossHere.Name;
-            string opened = openedDepth ? $"{Depths.DungeonAt(profile.Data.DeepestDepth).Name} is open! " : "";
             string story = sim.BossesBeaten > 0 ? DescribeBosses(sim, opened)
                 : sim.BossHealth >= 0f ? $"{boss} had {Mathf.CeilToInt(sim.BossHealth * 100f)}% health left."
                 : $"{boss} arrives at {UiKit.Clock(sim.Config.BossSeconds)}.";

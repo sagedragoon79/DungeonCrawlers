@@ -14,7 +14,7 @@ namespace DungeonCrawlers.Sim
         Sanctum
     }
 
-    /// <summary>A place with its own room, enemies and bosses. <see cref="Depths"/> decides which depth is where.</summary>
+    /// <summary>A place with its own room, enemies and bosses. How hard it is depends on the depth, see <see cref="Depths"/>.</summary>
     public sealed class Dungeon
     {
         public readonly DungeonKind Kind;
@@ -43,6 +43,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>That many more lie around a key from <see cref="StrangerDepth"/> on.</summary>
         private const int MoreSleepers = 4;
 
+        /// <summary>Makes up for enemies that are more dangerous than elsewhere, so that a depth is equally hard in every dungeon.</summary>
+        private float EnemyDamage { get; set; } = 1f;
+
         private readonly Action<SimConfig> _change;
 
         private Dungeon(DungeonKind kind, string name, string hint, DamageKind element, DamageKind[] weak, DamageKind[] tough,
@@ -61,7 +64,7 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>The numbers in <see cref="SimConfig"/> describe the Crypt, so it only adds the hallways.</summary>
         public static readonly Dungeon Crypt = new Dungeon(DungeonKind.Crypt, "The Crypt",
-            "Halls full of undead, and a locked treasury",
+            "Hordes of undead in narrow halls",
             DamageKind.Shadow, new[] { DamageKind.Holy }, new[] { DamageKind.Poison, DamageKind.Shadow },
             new SpawnRule(EnemyType.Ghoul, 2, 2.5f), new SpawnRule(EnemyType.Banshee, 3, 1.5f), config =>
             {
@@ -94,7 +97,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Hatching;
                 config.EscapeDangerSeconds = 2f;
-            }, DungeonBoss.Broodmother, DungeonBoss.NightShrieker),
+            }, DungeonBoss.Broodmother, DungeonBoss.NightShrieker) { EnemyDamage = 1.1f },
             new Dungeon(DungeonKind.Forge, "The Ember Forge", "The floor erupts, so keep moving",
             DamageKind.Fire, new[] { DamageKind.Frost }, new[] { DamageKind.Fire },
             new SpawnRule(EnemyType.Salamander, 2, 1.1f), new SpawnRule(EnemyType.HollowArmor, 3, 1.2f), config =>
@@ -118,7 +121,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Cracks;
                 config.EscapeDangerSeconds = 1.5f;
-            }, DungeonBoss.CinderGolem, DungeonBoss.EmberDrake),
+            }, DungeonBoss.CinderGolem, DungeonBoss.EmberDrake) { EnemyDamage = 0.6f },
             new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "Poison pools and charging boars",
             DamageKind.Poison, new[] { DamageKind.Fire }, new[] { DamageKind.Holy },
             new SpawnRule(EnemyType.BileToad, 2, 0.7f), new SpawnRule(EnemyType.Wisp, 3, 1.2f), config =>
@@ -140,7 +143,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Flood;
                 config.EscapeDangerSeconds = 0.8f;
-            }, DungeonBoss.MireQueen, DungeonBoss.HungryBloom),
+            }, DungeonBoss.MireQueen, DungeonBoss.HungryBloom) { EnemyDamage = 0.43f },
             new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "Necromancers raise the dead",
             DamageKind.Frost, new[] { DamageKind.Holy }, new[] { DamageKind.Frost },
             new SpawnRule(EnemyType.Gargoyle, 2, 2.2f), new SpawnRule(EnemyType.Cantor, 3, 0.8f), config =>
@@ -173,6 +176,13 @@ namespace DungeonCrawlers.Sim
             _change(config);
             Deepen(config);
             config.BossHere.ApplyTo(config);
+        }
+
+        /// <summary>Evens out how dangerous the dungeons are. Marked attacks change by half of it, because each of them shall still hurt.</summary>
+        public void EaseIn(SimConfig config)
+        {
+            config.EnemyDamageScale *= EnemyDamage;
+            config.MarkedDamageScale *= (1f + EnemyDamage) * 0.5f / EnemyDamage;
         }
 
         private void Deepen(SimConfig config)

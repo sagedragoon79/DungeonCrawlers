@@ -50,13 +50,13 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void DungeonsTakeTurnsAndOnlyLaterRoundsHaveChampions()
+        public void OnlyLaterStagesHaveChampions()
         {
             Assert.That(Dungeon.All.Select(d => (int)d.Kind), Is.EqualTo(Enumerable.Range(0, Dungeon.All.Count)));
             for (int depth = 1; depth <= Depths.Max; depth++)
             {
                 var config = new SimConfig();
-                Depths.ApplyTo(config, depth);
+                Depths.ApplyTo(config, Dungeon.All[(depth - 1) % Dungeon.All.Count], depth);
                 Assert.That(config.Dungeon, Is.SameAs(Dungeon.All[(depth - 1) % 5]));
                 Assert.That(config.ChampionChance > 0f, Is.EqualTo(depth > 5));
                 Assert.That(config.BossRageBelow > 0f, Is.EqualTo(depth > 5));
@@ -325,7 +325,7 @@ namespace DungeonCrawlers.Tests
             foreach (int round in new[] { 0, 1, 3 })
             {
                 var deep = new SimConfig();
-                Depths.ApplyTo(deep, 1 + round * Dungeon.All.Count);
+                Depths.ApplyTo(deep, Dungeon.All[(1 + round * Dungeon.All.Count - 1) % Dungeon.All.Count], 1 + round * Dungeon.All.Count);
                 Report($"Crypt, round {round + 1}, x1.4 kite", seed => Bots.Play(Bots.Kite, seed, Formation.Diamond, null, new SimConfig
                 {
                     EnemyHealthScale = 1.4f, EnemyDamageScale = 1.4f, ChampionChance = deep.ChampionChance, BossRageBelow = deep.BossRageBelow

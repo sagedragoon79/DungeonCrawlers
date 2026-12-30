@@ -28,8 +28,7 @@ namespace DungeonCrawlers.Game
             _deeperCard.Title.text = "Go deeper";
             if (sim.CanGoDeeper)
             {
-                Dungeon next = sim.NextDungeon;
-                _deeperCard.Subtitle.text = $"Floor {sim.Floor + 1}: {next.Name}";
+                _deeperCard.Subtitle.text = $"Floor {sim.Floor + 1}";
                 _deeperCard.Body.text = $"Beat {sim.NextBoss.Name} to double the sack and win another hoard. Fall, and the sack is lost.\n\n" +
                                         "Enemies are tougher. Upgrades stay, and the party rests on the stairs.";
             }

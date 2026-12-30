@@ -224,7 +224,7 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test]
-        public void EachFloorIsTheNextDungeonAndItsBossDoublesTheSack()
+        public void EachFloorIsInTheSameDungeonAndItsBossDoublesTheSack()
         {
             CombatSim sim = AfterTheBoss(DungeonKind.Marsh, c => c.HoardReach = 99f);
             foreach (int floor in new[] { 2, 3, 4 })
@@ -233,9 +233,11 @@ namespace DungeonCrawlers.Tests
                 float sack = sim.Sack;
                 sim.Heroes[1].IsDown = true;
                 Assert.That(sim.CanGoDeeper);
+                (DungeonBoss last, DungeonBoss next) = (sim.Config.BossHere, sim.NextBoss);
                 sim.GoDeeper();
                 Assert.That((sim.Floor, sim.IsEscaping, sim.AtGate, sim.EnemyCount), Is.EqualTo((floor, false, false, 0)));
-                Assert.That((int)sim.Config.Dungeon.Kind, Is.EqualTo(((int)DungeonKind.Marsh + floor - 1) % 5));
+                Assert.That(sim.Config.Dungeon.Kind, Is.EqualTo(DungeonKind.Marsh));
+                Assert.That(sim.Config.BossHere, Is.SameAs(next).And.Not.SameAs(last));
                 Assert.That(sim.BossHealth, Is.EqualTo(-1f));
                 Assert.That(sim.Heroes.All(h => !h.IsDown && h.Health >= h.Stats.MaxHealth * sim.Config.StairsHealth));
 
@@ -255,7 +257,6 @@ namespace DungeonCrawlers.Tests
             }
 
             Assert.That(sim.CanGoDeeper, Is.False);
-            Assert.That(sim.FirstDungeon.Kind, Is.EqualTo(DungeonKind.Marsh));
             Assert.That(sim.ChestsSeen, Is.GreaterThan(sim.Chests.Count));
         }
 
