@@ -164,7 +164,7 @@ namespace DungeonCrawlers.Sim
 
         public static readonly Affix TrinketPower = new Affix("trinket-power", "Strength of the trinket", "Buckled", "Craft", 40f, 0.2f,
             (s, by) => s.TrinketPower += by, 1f, SteadyShare);
-        public static readonly Affix TrinketReach = new Affix("trinket-reach", "In the wrong position the trinket keeps {0}% of its strength", "Loose", "the Wanderer",
+        public static readonly Affix TrinketReach = new Affix("trinket-reach", "Out of position the trinket works at {0}%", "Loose", "the Wanderer",
             50f, 0.14f, (s, by) => s.TrinketReach += by, 1f, SteadyShare);
         public static readonly Affix TrinketShare = new Affix("trinket-share", "The other heroes get {0}% of what the trinket does", "Generous", "Fellowship",
             20f, 0.4f, (s, by) => s.TrinketShare += by, 1f, SteadyShare);
