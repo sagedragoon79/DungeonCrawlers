@@ -275,6 +275,152 @@ def palelich(f=0):
     for i,(x,y) in enumerate(((8,60),(12,34),(20,18),(92,44))): s.px(18,(x,y+((f+i)%4)*2),(x,y+1+((f+i)%4)*2))
     return s.done()
 
+def headlessrider(f=0):
+    """A knight without a head on a dead horse. It holds the head up like a lantern. Seen from the front, a little from the left."""
+    s=S(96,96); b=[0,-2,-3,-1][f]; k=f%2
+    # cloak behind it, blown to the right
+    s.poly([(38,20+b),(62,20+b),(76,34+b),(90,52+b+k*2),(84,54+b),(88,66+b-k*2),(76,60+b),(70,68+b),(56,58+b),(36,56+b)],'crimson')
+    # the horse: hind legs, body, front legs
+    st=[(0,0),(5,0),(0,0),(0,5)][f]
+    for i,x in enumerate((60,72)): s.poly([(x,62+b),(x+8,62+b),(x+7,76+b),(x+9,90-st[i]),(x+2,90-st[i]),(x+1,76+b)],'night'); s.rows(89-st[i],[(x+1,x+10)]*4,'iron')
+    s.ell(56,60+b,25,14,'night')
+    for x in(58,64,70): s.line([(x,50+b),(x+3,58+b),(x+1,68+b)],(2,)*4,1,edge=False)
+    for i,x in enumerate((32,46)): s.poly([(x,60+b),(x+9,60+b),(x+7,76+b),(x+6,91-st[1-i]),(x-1,91-st[1-i]),(x+1,76+b)],'night'); s.rows(90-st[1-i],[(x-2,x+7)]*4,'iron'); s.px(9,(x-3,88-st[1-i]),(x+8,87-st[1-i])); s.px(10,(x+1,89-st[1-i]),(x+4,88-st[1-i]))
+    # neck and skull of the horse
+    s.poly([(30,66+b),(28,48+b),(20,36+b),(32,30+b),(44,42+b),(50,60+b),(42,70+b)],'night')
+    for i in range(6): s.poly([(33+i*3,30+b+i*4),(44+i*3+k*2,27+b+i*4),(38+i*3,37+b+i*4)],(6,8,9,9),edge=False)
+    s.poly([(18,32+b),(30,30+b),(33,38+b),(24,48+b),(16,62+b),(8,64+b),(6,57+b),(12,44+b)],'bone')
+    s.poly([(22,33+b),(20,24+b),(26,30+b)],'night'); s.poly([(29,32+b),(31,23+b),(34,32+b)],'night')
+    s.ell(21,41+b,3.4,3,(25,)*4); s.px(26,(20,41+b),(21,41+b),(21,42+b)); s.ell(9.5,59+b,1.6,1.8,(25,)*4)
+    s.rows(63+b,[(9,16)],(INK,)*4,edge=False); s.line([(14,48+b),(27,52+b),(40,46+b)],'leather',2)
+    # the rider
+    s.poly([(44,52+b),(58,52+b),(56,68+b),(50,78+b),(43,76+b),(45,64+b)],'iron'); s.rows(75+b,[(39,50)]*4,'iron')
+    s.poly([(38,24+b),(64,24+b),(62,42+b),(59,56+b),(43,56+b),(40,42+b)],'iron'); s.line([(51,28+b),(51,52+b)],(25,25,23,23),1,edge=False); s.rows(49+b,[(42,60)]*4,'leather'); s.rows(49+b,[(49,53)]*4,'gold')
+    s.rows(19+b,[(45,57)]*6,'crimson'); s.ell(51,20+b,5.4,2.6,(25,6,6,7)); 
+    for i in range(3): s.px(12,(48+i*3,15+b-((f+i)%4)*2),(48+i*3,14+b-((f+i)%4)*2))
+    # the arm that holds the head up
+    s.line([(40,28+b),(28,22+b),(24,12+b)],'iron',6); s.ell(39,27+b,7,6,'iron')
+    s.ell(23,11+b,10,9.5,'orange'); s.ell(22.5,12+b,8,8,'bone'); s.rows(17+b,[(17,28)]*4,'bone')
+    for x in(19,26): s.ell(x,12+b,2,2.2,(25,)*4,edge=False); s.px(12,(x,12+b),(x,13+b)); s.px(11,(x,11+b))
+    s.rows(18+b,[(18,27)],(INK,)*4,edge=False); s.px(INK,*[(x,19+b) for x in range(19,28,2)])
+    # the arm with the axe
+    s.line([(64,28+b),(74,34+b),(78,42+b)],'iron',6); s.ell(64,27+b,7,6,'iron')
+    s.line([(82,8+b),(77,62+b)],'wood',3); s.poly([(82,8+b),(94,2+b),(95,26+b),(81,22+b)],'silver'); s.poly([(80,9+b),(72,12+b),(79,20+b)],'silver'); s.rows(39+b,[(76,82)]*5,'iron')
+    return s.done()
+
+def nightshrieker(f=0):
+    """A bat as wide as the hall is dark. Its mouth is half of its face."""
+    s=S(96,96); u=[-8,0,8,2][f]; b=[0,2,-2,-3][f]
+    for d in(-1,1):
+        c=lambda x,y:(47.5+d*x,y+b)
+        s.poly([c(8,46),c(20,24+u*.6),c(38,16+u),c(47,26+u),c(46,50+u*.7),c(42,66+u*.5),c(36,56+u*.5),c(31,72+u*.4),c(25,60+u*.4),c(19,74),c(12,66)],'wing')
+        for x,y,q in((46,50,.7),(37,62,.5),(27,66,.4)): s.line([c(20,25+u*.6),c(x-1,y+u*q)],(25,24,24,27),2,edge=False)
+        s.line([c(9,46),c(20,24+u*.6),c(38,16+u),c(47,26+u)],'purple',3); s.poly([c(18,25+u*.6),c(20,15+u*.6),c(23,23+u*.6)],'bone')
+        s.line([c(6,74),c(8,84)],'leather',3); s.line([c(4,88),c(8,83),c(12,88)],'bone',2)
+    s.ell(47.5,60+b,14,18,'violet'); 
+    for i in range(4): s.poly([(39+i*4.5,58+b),(43+i*4.5,58+b),(41+i*4.5,66+b+i%2*4)],(24,27,28,28),edge=False)
+    # ears
+    for d in(-1,1):
+        c=lambda x,y:(47.5+d*x,y+b)
+        s.poly([c(5,24),c(12,2),c(20,-1 if b>0 else 2),c(22,26),c(14,32)],'violet'); s.poly([c(10,24),c(14,8),c(18,6),c(18,25)],(24,27,28,29),edge=False)
+    s.ell(47.5,36+b,20,17,'violet')
+    for d in(-1,1): s.ell(47.5+d*12,29+b,4,3.4,(25,7,26,11)); s.px(19,(int(47.5+d*12)-1,28+b)); s.line([(47.5+d*18,23+b),(47.5+d*7,26+b)],(25,)*4,2,edge=False)
+    s.poly([(44,27+b),(51,27+b),(53,33+b),(47.5,31+b),(42,33+b)],'purple')
+    # the mouth
+    s.ell(47.5,43+b,12.5,10,(25,25,6,6)); s.ell(47.5,49+b,7,3.4,(7,8,29,29),edge=False)
+    for x,h in((38,6),(43,9),(52,9),(57,6)): s.poly([(x-2,35+b+(h<9)),(x+2,35+b+(h<9)),(x,35+h+b)],'bone')
+    for x in(41,46,49,54): s.poly([(x-1.6,52+b),(x+1.6,52+b),(x,47+b)],'bone')
+    return s.done()
+
+def emberdrake(f=0):
+    s=S(96,96); b=[0,-1,-2,-1][f]; u=[0,-4,-7,-3][f]; w=[0,2,0,-2][f]
+    # wings
+    for d in(-1,1):
+        c=lambda x,y:(47.5+d*x,y+b)
+        s.poly([c(12,48),c(20,22+u),c(34,6+u),c(47,14+u),c(46,34+u),c(41,30+u),c(38,46+u),c(32,40+u),c(28,56),c(18,58)],'orange')
+        for x,y in((45,33),(37,44),(28,54)): s.line([c(21,23+u),c(x,y+u*.8)],(6,7,7,0),2,edge=False)
+        s.line([c(12,48),c(20,22+u),c(34,6+u),c(47,14+u)],'crimson',4); s.poly([c(32,8+u),c(33,-1 if u==0 else 1),c(37,7+u)],'bone')
+    # tail
+    s.line([(66,78),(80,84),(90,78+w),(88,68+w)],'crimson',7); s.poly([(82,68+w),(88,56+w),(94,68+w)],'lava')
+    # hind legs and body
+    for d in(-1,1): s.ell(47.5+d*20,76,11,13,'crimson'); s.rows(86,[(int(47.5+d*22)-9,int(47.5+d*22)+9)]*5,'crimson'); s.px(2,*[(int(47.5+d*22)-7+q*6,90) for q in range(3)],*[(int(47.5+d*22)-6+q*6,90) for q in range(3)])
+    s.poly([(32,46+b),(63,46+b),(69,66),(64,86),(31,86),(26,66)],'crimson')
+    s.poly([(39,48+b),(56,48+b),(60,68),(56,86),(39,86),(35,68)],'gold')
+    for y in range(54,86,6): s.rows(y,[(37,58)],(4,)*4,edge=False)
+    s.ell(47.5,62,6,8,(9,10,11,19),edge=False)
+    for d in(-1,1): s.line([(47.5+d*17,56+b),(47.5+d*24,66+b),(47.5+d*18,72+b)],'crimson',5); s.px(2,(int(47.5+d*18)-2,75+b),(int(47.5+d*18),76+b),(int(47.5+d*18)+2,75+b))
+    # neck and head
+    s.poly([(36,34+b),(59,34+b),(62,52+b),(33,52+b)],'crimson')
+    for d in(-1,1):
+        c=lambda x,y:(47.5+d*x,y+b)
+        s.poly([c(10,16),c(20,8),c(24,-1 if b==0 else 2),c(25,13),c(15,24)],'bone'); s.poly([c(15,24),c(27,24),c(18,33)],'crimson')
+    s.poly([(34,14+b),(42,8+b),(53,8+b),(61,14+b),(65,26+b),(60,34+b),(58,46+b),(52,50+b),(43,50+b),(37,46+b),(35,34+b),(30,26+b)],'crimson')
+    for y in(11,17,23): s.poly([(45,y+3+b),(47.5,y-3+b),(50,y+3+b)],'lava')
+    for d in(-1,1):
+        c=lambda x,y:(47.5+d*x,y+b)
+        s.poly([c(6,27),c(15,22),c(14,28),c(8,30)],(25,10,11,19)); s.px(INK,(int(47.5+d*10.5),26+b),(int(47.5+d*10.5),27+b),(int(47.5+d*10.5),25+b)); s.line([c(4,27),c(16,20)],(25,)*4,2,edge=False)
+        s.ell(47.5+d*4.5,37+b,1.6,1.4,(25,)*4,edge=False)
+    s.rows(41+b,[(38,57),(39,56),(40,55)],(25,7,9,10),edge=False)
+    for x in(39,44,51,56): s.poly([(x-1.6,41+b),(x+1.6,41+b),(x,46+b)],'bone')
+    for i,(x,y) in enumerate(((43,34),(52,34),(41,30),(54,30))): s.px((10,9,24)[(f+i)%3],(x,y+b-((f+i)%4)*2-2))
+    return s.done()
+
+def hungrybloom(f=0):
+    """A flower that eats. It walks on its roots, and its whole head is a mouth."""
+    s=S(96,96); b=[0,-1,-2,-1][f]; k=f%2; w=[0,2,0,-2][f]
+    # roots to walk on
+    for d in(-1,1):
+        for i,(x,h,e) in enumerate(((14,72,20),(26,70,35),(36,74,45))): j=((i+k)%2)*3; s.line([(47.5+d*5,74),(47.5+d*x,h-j),(47.5+d*e,92-j)],'wood',5-i)
+    # vines with small mouths
+    for d in(-1,1):
+        s.line([(47.5+d*8,72+b),(47.5+d*28,74+b),(47.5+d*38,60+b),(47.5+d*36+w,50+b)],'leaf',4)
+        x,y=47.5+d*36+w,46+b; s.ell(x,y,8.5,7.5,'leaf'); s.poly([(x-7,y-5),(x+7,y-5),(x,y+4)],'crimson',edge=False)
+        for q in(-5,0,5): s.poly([(x+q-1.6,y-6),(x+q+1.6,y-6),(x+q,y-1)],'bone')
+    # stem and leaves
+    s.poly([(38,52+b),(57,52+b),(60,70+b),(64,84),(31,84),(35,70+b)],'leaf')
+    for y in(66,73,80): s.rows(y,[(39,56)],(14,)*4,edge=False)
+    for d in(-1,1): s.poly([(47.5+d*6,80),(47.5+d*20,66+b),(47.5+d*31,72+b),(47.5+d*24,82),(47.5+d*10,86)],'green'); s.line([(47.5+d*9,82),(47.5+d*26,73+b)],(12,)*4,1,edge=False)
+    # petals all around the head
+    for x,y,rx,ry in((47.5,8,11,9),(22,14,12,11),(73,14,12,11),(12,34,11,11),(83,34,11,11),(22,53,12,9),(73,53,12,9)): s.ell(x,y+b,rx,ry,'pink'); s.ell(47.5+(x-47.5)*.82,33+(y-33)*.82+b,rx*.5,ry*.5,(27,28,28,28),edge=False)
+    # lips, throat and tongue
+    s.ell(47.5,33+b,31,25,'leaf'); s.ell(47.5,34+b,25,19.5,'crimson'); s.ell(47.5,36+b,17,13,(25,25,25,6)); s.ell(47.5,45+b,11,5.5,'pink'); s.line([(47.5,42+b),(47.5,49+b)],(28,)*4,1,edge=False)
+    import math
+    for q in range(16):
+        a=q*math.pi/8+.2; c,t=math.cos(a),math.sin(a); r=.8 if q%2 else .68
+        s.poly([(47.5+25*c-2.6*t,34+b+19.5*t+2.2*c),(47.5+25*c+2.6*t,34+b+19.5*t-2.2*c),(47.5+25*r*c,34+b+19.5*r*t)],'bone')
+    # eyes on the upper lip
+    for x,y,r in((30,17,4.4),(47.5,12,5.2),(65,17,4.4)): s.ell(x,y+b,r,r,'gold'); s.rows(int(y+b)-2,[(int(x),int(x)+1)]*5,(INK,)*4,edge=False); s.px(19,(int(x)-2,int(y+b)-2))
+    for i,(x,y) in enumerate(((34,58),(60,60),(47,57))): o=((f+i)%4)*3; s.px(12,(x,y+o),(x,y+1+o),(x+1,y+1+o))
+    return s.done()
+
+def fallenseraph(f=0):
+    """An angel whose light has gone out: a cracked mask, a broken halo and wings that lose their feathers."""
+    s=S(96,96); b=[0,-2,-3,-1][f]; u=[0,-3,-5,-2][f]; w=[0,1,0,-1][f]
+    # halo with a piece missing
+    s.ell(47.5,14+b,17,13,'gold')
+    # three pairs of wings
+    for d in(-1,1):
+        c=lambda x,y:(47.5+d*x,y+b)
+        s.poly([c(8,50),c(26,58),c(36,72-u*.4),c(33,86-u*.4),c(26,80-u*.4),c(22,86-u*.3),c(16,72)],'silver')
+        s.poly([c(8,42),c(24,24+u),c(40,12+u),c(47,16+u),c(46,34+u),c(43,44+u),c(39,40+u),c(37,54+u*.7),c(32,48+u*.7),c(28,60+u*.4),c(22,54),c(14,58)],'white')
+        for x,y in((45,33),(38,50),(29,57)): s.line([c(20,33+u*.8),c(x-1,y+u*.7-3)],(21,)*4,1,edge=False)
+        s.line([c(8,42),c(24,24+u),c(40,12+u),c(47,16+u)],'silver',4); s.poly([c(30,43),c(37,41+u*.7),c(36,53+u*.7),c(31,47+u*.6)],(24,23,22,21),edge=False)
+    # robe
+    s.poly([(38,42+b),(57,42+b),(62,66+b),(69+w,92+b),(60+w,87+b),(54,94+b),(47+w,88+b),(40,94+b),(34+w,87+b),(26+w,92+b),(33,66+b)],'white')
+    s.poly([(43,56+b),(52,56+b),(55,86+b),(47.5,90+b),(40,86+b)],'crimson'); s.line([(47.5,60+b),(47.5,84+b)],'gold',2,edge=False); s.rows(67+b,[(43,52)]*2,'gold',edge=False)
+    # breastplate
+    s.poly([(34,38+b),(61,38+b),(60,52+b),(55,60+b),(40,60+b),(35,52+b)],'gold'); s.poly([(47.5,42+b),(52,49+b),(47.5,57+b),(43,49+b)],'silver'); s.ell(47.5,49+b,2,2.6,'red'); s.line([(56,40+b),(53,46+b),(57,51+b)],(5,)*4,1,edge=False)
+    for d in(-1,1): s.ell(47.5+d*16,41+b,7,6,'gold')
+    # left hand held up, right hand with the spear
+    s.line([(31,43+b),(22,48+b),(20,38+b)],'white',5); s.ell(20,35+b,3,3.4,'silver'); s.ell(20,26+b,4,4,(9,10,11,19)); s.px(19,(19,25+b),(20,20+b),(14,26+b),(26,26+b))
+    s.line([(64,43+b),(73,50+b),(77,50+b)],'white',5); s.line([(78,12+b),(78,90+b)],'gold',3); s.poly([(78,-1 if b<-1 else 1),(84,12+b),(80,20+b),(76,20+b),(72,12+b)],'silver'); s.rows(20+b,[(72,84)]*2,'gold'); s.rows(48+b,[(75,81)]*5,'silver')
+    # head: hood and mask
+    s.poly([(47.5,12+b),(57,18+b),(60,30+b),(55,40+b),(40,40+b),(35,30+b),(38,18+b)],'white'); s.poly([(40,20+b),(55,20+b),(56,30+b),(51,38+b),(44,38+b),(39,30+b)],'gold')
+    for d in(-1,1): s.poly([(47.5+d*2,27+b),(47.5+d*7,25+b),(47.5+d*7,28+b),(47.5+d*3,29+b)],(25,)*4,flat=2); s.px(26,(int(47.5+d*5),27+b))
+    s.line([(50,20+b),(52,25+b),(49,29+b),(52,35+b)],(25,)*4,1,edge=False); s.rows(34+b,[(46,49)],(INK,)*4,edge=False); s.px(26,(43,30+b),(43,32+b))
+    for i,(x,y) in enumerate(((10,66),(88,60),(26,76),(66,78))): o=((f+i)%4)*3; s.px(19,(x+o//3,y+o),(x+1+o//3,y+o)); s.px(20,(x+1+o//3,y+1+o))
+    return s.done()
+
 def gravewarden(f=0):
     """The hunter in the ruins: a hood with nothing but eyes in it, a grave lantern and a scythe."""
     s=S(72,72); b=[0,-1,-2,-1][f]; w=[0,1,0,-1][f]
@@ -324,5 +470,6 @@ def asleep(name):
     s=ENEMIES[name](0); boxes,lid,line=EYES[name]
     for x0,y0,x1,y1 in boxes: s.g[y0:y1,x0:x1+1]=lid; s.g[y1,x0:x1+1]=line
     return s
-BOSSES=dict(BoneKing=boneking,Broodmother=broodmother,CinderGolem=golem,MireQueen=mirequeen,PaleLich=palelich)
+BOSSES=dict(BoneKing=boneking,Broodmother=broodmother,CinderGolem=golem,MireQueen=mirequeen,PaleLich=palelich,
+    HeadlessRider=headlessrider,NightShrieker=nightshrieker,EmberDrake=emberdrake,HungryBloom=hungrybloom,FallenSeraph=fallenseraph)
 COMPANIONS=dict(Wolf=wolf,Skeleton=servant)

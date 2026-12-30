@@ -411,7 +411,19 @@ namespace DungeonCrawlers.Sim
         Dive,
 
         /// <summary>About to burst out of the floor where it is.</summary>
-        Surface
+        Surface,
+
+        /// <summary>Screams in waves. <see cref="CombatSim.BossAim"/> points to the gap in the next one.</summary>
+        Shriek,
+
+        /// <summary>Fire from its mouth goes across the hall.</summary>
+        Breathes,
+
+        /// <summary>Draws the party in.</summary>
+        Gulp,
+
+        /// <summary>Calls light down, wave after wave.</summary>
+        Judges
     }
 
     public enum SimEventType
@@ -518,6 +530,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Radius is the boss's own.</summary>
         BossDazed,
         BossDived,
+
+        /// <summary>Direction points to the gap in the first ring of shots.</summary>
+        BossWarnShriek,
+
+        /// <summary>One ring of shots flies off, with a gap in this direction.</summary>
+        BossShrieked,
+
+        /// <summary>Radius is how far the pull reaches.</summary>
+        BossInhaled,
+        BossGulped,
         BossSurfaced,
         EggLaid,
         EggHatched,

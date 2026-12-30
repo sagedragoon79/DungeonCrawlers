@@ -369,6 +369,7 @@ namespace DungeonCrawlers.Game
                     case SimEventType.BossWarnBurst:
                     case SimEventType.BossWarnCharge:
                     case SimEventType.BossWarnFan:
+                    case SimEventType.BossWarnShriek:
                         _bossAttack = simEvent;
                         _bossAttackAt = sim.Time;
                         break;
@@ -581,8 +582,9 @@ namespace DungeonCrawlers.Game
                 Sprite[] frames = isBoss ? _art.Bosses[(int)sim.Config.BossHere.Type]
                     : enemy.Type == EnemyType.Goblin && sim.Loot != null ? _art.GoblinLoot : _art.Enemies[type];
                 view.sprite = enemy.IsAsleep ? _art.SleepingEnemies[type] ?? frames[0] : enemy.FreezeTime > 0f || enemy.StopTime > 0f ? frames[0] : Animate(frames, enemy.Id);
-                // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around.
-                view.flipX = !isBoss && position.x > sim.PartyPosition.X;
+                // Ordinary enemies carry their weapons on the side of the party. A boss is too big to keep turning around,
+                // but a horse cannot ride backwards.
+                view.flipX = isBoss ? sim.Config.BossHere.Type == BossType.HeadlessRider && sim.BossAim.X > 0f : position.x > sim.PartyPosition.X;
                 view.transform.position = position + Lunge(sim, enemy, position);
                 // Giants and big bosses are drawn as large as they are.
                 view.transform.localScale = Vector3.one * (enemy.Radius / DrawnRadius(enemy, sim.Config));

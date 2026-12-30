@@ -138,6 +138,21 @@ namespace DungeonCrawlers.Sim
         Dive,
 
         /// <summary>Hides behind lanterns that have to be broken.</summary>
-        Lanterns
+        Lanterns,
+
+        /// <summary>Several charges in a row, each aimed anew, which leave fire behind.</summary>
+        Gallop,
+
+        /// <summary>Rings of shots with one gap, which moves on from ring to ring.</summary>
+        Shriek,
+
+        /// <summary>Breathes fire from one side to the other.</summary>
+        Breath,
+
+        /// <summary>Draws the party in and bites whoever is close at the end.</summary>
+        Gulp,
+
+        /// <summary>Light falls on every other square, then on those in between.</summary>
+        Judgement
     }
 }

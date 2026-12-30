@@ -61,7 +61,19 @@ def dart(f):
     put(a,(ay<1)&(dx>-11)&(dx<4),2); put(a,(ay<1)&(dx>-11)&(dx<4)&(dy>0),31)
     put(a,(ay<3)&(dx>-12)&(dx<-6)&((dx+ay).astype(int)%2==0),29); put(a,(ay<3.4)&(dx>=2)&(ay<(8-dx)*.62),10); put(a,(dx>=3)&(ay<(7-dx)*.4),19)
     return rim(a,RIM if f%2==0 else 26)
-SHOTS=dict(Arrow=dart,Web=web,Bone=bone,Ember=ember,Bog=bog,Soul=soul)
+def scream(f):
+    """Three curved waves, one behind the other, that swell and shrink."""
+    a=blank(W,H); dx,dy=grid(); s=np.sin(f*np.pi/2)*.8
+    for x,r,c in((-9,4.2,27),(-4,6.2,28),(1.5,8+s,19)):
+        d=np.hypot(dx-x+r*.8,dy); put(a,(np.abs(d-r)<1.25)&(dx>x-r*.55),c)
+    return rim(a)
+def light(f):
+    """A splinter of light with four points."""
+    a=blank(W,H); dx,dy=grid(); s=1+(f%2)*.18
+    put(a,(np.abs(dy)<2.2*(1+dx/17))&(dx<0)&(dx>-14+f%2*2),10)
+    star=(np.abs(dx/(8*s))**.62+np.abs(dy/(7.4*s))**.62)<1; put(a,star,11); put(a,(np.abs(dx/5)**.7+np.abs(dy/4.4)**.7)<1,19)
+    return rim(tidy(a))
+SHOTS=dict(Arrow=dart,Web=web,Bone=bone,Ember=ember,Bog=bog,Soul=soul,Scream=scream,Light=light)
 
 # Marks on the floor. Each is drawn for a few radii, in hundredths of a unit.
 EDGES=(95,100,130,160,180,220,230,250,300); CRACKS=(95,100,130,160,180); RIPPLES=(130,230)

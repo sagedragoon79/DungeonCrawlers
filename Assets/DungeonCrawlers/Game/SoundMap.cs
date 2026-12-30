@@ -110,7 +110,11 @@ namespace DungeonCrawlers.Game
                 case SimEventType.BossArrived: return SoundKind.BossArrives;
                 case SimEventType.BossWarnBurst:
                 case SimEventType.BossWarnCharge:
+                case SimEventType.BossWarnShriek:
                 case SimEventType.BossWarnFan: return SoundKind.BossWarns;
+                case SimEventType.BossShrieked: return SoundKind.Shriek;
+                case SimEventType.BossInhaled: return SoundKind.Inhale;
+                case SimEventType.BossGulped: return SoundKind.Bite;
                 case SimEventType.BossWarnFloor:
                 case SimEventType.VaultFalling:
                 case SimEventType.TrapTriggered: return SoundKind.FloorWarns;

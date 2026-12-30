@@ -202,6 +202,13 @@ namespace DungeonCrawlers.Game
             bool burst = sim.BossAction == BossAction.WarnBurst || sim.BossAction == BossAction.Spiral;
             bool fan = sim.BossAction == BossAction.WarnFan;
             bool charge = sim.BossAction == BossAction.WarnCharge;
+            if (sim.BossAction == BossAction.Shriek && !sim.IsOver)
+            {
+                _bossWarning.enabled = _bossFill.enabled = _bossLane.enabled = false;
+                DrawShriek(sim);
+                return;
+            }
+
             _bossWarning.enabled = _bossFill.enabled = (burst || charge || fan) && !sim.IsOver;
             _bossLane.enabled = charge && !sim.IsOver;
             foreach (SpriteRenderer edge in _bossEdges) edge.enabled = false;
@@ -209,7 +216,7 @@ namespace DungeonCrawlers.Game
             // Lanes lie above every other mark, circles and cones among them.
             _bossWarning.sortingOrder = _bossFill.sortingOrder = charge ? LaneOrder : GroundOrder + 4;
 
-            float done = Mathf.Clamp01((_time - _bossAttackAt) / sim.Config.BossWarningSeconds);
+            float done = Mathf.Clamp01((_time - _bossAttackAt) / sim.BossWarning);
             Color color = Danger;
             color.a = (charge ? 0.5f : 0.3f) + 0.08f * Mathf.Sin(Time.time * 25f);
             _bossWarning.color = _bossFill.color = color;
@@ -244,6 +251,25 @@ namespace DungeonCrawlers.Game
             DrawLane(_bossLane, _art.Attacks.Lane, middle, rotation, radius, width);
             _bossLane.color = LaneArrows;
             DrawLaneEdges(middle, direction, rotation, radius, width, color);
+        }
+
+        /// <summary>Four cones cover everything around the boss but the gap the party has to be in.</summary>
+        private void DrawShriek(CombatSim sim)
+        {
+            Vector2 position = _bossAttack.Position.ToUnity();
+            float gap = Degrees(sim.BossAim.ToUnity()), wide = sim.Config.BossFanDegrees, radius = _bossAttack.Radius;
+            float first = gap + (sim.Config.ShriekGapDegrees + wide) * 0.5f, last = gap + 360f - (sim.Config.ShriekGapDegrees + wide) * 0.5f;
+            Color color = Danger;
+            color.a = 0.34f + 0.1f * Mathf.Sin(Time.time * 25f);
+            for (int i = 0; i < _bossEdges.Length; i++)
+            {
+                _bossEdges[i].enabled = true;
+                _bossEdges[i].sortingOrder = GroundOrder + 4;
+                _bossEdges[i].color = color;
+                Place(_bossEdges[i], _art.Cone, position, Quaternion.Euler(0f, 0f, Mathf.Lerp(first, last, i / (_bossEdges.Length - 1f))), radius, radius);
+            }
+
+            GatherPower(sim, position, 0.5f);
         }
 
         private void Place(SpriteRenderer area, Sprite shape, Vector2 position, Quaternion rotation, float fullRadius, float radius)
@@ -295,8 +321,12 @@ namespace DungeonCrawlers.Game
         {
             switch (kind)
             {
-                case BossType.Broodmother: return Element.Smoke;
+                case BossType.Broodmother:
+                case BossType.NightShrieker: return Element.Smoke;
+                case BossType.FallenSeraph: return Element.Holy;
+                case BossType.EmberDrake:
                 case BossType.CinderGolem: return Element.Fire;
+                case BossType.HungryBloom:
                 case BossType.MireQueen: return Element.Nature;
                 case BossType.PaleLich: return Element.Shadow;
                 default: return Element.Bone;

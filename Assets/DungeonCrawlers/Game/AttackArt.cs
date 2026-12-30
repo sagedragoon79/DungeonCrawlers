@@ -44,6 +44,11 @@ namespace DungeonCrawlers.Game
             _bossShots[(int)BossType.CinderGolem] = _sheet.Frames("EnemyShot/Ember");
             _bossShots[(int)BossType.MireQueen] = _sheet.Frames("EnemyShot/Bog");
             _bossShots[(int)BossType.PaleLich] = _sheet.Frames("EnemyShot/Soul");
+            _bossShots[(int)BossType.HeadlessRider] = _sheet.Frames("EnemyShot/Bone");
+            _bossShots[(int)BossType.NightShrieker] = _sheet.Frames("EnemyShot/Scream");
+            _bossShots[(int)BossType.EmberDrake] = _sheet.Frames("EnemyShot/Ember");
+            _bossShots[(int)BossType.HungryBloom] = _sheet.Frames("EnemyShot/Bog");
+            _bossShots[(int)BossType.FallenSeraph] = _sheet.Frames("EnemyShot/Light");
             // Radii in hundredths of a unit. A new kind of danger needs its own in Art/attacks.py.
             _edges = Load("Edge/", 95, 100, 130, 160, 180, 220, 230, 250, 300);
             _cracks = Load("Cracks/", 95, 100, 130, 160, 180);

@@ -56,7 +56,7 @@ namespace DungeonCrawlers.Sim
             {
                 config.Map = new MapPlan();
                 config.PillarCount = 3;
-            }, DungeonBoss.BoneKing);
+            }, DungeonBoss.BoneKing, DungeonBoss.HeadlessRider);
 
         /// <summary>Indexed by <see cref="DungeonKind"/>.</summary>
         public static readonly IReadOnlyList<Dungeon> All = new[]
@@ -82,7 +82,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Hatching;
                 config.EscapeDangerSeconds = 2f;
-            }, DungeonBoss.Broodmother),
+            }, DungeonBoss.Broodmother, DungeonBoss.NightShrieker),
             new Dungeon(DungeonKind.Forge, "The Ember Forge", "The floor erupts, so keep moving",
             DamageKind.Fire, new[] { DamageKind.Frost }, new[] { DamageKind.Fire }, config =>
             {
@@ -105,7 +105,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Cracks;
                 config.EscapeDangerSeconds = 1.5f;
-            }, DungeonBoss.CinderGolem),
+            }, DungeonBoss.CinderGolem, DungeonBoss.EmberDrake),
             new Dungeon(DungeonKind.Marsh, "Rotting Marsh", "Poison pools and charging boars",
             DamageKind.Poison, new[] { DamageKind.Fire }, new[] { DamageKind.Holy }, config =>
             {
@@ -126,7 +126,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Flood;
                 config.EscapeDangerSeconds = 0.8f;
-            }, DungeonBoss.MireQueen),
+            }, DungeonBoss.MireQueen, DungeonBoss.HungryBloom),
             new Dungeon(DungeonKind.Sanctum, "Pale Sanctum", "Necromancers raise the dead",
             DamageKind.Frost, new[] { DamageKind.Holy }, new[] { DamageKind.Frost }, config =>
             {
@@ -147,7 +147,7 @@ namespace DungeonCrawlers.Sim
                 };
                 config.EscapeDanger = EscapeDanger.Volleys;
                 config.EscapeDangerSeconds = 2.2f;
-            }, DungeonBoss.PaleLich)
+            }, DungeonBoss.PaleLich, DungeonBoss.FallenSeraph)
         };
 
         /// <summary>The boss is the one <see cref="SimConfig.BossIndex"/> asks for, so set that first.</summary>

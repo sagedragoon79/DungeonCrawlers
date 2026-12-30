@@ -659,6 +659,43 @@ namespace DungeonCrawlers.Sim
         public int BossLanterns = 3;
         public float BossLanternDistance = 3.5f;
 
+        public int GallopRides = 3;
+
+        /// <summary>Warning before the second and the third ride. The first gets the usual one.</summary>
+        public float GallopTurnSeconds = 0.75f;
+        public float GallopFireRadius = 1f;
+        public float GallopFireDamage = 40f;
+
+        /// <summary>How long after the ride the fire breaks out.</summary>
+        public float GallopFireSeconds = 1f;
+        public int ShriekWaves = 3;
+        public int ShriekShots = 32;
+        public float ShriekGapDegrees = 70f;
+        public float ShriekTurnDegrees = 35f;
+        public float ShriekWarningSeconds = 1.4f;
+        public float ShriekWaveSeconds = 0.9f;
+        public int BreathSteps = 11;
+        public int BreathLength = 5;
+        public float BreathDegrees = 170f;
+        public float BreathRadius = 1f;
+        public float BreathWait = 0.17f;
+        public float BreathDamage = 45f;
+        public float GulpSeconds = 3f;
+        public float GulpRadius = 3f;
+        public float GulpDamage = 66f;
+
+        /// <summary>The party walks <see cref="PartySpeed"/> against this.</summary>
+        public float GulpPull = 2.4f;
+        public float GulpReach = 11f;
+        public int JudgementWaves = 3;
+        public float JudgementSeconds = 1.2f;
+        public float JudgementRadius = 1.3f;
+        public float JudgementDamage = 45f;
+
+        /// <summary>Squares to each side of the one the party stands on.</summary>
+        public int JudgementColumns = 3;
+        public int JudgementRows = 2;
+
         /// <summary>Lanterns burn out by themselves, so a party that cannot reach them is not stuck.</summary>
         public float LanternSeconds = 10f;
 
