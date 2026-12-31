@@ -547,7 +547,7 @@ namespace DungeonCrawlers.Game
                 Invite(technique.First.Class, technique.Second.Class);
                 Invite(technique.Second.Class, technique.First.Class);
                 // With a Bard along, the Paladin's card for this one leads to two techniques.
-                bool isShared = technique.Kind == TechniqueKind.ShieldCharge;
+                bool isShared = technique.Kind == TechniqueKind.RicochetShield;
                 if (isShared) Invite(HeroClass.Bard, technique.First.Class, technique.Second.Class);
                 _game.StartRun();
                 CombatSim sim = _game.Sim;

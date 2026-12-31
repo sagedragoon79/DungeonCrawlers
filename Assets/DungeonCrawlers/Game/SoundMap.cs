@@ -352,7 +352,7 @@ namespace DungeonCrawlers.Game
                 case TechniqueKind.DawnAegis:
                 case TechniqueKind.AncestralShield:
                 case TechniqueKind.SpiritGuard:
-                case TechniqueKind.ShieldCharge: return SoundKind.Shield;
+                case TechniqueKind.RicochetShield: return SoundKind.Shield;
                 case TechniqueKind.Sunlance:
                 case TechniqueKind.Judgement:
                 case TechniqueKind.HammersOfDawn:

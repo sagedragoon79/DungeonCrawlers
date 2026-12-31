@@ -12,6 +12,9 @@ namespace DungeonCrawlers.Sim
         private const float ChargeStep = 1.5f;
         private const float ChaseSpeed = 5f;
 
+        /// <summary>A ricochet looks for enemies about this far apart. From neighbour to neighbour, nobody could see it bounce.</summary>
+        private const float BounceLength = 3.5f;
+
         private readonly List<TeamTechnique> _techniques = new List<TeamTechnique>();
 
         /// <summary>Separate, so techniques do not change which enemies come.</summary>
@@ -173,6 +176,12 @@ namespace DungeonCrawlers.Sim
                     team.Position = crowd;
                     return true;
 
+                case TechniqueShape.Ricochet:
+                    team.Struck.Clear();
+                    Array.Clear(team.LastHit, 0, team.LastHit.Length);
+                    for (int i = 0; i < team.Shots.Length; i++) team.Shots[i] = PartyPosition;
+                    return NearestEnemy(PartyPosition, technique.Reach) >= 0;
+
                 default:
                     return NearestEnemy(PartyPosition, technique.Reach) >= 0;
             }
@@ -228,17 +237,17 @@ namespace DungeonCrawlers.Sim
                     return 0f;
 
                 case TechniqueShape.Beam:
-                    Line(team, index, team.Direction, damage);
+                    Line(team, index, PartyPosition, team.Direction, damage);
                     return 0f;
 
                 case TechniqueShape.Star:
                     float turned = 1f / Technique.Rays * beat / technique.Beats;
                     for (int i = 0; i < Technique.Rays; i++)
-                        Line(team, index, Turn(team.Direction, turned + (float)i / Technique.Rays), damage);
+                        Line(team, index, PartyPosition, Turn(team.Direction, turned + (float)i / Technique.Rays), damage);
                     return 0f;
 
                 case TechniqueShape.Spin:
-                    Line(team, index, Turn(team.Direction, (float)beat / technique.Beats), damage);
+                    Line(team, index, PartyPosition, Turn(team.Direction, (float)beat / technique.Beats), damage);
                     return 0f;
 
                 case TechniqueShape.Smite:
@@ -276,6 +285,10 @@ namespace DungeonCrawlers.Sim
                     team.Position = to;
                     return 0f;
 
+                case TechniqueShape.Ricochet:
+                    for (int i = 0; i < team.Shots.Length; i++) Bounce(team, index, i, damage * (1f + technique.Growth * beat));
+                    return 0f;
+
                 default:
                     if (damage > 0f) Blast(team, index, PartyPosition, radius, damage);
                     else Emit(SimEventType.TechniqueHit, PartyPosition, Vector2.Zero, 2f, index);
@@ -291,11 +304,84 @@ namespace DungeonCrawlers.Sim
             DamageArea(centre, radius, damage, team.First, team.Technique.Ailments, team.Technique.Push);
         }
 
-        /// <summary>Hits everything along a line from the party, up to the technique's radius on either side.</summary>
-        private void Line(TeamTechnique team, int index, Vector2 along, float damage)
+        /// <summary>
+        /// One flight of a ricochet, from where it bounced last to the next enemy or wall. With nothing left to hit
+        /// it glances off a wall, or off the party if no wall is near, so a lone boss is hit again and again.
+        /// </summary>
+        private void Bounce(TeamTechnique team, int index, int shot, float damage)
         {
             Technique technique = team.Technique;
-            Vector2 from = PartyPosition;
+            Vector2 from = team.Shots[shot], to;
+            int last = team.LastHit[shot], target = NextToStrike(team, from, last);
+            team.LastHit[shot] = 0;
+            if (target >= 0)
+            {
+                to = _enemies[target].Position;
+                team.Struck.Add(_enemies[target].Id);
+                if (technique.Pierces && FindWall(from, DirectionTo(from, to), technique.Reach, out Vector2 behind)) to = behind;
+                else team.LastHit[shot] = _enemies[target].Id;
+            }
+            else
+            {
+                Vector2 way = DirectionTo(PartyPosition, from);
+                if (!FindWall(from, Turn(way, _techniqueRandom.Next() * 0.5f - 0.25f), technique.Reach, out to)) to = PartyPosition;
+            }
+
+            if (Vector2.DistanceSquared(from, to) < 0.01f) return;
+            Line(team, index, from, to - from, damage, last);
+            team.Shots[shot] = to;
+        }
+
+        /// <summary>An enemy at a good distance that a ricochet can see and has not struck yet. Once all are struck, it starts over.</summary>
+        /// <param name="last">Id of the enemy it is bouncing off, which it cannot strike again right away.</param>
+        private int NextToStrike(TeamTechnique team, Vector2 from, int last)
+        {
+            // Everything has to happen on the screen, however far the shot has come.
+            float reach = team.Technique.Reach;
+            _grid.Query(PartyPosition, reach + MaxEnemyRadius, _nearby);
+            for (int round = 0; round < 2; round++)
+            {
+                int best = -1;
+                float bestScore = float.MaxValue;
+                foreach (int i in _nearby)
+                {
+                    ref Enemy enemy = ref _enemies[i];
+                    if (enemy.Health <= 0f || enemy.Id == last || team.Struck.Contains(enemy.Id)) continue;
+                    // What pierces wants as many as possible in its way.
+                    float distance = Vector2.Distance(enemy.Position, from);
+                    float score = team.Technique.Pierces ? -distance : MathF.Abs(distance - BounceLength);
+                    if (score >= bestScore || !Touches(enemy, PartyPosition, reach) || !Sees(from, enemy.Position)) continue;
+                    best = i;
+                    bestScore = score;
+                }
+
+                if (best >= 0) return best;
+                team.Struck.Clear();
+            }
+
+            return -1;
+        }
+
+        /// <returns>False if there is no wall that way, or it is too far from the party to see.</returns>
+        private bool FindWall(Vector2 from, Vector2 direction, float reach, out Vector2 at)
+        {
+            const float step = 0.1f;
+            at = from;
+            while (Vector2.DistanceSquared(at, PartyPosition) <= reach * reach)
+            {
+                Vector2 next = at + direction * step;
+                if (IsOutside(next)) return Vector2.DistanceSquared(at, from) > 0.25f;
+                at = next;
+            }
+
+            return false;
+        }
+
+        /// <summary>Hits everything along a line, up to the technique's radius on either side.</summary>
+        /// <param name="except">Id of an enemy that it leaves alone.</param>
+        private void Line(TeamTechnique team, int index, Vector2 from, Vector2 along, float damage, int except = 0)
+        {
+            Technique technique = team.Technique;
             Emit(SimEventType.TechniqueHit, from, along, technique.Radius, index);
             float length = along.Length();
             Vector2 direction = along / length;
@@ -304,7 +390,7 @@ namespace DungeonCrawlers.Sim
             {
                 ref Enemy enemy = ref _enemies[i];
                 float distance = Math.Clamp(Vector2.Dot(enemy.Position - from, direction), 0f, length);
-                if (enemy.Health <= 0f || !Touches(enemy, from + direction * distance, technique.Radius)) continue;
+                if (enemy.Health <= 0f || enemy.Id == except && except != 0 || !Touches(enemy, from + direction * distance, technique.Radius)) continue;
                 Afflict(ref enemy, technique.Ailments, team.First);
                 if (technique.Push != 0f) Push(ref enemy, from, technique.Push);
                 DamageEnemy(i, damage, team.First);

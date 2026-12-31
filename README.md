@@ -260,7 +260,7 @@ Every two classes have one together, so any four different classes can learn six
 | **Meteor Volley** | Wizard's Big Blast, Ranger's Split Shot | Burning meteors crash down on enemies all around. |
 | **Sunfire Blade** | Wizard's Hot Flames, Paladin's Heavy Blade | Three rings of holy fire spread out from the party. |
 | **Dawn Aegis** | Cleric's Mending, Paladin's Iron Skin | When the party is hurt, a shield of light heals it and blocks most damage for 3 seconds. |
-| **Sunlance** | Paladin's Long Reach, Ranger's Sharp Arrows | Three beams of light pierce everything in a long line. |
+| **Sunlance** | Paladin's Long Reach, Ranger's Sharp Arrows | A lance of light pierces enemies and glances off walls, stronger every time. |
 | **Blessed Barrage** | Cleric's Wide Grace, Ranger's Quick Draw | Holy arrows rain all around the party and mark enemies to take 30% more damage. |
 | **Judgement** | Cleric's Holy Might, Wizard's Quick Casting | Pillars of light strike the strongest enemies nearby. |
 | **Dagger Dance** | Rogue's Quick Hands, Bard's Quick Fingers | Daggers circle the party to the music and cut anyone who comes close. |
@@ -276,9 +276,9 @@ Every two classes have one together, so any four different classes can learn six
 | **Sacred Grove** | Paladin's Iron Skin, Druid's Spreading Reach | Holy roots hold everyone around the party, and their life heals it. |
 | **Eclipse** | Warlock's Soul Hunger, Paladin's Challenge | Rings of light and shadow spread out from the party, burning and cursing enemies. |
 | **Hammers of Dawn** | Barbarian's Earthshaker, Paladin's Long Reach | Golden hammers crash down all around and stop enemies in their tracks. |
-| **Shield Charge** | Fighter's War Cry, Paladin's Challenge | A wall of shields charges the biggest crowd and throws it back. |
+| **Ricochet Shield** | Fighter's War Cry, Paladin's Challenge | A thrown shield bounces from enemy to enemy and off walls, harder every time. |
 | **Battle Hymn** | Paladin's Challenge, Bard's Showstopper | Three waves of song slow enemies, and every blow heals the party. |
-| **Crossfire** | Ranger's Sharp Arrows, Rogue's Weak Spots | Arrows and daggers fly out in six directions at once, again and again. |
+| **Crossfire** | Ranger's Sharp Arrows, Rogue's Weak Spots | Arrows and daggers ricochet between enemies and off walls, harder every time. |
 | **Falcon Dive** | Druid's Fast Growth, Ranger's Arrow Storm | A flock of falcons dives at enemies all around and slows them. |
 | **Black Arrow** | Warlock's Soul Hunger, Ranger's Split Shot | A giant cursed arrow flies through everything in a long line. |
 | **Giant Slayer** | Ranger's Arrow Storm, Barbarian's Thick Hide | One enormous shot at the strongest enemy nearby, which throws back everyone beside it. |
@@ -289,7 +289,7 @@ Every two classes have one together, so any four different classes can learn six
 | **Void Rift** | Wizard's Deep Freeze, Warlock's Spite | A hole in the world opens under the biggest crowd and pulls everyone in. |
 | **Earthquake** | Wizard's Deep Freeze, Barbarian's Earthshaker | The whole floor shakes, and enemies near and far can hardly walk. |
 | **Dragon Lance** | Wizard's Deep Freeze, Fighter's War Cry | Dragon fire bursts from a spear and burns everything in a long line. |
-| **Chain Lightning** | Wizard's Quick Casting, Bard's Showstopper | Lightning jumps from enemy to enemy in time with the music. |
+| **Chain Lightning** | Wizard's Quick Casting, Bard's Showstopper | Lightning leaps from enemy to enemy in time with the music, harder every time. |
 | **Last Rites** | Rogue's Shadow Flurry, Cleric's Hallowed Ground | A final blow to the strongest enemy nearby. Its life heals the party. |
 | **Spring Rain** | Cleric's Holy Might, Druid's Wild Power | When the party is hurt, warm rain heals it and slows every enemy nearby. |
 | **Soul Harvest** | Cleric's Hallowed Ground, Warlock's Soul Hunger | Rings of pale light draw the life out of enemies and give it to the party. |
@@ -306,7 +306,7 @@ Every two classes have one together, so any four different classes can learn six
 | **Storm Arrow** | Shaman's Forked Lightning, Ranger's Sharp Arrows | An arrow of lightning tears through everything in a long line and slows it. |
 | **Thunderstorm** | Shaman's Ancient Totem, Wizard's Quick Casting | A storm breaks over the party, and lightning strikes all around. |
 | **Spirit Spring** | Shaman's Thunderstruck, Cleric's Wide Grace | A spring wells up where the party stands. It slows enemies, and their life heals the party. |
-| **Ball Lightning** | Shaman's Ancient Totem, Rogue's Quick Hands | A crackling ball of lightning hunts enemies down. |
+| **Ball Lightning** | Shaman's Ancient Totem, Rogue's Quick Hands | A crackling ball of lightning shoots through enemies and bounces off walls, harder every time. |
 | **Cyclone** | Shaman's Thunderstruck, Druid's Spreading Reach | A cyclone settles on the biggest crowd, slows it and pulls it together. |
 | **Restless Dead** | Warlock's Spite, Shaman's Quick Spirits | Angry spirits rise from under the strongest enemies and curse everyone beside them. |
 | **Fist of Thunder** | Shaman's Thunderstruck, Barbarian's Thick Hide | One thundering blow to the strongest enemy nearby, which stuns everyone beside it. |
