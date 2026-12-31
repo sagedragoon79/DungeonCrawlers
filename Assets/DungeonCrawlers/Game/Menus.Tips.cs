@@ -81,6 +81,7 @@ namespace DungeonCrawlers.Game
             IEnumerable<string> lines = new[] { InColor(item.Name, ItemInfo.ColorOf(item.Quality)), InColor(ItemInfo.Describe(item), UiKit.Muted) }
                 .Concat(item.RawTexts)
                 .Concat(item.Affixes.Select(a => Affix.Find(a.Id)?.Describe(a.Value)).Where(t => t != null).Select(t => InColor(t, ItemInfo.ColorOf(Rarity.Magic))))
+                .Concat(PartyNote(item) == "" ? Array.Empty<string>() : new[] { InColor("If several heroes bring the same party bonus, only the best one counts.", UiKit.Muted) })
                 .Concat(power == "" ? Array.Empty<string>() : new[] { InColor(power, ItemInfo.ColorOf(item.Quality)) });
             return string.Join("\n", lines);
         }
@@ -112,8 +113,9 @@ namespace DungeonCrawlers.Game
         {
             Item item = ShownItem;
             if (item == null || index >= item.Affixes.Count) return "";
-            return index == _bonus ? "This bonus is chosen. The button at the bottom swaps it for another random one."
-                : "A random bonus of this item. Press it if you want to swap it for another. Nothing is paid yet.";
+            string party = Affix.Find(item.Affixes[index].Id)?.OnlyBestCounts == true ? "Helps the whole party. If several heroes bring it, only the best one counts.\n" : "";
+            return party + (index == _bonus ? "This bonus is chosen. The button at the bottom swaps it for another random one."
+                : "A random bonus of this item. Press it if you want to swap it for another. Nothing is paid yet.");
         }
 
         private string TellWear()

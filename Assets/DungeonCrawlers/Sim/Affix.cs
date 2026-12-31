@@ -56,6 +56,10 @@ namespace DungeonCrawlers.Sim
         private static Affix Charm(string id, string effect, float best, float worth, Action<HeroStats, float> apply, float unit = 1f) =>
             new Affix(id, effect, "", "", best, worth, apply, unit, SteadyShare);
 
+        /// <summary>Of several heroes who bring this to the party, only the one with the most counts.</summary>
+        public bool OnlyBestCounts => this == PartyPower || this == PartyGuard || this == PartyRenewal || this == PartyRecharge
+            || this == PartySpeed || this == SureFooting || this == TornMap;
+
         /// <summary>The best roll at an item level, in units.</summary>
         private float BestAt(int level) => _best / _unit * (_first + (1f - _first) * (level - 1) / (Item.MaxLevel - 1));
 

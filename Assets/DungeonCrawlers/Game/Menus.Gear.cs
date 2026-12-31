@@ -473,7 +473,7 @@ namespace DungeonCrawlers.Game
             if (item != null) _itemIcon.sprite = _kit.Art.Items[item.Base];
             _itemName.text = item == null ? $"No {ItemInfo.NameOf(_itemSlot).ToLowerInvariant()}" : item.Name;
             _itemName.color = item == null ? UiKit.Muted : ItemInfo.ColorOf(item.Quality);
-            string[] lines = item == null ? Array.Empty<string>() : item.RawTexts.Append(OutfitNote(item)).Where(l => l != "").ToArray();
+            string[] lines = item == null ? Array.Empty<string>() : item.RawTexts.Append(PartyNote(item)).Append(OutfitNote(item)).Where(l => l != "").ToArray();
             _itemMain.text = string.Join("\n", lines);
             // A fifth line only fits when they move together.
             _itemMain.lineSpacing = lines.Length > 4 ? 0.88f : 1f;
@@ -506,6 +506,10 @@ namespace DungeonCrawlers.Game
                 SetAction(_improve, $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} essence", _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);
             else SetAction(_improve, item.Kind.IsUnique ? "Never changes" : "Best level for now" + hint, UiKit.Muted);
         }
+
+        /// <summary>So nobody buys the same necklace for the whole party.</summary>
+        private static string PartyNote(Item item) =>
+            item.BonusesIn(item.WornIn).Any(b => b.Affix.OnlyBestCounts) ? "Same party bonuses don't add up" : "";
 
         /// <summary>What an item does beyond its bonuses, or nothing.</summary>
         private string PowerOf(Item item) => item.LegendaryPower?.Description
