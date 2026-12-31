@@ -19,9 +19,9 @@ namespace DungeonCrawlers.Game
         {
             if (_open == _exitScreen) return;
             _leaveCard.Portrait.sprite = _kit.Art.Hoard;
-            _leaveCard.Title.text = "Climb out";
-            _leaveCard.Subtitle.text = "Win the run";
-            _leaveCard.Body.text = sim.Sack >= 1f ? $"Bring home the sack with {sim.Sack:N0} gold." : "The sack is empty, but the party is alive.";
+            _leaveCard.Title.text = "Boogie!";
+            _leaveCard.Subtitle.text = "Home to town, and win the run";
+            _leaveCard.Body.text = sim.Sack >= 1f ? $"Boogie home with the sack and its {sim.Sack:N0} gold." : "The sack is empty, but the party is alive.";
 
             _deeperCard.Button.interactable = sim.CanGoDeeper;
             _deeperCard.Portrait.sprite = _kit.Art.Gate;
@@ -30,7 +30,7 @@ namespace DungeonCrawlers.Game
             {
                 _deeperCard.Subtitle.text = $"Floor {sim.Floor + 1}";
                 _deeperCard.Body.text = $"Beat {sim.NextBoss.Name} to double the sack and win another hoard. Fall, and the sack is lost.\n\n" +
-                                        "Enemies are tougher. Upgrades stay, and the party rests on the stairs.";
+                                        CrowdWarning(sim) + "Upgrades stay, and the party rests.";
             }
             else
             {
@@ -42,10 +42,12 @@ namespace DungeonCrawlers.Game
             Open(_exitScreen, _leaveCard.Button, GuardSeconds * 2f);
         }
 
+        private static string CrowdWarning(CombatSim sim) => sim.HaulLevel == 0 ? "Enemies are tougher. " : $"Enemies are tougher, and your loot draws {Mathf.RoundToInt(sim.Crowd * 100f)}% more. ";
+
         private void BuildExitScreen()
         {
             _exitScreen = Screen("Exit screen", 0.7f);
-            Ribbon(_exitScreen, "The way out!", -64f);
+            Ribbon(_exitScreen, "Time to boogie?", -64f);
             AddPauseButton(_exitScreen);
             var size = new Vector2(420f, 430f);
             _leaveCard = AddCard(_exitScreen.transform, -225f, size, 26, () => LeaveDungeonClicked?.Invoke());

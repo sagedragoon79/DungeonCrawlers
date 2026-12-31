@@ -213,6 +213,7 @@ namespace DungeonCrawlers.Game
             yield return TourDepths();
             yield return TourDesigns();
             yield return TourEnding();
+            yield return TourHaul();
             yield return TourSurprises();
             yield return TourChests();
             _seesShrines = true;
@@ -1021,6 +1022,33 @@ namespace DungeonCrawlers.Game
             // Upgrade cards would cover the picture that comes next.
             yield return PlayUntil(() => (_game.Sim.Time >= limit || done()) && !(_takesCards && _game.Sim.IsChoosing));
             _spot = null;
+        }
+
+        /// <summary>The largest crowd that loot can draw, before the boss and on the way out, and how long its frames take.</summary>
+        private IEnumerator TourHaul()
+        {
+            _touring = true;
+            CombatSim sim = StartWithWeakBoss();
+            SimConfig config = sim.Config;
+            // As if the party had carried this much since the start. It gets the crowd of the last wave, and survives it.
+            config.SmallHaul = -config.HaulPerLevel * config.MaxHaulLevel;
+            config.FirstWaveSpawnsPerSecond += config.SpawnsPerSecondPerWave * 8f;
+            config.EnemyDamageScale = 0.05f;
+            // Long enough on the run to measure it.
+            config.EscapeSeconds = 60f;
+            config.GateReach = 0f;
+            NoMoreLevels(sim);
+            yield return PlayUntil(() => sim.HaulLevel > 0);
+            float told = sim.Time + 1f;
+            yield return PlayUntil(() => sim.Time >= told);
+            yield return Capture("CrowdNews");
+            yield return PlayUntil(() => sim.Time >= config.BossSeconds - 0.5f);
+            yield return Capture("Crowd");
+            _escapes = true;
+            yield return PlayUntil(() => sim.IsEscaping);
+            yield return MeasureFrames($"loot draws {sim.Crowd:P0} more, ");
+            yield return Capture("CrowdEscape");
+            _escapes = _touring = false;
         }
 
         /// <summary>The escape, the gate, the floor below it, and who comes for those who stay too long.</summary>

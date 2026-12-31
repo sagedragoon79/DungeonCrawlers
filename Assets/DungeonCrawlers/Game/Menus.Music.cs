@@ -228,7 +228,7 @@ namespace DungeonCrawlers.Game
                 if (!isUsed) continue;
                 Playlist.Song song = _songList[index];
                 bool isOn = playlist.IsOn(song);
-                string made = song.Moment == Moment.Boss ? "boss fight" : song.Moment == Moment.Escape ? "escape" : "";
+                string made = song.Moment == Moment.Boss ? "boss fight" : song.Moment == Moment.Escape ? "boogie" : "";
                 string note = string.Join(", ", new[] { _listedGenre == null ? song.Genre : "", made }.Where(t => t != ""));
                 _songs[i].Name.text = note == "" ? song.Title : $"{song.Title}  <size=20><color=#ccc7e0>{note}</color></size>";
                 _songs[i].Name.color = song == playlist.Current ? UiKit.Gold : isOn ? Color.white : UiKit.Muted;

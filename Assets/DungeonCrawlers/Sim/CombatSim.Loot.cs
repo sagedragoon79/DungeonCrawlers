@@ -106,6 +106,7 @@ namespace DungeonCrawlers.Sim
                 if (distance > GemCollectDistance) continue;
                 _itemDrops.RemoveAt(i);
                 _foundItems.Add(drop.Item);
+                _foundWorth += Config.ItemWorth[(int)drop.Item.Quality];
                 Emit(SimEventType.ItemTaken, PartyPosition, Vector2.Zero, 1.2f, _foundItems.Count - 1);
             }
         }
@@ -114,6 +115,7 @@ namespace DungeonCrawlers.Sim
         private void GatherItems()
         {
             _foundItems.AddRange(_itemDrops.Select(d => d.Item));
+            _foundWorth += _itemDrops.Sum(d => Config.ItemWorth[(int)d.Item.Quality]);
             _itemDrops.Clear();
         }
 

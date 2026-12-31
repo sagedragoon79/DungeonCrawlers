@@ -141,6 +141,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.DeathCheated: return SoundKind.Revived;
                 case SimEventType.LevelUp: return SoundKind.LevelUp;
 
+                case SimEventType.CrowdGrew: return SoundKind.Alarm;
                 case SimEventType.BossArrived: return SoundKind.BossArrives;
                 case SimEventType.BossWarnBurst:
                 case SimEventType.BossWarnCharge:

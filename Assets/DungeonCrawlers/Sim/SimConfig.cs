@@ -771,6 +771,19 @@ namespace DungeonCrawlers.Sim
         /// <summary>Other enemies keep coming during the boss fight, at this share of the usual rate.</summary>
         public float SpawnShareDuringBoss = 0.4f;
 
+        /// <summary>No monster cares about less than this. See <see cref="CombatSim.Haul"/>.</summary>
+        public float SmallHaul = 400f;
+
+        /// <summary>Each time the haul has grown by this much more, more enemies come.</summary>
+        public float HaulPerLevel = 400f;
+
+        /// <summary>The share of enemies that each level brings on top, for the rest of the run.</summary>
+        public float CrowdPerHaulLevel = 0.05f;
+        public int MaxHaulLevel = 20;
+
+        /// <summary>What an item adds to the haul, by <see cref="Rarity"/>.</summary>
+        public float[] ItemWorth = { 5f, 10f, 25f, 50f, 50f };
+
         public float BossActionSeconds = 2.5f;
         public float BossWarningSeconds = 1.1f;
         public float BossChargeSpeed = 10f;

@@ -259,7 +259,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent) || ReadPuzzleEvent(sim, simEvent)) continue;
+                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadHaulEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent) || ReadPuzzleEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {
@@ -352,6 +352,7 @@ namespace DungeonCrawlers.Game
             _clock.text = UiKit.Clock(sim.Time);
             _kills.text = $"{sim.Kills:N0}";
             _gold.text = $"{(int)sim.Gold:N0}";
+            DrawCrowd(sim);
             _boosts.text = (SackText(sim) + KeyText(sim) + BoostText(sim)).TrimEnd();
             _boostsBack.gameObject.SetActive(_boosts.text.Length > 0);
             _boostsBack.rectTransform.sizeDelta = new Vector2(_boosts.preferredWidth + 24f, 34f);
@@ -538,6 +539,7 @@ namespace DungeonCrawlers.Game
             _kills = AddNumber(status.transform, "Skull", 142f);
             _gold = AddNumber(status.transform, "Coin", 274f);
             _gold.color = UiKit.Gold;
+            BuildCrowd();
 
             Image bossBack = _kit.Frame(_fight.transform, "Boss bar", _kit.Ui.Plate, PlateBack);
             UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -67f), new Vector2(BossBarWidth + 16f, 56f));

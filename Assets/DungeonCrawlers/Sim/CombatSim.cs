@@ -159,6 +159,7 @@ namespace DungeonCrawlers.Sim
             CollectItems();
             CollectGems();
             UpdateEnding();
+            WeighHaul();
             WatchBossFight();
         }
 

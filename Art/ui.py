@@ -434,6 +434,16 @@ wwwwwwwwwG.nttTTN.....
 .........NNNNNNNNNNNNN
 .........kkkkk..kkkkkk
 ''',
+Crowd='''
+....r..r....
+....rrrr....
+.p..ryry..p.
+.pp.rrrr.pp.
+pppprwwrpppp
+pypyrrrrypyp
+pppp.RR.pppp
+.PP......PP.
+''',
 Badge='''
 .rrrrr.
 rrPwPrr
