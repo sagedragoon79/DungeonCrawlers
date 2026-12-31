@@ -32,7 +32,6 @@ namespace DungeonCrawlers.Game
         /// <summary>Changes auto-cast for everyone.</summary>
         public bool AutoCastPressed { get; private set; }
 
-        public bool FillRoomPressed { get; private set; }
         public bool PausePressed { get; private set; }
         public bool BackPressed { get; private set; }
 
@@ -72,7 +71,6 @@ namespace DungeonCrawlers.Game
 
             NextFormationPressed = Pressed(pad, GamepadButton.RightShoulder) || Pressed(keys, Key.Tab);
             ReadAutoCast(pad, keys);
-            FillRoomPressed = Pressed(pad, GamepadButton.Select) || Pressed(keys, Key.F);
             // The back button or gesture of an Android phone arrives as Escape.
             bool escape = Pressed(keys, Key.Escape);
             PausePressed = escape || Pressed(pad, GamepadButton.Start);

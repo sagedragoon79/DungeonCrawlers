@@ -68,7 +68,6 @@ namespace DungeonCrawlers.Game
             _hud.FormationClicked += NextFormation;
             _hud.AutoCastClicked += ToggleAutoCast;
             _hud.HeroAutoCastClicked += ToggleAutoCast;
-            _hud.FillRoomClicked += ToggleFillRoom;
             _hud.PauseClicked += Pause;
             _hud.AbilityClicked += index => Sim.RequestCast(index);
             _sounds = NewChild("Sounds").AddComponent<SoundPlayer>();
@@ -347,7 +346,6 @@ namespace DungeonCrawlers.Game
         {
             if (_input.NextFormationPressed) NextFormation();
             if (_input.AutoCastPressed) ToggleAutoCast();
-            if (_input.FillRoomPressed) ToggleFillRoom();
             for (int i = 0; i < CombatSim.PartySize; i++)
             {
                 if (_input.CastPressed(i)) Sim.RequestCast(i);
@@ -376,8 +374,6 @@ namespace DungeonCrawlers.Game
 
         /// <summary>The buttons say so, and a press must not quietly change what the hero does in the next run.</summary>
         private bool IsSilent => Sim.Rules.Contains(RunRule.Silence);
-
-        private void ToggleFillRoom() => Sim.FillRoom = !Sim.FillRoom;
 
         private GameObject NewChild(string label)
         {

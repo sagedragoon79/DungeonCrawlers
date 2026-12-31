@@ -21,7 +21,6 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | What a menu button does | Press and hold it | Y | Point at it with the mouse, or I |
 | Pause | Pause button, or the phone's back button | Start | Escape |
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
-| Stress test (200 enemies) | Button at the top right | Select | F |
 
 Pick four of eleven classes. Everyone has three abilities: an attack, one on a button, and one that goes off by itself. Most of those wait for enemies to crowd in, and the healing ones for someone to be hurt.
 
@@ -394,7 +393,7 @@ All 43 quests are open from the start and count by themselves, so there is nothi
 - **New cards:** winning three runs with a class unlocks a fifth upgrade card for it, for good. A Wizard, for example, gets Twin Flames, which adds one more bolt to every cast.
 - **Titles:** the four heroes who finish a hard quest earn its title, such as "Mara the Unbroken" for a win in which nobody fell. The quest board is also the place to choose between a hero's titles.
 
-Gold and cards wait at the quest board until you collect them there. Titles arrive at once. Stress tests count for nothing.
+Gold and cards wait at the quest board until you collect them there. Titles arrive at once.
 
 ### Runes
 
@@ -470,7 +469,7 @@ A hero wears one trinket, which only works while they stand in the right place. 
 
 A Diamond has the first hero in front, the last at the back and the other two in the middle. A Square has two in front and two at the back. A Snake has a first, two in the middle and a last.
 
-Progress is saved in Unity's persistent data folder: `profile.json` is the first save, `profile-2.json` and `profile-3.json` are the others, and each has a backup that ends in `.old`. Deleting a save in the game removes its files. Runs that used the stress test earn nothing.
+Progress is saved in Unity's persistent data folder: `profile.json` is the first save, `profile-2.json` and `profile-3.json` are the others, and each has a backup that ends in `.old`. Deleting a save in the game removes its files.
 
 The same folder holds `runs.jsonl`, a history with one line per run: which save, party, depth, result, shrines and each hero's totals. It is only for checking balance, stays on the device, and can be deleted at any time.
 
