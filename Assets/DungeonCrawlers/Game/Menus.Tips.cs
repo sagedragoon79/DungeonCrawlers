@@ -195,6 +195,27 @@ namespace DungeonCrawlers.Game
             return $"{heroClass}: {summary}\n" + (hero == null ? "Already in the party." : $"Press to put {Profile.NameOf(hero)} in place {_slot + 1}.");
         }
 
+        private string TellDungeon(Dungeon dungeon)
+        {
+            if (!_profile.IsOpen(dungeon)) return dungeon == _profile.NextLocked ? WayInto(dungeon) : "The dungeons before this one have to be opened first.";
+            string List(IEnumerable<DamageKind> kinds) => string.Join(", ", kinds);
+            string text = $"{dungeon.Element} weapons are found here more often than elsewhere.";
+            if (dungeon.Weak.Count > 0) text += $"\nElements of your weapons that do more here: {List(dungeon.Weak)}.";
+            if (dungeon.Tough.Count > 0) text += $"\nElements that do less: {List(dungeon.Tough)}.";
+            return text + "\nPress to pick the party and the depth.";
+        }
+
+        private string TellOmen(RunRule omen) =>
+            omen == _profile.Omen ? "This changes the next run and is gone after it. Press again to give it back."
+            : "Changes the next run only, for better and worse. Taking it is free." + (_profile.Omen == null ? "" : $" It replaces {_profile.Omen.Name}.");
+
+        private string TellPatron(RunRule patron)
+        {
+            if (patron == _profile.Patron) return "The party follows this god in every run. Press again to follow none.";
+            string press = "Free, and it lasts until you change it." + (_profile.Patron == null ? "" : $" You would leave {_profile.Patron.Name}.");
+            return string.Join("\n", PatronCard.Of(patron).Select(c => $"{InColor(c.Name, RuleInfo.ColorOf(patron))}: {c.Describe(1)}.").Append(press));
+        }
+
         private string TellPrestige(int index)
         {
             IReadOnlyList<PrestigeClass> choices = PrestigeClass.For(_chosen.Type);

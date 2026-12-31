@@ -66,6 +66,7 @@ namespace DungeonCrawlers.Game
             {
                 int index = i;
                 _omens[i] = AddRuleCard(_fortuneScreen, i, 370f, 23, () => Try(_profile.SwitchOmen(_profile.Omens.ElementAt(index))));
+                WithTip(_omens[i].Card.Button, () => TellOmen(_profile.Omens.ElementAt(index)));
             }
 
             _newOmens = WithTip(TextButton(_fortuneScreen.transform, "", new Vector2(0f, 56f), 520f, () => Try(_profile.BuyNewOmens())), "Pays to replace all three omens, the one you have taken as well.")
@@ -78,6 +79,7 @@ namespace DungeonCrawlers.Game
             {
                 RunRule patron = RunRule.Patrons[i];
                 _patrons[i] = AddRuleCard(_templeScreen, i, 260f, 23, () => Try(_profile.SwitchPatron(patron)));
+                WithTip(_patrons[i].Card.Button, () => TellPatron(patron));
             }
 
             _noGod = Heading(_templeScreen, 26, -520f);
