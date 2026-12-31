@@ -129,12 +129,19 @@ namespace DungeonCrawlers.Sim
         private static bool GoTogether(Item weapon, Item other) => other == null || weapon.LegendaryPower == null || weapon.Power != other.Power;
 
         /// <summary>What an item alone is worth to a hero.</summary>
-        public static float WorthOf(HeroProgress hero, Item item, ItemSlot? place = null) => item?.WorthFor(hero.Type, place, LeaningOf(hero)) ?? 0f;
+        /// <param name="others">What the rest of the party wears, because some bonuses only count once.</param>
+        private static float WorthOf(HeroProgress hero, Item item, ItemSlot? place = null, PartyGear others = null) =>
+            item?.WorthFor(hero.Type, place, LeaningOf(hero), others) ?? 0f;
+
+        /// <returns>Null for a hero who stays at home.</returns>
+        private PartyGear OthersOf(HeroProgress hero) =>
+            Array.IndexOf(Party, hero) < 0 ? null : new PartyGear(Party.Where(h => h != hero).Select(WornItems));
 
         private float WorthOf(HeroProgress hero, Item[] outfit)
         {
+            PartyGear others = OthersOf(hero);
             float worth = SetWorthOf(hero, outfit);
-            for (int i = 0; i < outfit.Length; i++) worth += WorthOf(hero, outfit[i], (ItemSlot)i);
+            for (int i = 0; i < outfit.Length; i++) worth += WorthOf(hero, outfit[i], (ItemSlot)i, others);
             return worth;
         }
 
@@ -142,17 +149,19 @@ namespace DungeonCrawlers.Sim
             Array.TrueForAll(outfit, i => i?.ItemSet == null) ? 0f : SetsOf(hero).Sum(s => s.WorthOf(PiecesIn(s, outfit), RoleOf(hero)));
 
         /// <returns>What the hero should put on from the bag. Nothing when they wear their best already.</returns>
-        private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero)
+        private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero) => BestOutfitFor(hero, OthersOf(hero));
+
+        private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero, PartyGear others)
         {
             Item[] choices = Data.Bag.Where(i => !i.IsLocked && CanWear(hero, i) && !i.Kind.IsUnique).ToArray();
             if (choices.Length == 0) return Array.Empty<(ItemSlot, Item)>();
             Item[] worn = OutfitOf(hero), best = worn.ToArray();
             foreach (ItemSlot place in new[] { ItemSlot.Gloves, ItemSlot.Boots, ItemSlot.Belt, ItemSlot.Back })
-                best[(int)place] = BestIn(hero, place, worn, choices);
+                best[(int)place] = BestIn(hero, others, place, worn, choices);
             ChooseHands(hero, worn, choices, best);
             ItemSet[] sets = SetsOf(hero).Where(s => choices.Any(i => i.Set == s.Id) || worn.Any(i => i?.Set == s.Id)).ToArray();
-            ChooseTogether(hero, ItemSet.Suit, sets.Where(s => s.Group != SetGroup.Role), worn, choices, best);
-            ChooseTogether(hero, ItemSet.Jewelry, sets.Where(s => s.Group == SetGroup.Role), worn, choices, best);
+            ChooseTogether(hero, others, ItemSet.Suit, sets.Where(s => s.Group != SetGroup.Role), worn, choices, best);
+            ChooseTogether(hero, others, ItemSet.Jewelry, sets.Where(s => s.Group == SetGroup.Role), worn, choices, best);
             return AllSlots.Where(s => best[(int)s] != null && best[(int)s] != worn[(int)s]).Select(s => (s, best[(int)s])).ToArray();
         }
 
@@ -179,14 +188,15 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Tries every way to mix pieces of a set with the best of everything else, in the three places a set is for.</summary>
-        private void ChooseTogether(HeroProgress hero, IReadOnlyList<ItemSlot> places, IEnumerable<ItemSet> sets, Item[] worn, Item[] choices, Item[] best)
+        private void ChooseTogether(HeroProgress hero, PartyGear others, IReadOnlyList<ItemSlot> places, IEnumerable<ItemSet> sets, Item[] worn,
+            Item[] choices, Item[] best)
         {
-            float Worth(Item[] outfit) => SetWorthOf(hero, outfit) + places.Sum(p => WorthOf(hero, outfit[(int)p], p));
+            float Worth(Item[] outfit) => SetWorthOf(hero, outfit) + places.Sum(p => WorthOf(hero, outfit[(int)p], p, others));
             var now = new Item[AllSlots.Length];
             foreach (ItemSlot place in places) now[(int)place] = worn[(int)place];
             float most = Worth(now) + 0.001f;
             // The worse one of two rings is replaced first.
-            int[] order = Enumerable.Range(0, places.Count).OrderBy(i => WorthOf(hero, worn[(int)places[i]])).ToArray();
+            int[] order = Enumerable.Range(0, places.Count).OrderBy(i => WorthOf(hero, worn[(int)places[i]], null, others)).ToArray();
             foreach (ItemSet set in sets.Prepend(null))
             for (int plan = 0; plan < (set == null ? 1 : 1 << places.Count); plan++)
             {
@@ -194,7 +204,7 @@ namespace DungeonCrawlers.Sim
                 foreach (int i in order)
                 {
                     bool ofSet = (plan & 1 << i) != 0;
-                    outfit[(int)places[i]] = BestIn(hero, places[i], worn, choices, outfit, item => set == null || item.Set == set.Id == ofSet);
+                    outfit[(int)places[i]] = BestIn(hero, others, places[i], worn, choices, outfit, item => set == null || item.Set == set.Id == ofSet);
                 }
 
                 float worth = Worth(outfit);
@@ -205,7 +215,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <param name="taken">What has been chosen for other places.</param>
-        private static Item BestIn(HeroProgress hero, ItemSlot place, Item[] worn, Item[] choices, Item[] taken = null, Func<Item, bool> suits = null)
+        private static Item BestIn(HeroProgress hero, PartyGear others, ItemSlot place, Item[] worn, Item[] choices, Item[] taken = null, Func<Item, bool> suits = null)
         {
             Item now = worn[(int)place], best = null;
             // Whoever wears the Uno Loop had a reason to put it on.
@@ -215,7 +225,7 @@ namespace DungeonCrawlers.Sim
             foreach (Item item in choices.Prepend(now))
             {
                 if (item == null || !item.Kind.Fits(place, hero.Type) || taken != null && taken.Contains(item) || suits != null && !suits(item)) continue;
-                float worth = WorthOf(hero, item);
+                float worth = WorthOf(hero, item, null, others);
                 if (best != null && worth <= most) continue;
                 best = item;
                 most = worth;

@@ -49,8 +49,16 @@ namespace DungeonCrawlers.Sim
         public bool CanWear(HeroProgress hero, Item item) =>
             Data.Bag.Contains(item) && item.Kind != null && item.IsFor(hero.Type) && (!item.IsBound || item.BoundTo == KeyOf(hero));
 
+        /// <summary>What a hero could wear in one place, the best first.</summary>
+        public Item[] ChoicesFor(HeroProgress hero, ItemSlot place)
+        {
+            PartyGear others = OthersOf(hero);
+            return Bag.Where(i => i.Kind.Fits(place, hero.Type) && CanWear(hero, i)).OrderByDescending(i => WorthOf(hero, i, place, others)).ToArray();
+        }
+
         /// <summary>
         /// How much better the hero would be with an item than with what they have in its place. Below zero it is worse.
+        /// What only counts once in a party and is there already is worth nothing.
         /// </summary>
         public float GainFrom(HeroProgress hero, Item item, ItemSlot? place = null) =>
             WorthOf(hero, With(hero, item, place ?? BestPlaceFor(hero, item))) - WorthOf(hero, OutfitOf(hero));
@@ -109,23 +117,31 @@ namespace DungeonCrawlers.Sim
         private int WearBest(IReadOnlyList<HeroProgress> heroes)
         {
             int changes = 0;
+            // Nobody puts on the same thing twice, so two heroes can never take turns forever.
+            var tried = new HashSet<Item>();
             // Everyone works towards their best outfit, so nothing is bound only to be replaced.
             var plans = heroes.ToDictionary(h => h, BestOutfitFor);
             while (true)
             {
                 (HeroProgress Hero, ItemSlot Place, Item Item, float Gain) best = (null, default, null, 0f);
                 foreach (HeroProgress hero in heroes)
-                foreach ((ItemSlot place, Item item) in plans[hero])
                 {
-                    // The first piece of a set can be worse than what it replaces, so only the outfit has to be better.
-                    float gain = MathF.Max(0.01f, WorthOf(hero, item, place) - WorthOf(hero, WornBy(hero, place), place));
-                    if (gain > best.Gain) best = (hero, place, item, gain);
+                    PartyGear others = OthersOf(hero);
+                    foreach ((ItemSlot place, Item item) in plans[hero])
+                    {
+                        // The first piece of a set can be worse than what it replaces, so only the outfit has to be better.
+                        float gain = MathF.Max(0.01f, WorthOf(hero, item, place, others) - WorthOf(hero, WornBy(hero, place), place, others));
+                        if (gain > best.Gain && !tried.Contains(item)) best = (hero, place, item, gain);
+                    }
                 }
 
+                Item before = best.Item == null ? null : WornBy(best.Hero, best.Place);
                 if (best.Item == null || !Wear(best.Hero, best.Item, best.Place)) return changes;
                 changes++;
+                tried.Add(best.Item);
+                bool concernsAll = PartyGear.Concerns(best.Item) || PartyGear.Concerns(before);
                 foreach (HeroProgress hero in heroes)
-                    if (hero == best.Hero || plans[hero].Any(c => c.Item.IsBound)) plans[hero] = BestOutfitFor(hero);
+                    if (concernsAll || hero == best.Hero || plans[hero].Any(c => c.Item.IsBound)) plans[hero] = BestOutfitFor(hero);
             }
         }
 
@@ -145,13 +161,14 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// What no hero would put on, neither those in the party nor those at home. Legendary items and set pieces are left for
-        /// the player to decide, and so is what is unique, locked or part of an outfit.
+        /// the player to decide, and so is what is unique, locked or part of an outfit. The party can change, so what is only of no
+        /// use because someone else has the same bonus is kept as well.
         /// </summary>
         public IReadOnlyList<Item> Leftovers
         {
             get
             {
-                var wanted = new HashSet<Item>(Known.SelectMany(BestOutfitFor).Select(c => c.Item));
+                var wanted = new HashSet<Item>(Known.SelectMany(h => BestOutfitFor(h).Concat(BestOutfitFor(h, null))).Select(c => c.Item));
                 HashSet<int> kept = InOutfits;
                 return Bag.Where(i => i.Quality < Rarity.Legendary && !i.IsLocked && !i.Kind.IsUnique && !kept.Contains(i.Serial) && !wanted.Contains(i)).ToArray();
             }

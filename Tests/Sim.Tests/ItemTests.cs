@@ -209,7 +209,7 @@ namespace DungeonCrawlers.Tests
             int gold = profile.Gold, worth = profile.Leftovers.Sum(Profile.SellPrice);
             Assert.That(profile.SellLeftovers());
             Assert.That(profile.Gold, Is.EqualTo(gold + worth));
-            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary || profile.OwnerOf(i) != null || profile.Roster.Any(h => profile.GainFrom(h, i) > 0f)));
+            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary || profile.OwnerOf(i) != null || PartyGear.Concerns(i) || profile.Roster.Any(h => profile.GainFrom(h, i) > 0f)));
         }
 
         [Test]
@@ -299,7 +299,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(profile.DisenchantLeftovers());
             Assert.That(profile.Essence, Is.EqualTo(worth).And.GreaterThan(0));
             Assert.That(profile.Gold, Is.EqualTo(gold));
-            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary || profile.OwnerOf(i) != null || profile.Roster.Any(h => profile.GainFrom(h, i) > 0f)));
+            Assert.That(profile.Bag.All(i => i.Quality == Rarity.Legendary || profile.OwnerOf(i) != null || PartyGear.Concerns(i) || profile.Roster.Any(h => profile.GainFrom(h, i) > 0f)));
             Assert.That(profile.DisenchantLeftovers(), Is.False);
         }
 

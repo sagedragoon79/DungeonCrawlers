@@ -69,6 +69,10 @@ namespace DungeonCrawlers.Sim
             _only = only;
         }
 
+        /// <summary>True when a second hero with the same power adds nothing.</summary>
+        public bool CountsOnce => Kind == PowerKind.MartyrsVow || Kind == PowerKind.SharedShelter || Kind == PowerKind.CinderPath ||
+            Kind == PowerKind.RedThirst || Kind == PowerKind.Dawnstone;
+
         /// <summary>In the order of <see cref="PowerKind"/>.</summary>
         public static readonly IReadOnlyList<LegendaryPower> All = new[]
         {

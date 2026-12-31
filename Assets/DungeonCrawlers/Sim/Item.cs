@@ -149,15 +149,19 @@ namespace DungeonCrawlers.Sim
         /// pieces of a set do together.
         /// </summary>
         /// <param name="leaning">What the hero should be good at. Null for a bit of everything.</param>
-        public float WorthFor(HeroClass heroClass, ItemSlot? place = null, HeroRole? leaning = null)
+        /// <param name="others">What the rest of the party wears. Null to judge the item alone.</param>
+        public float WorthFor(HeroClass heroClass, ItemSlot? place = null, HeroRole? leaning = null, PartyGear others = null)
         {
-            float worth = ElementDamage + (LegendaryPower == null ? 0f : PowerWorth);
+            float worth = ElementDamage + (LegendaryPower == null || others?.Has(LegendaryPower) == true ? 0f : PowerWorth);
             // Runes work in the first hand only.
             if (place != ItemSlot.Offhand) worth += SocketWorth * Sockets;
             foreach ((Affix affix, float value) in BonusesIn(place ?? Slot))
-                if (affix.IsFor(heroClass)) worth += affix.WorthOf(value, leaning);
+                if (affix.IsFor(heroClass)) worth += affix.WorthOf(others == null || !affix.CountsOnce ? value : value * others.ShareBeyond(affix, TotalOf(affix)), leaning);
             return worth;
         }
+
+        /// <summary>A neck can have the same bonus twice.</summary>
+        private float TotalOf(Affix affix) => BonusesIn(Slot).Where(b => b.Affix == affix).Sum(b => b.Value);
 
         /// <summary>The main bonus of an ordinary item.</summary>
         public static int MainAt(ItemBase kind, int level) =>

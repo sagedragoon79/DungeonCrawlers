@@ -383,7 +383,7 @@ namespace DungeonCrawlers.Game
 
         /// <summary>What a hero could wear in one place, the best first.</summary>
         private Item[] BagOf(HeroProgress hero, ItemSlot slot) =>
-            _profile.Bag.Where(i => _profile.CanWear(hero, i) && i.Kind.Fits(slot, hero.Type)).OrderByDescending(i => Profile.WorthOf(hero, i, slot)).ToArray();
+            _profile.ChoicesFor(hero, slot);
 
         private void RefreshGear()
         {
