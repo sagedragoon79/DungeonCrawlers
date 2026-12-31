@@ -70,7 +70,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void OneCardCanTeachTwoTechniques()
         {
-            Technique charge = Get(TechniqueKind.ShieldCharge), hymn = Get(TechniqueKind.BattleHymn);
+            Technique charge = Get(TechniqueKind.RicochetShield), hymn = Get(TechniqueKind.BattleHymn);
             Assert.That(charge.Second, Is.SameAs(hymn.First), "both need this");
             HeroClass[] party = { HeroClass.Paladin, HeroClass.Fighter, HeroClass.Bard, HeroClass.Cleric };
             var sim = new CombatSim(new SimConfig { FirstLevelExperience = 1, EnemyDamageScale = 0f, BossSeconds = 9999f }, 1, party);
@@ -99,6 +99,126 @@ namespace DungeonCrawlers.Tests
             Assert.That(Near().Average(), Is.LessThan(before));
 
             float[] Near() => sim.Enemies.ToArray().Select(e => Vector2.Distance(e.Position, rift.Position)).ToArray();
+        }
+
+        private static IEnumerable<TechniqueKind> Ricochets => Technique.All.Where(t => t.Shape == TechniqueShape.Ricochet).Select(t => t.Kind);
+
+        /// <summary>Every flight of one use, in order.</summary>
+        private static List<(Vector2 From, Vector2 To, float Dealt)> OneUse(CombatSim sim, TechniqueKind kind)
+        {
+            sim.Learn(Get(kind));
+            TeamTechnique team = sim.Techniques.Single();
+            var flights = new List<(Vector2, Vector2, float)>();
+            for (int i = 0; i < 60 * 20 && !(flights.Count > 0 && !team.IsActive); i++)
+            {
+                float before = team.RunTotal;
+                sim.Step(Vector2.Zero);
+                foreach (SimEvent hit in sim.Events.Where(e => e.Type == SimEventType.TechniqueHit))
+                    flights.Add((hit.Position, hit.Position + hit.Direction, team.RunTotal - before));
+            }
+
+            Assert.That(flights, Is.Not.Empty);
+            return flights;
+        }
+
+        [TestCaseSource(nameof(Ricochets))]
+        public void ARicochetFliesOnFromWhereItBounced(TechniqueKind kind)
+        {
+            Technique technique = Get(kind);
+            CombatSim sim = OnlyTechnique(technique);
+            sim.Config.EnemyHealthScale = 100f;
+            Run(sim, 6f);
+            var flights = OneUse(sim, kind);
+            Assert.That(flights.Count, Is.EqualTo(technique.Beats * technique.Shots));
+            for (int i = technique.Shots; i < flights.Count; i++)
+                Assert.That(Vector2.Distance(flights[i].From, flights[i - technique.Shots].To), Is.LessThan(0.01f), $"flight {i}");
+        }
+
+        /// <summary>A real dungeon with walls, and heroes who do nothing by themselves.</summary>
+        private static CombatSim InDungeon(TechniqueKind kind, int seed, int enemies)
+        {
+            var config = new SimConfig { IsOneRoom = false, BossSeconds = 9999f, FirstLevelExperience = int.MaxValue, EnemyDamageScale = 0f,
+                EnemyHealthScale = 100f, Chests = new ChestStats[0], Surprises = new SurpriseKind[0], Shrines = new ShrineStats[0] };
+            Dungeon.All[0].ApplyTo(config);
+            config.Map.Sleepers = 0;
+            config.MaxEnemies = enemies;
+            foreach (HeroClass heroClass in AllClasses)
+            {
+                config.StatsFor(heroClass).Range = -10f;
+                config.StatsFor(heroClass).ThrowRange = 0f;
+                config.StatsFor(heroClass).Auto = AutoAbility.None;
+            }
+
+            return new CombatSim(config, seed, PartyFor(Get(kind)));
+        }
+
+        private static bool IsFloor(CombatSim sim, Vector2 at) => sim.Map.IsFloor((int)MathF.Floor(at.X - sim.Map.Corner.X), (int)MathF.Floor(at.Y - sim.Map.Corner.Y));
+
+        [TestCaseSource(nameof(Ricochets))]
+        public void ARicochetTurnsAtWallsMostlyLikeLightInAMirror(TechniqueKind kind)
+        {
+            int shots = Get(kind).Shots, turns = 0, atWalls = 0, mirrored = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                CombatSim sim = InDungeon(kind, seed, 25);
+                for (int i = 0; i < 60 * 8; i++) sim.Step(Bots.Kite(sim));
+                var flights = OneUse(sim, kind);
+                for (int i = shots; i < flights.Count; i++)
+                {
+                    Vector2 way = Vector2.Normalize(flights[i - shots].To - flights[i - shots].From), next = Vector2.Normalize(flights[i].To - flights[i].From);
+                    Vector2 at = flights[i].From;
+                    bool stopsX = !IsFloor(sim, at + new Vector2(way.X * 0.2f, 0f)), stopsY = !IsFloor(sim, at + new Vector2(0f, way.Y * 0.2f));
+                    turns++;
+                    if (!IsFloor(sim, at + way * 0.2f)) atWalls++;
+                    var mirror = new Vector2(stopsX || !stopsY ? -way.X : way.X, stopsY || !stopsX ? -way.Y : way.Y);
+                    if (Vector2.Dot(mirror, next) > 0.75f) mirrored++;
+                }
+            }
+
+            TestContext.Out.WriteLine($"{kind}: {turns} turns, {atWalls} at walls, {mirrored} mirrored");
+            // Some only graze a wall.
+            Assert.That(atWalls, Is.GreaterThan(turns * 0.9f));
+            // It only turns another way when it would hit nobody.
+            Assert.That(mirrored, Is.GreaterThan(turns * 0.6f));
+        }
+
+        [Test]
+        public void ARicochetHitsHarderWithEveryBounce()
+        {
+            Technique shield = Get(TechniqueKind.RicochetShield);
+            Assert.That(Technique.All.Where(t => t.Shape == TechniqueShape.Ricochet).All(t => t.Growth > 0f));
+            CombatSim sim = OnlyTechnique(shield);
+            sim.Config.EnemyHealthScale = 1000f;
+            Run(sim, 6f);
+            sim.Learn(shield);
+            TeamTechnique team = sim.Techniques[0];
+            var firstHits = new List<float>();
+            int hits = 0;
+            for (int i = 0; i < 60 * 5 && hits < shield.Beats; i++)
+            {
+                float[] before = sim.Enemies.ToArray().Select(e => e.Health).ToArray();
+                int beats = team.BeatsLeft;
+                sim.Step(Vector2.Zero);
+                if (team.BeatsLeft == beats || !sim.Events.Any(e => e.Type == SimEventType.TechniqueHit)) continue;
+                float growth = 1f + shield.Growth * hits++;
+                // Nobody has to be in the way every time.
+                firstHits.AddRange(sim.Enemies.ToArray().Take(before.Length).Select((e, n) => before[n] - e.Health).Where(d => d > 0.01f)
+                    .Take(1).Select(d => d / growth));
+            }
+
+            Assert.That(firstHits.Count, Is.GreaterThan(shield.Beats / 2));
+            Assert.That(firstHits, Is.All.EqualTo(firstHits[0]).Within(1).Percent);
+        }
+
+        [TestCaseSource(nameof(Ricochets))]
+        public void ARicochetReturnsToALoneEnemyAndNeverCrossesAWall(TechniqueKind kind)
+        {
+            CombatSim sim = InDungeon(kind, 4, 1);
+            var flights = OneUse(sim, kind);
+            Assert.That(sim.Map, Is.Not.Null);
+            Assert.That(sim.Enemies.Length, Is.EqualTo(1));
+            Assert.That(flights.Count(f => f.Dealt > 0f), Is.GreaterThan(1));
+            Assert.That(flights.All(f => sim.Map.Sees(f.From, f.To)));
         }
 
         [Test]

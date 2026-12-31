@@ -308,9 +308,17 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.BallLightning:
-                    Wave(position, Faded(color, 0.7f), 0.3f, radius * 0.6f, radius);
-                    Play(Fx.Burst(Element.Storm), position, 0.3f);
-                    for (int i = 0; i < 3; i++) Bolt(position, OnCircle(turn + i * 120f) * radius, 0.2f);
+                    Streak(position, direction, Element.Light, technique.BeatSeconds * 2f, Faded(color, 0.8f));
+                    Play(Fx.Burst(Element.Storm), position, technique.BeatSeconds, velocity: direction / technique.BeatSeconds,
+                        framesPerSecond: 20f, order: ParticleOrder + 1);
+                    AddBounce(position + direction, direction, technique.BeatSeconds, color);
+                    for (int i = 0; i < 3; i++) Bolt(position + direction, OnCircle(turn + i * 120f) * radius, 0.2f, technique.BeatSeconds);
+                    break;
+
+                case TechniqueKind.RicochetShield:
+                    Streak(position, direction, Element.Light, technique.BeatSeconds * 2f, Faded(color, 0.8f));
+                    Play(Fx.Shield, position, technique.BeatSeconds, velocity: direction / technique.BeatSeconds, order: ParticleOrder + 1);
+                    AddBounce(position + direction, direction, technique.BeatSeconds, color);
                     break;
 
                 case TechniqueKind.AngrySwarm:
@@ -325,14 +333,16 @@ namespace DungeonCrawlers.Game
 
                 case TechniqueKind.Stampede:
                 case TechniqueKind.GhostRiders:
-                case TechniqueKind.ShieldCharge:
                     DrawCharge(technique.Kind, color, position, team.Direction.ToUnity().normalized, radius);
                     break;
 
                 // In lines
 
                 case TechniqueKind.Sunlance:
-                    Beam(position, direction, Element.Holy, 0.4f);
+                    Beam(position, direction, Element.Holy, 0.45f, team.BeatsLeft == technique.Beats);
+                    // The beam is behind everyone, so a thin ray shows where it turns.
+                    Streak(position, direction, Element.Holy, 0.35f);
+                    AddBounce(position + direction, direction, 0f, color);
                     break;
 
                 case TechniqueKind.BlackArrow:
@@ -355,6 +365,11 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.Crossfire:
+                    Streak(position, direction, Element.Light, technique.BeatSeconds * 1.8f, Faded(color, 0.8f));
+                    FlyAlong(position, direction, technique.BeatSeconds, color);
+                    AddBounce(position + direction, direction, technique.BeatSeconds, color);
+                    break;
+
                 case TechniqueKind.GrandFinale:
                     Streak(position, direction, Element.Light, 0.25f, color);
                     FlyAlong(position, direction, 0.25f, color);
@@ -390,7 +405,7 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>One step of a stampede, a ride or a wall of shields.</summary>
+        /// <summary>One step of a stampede or a ride.</summary>
         private void DrawCharge(TechniqueKind kind, Color color, Vector2 position, Vector2 way, float radius)
         {
             const float speed = 9f;
@@ -399,13 +414,9 @@ namespace DungeonCrawlers.Game
             for (int i = -1; i <= 1; i++)
             {
                 Vector2 at = position + side * (i * radius * 0.6f) - way * (0.5f + Random.value * 0.5f);
-                if (kind == TechniqueKind.ShieldCharge) Play(Fx.Shield, at, 0.35f, velocity: way * speed);
-                else
-                {
-                    CompanionType runner = kind == TechniqueKind.GhostRiders ? CompanionType.Skeleton : CompanionType.Wolf;
-                    Play(_art.Companions[(int)runner], at, 0.3f, velocity: way * speed, tint: Faded(color, 0.9f), framesPerSecond: 12f,
-                        isMirrored: way.x < 0f);
-                }
+                CompanionType runner = kind == TechniqueKind.GhostRiders ? CompanionType.Skeleton : CompanionType.Wolf;
+                Play(_art.Companions[(int)runner], at, 0.3f, velocity: way * speed, tint: Faded(color, 0.9f), framesPerSecond: 12f,
+                    isMirrored: way.x < 0f);
 
                 Play(Fx.Puff(kind == TechniqueKind.GhostRiders ? Element.Shadow : Element.Dust), at, 0.4f);
             }
@@ -433,12 +444,21 @@ namespace DungeonCrawlers.Game
         }
 
         /// <summary>A ray as wide as the whole blow.</summary>
-        private void Beam(Vector2 from, Vector2 direction, Element element, float seconds)
+        private void Beam(Vector2 from, Vector2 direction, Element element, float seconds, bool isFromParty = true)
         {
             // It starts in front of the party, and behind everyone, or nobody could see the heroes.
-            const float gap = 1.3f;
+            float gap = isFromParty ? Mathf.Min(1.3f, direction.magnitude * 0.5f) : 0f;
             Vector2 way = direction.normalized, start = from + way * gap;
             RoundRay(Fx.Beam(element), Fx.BeamTip(element), start, way * (direction.magnitude - gap), seconds, 0f, null, BacklightOrder);
+        }
+
+        /// <summary>Sparks where a ricochet turns. They fly back the way it came.</summary>
+        private void AddBounce(Vector2 at, Vector2 direction, float delay, Color color)
+        {
+            Play(Fx.Puff(Element.Light), at, 0.22f, delay, tint: color, order: ParticleOrder + 1);
+            float back = Degrees(-direction);
+            for (int i = -1; i <= 1; i++)
+                Play(Fx.Spark(Element.Light), at, 0.25f, delay, OnCircle(back + i * 40f) * 4f, tint: color, isMinor: true);
         }
 
         /// <summary>An arrow that flies through everything in a line.</summary>
