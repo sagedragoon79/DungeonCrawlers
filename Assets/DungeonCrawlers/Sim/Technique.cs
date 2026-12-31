@@ -105,7 +105,7 @@ namespace DungeonCrawlers.Sim
         /// <summary>Jumps between single enemies.</summary>
         Cuts,
 
-        /// <summary>Bounces from enemy to enemy, and off walls, and hits harder with every bounce.</summary>
+        /// <summary>Flies through enemies, bounces from wall to wall, and hits harder with every bounce.</summary>
         Ricochet,
 
         /// <summary>Waits until the party is hurt, and heals it.</summary>
@@ -167,9 +167,6 @@ namespace DungeonCrawlers.Sim
         /// <summary>For a ricochet, how many shots bounce around at the same time.</summary>
         public int Shots { get; private set; } = 1;
 
-        /// <summary>True for a ricochet that flies through enemies up to the wall behind them, if one is near.</summary>
-        public bool Pierces { get; private set; }
-
         private Technique(TechniqueKind kind, TechniqueShape shape, string name, string description, Upgrade first, Upgrade second)
         {
             Kind = kind;
@@ -199,9 +196,9 @@ namespace DungeonCrawlers.Sim
                 Half(HeroClass.Cleric, "Mending"), Half(HeroClass.Paladin, "Iron Skin"))
             { Cooldown = 12f, Beats = 6, BeatSeconds = 0.5f, Heal = 5f, Shields = true },
 
-            new Technique(TechniqueKind.Sunlance, TechniqueShape.Ricochet, "Sunlance", "A lance of light pierces enemies and glances off walls, stronger every time.",
+            new Technique(TechniqueKind.Sunlance, TechniqueShape.Ricochet, "Sunlance", "A lance of light pierces enemies and ricochets off walls, stronger with every bounce.",
                 Half(HeroClass.Paladin, "Long Reach"), Half(HeroClass.Ranger, "Sharp Arrows"))
-            { Cooldown = 6f, Beats = 6, BeatSeconds = 0.2f, Reach = 6.5f, Radius = 0.7f, Damage = 24f, Growth = 0.15f, Pierces = true },
+            { Cooldown = 6f, Beats = 6, BeatSeconds = 0.2f, Reach = 6.5f, Radius = 0.7f, Damage = 32f, Growth = 0.15f },
 
             new Technique(TechniqueKind.BlessedBarrage, TechniqueShape.Field, "Blessed Barrage", "Holy arrows rain all around the party and mark enemies to take 30% more damage.",
                 Half(HeroClass.Cleric, "Wide Grace"), Half(HeroClass.Ranger, "Quick Draw"))
@@ -263,7 +260,7 @@ namespace DungeonCrawlers.Sim
                 Half(HeroClass.Barbarian, "Earthshaker"), Half(HeroClass.Paladin, "Long Reach"))
             { Cooldown = 7f, Beats = 5, BeatSeconds = 0.28f, Reach = 6.5f, Radius = 2f, Damage = 48f, Ailments = Ailments.Hold },
 
-            new Technique(TechniqueKind.RicochetShield, TechniqueShape.Ricochet, "Ricochet Shield", "A thrown shield bounces from enemy to enemy and off walls, harder every time.",
+            new Technique(TechniqueKind.RicochetShield, TechniqueShape.Ricochet, "Ricochet Shield", "A thrown shield bashes through enemies and ricochets off walls, harder with every bounce.",
                 Half(HeroClass.Fighter, "War Cry"), Half(HeroClass.Paladin, "Challenge"))
             { Cooldown = 6f, Beats = 9, BeatSeconds = 0.18f, Reach = 6.5f, Radius = 0.7f, Damage = 37f, Growth = 0.15f, Push = 0.7f },
 
@@ -271,9 +268,9 @@ namespace DungeonCrawlers.Sim
                 Half(HeroClass.Paladin, "Challenge"), Half(HeroClass.Bard, "Showstopper"))
             { Cooldown = 8f, Beats = 3, BeatSeconds = 0.5f, Reach = 5f, Radius = 6f, Damage = 32f, Heal = 0.012f, Ailments = Ailments.Slow },
 
-            new Technique(TechniqueKind.Crossfire, TechniqueShape.Ricochet, "Crossfire", "Arrows and daggers ricochet between enemies and off walls, harder every time.",
+            new Technique(TechniqueKind.Crossfire, TechniqueShape.Ricochet, "Crossfire", "Arrows and daggers fly through enemies and ricochet off walls, harder with every bounce.",
                 Half(HeroClass.Ranger, "Sharp Arrows"), Half(HeroClass.Rogue, "Weak Spots"))
-            { Cooldown = 6f, Beats = 8, BeatSeconds = 0.16f, Reach = 6.5f, Radius = 0.35f, Damage = 17f, Growth = 0.12f, Shots = 3 },
+            { Cooldown = 6f, Beats = 8, BeatSeconds = 0.16f, Reach = 6.5f, Radius = 0.35f, Damage = 21f, Growth = 0.12f, Shots = 3 },
 
             new Technique(TechniqueKind.FalconDive, TechniqueShape.Rain, "Falcon Dive", "A flock of falcons dives at enemies all around and slows them.",
                 Half(HeroClass.Druid, "Fast Growth"), Half(HeroClass.Ranger, "Arrow Storm"))
@@ -315,9 +312,9 @@ namespace DungeonCrawlers.Sim
                 Half(HeroClass.Wizard, "Deep Freeze"), Half(HeroClass.Fighter, "War Cry"))
             { Cooldown = 6f, Beats = 6, BeatSeconds = 0.15f, Reach = 9f, Radius = 1.1f, Damage = 24f, Ailments = Ailments.Burn },
 
-            new Technique(TechniqueKind.ChainLightning, TechniqueShape.Ricochet, "Chain Lightning", "Lightning leaps from enemy to enemy in time with the music, harder every time.",
+            new Technique(TechniqueKind.ChainLightning, TechniqueShape.Cuts, "Chain Lightning", "Lightning jumps from enemy to enemy in time with the music.",
                 Half(HeroClass.Wizard, "Quick Casting"), Half(HeroClass.Bard, "Showstopper"))
-            { Cooldown = 6f, Beats = 10, BeatSeconds = 0.14f, Reach = 6.5f, Radius = 0.3f, Damage = 38f, Growth = 0.12f, Ailments = Ailments.Slow },
+            { Cooldown = 6f, Beats = 10, BeatSeconds = 0.14f, Reach = 6.5f, Damage = 64f, Ailments = Ailments.Slow },
 
             new Technique(TechniqueKind.LastRites, TechniqueShape.Execute, "Last Rites", "A final blow to the strongest enemy nearby. Its life heals the party.",
                 Half(HeroClass.Rogue, "Shadow Flurry"), Half(HeroClass.Cleric, "Hallowed Ground"))
@@ -383,9 +380,9 @@ namespace DungeonCrawlers.Sim
                 Half(HeroClass.Shaman, "Thunderstruck"), Half(HeroClass.Cleric, "Wide Grace"))
             { Cooldown = 9f, Beats = 8, BeatSeconds = 0.5f, Reach = 3.6f, Radius = 4f, Damage = 16f, Heal = 0.012f, Ailments = Ailments.Slow },
 
-            new Technique(TechniqueKind.BallLightning, TechniqueShape.Ricochet, "Ball Lightning", "A crackling ball of lightning shoots through enemies and bounces off walls, harder every time.",
+            new Technique(TechniqueKind.BallLightning, TechniqueShape.Ricochet, "Ball Lightning", "A ball of lightning shoots through enemies and ricochets off walls, harder with every bounce.",
                 Half(HeroClass.Shaman, "Ancient Totem"), Half(HeroClass.Rogue, "Quick Hands"))
-            { Cooldown = 6f, Beats = 10, BeatSeconds = 0.22f, Reach = 6.5f, Radius = 0.9f, Damage = 22f, Growth = 0.08f, Pierces = true },
+            { Cooldown = 6f, Beats = 10, BeatSeconds = 0.22f, Reach = 6.5f, Radius = 0.9f, Damage = 22f, Growth = 0.08f },
 
             new Technique(TechniqueKind.Cyclone, TechniqueShape.Crowd, "Cyclone", "A cyclone settles on the biggest crowd, slows it and pulls it together.",
                 Half(HeroClass.Shaman, "Thunderstruck"), Half(HeroClass.Druid, "Spreading Reach"))
@@ -446,10 +443,10 @@ namespace DungeonCrawlers.Sim
         /// <summary>Where each shot of a ricochet is.</summary>
         internal readonly System.Numerics.Vector2[] Shots;
 
-        /// <summary>The enemy that each shot bounced off last, or 0.</summary>
-        internal readonly int[] LastHit;
+        /// <summary>Which way each shot goes on from the wall it has hit, or zero before the first.</summary>
+        internal readonly System.Numerics.Vector2[] Ways;
 
-        /// <summary>Ids of enemies that a shot has bounced off in this use. The others come first.</summary>
+        /// <summary>Ids of enemies that a ricochet has hit in this use. It would rather hit the others.</summary>
         internal readonly HashSet<int> Struck = new HashSet<int>();
 
         /// <summary>What the latest use did: damage dealt, or for a Dawn Aegis the health it restored and damage it blocked.</summary>
@@ -463,7 +460,7 @@ namespace DungeonCrawlers.Sim
             Second = second;
             LearnedAt = learnedAt;
             Shots = new System.Numerics.Vector2[technique.Shots];
-            LastHit = new int[technique.Shots];
+            Ways = new System.Numerics.Vector2[technique.Shots];
             // Short enough that the player still remembers the card.
             Wait = 0.5f;
         }

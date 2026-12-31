@@ -12,8 +12,11 @@ namespace DungeonCrawlers.Sim
         private const float ChargeStep = 1.5f;
         private const float ChaseSpeed = 5f;
 
-        /// <summary>A ricochet looks for enemies about this far apart. From neighbour to neighbour, nobody could see it bounce.</summary>
-        private const float BounceLength = 3.5f;
+        /// <summary>A ricochet can use walls this close to the party.</summary>
+        private const float WallReach = 16f;
+
+        /// <summary>Walls further away than this are off the screen, so it takes them only if there are no others.</summary>
+        private const float WallInSight = 9f;
 
         private readonly List<TeamTechnique> _techniques = new List<TeamTechnique>();
 
@@ -178,7 +181,7 @@ namespace DungeonCrawlers.Sim
 
                 case TechniqueShape.Ricochet:
                     team.Struck.Clear();
-                    Array.Clear(team.LastHit, 0, team.LastHit.Length);
+                    Array.Clear(team.Ways, 0, team.Ways.Length);
                     for (int i = 0; i < team.Shots.Length; i++) team.Shots[i] = PartyPosition;
                     return NearestEnemy(PartyPosition, technique.Reach) >= 0;
 
@@ -305,69 +308,91 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>
-        /// One flight of a ricochet, from where it bounced last to the next enemy or wall. With nothing left to hit
-        /// it glances off a wall, or off the party if no wall is near, so a lone boss is hit again and again.
+        /// One flight of a ricochet: through every enemy in its way to the next wall, and off it at an angle.
+        /// Only where no wall is near does it turn at an enemy.
         /// </summary>
         private void Bounce(TeamTechnique team, int index, int shot, float damage)
         {
-            Technique technique = team.Technique;
-            Vector2 from = team.Shots[shot], to;
-            int last = team.LastHit[shot], target = NextToStrike(team, from, last);
-            team.LastHit[shot] = 0;
-            if (target >= 0)
+            Vector2 from = team.Shots[shot], way = team.Ways[shot];
+            _grid.Query(PartyPosition, WallReach + MaxEnemyRadius, _nearby);
+            // From a wall it goes on at about the angle it came in. If it would hit nobody that way, any other will do.
+            Vector2 to = from;
+            bool finds = way != Vector2.Zero && FindFlight(team, from, way, 0.1f, ref to);
+            if (!finds) FindFlight(team, from, way == Vector2.Zero ? Vector2.UnitX : way, 0.5f, ref to);
+            if (to == from)
             {
+                int target = NearestEnemy(from, team.Technique.Reach);
+                if (target < 0) return;
                 to = _enemies[target].Position;
-                team.Struck.Add(_enemies[target].Id);
-                if (technique.Pierces && FindWall(from, DirectionTo(from, to), technique.Reach, out Vector2 behind)) to = behind;
-                else team.LastHit[shot] = _enemies[target].Id;
-            }
-            else
-            {
-                Vector2 way = DirectionTo(PartyPosition, from);
-                if (!FindWall(from, Turn(way, _techniqueRandom.Next() * 0.5f - 0.25f), technique.Reach, out to)) to = PartyPosition;
             }
 
-            if (Vector2.DistanceSquared(from, to) < 0.01f) return;
-            Line(team, index, from, to - from, damage, last);
+            Vector2 along = to - from;
+            if (along.LengthSquared() < 0.01f) return;
+            Line(team, index, from, along, damage);
+            foreach (int i in _nearby)
+                if (IsInLine(_enemies[i], from, along, team.Technique.Radius)) team.Struck.Add(_enemies[i].Id);
             team.Shots[shot] = to;
+            team.Ways[shot] = Mirror(to, Vector2.Normalize(along));
         }
 
-        /// <summary>An enemy at a good distance that a ricochet can see and has not struck yet. Once all are struck, it starts over.</summary>
-        /// <param name="last">Id of the enemy it is bouncing off, which it cannot strike again right away.</param>
-        private int NextToStrike(TeamTechnique team, Vector2 from, int last)
+        /// <summary>Looks for the wall to fly to, so that as many enemies as possible are in the way.</summary>
+        /// <param name="spread">How far it may turn to either side. 0.5 is all the way round.</param>
+        /// <param name="to">Stays as it is if no wall can be found.</param>
+        /// <returns>True if an enemy is in the way.</returns>
+        private bool FindFlight(TeamTechnique team, Vector2 from, Vector2 way, float spread, ref Vector2 to)
         {
-            // Everything has to happen on the screen, however far the shot has come.
-            float reach = team.Technique.Reach;
-            _grid.Query(PartyPosition, reach + MaxEnemyRadius, _nearby);
-            for (int round = 0; round < 2; round++)
+            const float step = 0.025f;
+            float best = -1f;
+            bool finds = false;
+            for (float turn = 0f; turn <= spread; turn += step)
+            for (int side = -1; side <= 1; side += 2)
             {
-                int best = -1;
-                float bestScore = float.MaxValue;
+                if (!FindWall(from, Turn(way, turn * side), out Vector2 wall)) continue;
+                // The straightest way wins if nobody is there.
+                float score = 0.5f - turn;
+                bool hits = false;
+                bool isFar = Vector2.Distance(wall, PartyPosition) > WallInSight;
                 foreach (int i in _nearby)
                 {
                     ref Enemy enemy = ref _enemies[i];
-                    if (enemy.Health <= 0f || enemy.Id == last || team.Struck.Contains(enemy.Id)) continue;
-                    // What pierces wants as many as possible in its way.
-                    float distance = Vector2.Distance(enemy.Position, from);
-                    float score = team.Technique.Pierces ? -distance : MathF.Abs(distance - BounceLength);
-                    if (score >= bestScore || !Touches(enemy, PartyPosition, reach) || !Sees(from, enemy.Position)) continue;
-                    best = i;
-                    bestScore = score;
+                    if (enemy.Health <= 0f || !IsInLine(enemy, from, wall - from, team.Technique.Radius)) continue;
+                    score += team.Struck.Contains(enemy.Id) ? 0.5f : 2f;
+                    hits = true;
                 }
 
-                if (best >= 0) return best;
-                team.Struck.Clear();
+                if (isFar) score *= 0.01f;
+                if (score <= best) continue;
+                best = score;
+                to = wall;
+                finds = hits;
             }
 
-            return -1;
+            return finds;
+        }
+
+        private static bool IsInLine(in Enemy enemy, Vector2 from, Vector2 along, float radius)
+        {
+            float part = Math.Clamp(Vector2.Dot(enemy.Position - from, along) / along.LengthSquared(), 0f, 1f);
+            float reach = radius + enemy.Radius;
+            return Vector2.DistanceSquared(enemy.Position, from + along * part) <= reach * reach;
+        }
+
+        /// <summary>The way on from a wall, as light goes on from a mirror.</summary>
+        private Vector2 Mirror(Vector2 at, Vector2 way)
+        {
+            const float step = 0.2f;
+            bool stopsX = IsOutside(at + new Vector2(way.X * step, 0f)), stopsY = IsOutside(at + new Vector2(0f, way.Y * step));
+            // The tip of a corner sends it straight back.
+            if (!stopsX && !stopsY) return -way;
+            return new Vector2(stopsX ? -way.X : way.X, stopsY ? -way.Y : way.Y);
         }
 
         /// <returns>False if there is no wall that way, or it is too far from the party to see.</returns>
-        private bool FindWall(Vector2 from, Vector2 direction, float reach, out Vector2 at)
+        private bool FindWall(Vector2 from, Vector2 direction, out Vector2 at)
         {
             const float step = 0.1f;
             at = from;
-            while (Vector2.DistanceSquared(at, PartyPosition) <= reach * reach)
+            while (Vector2.DistanceSquared(at, PartyPosition) <= WallReach * WallReach)
             {
                 Vector2 next = at + direction * step;
                 if (IsOutside(next)) return Vector2.DistanceSquared(at, from) > 0.25f;
@@ -378,8 +403,7 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Hits everything along a line, up to the technique's radius on either side.</summary>
-        /// <param name="except">Id of an enemy that it leaves alone.</param>
-        private void Line(TeamTechnique team, int index, Vector2 from, Vector2 along, float damage, int except = 0)
+        private void Line(TeamTechnique team, int index, Vector2 from, Vector2 along, float damage)
         {
             Technique technique = team.Technique;
             Emit(SimEventType.TechniqueHit, from, along, technique.Radius, index);
@@ -390,7 +414,7 @@ namespace DungeonCrawlers.Sim
             {
                 ref Enemy enemy = ref _enemies[i];
                 float distance = Math.Clamp(Vector2.Dot(enemy.Position - from, direction), 0f, length);
-                if (enemy.Health <= 0f || enemy.Id == except && except != 0 || !Touches(enemy, from + direction * distance, technique.Radius)) continue;
+                if (enemy.Health <= 0f || !Touches(enemy, from + direction * distance, technique.Radius)) continue;
                 Afflict(ref enemy, technique.Ailments, team.First);
                 if (technique.Push != 0f) Push(ref enemy, from, technique.Push);
                 DamageEnemy(i, damage, team.First);
