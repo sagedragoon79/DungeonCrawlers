@@ -3,11 +3,13 @@
     pip install numpy opencv-contrib-python-headless
     cd Art && python3 mainmenu.py
 
-Reads mainmenu.jpeg and mainmenu-buttons.jpeg (the same picture with buttons). Writes mainmenu.png, and mainmenu-parts with
-a text file like that of the other sheets. The stone behind the letters is filled in with stones from around them.
+Opens the closed chest first (chest.py). Reads mainmenu.jpeg and mainmenu-buttons.jpeg (the same picture with buttons).
+Writes mainmenu.png, and mainmenu-parts with a text file like that of the other sheets. The stone behind the letters is
+filled in with stones from around them.
 Takes about 20 seconds, so build.py leaves it out; run it only for a new picture."""
 import os
 import cv2
+import chest
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../Assets/DungeonCrawlers/Resources/Art')
 SMALL=2048             # the wall is filled in at this width
@@ -84,7 +86,7 @@ def button(im,name):
     return [np.dstack([x[...,:3],x[...,3:]*255]).clip(0,255).round().astype(np.uint8) for x in (usual,bright,pressed)]
 
 def main():
-    scene,name=split(cv2.imread(f'{HERE}/mainmenu.jpeg')); cv2.imwrite(f'{OUT}/mainmenu.png',scene)
+    scene,name=split(chest.mend(cv2.imread(f'{HERE}/mainmenu.jpeg'))); cv2.imwrite(f'{OUT}/mainmenu.png',scene)
     painted=cv2.imread(f'{HERE}/mainmenu-buttons.jpeg'); rows={k:button(painted,k) for k in BUTTONS}
     g=np.clip(1-np.hypot(*np.mgrid[-63.5:64,-63.5:64])/63,0,1)**2; glow=np.dstack([np.full((128,128,3),255,np.uint8),(g*255).round().astype(np.uint8)])
     width=max(len(f)*(f[0].shape[1]+GAP) for f in rows.values())+GAP; places=[]; x=y=GAP
