@@ -125,6 +125,10 @@ Step out of everything marked red. One charge takes about two thirds of the heal
 
 A boss that charges into a wall or a pillar is dazed for two seconds and takes half again as much damage.
 
+### Loot draws a crowd
+
+The more the party carries, the more monsters come for it. Gold, the sack and items picked up in this run all count, and gold in town does not. Gold is worth less the deeper the dungeon, so a run fills up at about the same pace at every depth. From a haul of 800 on, and with every 400 more, 5% more enemies come, up to twice as many. The number beside the gold shows how many. On the first floor that is about 10% when the boss falls; two floors further down it is about half again. During the escape the extra enemies come at their full rate, while the usual ones hold back. The crowd stays for the rest of the run, so the way to be rid of it is to boogie: get out of the gate and back to town. The numbers are in `SimConfig.cs` beside `HaulPerLevel`.
+
 ### After the boss
 
 A fallen boss heals the party a little and spills its hoard: eight piles of gold around it. A gate opens a long walk away, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
@@ -133,7 +137,7 @@ The piles go into a sack, which only counts once the party is out. After 25 seco
 
 At the gate there are two ways to go:
 
-- **Climb out** with the sack and win the run.
+- **Boogie** home to town with the sack and win the run.
 - **Go deeper** into the next dungeon, up to four floors in one run. Upgrades stay, fallen heroes get back up, and the next boss arrives after a minute. Each floor has tougher enemies. Its boss doubles the sack and spills a hoard of its own, but a party that falls loses the whole sack.
 
 Beating the first boss opens the next depth, even if the party falls afterwards.

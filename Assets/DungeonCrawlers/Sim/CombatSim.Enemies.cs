@@ -456,8 +456,11 @@ namespace DungeonCrawlers.Sim
                 Emit(SimEventType.BossArrived, entrance, Vector2.Zero, Config.Boss.Radius, 0);
             }
 
-            float perSecond = Config.FirstWaveSpawnsPerSecond + Config.SpawnsPerSecondPerWave * (Wave - 1);
+            float usual = Config.FirstWaveSpawnsPerSecond + Config.SpawnsPerSecondPerWave * (Wave - 1);
+            float perSecond = usual * (1f + Crowd);
             if (_bossArrived) perSecond *= Config.SpawnShareDuringBoss;
+            // Once the boss is dead, everyone who is after the haul comes at once.
+            if (IsEscaping) perSecond = usual * (Config.SpawnShareDuringBoss + Crowd);
             if (FillRoom) perSecond = 120f;
             _spawnDebt += perSecond * StepSeconds;
 

@@ -203,6 +203,8 @@ namespace DungeonCrawlers.Tests
             {
                 SimConfig config = OneShrine(ShrineKind.Idol);
                 config.Ranger.MaxHealth = 1e6f;
+                // The gold of the idol would draw a crowd.
+                config.CrowdPerHaulLevel = 0f;
                 // Nobody dies, so both runs meet the same enemies.
                 config.Ranger.Damage = config.Ranger.SignatureDamage = 0f;
                 config.Ranger.Auto = AutoAbility.None;

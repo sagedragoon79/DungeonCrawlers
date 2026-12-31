@@ -42,6 +42,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>The boss of the first floor. Runs before 2026-12-30 do not have this.</summary>
         public string Boss = "";
         public int Hoard;
+
+        /// <summary>The share of enemies that the loot drew on top at the end, such as 0.35. Runs before 2026-12-31 do not have this.</summary>
+        public float Crowd;
         public bool WardenCame;
         public bool WardenBeaten;
         public int BoostsTaken;
@@ -126,6 +129,7 @@ namespace DungeonCrawlers.Sim
                 BossesBeaten = run.BossesBeaten,
                 Boss = run.FirstBoss.Name,
                 Hoard = (int)run.Sack,
+                Crowd = run.Crowd,
                 WardenCame = run.WardenCame,
                 WardenBeaten = run.WardenBeaten,
                 Blessing = string.Join(", ", run.Blessings.Select(b => b.Name)),

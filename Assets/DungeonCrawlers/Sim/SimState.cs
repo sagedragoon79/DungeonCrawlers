@@ -593,6 +593,9 @@ namespace DungeonCrawlers.Sim
         LevelUp,
         HeroLevelUp,
         GemTaken,
+
+        /// <summary>The haul draws clearly more enemies than at the last such event. Subject is the new <see cref="CombatSim.HaulLevel"/>.</summary>
+        CrowdGrew,
         BossArrived,
         BossWarnBurst,
         BossWarnCharge,
