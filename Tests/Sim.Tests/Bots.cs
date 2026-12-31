@@ -495,6 +495,11 @@ namespace DungeonCrawlers.Tests
             IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f, int floors = 1)
         {
             var sim = new CombatSim(config ?? new SimConfig(), seed, party) { Formation = formation, AutoCast = true };
+            return PlayOn(sim, bot, maxSeconds, floors);
+        }
+
+        public static CombatSim PlayOn(CombatSim sim, Func<CombatSim, Vector2> bot, float maxSeconds, int floors = 1)
+        {
             Vector2 move = Vector2.Zero;
             float nextDecision = 0f;
             while (!sim.IsOver && sim.Time < maxSeconds)
