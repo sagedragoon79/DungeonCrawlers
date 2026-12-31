@@ -97,6 +97,7 @@ namespace DungeonCrawlers.Game
         }
 
         public Menus Menus => _hud.Menus;
+        public MusicPlayer Music => _music;
 
         private bool InRun => !_inTown && !_runFinished;
 

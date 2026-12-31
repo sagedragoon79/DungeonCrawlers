@@ -176,6 +176,7 @@ namespace DungeonCrawlers.Game
             game.Menus.ShowMusic();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Music");
+            yield return TourSongSwitches();
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
@@ -1456,6 +1457,22 @@ namespace DungeonCrawlers.Game
             _game.ChooseUpgrade(0);
             // Nobody is here to read about a new technique.
             _game.StopCelebrating();
+        }
+
+        /// <summary>Switches a genre and a song off for a picture. The demo doesn't save it.</summary>
+        private IEnumerator TourSongSwitches()
+        {
+            Playlist playlist = _game.Music.Playlist;
+            Playlist.Song song = playlist.Songs[playlist.Songs.Count - 1];
+            string genre = playlist.Current?.Genre ?? playlist.Genres[0];
+            if (genre == song.Genre) genre = playlist.Genres[0];
+            _game.Music.Switch(genre);
+            _game.Music.Switch(song);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Capture("MusicSwitches");
+            bool isRight = playlist.Current != null && playlist.IsOn(playlist.Current);
+            Debug.Log($"Music switches: {genre} and {song.Title} are off, {playlist.Current?.Title} plays, {(isRight ? "right" : "WRONG")}.");
+            _game.Music.SwitchAll();
         }
 
         /// <summary>The demo is silent, so the log has to say whether the build holds every song.</summary>
