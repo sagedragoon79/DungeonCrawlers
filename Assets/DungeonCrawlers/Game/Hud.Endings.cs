@@ -76,8 +76,16 @@ namespace DungeonCrawlers.Game
 
         private void ShowBossBar(string title, float filled, Color color)
         {
-            // Setting the same text again costs nothing.
-            _bossName.text = title;
+            if (_bossName.text != title)
+            {
+                _bossName.text = title;
+                // A long line gets a wider plate, or the monsters behind it would make it hard to read.
+                float width = Mathf.Max(BossBarWidth, Mathf.Ceil(_bossName.preferredWidth) + 8f);
+                _bossName.rectTransform.sizeDelta = new Vector2(width, _bossName.rectTransform.sizeDelta.y);
+                var back = (RectTransform)_bossBar.transform;
+                back.sizeDelta = new Vector2(width + 16f, back.sizeDelta.y);
+            }
+
             _bossFill.Filled = filled;
             _bossFill.color = color;
         }
