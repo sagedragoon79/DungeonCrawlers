@@ -163,7 +163,8 @@ namespace DungeonCrawlers.Game
             bool completes = choice.NextLevel >= Technique.Mastery && sim.LevelOf(other) >= Technique.Mastery;
             string text = completes ? $"Unlocks {technique.Name}!"
                 : isShort ? $"{technique.Name}: {TechniqueInfo.Half(other, sim)}"
-                : $"{technique.Name}\nwith {other.Class}'s {TechniqueInfo.Half(other, sim)}";
+                // The longest of these only fit in small letters.
+                : $"{technique.Name}\n<size=18>with {other.Class}'s {TechniqueInfo.Half(other, sim)}</size>";
             Color color = completes ? UiKit.Gold : TechniqueInfo.ColorOf(technique.Kind);
             // There is room for two lines, or for three small ones.
             return $"<size={(isShort ? 18 : 22)}><color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color></size>";
