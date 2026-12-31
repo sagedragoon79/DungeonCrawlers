@@ -181,7 +181,8 @@ namespace DungeonCrawlers.Sim
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
             _isWalking = move.LengthSquared() > 0.04f;
-            float speed = Config.PartySpeed * _blessedSpeed * FearSpeed * (1f + _wornSpeed) * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
+            UpdateScoot(move);
+            float speed = Config.PartySpeed * ScootSpeed * _blessedSpeed * FearSpeed * (1f + _wornSpeed) * (Formation == Formation.Snake ? Config.SnakeSpeedBonus : 1f);
             if (Traits.Has(PartyTrait.Wild)) speed *= Config.WildSpeed;
             if (WebTime > 0f) speed *= Config.WebbedSpeed + (1f - Config.WebbedSpeed) * MathF.Min(1f, _wornFooting);
             if (HasBoost(PickupType.Haste)) speed *= Config.HasteWalk;
@@ -247,7 +248,7 @@ namespace DungeonCrawlers.Sim
                 Vector2 place = SlotPosition(i);
                 bool sprints = Sprints(i, place, out Vector2 ahead);
                 Vector2 target = ClampToRoom(sprints ? ahead : place, Config.HeroRadius);
-                float step = Config.HeroSpeed * (sprints ? Config.SprintSpeed : 1f) * StepSeconds;
+                float step = Config.HeroSpeed * ScootSpeed * (sprints ? Config.SprintSpeed : 1f) * StepSeconds;
                 if (Map != null && !Map.Fits(hero.Position, target, Config.HeroRadius * 0.5f))
                 {
                     // Left behind around a corner.

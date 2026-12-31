@@ -171,10 +171,10 @@ namespace DungeonCrawlers.Sim
             }
         }
 
-        /// <summary>On ice the party goes on the way it was going, and gets its will only slowly.</summary>
+        /// <summary>On ice the party goes on the way it was going, and gets its will only slowly, unless it scoots.</summary>
         private Vector2 Slide(Vector2 wanted)
         {
-            _slide = Map == null || !Map.IsIceAt(PartyPosition) ? wanted : _slide + (wanted - _slide) * MathF.Min(1f, Config.IceGrip * StepSeconds);
+            _slide = IsScooting || Map == null || !Map.IsIceAt(PartyPosition) ? wanted : _slide + (wanted - _slide) * MathF.Min(1f, Config.IceGrip * StepSeconds);
             return _slide;
         }
 

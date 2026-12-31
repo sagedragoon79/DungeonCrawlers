@@ -848,7 +848,10 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Direction leads to the hero whose ability it was.</summary>
         AbilityCopied,
-        PopperBurst
+        PopperBurst,
+
+        /// <summary>The party runs faster for a moment. Direction is the way it goes.</summary>
+        Scooted
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

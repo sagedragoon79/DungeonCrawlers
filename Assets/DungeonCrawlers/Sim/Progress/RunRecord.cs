@@ -46,6 +46,9 @@ namespace DungeonCrawlers.Sim
         public bool WardenBeaten;
         public int BoostsTaken;
 
+        /// <summary>How often the party scooted. Runs before 2026-12-31 do not have this.</summary>
+        public int Scoots;
+
         /// <summary>The phoenix raised the party after all of them had fallen.</summary>
         public bool PhoenixRose;
 
@@ -121,6 +124,7 @@ namespace DungeonCrawlers.Sim
                 DoorsOpened = run.DoorsOpened,
                 Puzzles = run.Puzzles.Select(Describe).ToList(),
                 BoostsTaken = run.BoostsTaken,
+                Scoots = run.Scoots,
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,
                 BossesBeaten = run.BossesBeaten,

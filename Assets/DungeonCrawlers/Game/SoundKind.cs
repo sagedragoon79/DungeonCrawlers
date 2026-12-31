@@ -50,6 +50,7 @@ namespace DungeonCrawlers.Game
         Fallen,
         Revived,
         LevelUp,
+        Scoot,
 
         // Bosses
         BossArrives,

@@ -370,6 +370,13 @@ def LevelUp():
 
 # Bosses. Warnings are unlike anything else: two rising notes in a rough voice.
 
+def Scoot():
+    """A quick rush of air that climbs, over four light steps."""
+    air = wind(500, 3200, 0.45, 0.6) * swell(0.45, 0.3)
+    steps = [(i * 0.07, 0.5, cut(noise(0.05), 300, 1800) * fade(0.05)) for i in range(4)]
+    return mix((0, 0.9, air), (0, 0.3, tone(glide(260, 620, 0.22), 0.22) * fade(0.22)), *steps)
+
+
 def BossArrives():
     drum = push(thump(85, 30, 0.7, 4), 2)
     low = mix(*((0, 0.5, horn(f, 1.5, 900)) for f in (73.4, 77.8, 110)))

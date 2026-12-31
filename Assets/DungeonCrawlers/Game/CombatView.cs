@@ -212,6 +212,9 @@ namespace DungeonCrawlers.Game
                     case SimEventType.Sweep:
                         AddSweep(sim, simEvent, position);
                         break;
+                    case SimEventType.Scooted:
+                        AddScoot(sim, simEvent.Direction.ToUnity());
+                        break;
                     case SimEventType.Explosion:
                         AddBlast(ElementOf(sim.Heroes[simEvent.Subject].Stats.Shot), position, simEvent.Radius);
                         break;
@@ -470,6 +473,7 @@ namespace DungeonCrawlers.Game
             DrawSurprises(sim, blend);
             DrawBossPointer(sim);
             DrawLockPointer(sim);
+            DrawScoot(sim);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
             DrawEffects();

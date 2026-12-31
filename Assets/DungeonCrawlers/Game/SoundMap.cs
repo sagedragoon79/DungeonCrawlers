@@ -134,6 +134,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.AbilityCopied: return SoundKind.Arcane;
                 case SimEventType.PopperBurst: return SoundKind.Blast;
 
+                case SimEventType.Scooted: return SoundKind.Scoot;
                 case SimEventType.HeroHurt: return SoundKind.Hurt;
                 case SimEventType.HeroDowned: return SoundKind.Fallen;
                 case SimEventType.HeroRevived:

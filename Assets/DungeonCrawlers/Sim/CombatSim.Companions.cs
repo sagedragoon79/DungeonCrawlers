@@ -41,7 +41,7 @@ namespace DungeonCrawlers.Sim
 
         private void UpdateCompanions()
         {
-            float speed = Config.CompanionSpeed * StepSeconds;
+            float speed = Config.CompanionSpeed * ScootSpeed * StepSeconds;
             bool someoneCrumbled = false;
             for (int c = 0; c < _companions.Length; c++)
             {
