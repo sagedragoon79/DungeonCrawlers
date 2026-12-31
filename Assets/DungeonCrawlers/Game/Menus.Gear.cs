@@ -110,19 +110,24 @@ namespace DungeonCrawlers.Game
             _dressHero = SmallButton(doll, TopLeft, "", new Vector2(SmithLeft + SquareSize + 6f, DollTop - 1f), new Vector2(between, SquareSize - 4f),
                 () => Dress(_profile.WearBest(_chosen)));
             _dressHero.GetComponentInChildren<Text>().fontSize = 20;
+            WithTip(_dressHero, "Puts on the best this hero can wear from the bag, in all places at once. Locked items stay on. What is new gets bound to the hero.");
             _outfit = SmallButton(doll, TopLeft, "", new Vector2(SmithLeft + SquareSize + 6f, DollTop - 3f * SquareStep - 1f), new Vector2(between, SquareSize - 4f), () =>
             {
                 ForgetItem();
                 Work(_profile.ChangeOutfit(_chosen, (Profile.OutfitNumber(_chosen) + 1) % Profile.OutfitCount));
             });
             _outfit.GetComponentInChildren<Text>().fontSize = 20;
+            WithTip(_outfit, TellOutfit);
 
             _bagBack = _kit.WithIcon(SmallButton(bag, TopLeft, "Back", new Vector2(SmithLeft, DollTop), new Vector2(DollWidth / 2f - 3f, ButtonHeight), CloseBag), "Back");
             _bagMore = SmallButton(bag, TopLeft, "", new Vector2(SmithLeft + DollWidth / 2f + 3f, DollTop), new Vector2(DollWidth / 2f - 3f, ButtonHeight), TurnBag);
+            WithTip(_bagBack, "Back to everything the hero wears.");
+            WithTip(_bagMore, "Shows more of the bag. The best comes first.");
             for (int i = 0; i < _bag.Length; i++)
             {
                 int row = i;
                 _bag[i] = AddItemButton(bag, new Vector2(SmithLeft, DollTop - 77f - i * RowStep), new Vector2(DollWidth, RowStep - 2f), () => ChooseRow(row));
+                WithTip(_bag[i].Button, () => TellBagItem(row));
             }
 
             _bagEmpty = _kit.Label(bag, 20, TextAnchor.UpperCenter, true);
@@ -130,6 +135,7 @@ namespace DungeonCrawlers.Game
             UiKit.Place(_bagEmpty.rectTransform, TopLeft, new Vector2(SmithLeft + 10f, DollTop - 100f), new Vector2(DollWidth - 20f, 200f));
             _mystery = SmallButton(bag, TopLeft, "", new Vector2(SmithLeft, DollTop - SmithHeight + ButtonHeight), new Vector2(DollWidth, ButtonHeight), BuyMystery);
             _mystery.GetComponentInChildren<Text>().fontSize = 20;
+            WithTip(_mystery, () => $"Buys a random item for this place that {Profile.NameOf(_chosen)} can wear. It is at least magic, of level {_profile.SmithLevel}, and with luck better. You see what it is afterwards.");
 
             _itemPanel = _kit.Frame(body, "Item", _kit.Ui.Panel);
             Transform panel = _itemPanel.transform;
@@ -146,15 +152,17 @@ namespace DungeonCrawlers.Game
             {
                 int index = i;
                 _bonuses[i] = ItemAction(panel, 0, i, 1, () => ChooseBonus(index));
+                WithTip(_bonuses[i], () => TellBonus(index));
                 _bonusLabels[i] = _bonuses[i].GetComponentInChildren<Text>();
                 _bonusLabels[i].horizontalOverflow = HorizontalWrapMode.Wrap;
             }
 
             _itemPower = ItemLine(panel, 17, -146f, 56f);
             _itemPower.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _wear = ItemAction(panel, 1, 0, 1, WearOrTakeOff);
-            _sell = ItemAction(panel, 1, 1, 1, SellItem);
-            _disenchant = ItemAction(panel, 1, 2, 1, DisenchantItem);
+            _wear = WithTip(ItemAction(panel, 1, 0, 1, WearOrTakeOff), TellWear);
+            _sell = WithTip(ItemAction(panel, 1, 1, 1, SellItem), "Sells the item for gold. There is no way to get it back. Rare and better ones ask first.");
+            _disenchant = WithTip(ItemAction(panel, 1, 2, 1, DisenchantItem), () => ShownItem?.Kind.IsUnique == true ? "There is only one of these, so it can't be destroyed."
+                : "Destroys the item for essence, which pays for better levels and new bonuses." + (ShownItem?.ItemSet == null ? "" : $" A set piece also leaves a relic shard, and {Profile.ShardsForPiece} shards make a missing piece."));
             _lock = ItemAction(panel, 2, 0, 1, () =>
             {
                 Item item = ShownItem;
@@ -162,7 +170,9 @@ namespace DungeonCrawlers.Game
                 item.IsLocked = !item.IsLocked;
                 Work(true);
             });
+            WithTip(_lock, "A locked item is never sold or disenchanted, and it is left alone when heroes get dressed. Press again to unlock it.");
             _improve = ItemAction(panel, 2, 1, 2, () => Work(_bonus < 0 ? _profile.Reforge(ShownItem) : _profile.Reroll(ShownItem, _bonus, _chosen)));
+            WithTip(_improve, TellImprove);
         }
 
         private Text ItemLine(Transform panel, int size, float y, float height)
@@ -201,6 +211,7 @@ namespace DungeonCrawlers.Game
             Image frame = ChosenFrame(body, slot + " frame");
             UiKit.Place(frame.rectTransform, TopLeft, new Vector2(SmithLeft + x, DollTop - row * SquareStep), Vector2.one * SquareSize);
             Button button = _kit.MenuButton(frame.transform, Centre, Vector2.zero, Vector2.one * (SquareSize - 4f), () => ChooseSlot(slot));
+            WithTip(button, () => TellSquare(slot));
             var square = new WornSquare
             {
                 Button = button,
@@ -300,6 +311,7 @@ namespace DungeonCrawlers.Game
             _item = null;
             _bonus = -1;
             _bagPage = 0;
+            _trinket = null;
             _selling = null;
         }
 
@@ -465,8 +477,7 @@ namespace DungeonCrawlers.Game
             _itemMain.text = string.Join("\n", lines);
             // A fifth line only fits when they move together.
             _itemMain.lineSpacing = lines.Length > 4 ? 0.88f : 1f;
-            _itemPower.text = item?.LegendaryPower?.Description
-                ?? (item?.Kind.IsUnique == true ? "It feels heavier near other rings." : item?.ItemSet == null ? "" : $"{item.ItemSet.Name}, {Profile.PiecesWorn(_chosen, item.ItemSet)} of {ItemSet.FullCount} worn{SetNote(item.ItemSet)}. The Sets page tells what it does.");
+            _itemPower.text = item == null ? "" : PowerOf(item);
             _itemPower.color = ItemInfo.ColorOf(item?.Quality ?? Rarity.Common);
             if (item == null || _bonus >= item.Affixes.Count) _bonus = -1;
             for (int i = 0; i < _bonuses.Length; i++)
@@ -495,6 +506,10 @@ namespace DungeonCrawlers.Game
                 SetAction(_improve, $"Reforge to level {_profile.SmithLevel}\n{_profile.ReforgePrice(item):N0} gold, {_profile.ReforgeEssence(item):N0} essence", _profile.CanReforge(item) ? UiKit.Gold : CannotAfford);
             else SetAction(_improve, item.Kind.IsUnique ? "Never changes" : "Best level for now" + hint, UiKit.Muted);
         }
+
+        /// <summary>What an item does beyond its bonuses, or nothing.</summary>
+        private string PowerOf(Item item) => item.LegendaryPower?.Description
+            ?? (item.Kind.IsUnique ? "It feels heavier near other rings." : item.ItemSet == null ? "" : $"{item.ItemSet.Name}, {Profile.PiecesWorn(_chosen, item.ItemSet)} of {ItemSet.FullCount} worn{SetNote(item.ItemSet)}. The Sets page tells what it does.");
 
         /// <summary>Pieces for a prestige class the hero has given up do nothing together.</summary>
         private string SetNote(ItemSet set) => _profile.SetsOf(_chosen).Contains(set) ? "" : $", for a {set.Owner} only";

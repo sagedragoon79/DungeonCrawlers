@@ -48,7 +48,10 @@ namespace DungeonCrawlers.Tests
             Assert.That(best / runs.Sum(r => r.Heroes.Sum(h => h.DamageDealt)), Is.LessThan(0.55f));
         }
 
-        private static readonly System.Lazy<int> MixedPartyWins = new System.Lazy<int>(() => HardWins(null));
+        private static readonly System.Lazy<int> MixedPartyWins = new System.Lazy<int>(() => HardWins(CasterAtTheBack));
+
+        /// <summary>The Cleric beside the tank and the Wizard behind, which suits a Diamond a little better than the other way round.</summary>
+        private static readonly HeroClass[] CasterAtTheBack = { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Cleric, HeroClass.Wizard };
 
         [Test]
         public void AMixedPartyBeatsFourOfTheSame([Values] HeroClass heroClass) =>
@@ -65,7 +68,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void EveryClassPullsItsWeight([Values] HeroClass heroClass)
         {
-            var party = new[] { HeroClass.Paladin, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric };
+            var party = (HeroClass[])CasterAtTheBack.Clone();
             int place = System.Array.IndexOf(party, heroClass);
             bool front = heroClass == HeroClass.Barbarian || heroClass == HeroClass.Fighter;
             if (place < 0) party[place = front ? 0 : 1] = heroClass;

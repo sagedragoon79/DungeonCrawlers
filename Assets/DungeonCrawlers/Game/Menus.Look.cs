@@ -106,6 +106,7 @@ namespace DungeonCrawlers.Game
         private Text AddHeader(GameObject room)
         {
             BackButton(room, () => Show(_townScreen, _places[0].Button));
+            AddTipHint(room);
             return AddPurse(room);
         }
 

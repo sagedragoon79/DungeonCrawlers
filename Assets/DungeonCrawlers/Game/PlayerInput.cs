@@ -36,6 +36,13 @@ namespace DungeonCrawlers.Game
         public bool PausePressed { get; private set; }
         public bool BackPressed { get; private set; }
 
+        /// <summary>Asks what the highlighted button of a menu does.</summary>
+        public bool ExplainPressed { get; private set; }
+
+        /// <summary>A finger or the mouse has just come down somewhere.</summary>
+        public bool PointerPressed { get; private set; }
+        public bool HasGamepad => Gamepad.current != null;
+
         /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
         public bool StickVisible => _pointer != NoPointer;
         public Vector2 StickCentre => _stick.Centre.ToUnity();
@@ -69,6 +76,8 @@ namespace DungeonCrawlers.Game
             // The back button or gesture of an Android phone arrives as Escape.
             bool escape = Pressed(keys, Key.Escape);
             PausePressed = escape || Pressed(pad, GamepadButton.Start);
+            ExplainPressed = Pressed(pad, GamepadButton.North) || Pressed(keys, Key.I);
+            PointerPressed = Pointer.current?.press.wasPressedThisFrame == true;
             BackPressed = escape || Pressed(pad, GamepadButton.East);
         }
 

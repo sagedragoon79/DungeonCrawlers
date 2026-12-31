@@ -33,6 +33,9 @@ namespace DungeonCrawlers.Game
         public GameArt Art { get; }
         public UiArt Ui { get; } = new UiArt();
 
+        /// <summary>Whether the press that just ended was only there to read an explanation.</summary>
+        public Func<bool> IsHeld { get; set; }
+
         /// <summary>Any button was used. Comes after whatever the button does.</summary>
         public event Action Pressed;
 
@@ -214,6 +217,7 @@ namespace DungeonCrawlers.Game
             button.transition = Selectable.Transition.SpriteSwap;
             button.onClick.AddListener(() =>
             {
+                if (IsHeld?.Invoke() == true) return;
                 onClick();
                 Pressed?.Invoke();
             });

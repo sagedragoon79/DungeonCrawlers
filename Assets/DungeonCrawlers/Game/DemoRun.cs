@@ -185,6 +185,12 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(2);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("Trinkets");
+                game.Menus.ShowTrinket(Trinket.All[(int)TrinketKind.FirewalkerAnklet]);
+                yield return new WaitForSecondsRealtime(0.5f);
+                game.Menus.ToggleTip();
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Capture("Tip");
+                game.Menus.HideTip();
                 game.Menus.ShowSmithPage(3);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("ClassSet");

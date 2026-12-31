@@ -174,6 +174,9 @@ namespace DungeonCrawlers.Sim
             for (int i = 0; i < GemCount; i++) _gems[i].PreviousPosition = _gems[i].Position;
         }
 
+        /// <summary>The way the party went last, 1 long.</summary>
+        private Vector2 _walk = Vector2.UnitX;
+
         private void MoveParty(Vector2 move)
         {
             if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
@@ -185,6 +188,7 @@ namespace DungeonCrawlers.Sim
             // Walking straight at a pillar would otherwise stop the party until the player steers around it.
             Vector2 around = AroundPillars(PartyPosition, move, 1f);
             if (around != move) move = around * move.Length();
+            if (_isWalking) _walk = Vector2.Normalize(move);
             PartyPosition = ClampToRoom(PartyPosition + (Slide(move * speed) + PullOfBoss() + FlowUnder(PartyPosition)) * StepSeconds, 1f);
             _trail.Record(PartyPosition);
 
@@ -240,8 +244,10 @@ namespace DungeonCrawlers.Sim
                 }
 
                 Heal(hero, (PartyRegeneration + hero.Stats.MaxHealth * (hero.Stats.Renewal + _neckRenewal + TrinketBonus(i, TrinketKind.FieldSatchel))) * StepSeconds);
-                Vector2 target = ClampToRoom(SlotPosition(i), Config.HeroRadius);
-                float step = Config.HeroSpeed * StepSeconds;
+                Vector2 place = SlotPosition(i);
+                bool sprints = Sprints(i, place, out Vector2 ahead);
+                Vector2 target = ClampToRoom(sprints ? ahead : place, Config.HeroRadius);
+                float step = Config.HeroSpeed * (sprints ? Config.SprintSpeed : 1f) * StepSeconds;
                 if (Map != null && !Map.Fits(hero.Position, target, Config.HeroRadius * 0.5f))
                 {
                     // Left behind around a corner.

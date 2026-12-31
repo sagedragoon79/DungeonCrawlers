@@ -85,9 +85,9 @@ namespace DungeonCrawlers.Game
             Ribbon(_pauseScreen, "Paused", -64f);
             _pauseDetails = Heading(_pauseScreen, 28, -132f);
             _resume = TextButton(_pauseScreen.transform, "Resume", new Vector2(0f, 396f), 400f, () => ResumeClicked?.Invoke(), _kit.Ui.Primary);
-            TextButton(_pauseScreen.transform, "Techniques", new Vector2(-420f, 292f), 270f,
-                () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause), null, "Link");
-            TextButton(_pauseScreen.transform, "Party traits", new Vector2(-140f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause), null, "Gem");
+            WithTip(TextButton(_pauseScreen.transform, "Techniques", new Vector2(-420f, 292f), 270f,
+                () => ShowTechniques(Array.ConvertAll(_pausedRun.Heroes, h => h.Class), _pausedRun, OpenPause), null, "Link"), "Attacks that two heroes do together, and how far this party is with learning them.");
+            WithTip(TextButton(_pauseScreen.transform, "Party traits", new Vector2(-140f, 292f), 270f, () => ShowTraits(_pausedRun.Traits, OpenPause), null, "Gem"), "The bonuses this party has for its mix of classes and races.");
             TextButton(_pauseScreen.transform, "Quests", new Vector2(140f, 292f), 270f, () => ShowQuests(_pausedRun, OpenPause), null, "Scroll");
             TextButton(_pauseScreen.transform, "Sound", new Vector2(420f, 292f), 270f, () => ShowMusic(OpenPause), null, "Sound");
             TextButton(_pauseScreen.transform, "Leave the run", new Vector2(0f, 188f), 400f,

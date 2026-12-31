@@ -47,7 +47,7 @@ namespace DungeonCrawlers.Tests
             Assert.That(Get(RuneKind.Bone).Describe(1), Is.EqualTo("Every 6s an attack bursts into bone shards, next 4.5s"));
         }
 
-        [TestCase(Formation.Diamond, new[] { PartyPlace.Front, PartyPlace.Middle, PartyPlace.Back, PartyPlace.Middle })]
+        [TestCase(Formation.Diamond, new[] { PartyPlace.Front, PartyPlace.Middle, PartyPlace.Middle, PartyPlace.Back })]
         [TestCase(Formation.Square, new[] { PartyPlace.Front, PartyPlace.Back, PartyPlace.Back, PartyPlace.Front })]
         [TestCase(Formation.Snake, new[] { PartyPlace.Front, PartyPlace.Middle, PartyPlace.Middle, PartyPlace.Back })]
         public void EveryFormationHasItsPlaces(Formation formation, PartyPlace[] places)
@@ -81,10 +81,10 @@ namespace DungeonCrawlers.Tests
             sim.Formation = Formation.Snake;
             Assert.That(Enumerable.Range(0, 4).Select(sim.TrinketWorks), Is.EqualTo(new[] { false, false, false, true }));
             Assert.That(Get(TrinketKind.RearguardCloak).WorksIn(config, Formation.Snake, 3));
-            Assert.That(Get(TrinketKind.RearguardCloak).WorksIn(config, Formation.Diamond, 2), Is.False);
+            Assert.That(Get(TrinketKind.RearguardCloak).WorksIn(config, Formation.Diamond, 3), Is.False);
         }
 
-        /// <summary>Health regained in a second by a Wizard on the side of a Snake, and at the back of a Diamond.</summary>
+        /// <summary>Health regained in a second by a Wizard on the side of a Diamond, and at the back of a Square.</summary>
         [Test]
         public void ASatchelHealsOnlyInTheMiddle()
         {
@@ -100,8 +100,8 @@ namespace DungeonCrawlers.Tests
                 return sim.Heroes[2].Health - 10f;
             }
 
-            Assert.That(Regained(Formation.Snake), Is.EqualTo(Numbers.Wizard.MaxHealth * 0.012f).Within(0.01f));
-            Assert.That(Regained(Formation.Diamond), Is.Zero);
+            Assert.That(Regained(Formation.Diamond), Is.EqualTo(Numbers.Wizard.MaxHealth * 0.012f).Within(0.01f));
+            Assert.That(Regained(Formation.Square), Is.Zero);
         }
 
         [Test]
@@ -109,12 +109,12 @@ namespace DungeonCrawlers.Tests
         {
             SimConfig config = Quiet();
             HeroSetup[] party = Setups(config, Party);
-            party[2].Trinket = Get(TrinketKind.SageLantern);
-            party[2].TrinketRank = 1;
+            party[3].Trinket = Get(TrinketKind.SageLantern);
+            party[3].TrinketRank = 1;
             var sim = new CombatSim(config, 1, party);
             sim.Heroes[2].SignatureWait = sim.Heroes[3].SignatureWait = 10f;
             for (int i = 0; i < 60; i++) sim.Step(Vector2.Zero);
-            Assert.That(10f - sim.Heroes[2].SignatureWait, Is.EqualTo((10f - sim.Heroes[3].SignatureWait) * 1.15f).Within(0.01f));
+            Assert.That(10f - sim.Heroes[3].SignatureWait, Is.EqualTo((10f - sim.Heroes[2].SignatureWait) * 1.15f).Within(0.01f));
         }
 
         [Test]
@@ -143,6 +143,59 @@ namespace DungeonCrawlers.Tests
             Assert.That(Blocked(Formation.Diamond, -1), Is.Zero);
             Assert.That(Blocked(Formation.Diamond, 0), Is.Positive);
             Assert.That(Blocked(Formation.Diamond, 2), Is.Zero);
+        }
+
+        /// <summary>
+        /// Health the last hero of a Diamond loses to eruptions right under the party. The first hero always gets out in time.
+        /// </summary>
+        private static float LostToEruptions(bool wears, Vector2 move)
+        {
+            SimConfig config = Quiet();
+            config.EnemyDamageScale = 1f;
+            config.EruptionSeconds = 3f;
+            config.EruptionSpread = 0f;
+            config.EruptionRadius = 1.5f;
+            config.EruptionWarningSeconds = 0.5f;
+            config.IsOneRoom = true;
+            HeroSetup[] party = Setups(config, HeroClass.Ranger, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Rogue);
+            if (wears) (party[3].Trinket, party[3].TrinketRank) = (Get(TrinketKind.FirewalkerAnklet), 1);
+            var sim = new CombatSim(config, 1, party);
+            float lost = 0f;
+            for (int i = 0; i < 390; i++)
+            {
+                float before = sim.Heroes[3].Health;
+                // Back and forth, so the walls don't matter.
+                sim.Step(i / 60 % 2 == 0 ? move : -move);
+                lost += MathF.Max(0f, before - sim.Heroes[3].Health);
+            }
+
+            Assert.That(sim.Heroes[0].Health, move == Vector2.Zero ? Is.LessThan(sim.Heroes[0].Stats.MaxHealth) : Is.EqualTo(sim.Heroes[0].Stats.MaxHealth));
+            return lost;
+        }
+
+        [Test]
+        public void AnAnkletGetsTheLastHeroOffDangerousGround()
+        {
+            Assert.That(LostToEruptions(false, Vector2.UnitX), Is.Positive);
+            Assert.That(LostToEruptions(true, Vector2.UnitX), Is.Zero);
+        }
+
+        [Test]
+        public void AnAnkletSoftensDangerousGroundForAHeroWhoStays()
+        {
+            float plain = LostToEruptions(false, Vector2.Zero), softened = LostToEruptions(true, Vector2.Zero);
+            Assert.That(softened, Is.EqualTo(plain * 0.75f).Within(0.01f));
+        }
+
+        [Test]
+        public void TheLastHeroStandsOppositeTheFirst()
+        {
+            var sim = new CombatSim(Quiet(), 1, Party) { Formation = Formation.Diamond };
+            for (int i = 0; i < 60; i++) sim.Step(Vector2.Zero);
+            Vector2 middle = (sim.Heroes[0].Position + sim.Heroes[3].Position) / 2f;
+            Assert.That(Vector2.Distance(middle, sim.PartyPosition), Is.LessThan(0.01f));
+            foreach (Trinket trinket in Trinket.All.Where(t => t.Place == PartyPlace.Back && t.Only == null))
+                Assert.That(trinket.WorksIn(Numbers, Formation.Diamond, 3), trinket.Name);
         }
 
         /// <summary>Plays until a rune of one hero goes off, and returns the run just after.</summary>
@@ -322,17 +375,17 @@ namespace DungeonCrawlers.Tests
         }
 
         [Test, Explicit("Prints how much runes and trinkets change a run, to keep them equally useful.")]
-        public void EquipmentReport([Range(0, 15)] int number)
+        public void EquipmentReport([Range(0, 16)] int number)
         {
             const int runs = 100;
             string name = "None";
             var trinkets = new Trinket[4];
             var runes = Array.Empty<(Rune, int)>();
             int rank = 1;
-            if (number >= 1 && number <= 6)
+            if (number >= 1 && number <= 6 || number == 16)
             {
                 // At its highest rank for everyone who can use it.
-                Trinket trinket = Trinket.All[number - 1];
+                Trinket trinket = Trinket.All[number == 16 ? 6 : number - 1];
                 rank = Trinket.MaxRank;
                 name = trinket.Name;
                 Formation best = trinket.Only ?? Formation.Diamond;
@@ -349,7 +402,7 @@ namespace DungeonCrawlers.Tests
                 bool full = number == 14;
                 rank = full ? Trinket.MaxRank : 1;
                 name = full ? "Everything" : "First trinkets and one rune each";
-                trinkets = new[] { TrinketKind.VanguardBanner, TrinketKind.FlankerSpurs, TrinketKind.SageLantern, TrinketKind.FieldSatchel }.Select(Get).ToArray();
+                trinkets = new[] { TrinketKind.VanguardBanner, TrinketKind.FlankerSpurs, TrinketKind.FieldSatchel, TrinketKind.SageLantern }.Select(Get).ToArray();
                 runes = full ? new[] { (Get(RuneKind.Bone), 3), (Get(RuneKind.Embers), 3), (Get(RuneKind.Leeches), 3) } : new[] { (Get(RuneKind.Bone), 1) };
             }
 

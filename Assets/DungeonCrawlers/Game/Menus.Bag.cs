@@ -32,6 +32,11 @@ namespace DungeonCrawlers.Game
                 _profile.TidiesUp = !_profile.TidiesUp;
                 Work(true);
             });
+            WithTip(_wearBest.Button, "Goes through the four heroes of the party and puts on whatever is better than what they wear. Locked items stay on. What is new gets bound to its hero.");
+            WithTip(_leaning.Button, "Decides what the green and red numbers in the bag count, and what \"Dress\" picks. Goes through everything, damage, helping others and toughness.");
+            WithTip(_sellRest.Button, "Sells what is worse than what your heroes have, those at home included. The first press only asks.");
+            WithTip(_disenchantRest.Button, "Destroys what is worse than what your heroes have, for essence instead of gold. The first press only asks.");
+            WithTip(_tidyUp.Button, "While this is on, the bag clears itself after each run. Rare and better items always stay.");
         }
 
         private Row AddBagRow(Transform body, int index, Action onClick) =>

@@ -18,6 +18,7 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | Auto-cast for one hero | Small Auto button | Left shoulder and their ability button | Shift and 1, 2, 3, 4 |
 | Auto-cast for everyone | Auto-cast button | Left shoulder | C |
 | Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
+| What a menu button does | Press and hold it | Y | Point at it with the mouse, or I |
 | Pause | Pause button, or the phone's back button | Start | Escape |
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
 | Stress test (200 enemies) | Button at the top right | Select | F |
@@ -465,8 +466,9 @@ A hero wears one trinket, which only works while they stand in the right place. 
 | Field Satchel | In the middle | Regains 0.4 to 1.2% health a second |
 | Sage's Lantern | At the back | 15 to 35% faster ability recharge |
 | Rearguard Cloak | Last in a Snake | 15 to 35% more critical hits |
+| Firewalker's Anklet | At the back | Sprints off dangerous ground, which hurts 25 to 55% less |
 
-A Diamond has one hero in front, two in the middle and one at the back. A Square has two in front and two at the back. A Snake has a first, two in the middle and a last.
+A Diamond has the first hero in front, the last at the back and the other two in the middle. A Square has two in front and two at the back. A Snake has a first, two in the middle and a last.
 
 Progress is saved in Unity's persistent data folder: `profile.json` is the first save, `profile-2.json` and `profile-3.json` are the others, and each has a backup that ends in `.old`. Deleting a save in the game removes its files. Runs that used the stress test earn nothing.
 

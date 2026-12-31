@@ -133,12 +133,41 @@ namespace DungeonCrawlers.Sim
                     hazard.NextTick += PoolTickSeconds;
                     for (int h = 0; h < PartySize; h++)
                         if (Vector2.Distance(Heroes[h].Position, hazard.Position) <= hazard.Radius) 
-                            HurtHero(h, hazard.Damage * (hazard.Type == HazardType.Pool ? PoolDamageTaken(Heroes[h]) : 1f), hazard.Source, hazard.Kind);
+                            HurtHero(h, hazard.Damage * GroundDamageTaken(h) * (hazard.Type == HazardType.Pool ? PoolDamageTaken(Heroes[h]) : 1f), hazard.Source, hazard.Kind);
                 }
 
                 hazard.Life -= StepSeconds;
                 if (hazard.Life <= 0f) _hazards[i] = _hazards[--_hazardCount];
             }
+        }
+
+        private float GroundDamageTaken(int heroIndex) =>
+            MathF.Max(Config.LeastGroundDamage, 1f - TrinketBonus(heroIndex, TrinketKind.FirewalkerAnklet));
+
+        /// <summary>On a pool, or where something is about to land.</summary>
+        private bool IsDangerous(Vector2 position)
+        {
+            foreach (Hazard hazard in Hazards)
+                if (Vector2.Distance(position, hazard.Position) <= hazard.Radius + 0.1f) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// With the right trinket, the last hero gets out of an area as soon as the first: they run ahead of their place while
+        /// the party walks, and don't fall back as long as that place is still dangerous.
+        /// </summary>
+        private bool Sprints(int heroIndex, Vector2 place, out Vector2 ahead)
+        {
+            Hero hero = Heroes[heroIndex];
+            ahead = place;
+            if (!_isWalking || _hazardCount == 0) return false;
+            if (hero.Trinket?.Kind != TrinketKind.FirewalkerAnklet && hero.SecondTrinket?.Kind != TrinketKind.FirewalkerAnklet) return false;
+            if (TrinketBonus(heroIndex, TrinketKind.FirewalkerAnklet) <= 0f) return false;
+            bool isBurning = IsDangerous(hero.Position);
+            if (!isBurning && !IsDangerous(place)) return false;
+            ahead = place + _walk * Config.SprintLead;
+            // Out of one danger is no reason to run into another.
+            return isBurning || !IsDangerous(ahead);
         }
 
         private void EruptAtRandom()

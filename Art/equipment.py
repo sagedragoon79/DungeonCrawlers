@@ -36,7 +36,10 @@ def lantern():
 def cloak():
     s=S(); s.poly([(11,4),(20,4),(25,12),(28,29),(20,27),(15.5,30),(10,27),(3,29),(6,12)],'violet'); s.poly([(15,9),(17,9),(19,27),(15.5,29),(12,27)],'night',edge=False)
     s.ell(15.5,8,5.5,5.5,'violet'); s.ell(15.5,9,3,3.6,(25,)*4,edge=False); s.rows(14,[(14,17)]*3,'gold'); s.px(8,(15,15),(16,15)); return s.done()
+def anklet():
+    s=S(); s.line([(5,14),(8,19),(15.5,21),(23,19),(26,14)],'gold',4); s.line([(6,12),(10,9),(15.5,8),(21,9),(25,12)],'gold',3)
+    s.poly([(16,13),(21,19),(22,24),(19,29),(13,29),(10,24),(11,20),(13,22),(14,17)],(8,9,10,11)); s.poly([(16,21),(18,24),(18,27),(16,28.5),(14,27),(14,24)],(11,)*4,edge=False); return s.done()
 
 # Named as in RuneKind and TrinketKind.
 RUNES=dict(Bone=bone,Webs=webs,Embers=embers,Leeches=leeches,Echoes=echoes,Reaping=reaping)
-TRINKETS=dict(VanguardBanner=banner,DuelistGauntlet=gauntlet,FlankerSpurs=spurs,FieldSatchel=satchel,SageLantern=lantern,RearguardCloak=cloak)
+TRINKETS=dict(VanguardBanner=banner,DuelistGauntlet=gauntlet,FlankerSpurs=spurs,FieldSatchel=satchel,SageLantern=lantern,RearguardCloak=cloak,FirewalkerAnklet=anklet)

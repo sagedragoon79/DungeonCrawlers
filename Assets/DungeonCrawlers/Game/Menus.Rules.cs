@@ -68,7 +68,7 @@ namespace DungeonCrawlers.Game
                 _omens[i] = AddRuleCard(_fortuneScreen, i, 370f, 23, () => Try(_profile.SwitchOmen(_profile.Omens.ElementAt(index))));
             }
 
-            _newOmens = TextButton(_fortuneScreen.transform, "", new Vector2(0f, 56f), 520f, () => Try(_profile.BuyNewOmens()))
+            _newOmens = WithTip(TextButton(_fortuneScreen.transform, "", new Vector2(0f, 56f), 520f, () => Try(_profile.BuyNewOmens())), "Pays to replace all three omens, the one you have taken as well.")
                 .GetComponentInChildren<Text>();
 
             _templeScreen = Room("Temple screen", "Temple");

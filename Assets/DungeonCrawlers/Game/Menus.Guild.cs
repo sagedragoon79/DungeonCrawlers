@@ -35,6 +35,7 @@ namespace DungeonCrawlers.Game
                 int page = i;
                 Button tab = SmallButton(_guildScreen.transform, Top, GuildPages[i], new Vector2((i - 0.5f) * 432f, -96f),
                     new Vector2(428f, 44f), () => ShowGuildPage(page));
+                WithTip(tab, i == 0 ? "Improvements that help every party in every run." : "Great works cost a lot of gold and change more than numbers.");
                 _guildTabs[i] = tab.GetComponentInChildren<Text>();
                 _guildDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-20f, 0f));
                 RectTransform body = _kit.Box(_guildScreen.transform, GuildPages[i], Color.clear).rectTransform;
@@ -60,6 +61,7 @@ namespace DungeonCrawlers.Game
             var size = new Vector2(860f, 118f);
             Row row = AddRow(_guildBodies[page].transform, Vector2.zero, size, 30, 22, buy);
             UiKit.Place((RectTransform)row.Button.transform, Top, new Vector2(0f, -154f - index * 134f), size);
+            WithTip(row.Button, page == 0 ? "Buys the next rank. It lasts for good and helps every hero, new ones too." : "Pays for the next step of this work. It lasts for good.");
             return row;
         }
 

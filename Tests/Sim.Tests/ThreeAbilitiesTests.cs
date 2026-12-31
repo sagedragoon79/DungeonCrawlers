@@ -65,12 +65,13 @@ namespace DungeonCrawlers.Tests
         public void NobodyLeapsOffTheScreen()
         {
             int leaps = 0;
+            foreach (int seed in Enumerable.Range(1, 4))
             foreach (string id in new[] { "juggernaut", "blood-reaver", "dragoon" })
             {
                 PrestigeClass prestige = PrestigeClass.Find(id);
                 var config = new SimConfig();
                 prestige.ApplyTo(config.StatsFor(prestige.Class));
-                var sim = new CombatSim(config, 1, new[] { prestige.Class, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric }) { AutoCast = true };
+                var sim = new CombatSim(config, seed, new[] { prestige.Class, HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric }) { AutoCast = true };
                 while (!sim.IsOver && sim.Time < 60f)
                 {
                     if (sim.IsChoosing) sim.Choose(0);

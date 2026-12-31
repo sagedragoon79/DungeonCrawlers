@@ -333,6 +333,9 @@ namespace DungeonCrawlers.Game
 
         private void ReadMenuButtons()
         {
+            _hud.Menus.HasGamepad = _input.HasGamepad;
+            if (_input.ExplainPressed) _hud.Menus.ToggleTip();
+            if (_input.PointerPressed) _hud.Menus.HideTip();
             if (InRun && !_paused && !_celebrating)
             {
                 if (_input.PausePressed) Pause();

@@ -21,7 +21,8 @@ namespace DungeonCrawlers.Sim
         FlankerSpurs,
         FieldSatchel,
         SageLantern,
-        RearguardCloak
+        RearguardCloak,
+        FirewalkerAnklet
     }
 
     /// <summary>Gear that only works while its hero stands in the right place. A hero can own many and wears one.</summary>
@@ -86,7 +87,8 @@ namespace DungeonCrawlers.Sim
             new Trinket(TrinketKind.FlankerSpurs, "flanker-spurs", "Flanker's Spurs", PartyPlace.Middle, "{0}% faster attacks", 8f, 3f),
             new Trinket(TrinketKind.FieldSatchel, "field-satchel", "Field Satchel", PartyPlace.Middle, "regains {0}% health a second", 0.4f, 0.2f),
             new Trinket(TrinketKind.SageLantern, "sage-lantern", "Sage's Lantern", PartyPlace.Back, "{0}% faster ability recharge", 15f, 5f),
-            new Trinket(TrinketKind.RearguardCloak, "rearguard-cloak", "Rearguard Cloak", PartyPlace.Back, "{0}% more critical hits", 15f, 5f, Formation.Snake)
+            new Trinket(TrinketKind.RearguardCloak, "rearguard-cloak", "Rearguard Cloak", PartyPlace.Back, "{0}% more critical hits", 15f, 5f, Formation.Snake),
+            new Trinket(TrinketKind.FirewalkerAnklet, "firewalker-anklet", "Firewalker's Anklet", PartyPlace.Back, "sprints off dangerous ground, which hurts {0}% less", 25f, 7.5f)
         };
 
         /// <returns>Null for an empty or unknown id.</returns>
@@ -95,6 +97,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>Whether it works for the hero in one of the four slots while everyone stands.</summary>
         public bool WorksIn(SimConfig config, Formation formation, int slot) =>
             (Only == null || Only == formation) && Place == PlaceOf(config, formation, slot, CombatSim.PartySize);
+
+        /// <summary>Where one of the four slots is while everyone stands.</summary>
+        public static PartyPlace PlaceOf(SimConfig config, Formation formation, int slot) => PlaceOf(config, formation, slot, CombatSim.PartySize);
 
         /// <param name="slot">The hero's slot, or for a Snake the place in line.</param>
         /// <param name="inLine">How many heroes walk in a Snake.</param>
