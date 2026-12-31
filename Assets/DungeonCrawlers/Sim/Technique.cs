@@ -198,7 +198,7 @@ namespace DungeonCrawlers.Sim
 
             new Technique(TechniqueKind.Sunlance, TechniqueShape.Ricochet, "Sunlance", "A lance of light pierces enemies and ricochets off walls, stronger with every bounce.",
                 Half(HeroClass.Paladin, "Long Reach"), Half(HeroClass.Ranger, "Sharp Arrows"))
-            { Cooldown = 6f, Beats = 6, BeatSeconds = 0.2f, Reach = 6.5f, Radius = 0.7f, Damage = 32f, Growth = 0.15f },
+            { Cooldown = 6f, Beats = 6, BeatSeconds = 0.2f, Reach = 6.5f, Radius = 0.7f, Damage = 29f, Growth = 0.15f },
 
             new Technique(TechniqueKind.BlessedBarrage, TechniqueShape.Field, "Blessed Barrage", "Holy arrows rain all around the party and mark enemies to take 30% more damage.",
                 Half(HeroClass.Cleric, "Wide Grace"), Half(HeroClass.Ranger, "Quick Draw"))
@@ -262,7 +262,7 @@ namespace DungeonCrawlers.Sim
 
             new Technique(TechniqueKind.RicochetShield, TechniqueShape.Ricochet, "Ricochet Shield", "A thrown shield bashes through enemies and ricochets off walls, harder with every bounce.",
                 Half(HeroClass.Fighter, "War Cry"), Half(HeroClass.Paladin, "Challenge"))
-            { Cooldown = 6f, Beats = 9, BeatSeconds = 0.18f, Reach = 6.5f, Radius = 0.7f, Damage = 37f, Growth = 0.15f, Push = 0.7f },
+            { Cooldown = 6f, Beats = 9, BeatSeconds = 0.18f, Reach = 6.5f, Radius = 0.7f, Damage = 32f, Growth = 0.15f, Push = 0.7f },
 
             new Technique(TechniqueKind.BattleHymn, TechniqueShape.Wave, "Battle Hymn", "Three waves of song slow enemies, and every blow heals the party.",
                 Half(HeroClass.Paladin, "Challenge"), Half(HeroClass.Bard, "Showstopper"))
@@ -270,7 +270,7 @@ namespace DungeonCrawlers.Sim
 
             new Technique(TechniqueKind.Crossfire, TechniqueShape.Ricochet, "Crossfire", "Arrows and daggers fly through enemies and ricochet off walls, harder with every bounce.",
                 Half(HeroClass.Ranger, "Sharp Arrows"), Half(HeroClass.Rogue, "Weak Spots"))
-            { Cooldown = 6f, Beats = 8, BeatSeconds = 0.16f, Reach = 6.5f, Radius = 0.35f, Damage = 21f, Growth = 0.12f, Shots = 3 },
+            { Cooldown = 6f, Beats = 8, BeatSeconds = 0.16f, Reach = 6.5f, Radius = 0.35f, Damage = 17f, Growth = 0.12f, Shots = 3 },
 
             new Technique(TechniqueKind.FalconDive, TechniqueShape.Rain, "Falcon Dive", "A flock of falcons dives at enemies all around and slows them.",
                 Half(HeroClass.Druid, "Fast Growth"), Half(HeroClass.Ranger, "Arrow Storm"))

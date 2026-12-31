@@ -157,7 +157,7 @@ namespace DungeonCrawlers.Tests
         [TestCaseSource(nameof(Ricochets))]
         public void ARicochetTurnsAtWallsMostlyLikeLightInAMirror(TechniqueKind kind)
         {
-            int shots = Get(kind).Shots, turns = 0, atWalls = 0, mirrored = 0;
+            int shots = Get(kind).Shots, turns = 0, atWalls = 0, mirrored = 0, sliding = 0;
             for (int seed = 1; seed <= 6; seed++)
             {
                 CombatSim sim = InDungeon(kind, seed, 25);
@@ -169,13 +169,17 @@ namespace DungeonCrawlers.Tests
                     Vector2 at = flights[i].From;
                     bool stopsX = !IsFloor(sim, at + new Vector2(way.X * 0.2f, 0f)), stopsY = !IsFloor(sim, at + new Vector2(0f, way.Y * 0.2f));
                     turns++;
+                    // Halfway along, it is clear of the wall it left.
+                    Vector2 middle = (at + flights[i].To) * 0.5f, side = new Vector2(-next.Y, next.X) * 0.4f;
+                    if (!IsFloor(sim, middle + side) || !IsFloor(sim, middle - side)) sliding++;
                     if (!IsFloor(sim, at + way * 0.2f)) atWalls++;
                     var mirror = new Vector2(stopsX || !stopsY ? -way.X : way.X, stopsY || !stopsX ? -way.Y : way.Y);
                     if (Vector2.Dot(mirror, next) > 0.75f) mirrored++;
                 }
             }
 
-            TestContext.Out.WriteLine($"{kind}: {turns} turns, {atWalls} at walls, {mirrored} mirrored");
+            TestContext.Out.WriteLine($"{kind}: {turns} turns, {atWalls} at walls, {mirrored} mirrored, {sliding} sliding");
+            Assert.That(sliding, Is.LessThanOrEqualTo(turns * 0.1f));
             // Some only graze a wall.
             Assert.That(atWalls, Is.GreaterThan(turns * 0.9f));
             // It only turns another way when it would hit nobody.
