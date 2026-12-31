@@ -312,7 +312,7 @@ Every two classes have one together, so any four different classes can learn six
 
 ## Music
 
-The Sound button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. With all genres mixed, a boss song of the genre that is playing goes first, and otherwise one of any genre. The volume goes down to off. The game remembers the genre and the volume on each device.
+The Sound button in the main menu and in the pause menu opens a list of songs. Every genre and every song has a switch with a tick, and only what is ticked plays, in random order, each song once before any comes back. Everything starts switched on, songs added later too. The first switch turns everything on, or everything off if it was all on; with nothing on, the game is silent. Pressing the name of a genre lists its songs, and pressing the name of a song plays it right away, even one that is switched off. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. A boss song of the genre that is playing goes first, and otherwise one of any genre that is on. The volume goes down to off. The game remembers the switches and the volume on each device.
 
 ## Sound effects
 
