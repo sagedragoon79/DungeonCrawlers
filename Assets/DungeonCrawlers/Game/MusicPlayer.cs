@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace DungeonCrawlers.Game
@@ -9,7 +10,10 @@ namespace DungeonCrawlers.Game
         public const int MaxVolume = 10;
         private const int DefaultVolume = 5;
         private const string VolumeKey = "music.volume";
-        private const string GenreKey = "music.genre";
+        private const string OffKey = "music.off";
+
+        /// <summary>Until Beta 4 a player chose one genre or all of them.</summary>
+        private const string OldGenreKey = "music.genre";
 
         /// <summary>A song that does not start within this time is skipped. Loading one takes a moment.</summary>
         private const float SecondsToStart = 3f;
@@ -33,7 +37,8 @@ namespace DungeonCrawlers.Game
         private float _fadeSeconds;
         private float _fadeLeft;
 
-        public event Action SongStarted;
+        /// <summary>Another song plays, or something was switched on or off.</summary>
+        public event Action Changed;
 
         /// <summary>The music steps back while they warn of something.</summary>
         public SoundPlayer Sounds { private get; set; }
@@ -56,16 +61,30 @@ namespace DungeonCrawlers.Game
             }
         }
 
-        /// <summary>Null plays every genre. The current song only stops if it does not belong to the new choice.</summary>
-        public string Genre
+        public void Switch(string genre) => Switch(() => Playlist.Switch(genre));
+
+        public void Switch(Playlist.Song song) => Switch(() => Playlist.Switch(song));
+
+        public void SwitchAll() => Switch(Playlist.SwitchAll);
+
+        /// <summary>The current song ends if it was switched off, but one that is only being tried out goes on.</summary>
+        private void Switch(Action change)
         {
-            get => Playlist.Genre;
-            set
+            bool suited = Playlist.SuitsMoment;
+            change();
+            Remember();
+            if (Playlist.SuitsMoment)
             {
-                Playlist.Genre = value;
-                Remember();
-                if (Playlist.Genre != null && Playlist.Current?.Genre != Playlist.Genre) Next();
+                // Switched off and on again before it was gone.
+                if (!suited) _fadeSeconds = 0f;
             }
+            else if (suited || Playlist.Current == null)
+            {
+                if (_source.isPlaying) Fade(QuickFadeSeconds);
+                else Next();
+            }
+
+            Changed?.Invoke();
         }
 
         /// <param name="isDemo">The demo makes no sound and leaves the player's settings alone.</param>
@@ -80,9 +99,16 @@ namespace DungeonCrawlers.Game
 
             var list = Resources.Load<TextAsset>("Music/songs");
             Playlist = new Playlist(list != null ? list.text : "", Environment.TickCount);
-            if (!isDemo) Playlist.Genre = PlayerPrefs.GetString(GenreKey, "");
+            if (!isDemo) Playlist.Off = PlayerPrefs.HasKey(OffKey) ? PlayerPrefs.GetString(OffKey) : OldChoice();
             Volume = isDemo ? DefaultVolume : PlayerPrefs.GetInt(VolumeKey, DefaultVolume);
             _remembers = !isDemo;
+        }
+
+        /// <summary>One chosen genre is the same as all others switched off.</summary>
+        private string OldChoice()
+        {
+            string chosen = PlayerPrefs.GetString(OldGenreKey, "");
+            return Playlist.Genres.Contains(chosen) ? string.Join("\n", Playlist.Genres.Where(genre => genre != chosen)) : "";
         }
 
         public void Next() => StartSong(Playlist.Next());
@@ -146,8 +172,11 @@ namespace DungeonCrawlers.Game
             _source.clip = clip;
             // Only one song at a time stays in memory. With a single song, both are the same.
             if (old != null && old != clip) Resources.UnloadAsset(old);
-            if (song == null) return;
-            if (clip == null) Debug.LogError($"The song {song.Path} is missing.");
+            if (song == null)
+            {
+                // Everything is switched off.
+            }
+            else if (clip == null) Debug.LogError($"The song {song.Path} is missing.");
             else
             {
                 // Songs are not loaded together with their clip, see MusicImport. Playing waits until this is done.
@@ -155,7 +184,7 @@ namespace DungeonCrawlers.Game
                 if (_volume > 0) _source.Play();
             }
 
-            SongStarted?.Invoke();
+            Changed?.Invoke();
         }
 
         private void Unpause()
@@ -171,7 +200,7 @@ namespace DungeonCrawlers.Game
         {
             if (!_remembers) return;
             PlayerPrefs.SetInt(VolumeKey, _volume);
-            PlayerPrefs.SetString(GenreKey, Playlist.Genre ?? "");
+            PlayerPrefs.SetString(OffKey, Playlist.Off);
             PlayerPrefs.Save();
         }
     }

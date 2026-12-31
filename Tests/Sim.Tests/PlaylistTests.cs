@@ -15,6 +15,20 @@ namespace DungeonCrawlers.Tests
         private static string MusicFolder([CallerFilePath] string here = "") =>
             Path.Combine(Path.GetDirectoryName(here), "../../Assets/DungeonCrawlers/Resources/Music");
 
+        /// <summary>All other genres are switched off.</summary>
+        private static Playlist Only(string genre, string list)
+        {
+            var playlist = new Playlist(list, 1);
+            foreach (string other in playlist.Genres.Where(g => g != genre)) playlist.Switch(other);
+            return playlist;
+        }
+
+        private static string[] TitlesOn(Playlist playlist) => playlist.Songs.Where(playlist.IsOn).Select(s => s.Title).ToArray();
+
+        /// <summary>The titles of so many next songs, each named once.</summary>
+        private static string[] Hear(Playlist playlist, int count) =>
+            Enumerable.Range(0, count).Select(_ => playlist.Next()?.Title).Distinct().ToArray();
+
         [Test]
         public void EverySongPlaysOnceBeforeAnyComesBack()
         {
@@ -35,9 +49,10 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AGenrePlaysOnlyItsOwnSongs()
         {
-            var playlist = new Playlist(List, 1) { Genre = "Folk" };
+            var playlist = Only("Folk", List);
             for (int i = 0; i < 20; i++) Assert.That(playlist.Next().Genre, Is.EqualTo("Folk"));
-            playlist.Genre = "Metal";
+            playlist.Switch("Metal");
+            playlist.Switch("Folk");
             Assert.That(playlist.Next().Title, Is.EqualTo("Four"));
             Assert.That(playlist.Next().Title, Is.EqualTo("Four"), "a genre with one song repeats it");
         }
@@ -45,7 +60,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AChosenSongDoesNotComeBackInTheSameRound()
         {
-            var playlist = new Playlist(List, 1) { Genre = "Folk" };
+            var playlist = Only("Folk", List);
             playlist.Play(playlist.Songs[1]);
             Assert.That(playlist.Current.Title, Is.EqualTo("Two"));
             Assert.That(new[] { playlist.Next().Title, playlist.Next().Title }, Is.EquivalentTo(new[] { "One", "Three" }));
@@ -54,10 +69,11 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ASongStaysOnlyIfThereIsNothingElseToPlay()
         {
-            var playlist = new Playlist(List, 1) { Genre = "Folk" };
+            var playlist = Only("Folk", List);
             playlist.Next();
             Assert.That(playlist.StaysOn, Is.False);
-            playlist.Genre = "Metal";
+            playlist.Switch("Metal");
+            playlist.Switch("Folk");
             Assert.That(playlist.StaysOn, Is.False, "a song of the old genre is still playing");
             playlist.Next();
             Assert.That(playlist.StaysOn, Is.True);
@@ -68,7 +84,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void BossAndEscapeSongsPlayOnlyInTheirMoment()
         {
-            var playlist = new Playlist(Special, 1) { Genre = "Folk" };
+            var playlist = Only("Folk", Special);
             for (int run = 0; run < 5; run++)
             {
                 for (int i = 0; i < 5; i++) Assert.That(playlist.Next().Moment, Is.EqualTo(Moment.Normal));
@@ -85,7 +101,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AGenreWithoutABossSongPlaysOn()
         {
-            var playlist = new Playlist(Special, 1) { Genre = "Pop" };
+            var playlist = Only("Pop", Special);
             playlist.Next();
             Assert.That(playlist.Enter(Moment.Boss), Is.False);
             Assert.That(playlist.Enter(Moment.Normal), Is.False);
@@ -94,7 +110,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void ABossSongMakesWayForOrdinaryOnesInAnEscapeWithoutItsOwn()
         {
-            var playlist = new Playlist(Special, 1) { Genre = "Metal" };
+            var playlist = Only("Metal", Special);
             playlist.Next();
             playlist.Enter(Moment.Boss);
             Assert.That(playlist.Next().Title, Is.EqualTo("Dragon"));
@@ -124,7 +140,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void AGenreWithOnlyABossSongPlaysItAlways()
         {
-            var playlist = new Playlist(Special, 1) { Genre = "Dub" };
+            var playlist = Only("Dub", Special);
             Assert.That(playlist.Next().Title, Is.EqualTo("Drop"));
             Assert.That(playlist.Enter(Moment.Boss), Is.False);
             Assert.That(playlist.Enter(Moment.Normal), Is.False);
@@ -133,21 +149,120 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void SkippingTheOnlyBossSongPlaysAnOrdinaryOne()
         {
-            var playlist = new Playlist(Special, 1) { Genre = "Folk" };
+            var playlist = Only("Folk", Special);
             playlist.Next();
             playlist.Enter(Moment.Boss);
             playlist.Next();
             Assert.That(playlist.Next().Moment, Is.EqualTo(Moment.Normal));
         }
 
-        [TestCase(null)]
-        [TestCase("")]
-        [TestCase("Polka")]
-        public void AnUnknownGenreMeansAllOfThem(string genre)
+        [Test]
+        public void ASongThatIsOffNeverPlaysByItself()
         {
-            var playlist = new Playlist(List, 1) { Genre = genre };
-            Assert.That(playlist.Genre, Is.Null);
-            Assert.That(playlist.ChosenSongs.Count(), Is.EqualTo(4));
+            var playlist = new Playlist(List, 1);
+            playlist.Switch(playlist.Songs[1]);
+            Assert.That(Hear(playlist, 30), Is.EquivalentTo(new[] { "One", "Three", "Four" }));
+            playlist.Play(playlist.Songs[1]);
+            Assert.That(playlist.Current.Title, Is.EqualTo("Two"), "pressing it still plays it");
+            Assert.That(playlist.StaysOn, Is.False);
+            Assert.That(TitlesOn(playlist), Does.Not.Contain("Two"));
+        }
+
+        [Test]
+        public void ABossSongThatIsOffIsNotUsed()
+        {
+            Playlist playlist = Only("Folk", Special);
+            playlist.Switch(playlist.Songs[2]);
+            playlist.Next();
+            Assert.That(playlist.Enter(Moment.Boss), Is.False);
+            Assert.That(playlist.Enter(Moment.Escape), Is.True);
+        }
+
+        [Test]
+        public void SwitchingInTheMiddleOfARoundKeepsTheRest()
+        {
+            var playlist = new Playlist(List, 1);
+            Playlist.Song first = playlist.Next();
+            Playlist.Song off = playlist.Songs.First(s => s != first);
+            playlist.Switch(off);
+            playlist.Switch(off);
+            Assert.That(Hear(playlist, 3), Is.EquivalentTo(playlist.Songs.Where(s => s != first).Select(s => s.Title)));
+        }
+
+        [Test]
+        public void AGenreRemembersWhichOfItsSongsWereOff()
+        {
+            var playlist = new Playlist(List, 1);
+            playlist.Switch(playlist.Songs[0]);
+            playlist.Switch("Folk");
+            Assert.That(TitlesOn(playlist), Is.EqualTo(new[] { "Four" }));
+            playlist.Switch("Folk");
+            Assert.That(TitlesOn(playlist), Is.EqualTo(new[] { "Two", "Three", "Four" }));
+        }
+
+        [Test]
+        public void TheLastSongTakesItsGenreWithIt()
+        {
+            var playlist = new Playlist(List, 1);
+            foreach (Playlist.Song song in playlist.SongsOf("Folk")) playlist.Switch(song);
+            Assert.That(playlist.IsOn("Folk"), Is.False);
+            playlist.Switch("Folk");
+            Assert.That(playlist.IsEverythingOn, Is.True, "a genre that is on has something to play");
+        }
+
+        [Test]
+        public void OneSongOfAGenreThatIsOffCanComeOnAlone()
+        {
+            Playlist playlist = Only("Metal", List);
+            playlist.Switch(playlist.Songs[1]);
+            Assert.That(playlist.IsOn("Folk"), Is.True);
+            Assert.That(TitlesOn(playlist), Is.EqualTo(new[] { "Two", "Four" }));
+        }
+
+        [Test]
+        public void WithEverythingOffItIsSilent()
+        {
+            var playlist = new Playlist(List, 1);
+            playlist.Next();
+            playlist.SwitchAll();
+            Assert.That(playlist.Next(), Is.Null);
+            Assert.That(playlist.Current, Is.Null);
+            playlist.SwitchAll();
+            Assert.That(playlist.IsEverythingOn, Is.True);
+            Assert.That(playlist.Next(), Is.Not.Null);
+        }
+
+        [Test]
+        public void SwitchesAreKept()
+        {
+            var playlist = new Playlist(List, 1);
+            playlist.Switch("Metal");
+            playlist.Switch(playlist.Songs[0]);
+            var later = new Playlist(List + "Folk/New\nPop/Newer", 1) { Off = playlist.Off };
+            Assert.That(TitlesOn(later), Is.EqualTo(new[] { "Two", "Three", "New", "Newer" }), "new songs start switched on");
+        }
+
+        [TestCase("")]
+        [TestCase("Polka\nMusic/Folk/Gone")]
+        public void UnknownNamesSwitchNothingOff(string off) =>
+            Assert.That(new Playlist(List, 1) { Off = off }.IsEverythingOn, Is.True);
+
+        [Test]
+        public void AnyMixOfSwitchesStaysTrue()
+        {
+            var random = new Random(1);
+            var playlist = new Playlist(Special, 1);
+            for (int i = 0; i < 2000; i++)
+            {
+                if (random.Next(20) == 0) playlist.SwitchAll();
+                else if (random.Next(2) == 0) playlist.Switch(playlist.Genres[random.Next(playlist.Genres.Count)]);
+                else playlist.Switch(playlist.Songs[random.Next(playlist.Songs.Count)]);
+                playlist.Enter((Moment)random.Next(3));
+                foreach (string genre in playlist.Genres)
+                    Assert.That(playlist.IsOn(genre), Is.EqualTo(playlist.SongsOf(genre).Any(playlist.IsOn)), genre);
+                Playlist.Song next = playlist.Next();
+                Assert.That(next == null ? !playlist.Songs.Any(playlist.IsOn) : playlist.IsOn(next), Is.True);
+            }
         }
 
         [Test]
