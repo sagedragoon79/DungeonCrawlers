@@ -679,6 +679,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
         public float SnakeSpeedBonus = 1.15f;
 
+        /// <summary>How long a scoot lasts, and how much faster the party runs meanwhile.</summary>
+        public float ScootSeconds = 1.5f;
+        public float ScootSpeed = 1.8f;
+
+        /// <summary>From one scoot to the next.</summary>
+        public float ScootCooldown = 15f;
+
+        /// <summary>How long a press waits for a party that stands still to start walking.</summary>
+        public float ScootPatience = 0.5f;
+
         /// <summary>For a party with the Wild trait.</summary>
         public float WildSpeed = 1.08f;
         public float HeroSpeed = 6.5f;

@@ -236,6 +236,7 @@ namespace DungeonCrawlers.Game
             game.Resume();
 
             sim.Formation = Formation.Diamond;
+            yield return CaptureScoot(sim);
             yield return CaptureBoss(BossAction.WarnBurst);
             yield return CaptureBoss(BossAction.WarnCharge);
             yield return CaptureLastMove(BossMove.Rings, "BossRings");
@@ -1256,6 +1257,26 @@ namespace DungeonCrawlers.Game
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
             _meetsBoss = false;
+        }
+
+        /// <summary>The party at full speed, and the button while it recharges. The log says whether they really were faster.</summary>
+        private IEnumerator CaptureScoot(CombatSim sim)
+        {
+            sim.RequestScoot();
+            float limit = sim.Time + 2f;
+            yield return PlayUntil(() => sim.IsScooting || sim.Time >= limit);
+            float start = sim.Time, middle = start + sim.Config.ScootSeconds * 0.5f, fastest = 0f;
+            yield return PlayUntil(() =>
+            {
+                fastest = Mathf.Max(fastest, System.Numerics.Vector2.Distance(sim.PartyPosition, sim.PreviousPartyPosition) / CombatSim.StepSeconds);
+                return sim.Time >= middle;
+            });
+            yield return Capture("Scoot");
+            if (sim.Scoots == 1 && fastest > sim.Config.PartySpeed * 1.4f) Debug.Log($"DEMO scoot works, {fastest:0.0} instead of {sim.Config.PartySpeed:0.0} units a second");
+            else Debug.LogError($"DEMO scoot does not work: {sim.Scoots} scoots, {fastest:0.0} units a second");
+            float recharging = start + 5f;
+            yield return PlayUntil(() => sim.Time >= recharging);
+            yield return Capture("ScootWait");
         }
 
         /// <summary>The second part of a boss fight, with one move out of the five dungeons.</summary>
