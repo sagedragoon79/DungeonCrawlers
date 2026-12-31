@@ -69,6 +69,7 @@ namespace DungeonCrawlers.Game
             _hud.AutoCastClicked += ToggleAutoCast;
             _hud.HeroAutoCastClicked += ToggleAutoCast;
             _hud.PauseClicked += Pause;
+            _hud.ScootClicked += () => Sim.RequestScoot();
             _hud.AbilityClicked += index => Sim.RequestCast(index);
             _sounds = NewChild("Sounds").AddComponent<SoundPlayer>();
             _sounds.Build(_demo != null);
@@ -96,6 +97,7 @@ namespace DungeonCrawlers.Game
         }
 
         public Menus Menus => _hud.Menus;
+        public MusicPlayer Music => _music;
 
         private bool InRun => !_inTown && !_runFinished;
 
@@ -345,6 +347,7 @@ namespace DungeonCrawlers.Game
         private void ReadFightButtons()
         {
             if (_input.NextFormationPressed) NextFormation();
+            if (_input.ScootPressed) Sim.RequestScoot();
             if (_input.AutoCastPressed) ToggleAutoCast();
             for (int i = 0; i < CombatSim.PartySize; i++)
             {

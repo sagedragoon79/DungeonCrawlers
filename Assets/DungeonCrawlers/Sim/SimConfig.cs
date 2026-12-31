@@ -679,6 +679,16 @@ namespace DungeonCrawlers.Sim
         /// <summary>Single file moves faster, in exchange for leaving everyone exposed.</summary>
         public float SnakeSpeedBonus = 1.15f;
 
+        /// <summary>How long a scoot lasts, and how much faster the party runs meanwhile.</summary>
+        public float ScootSeconds = 1.5f;
+        public float ScootSpeed = 1.8f;
+
+        /// <summary>From one scoot to the next.</summary>
+        public float ScootCooldown = 15f;
+
+        /// <summary>How long a press waits for a party that stands still to start walking.</summary>
+        public float ScootPatience = 0.5f;
+
         /// <summary>For a party with the Wild trait.</summary>
         public float WildSpeed = 1.08f;
         public float HeroSpeed = 6.5f;
@@ -760,6 +770,19 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Other enemies keep coming during the boss fight, at this share of the usual rate.</summary>
         public float SpawnShareDuringBoss = 0.4f;
+
+        /// <summary>No monster cares about less than this. See <see cref="CombatSim.Haul"/>.</summary>
+        public float SmallHaul = 400f;
+
+        /// <summary>Each time the haul has grown by this much more, more enemies come.</summary>
+        public float HaulPerLevel = 400f;
+
+        /// <summary>The share of enemies that each level brings on top, for the rest of the run.</summary>
+        public float CrowdPerHaulLevel = 0.05f;
+        public int MaxHaulLevel = 20;
+
+        /// <summary>What an item adds to the haul, by <see cref="Rarity"/>.</summary>
+        public float[] ItemWorth = { 5f, 10f, 25f, 50f, 50f };
 
         public float BossActionSeconds = 2.5f;
         public float BossWarningSeconds = 1.1f;
@@ -1156,8 +1179,8 @@ namespace DungeonCrawlers.Sim
         public float HolySoulReach = 2.6f;
         public int SoulsPerBoost = 12;
 
-        /// <summary>Seconds to break a cracked wall with nobody who is good at it.</summary>
-        public float CrackedWallSeconds = 12f;
+        /// <summary>Seconds one hero needs to break a cracked wall. Two of them need half as long. See <see cref="Hero.BreaksWalls"/>.</summary>
+        public float CrackedWallSeconds = 8f;
 
         /// <summary>How much harder a Barbarian hits a wall than a chest.</summary>
         public float WallSmash = 3f;

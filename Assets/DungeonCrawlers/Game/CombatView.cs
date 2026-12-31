@@ -212,6 +212,9 @@ namespace DungeonCrawlers.Game
                     case SimEventType.Sweep:
                         AddSweep(sim, simEvent, position);
                         break;
+                    case SimEventType.Scooted:
+                        AddScoot(sim, simEvent.Direction.ToUnity());
+                        break;
                     case SimEventType.Explosion:
                         AddBlast(ElementOf(sim.Heroes[simEvent.Subject].Stats.Shot), position, simEvent.Radius);
                         break;
@@ -470,6 +473,7 @@ namespace DungeonCrawlers.Game
             DrawSurprises(sim, blend);
             DrawBossPointer(sim);
             DrawLockPointer(sim);
+            DrawScoot(sim);
             DrawProjectiles(sim, blend);
             DrawEnemyShots(sim, blend);
             DrawEffects();
@@ -500,7 +504,7 @@ namespace DungeonCrawlers.Game
                     view.Pose.Update(velocity, ToNearestEnemy(sim, hero), _frameSeconds);
                 }
 
-                bool isBear = hero.Class == HeroClass.Druid && hero.Stats.Attack == AttackStyle.Sweep;
+                bool isBear = hero.IsBear;
                 view.Body.sprite = isBear ? _art.Bear[view.Pose.Step] : view.Frames[view.Pose.Frame];
                 view.Body.flipX = isBear && view.Pose.FacesLeft;
                 bool hurt = Time.time - view.HurtTime < HitFlashSeconds && view.HurtTime > 0f;

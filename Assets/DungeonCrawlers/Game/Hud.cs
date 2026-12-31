@@ -259,7 +259,7 @@ namespace DungeonCrawlers.Game
                     continue;
                 }
 
-                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent) || ReadPuzzleEvent(sim, simEvent)) continue;
+                if (ReadItemEvent(sim, simEvent) || ReadChestEvent(sim, simEvent) || ReadEndingEvent(sim, simEvent) || ReadHaulEvent(sim, simEvent) || ReadSurpriseEvent(sim, simEvent) || ReadMapEvent(sim, simEvent) || ReadPuzzleEvent(sim, simEvent)) continue;
 
                 if (simEvent.Type == SimEventType.DeathCheated)
                 {
@@ -335,6 +335,7 @@ namespace DungeonCrawlers.Game
                 _heroNews[i].enabled = Time.time < _heroNewsUntil[i];
             }
 
+            DrawScoot(sim);
             DrawTechniques(sim);
             DrawCallout(_techniqueCallout);
             DrawCallout(_pickupCallout);
@@ -351,6 +352,7 @@ namespace DungeonCrawlers.Game
             _clock.text = UiKit.Clock(sim.Time);
             _kills.text = $"{sim.Kills:N0}";
             _gold.text = $"{(int)sim.Gold:N0}";
+            DrawCrowd(sim);
             _boosts.text = (SackText(sim) + KeyText(sim) + BoostText(sim)).TrimEnd();
             _boostsBack.gameObject.SetActive(_boosts.text.Length > 0);
             _boostsBack.rectTransform.sizeDelta = new Vector2(_boosts.preferredWidth + 24f, 34f);
@@ -375,9 +377,7 @@ namespace DungeonCrawlers.Game
             button.Ring.color = ring;
             // The hero hops along. Growing would make the pixels of the ring uneven.
             button.Portrait.rectTransform.anchoredPosition = new Vector2(0f, pulse > 0f ? 20f : 16f);
-            // As large as the face, which is drawn in whole pixels.
-            float scale = transform.localScale.x;
-            button.Shade.rectTransform.sizeDelta = button.Shade.sprite.rect.size * (PixelFrame.ZoomAt(scale) / scale);
+            SizeShade(button.Shade);
             button.Shade.fillAmount = hero.IsDown ? 1f : Mathf.Clamp01(hero.SignatureWait / hero.Stats.SignatureCooldown);
             button.Name.color = ready ? Color.white : UiKit.Muted;
             bool isAuto = hero.AutoCast && !isSilent;
@@ -385,6 +385,13 @@ namespace DungeonCrawlers.Game
             button.Auto.fontSize = isSilent ? 15 : 18;
             button.Auto.color = isAuto ? UiKit.Gold : UiKit.Muted;
             button.AutoPortrait.color = isAuto ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+        }
+
+        /// <summary>Makes it as large as the face, which is drawn in whole pixels.</summary>
+        private void SizeShade(Image shade)
+        {
+            float scale = transform.localScale.x;
+            shade.rectTransform.sizeDelta = shade.sprite.rect.size * (PixelFrame.ZoomAt(scale) / scale);
         }
 
         /// <summary>One bar for each technique learned. It fills up until the technique is ready again.</summary>
@@ -532,6 +539,7 @@ namespace DungeonCrawlers.Game
             _kills = AddNumber(status.transform, "Skull", 142f);
             _gold = AddNumber(status.transform, "Coin", 274f);
             _gold.color = UiKit.Gold;
+            BuildCrowd();
 
             Image bossBack = _kit.Frame(_fight.transform, "Boss bar", _kit.Ui.Plate, PlateBack);
             UiKit.Place(bossBack.rectTransform, top, new Vector2(0f, -67f), new Vector2(BossBarWidth + 16f, 56f));
@@ -589,30 +597,12 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _abilities.Length; i++)
             {
                 int index = i;
-                PixelImage face = _kit.Portrait(_fight.transform, "Ability");
-                face.sprite = _kit.Ui.Face;
-                face.IsCloseUp = true;
-                face.raycastTarget = true;
-                _covers.Add(face);
-                face.gameObject.AddComponent<PressButton>().Pressed += () => AbilityClicked?.Invoke(index);
-                UiKit.Place(face.rectTransform, bottomRight, new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
-                    Vector2.one * AbilitySize);
-
+                PixelImage face = RoundButton("Ability", new Vector2(-edge, edge) + AbilityOffsets[i] * AbilitySpread,
+                    () => AbilityClicked?.Invoke(index), out Image shade, out Image ring, out Text label);
                 Image portrait = _kit.Portrait(face.transform, "Portrait");
                 UiKit.Place(portrait.rectTransform, middle, new Vector2(0f, 16f), Vector2.one * 56f);
-                Image shade = _kit.Box(face.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), _kit.Ui.Face);
-                UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * 96f);
-                shade.type = Image.Type.Filled;
-                shade.fillMethod = Image.FillMethod.Radial360;
-                shade.fillOrigin = (int)Image.Origin360.Top;
-                shade.fillClockwise = false;
-                PixelImage ring = _kit.Portrait(face.transform, "Ring");
-                ring.sprite = _kit.Ui.Ring;
-                ring.IsCloseUp = true;
-                UiKit.Place(ring.rectTransform, middle, Vector2.zero, Vector2.one * AbilitySize);
-                Text label = UiKit.Lift(_kit.Label(face.transform, 16, TextAnchor.MiddleCenter));
-                label.lineSpacing = 0.85f;
-                UiKit.Place(label.rectTransform, middle, new Vector2(0f, -21f), new Vector2(AbilitySize, 24f));
+                // Under the shade.
+                portrait.transform.SetSiblingIndex(0);
 
                 var autoSize = new Vector2(88f, 52f);
                 Vector2 centre = new Vector2(-edge - AbilitySize * 0.5f, edge + AbilitySize * 0.5f) + AutoOffsets[i];
@@ -628,12 +618,42 @@ namespace DungeonCrawlers.Game
                 };
             }
 
+            BuildScoot();
             _formation = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-350f, 20f), new Vector2(184f, 84f), 24,
                 () => FormationClicked?.Invoke()));
             _formationIcon = AddFightIcon(_formation, "Diamond");
             _autoCast = CoverButton(_kit.FightButton(_fight.transform, bottomRight, new Vector2(-20f, 356f), new Vector2(170f, 56f), 20,
                 () => AutoCastClicked?.Invoke()));
             AddFightIcon(_autoCast, "Gear");
+        }
+
+        /// <summary>A round button that works the moment it is touched. Its picture belongs behind the shade.</summary>
+        private PixelImage RoundButton(string label, Vector2 place, Action press, out Image shade, out Image ring, out Text name)
+        {
+            var middle = new Vector2(0.5f, 0.5f);
+            PixelImage face = _kit.Portrait(_fight.transform, label);
+            face.sprite = _kit.Ui.Face;
+            face.IsCloseUp = true;
+            face.raycastTarget = true;
+            _covers.Add(face);
+            face.gameObject.AddComponent<PressButton>().Pressed += press;
+            UiKit.Place(face.rectTransform, new Vector2(1f, 0f), place, Vector2.one * AbilitySize);
+
+            shade = _kit.Box(face.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f), _kit.Ui.Face);
+            UiKit.Place(shade.rectTransform, middle, Vector2.zero, Vector2.one * 96f);
+            shade.type = Image.Type.Filled;
+            shade.fillMethod = Image.FillMethod.Radial360;
+            shade.fillOrigin = (int)Image.Origin360.Top;
+            shade.fillClockwise = false;
+            PixelImage edge = _kit.Portrait(face.transform, "Ring");
+            edge.sprite = _kit.Ui.Ring;
+            edge.IsCloseUp = true;
+            UiKit.Place(edge.rectTransform, middle, Vector2.zero, Vector2.one * AbilitySize);
+            ring = edge;
+            name = UiKit.Lift(_kit.Label(face.transform, 16, TextAnchor.MiddleCenter));
+            name.lineSpacing = 0.85f;
+            UiKit.Place(name.rectTransform, middle, new Vector2(0f, -21f), new Vector2(AbilitySize, 24f));
+            return face;
         }
 
         private Image AddFightIcon(Text label, string icon)

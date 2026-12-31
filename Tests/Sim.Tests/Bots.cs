@@ -303,7 +303,7 @@ namespace DungeonCrawlers.Tests
                 foreach (Shrine shrine in sim.Shrines) Consider(shrine.Position, !shrine.IsOpen);
                 if (sim.Cage != null) Consider(sim.Cage.Position, !sim.Cage.IsOpen);
                 if (sim.KeyIsFound) Consider(sim.KeyPosition, sim.KeyIsHere);
-                if (sim.CrackedWall != null) Consider(sim.CrackedWall.Position - new Vector2(sim.CrackedWall.Side * 1.5f, 0f), !sim.VaultIsOpen);
+                if (sim.CrackedWall != null && (sim.CanBreakWall || sim.VaultIsOpen)) Consider(sim.CrackedWall.Position - new Vector2(sim.CrackedWall.Side * 1.5f, 0f), !sim.VaultIsOpen);
                 foreach (MapDoor door in sim.Map.Doors)
                 {
                     // The door itself is a wall. Stand on the side that can be reached.
@@ -367,7 +367,7 @@ namespace DungeonCrawlers.Tests
         /// <summary>Breaks into the vault, empties it and leaves again. Null when there is nothing to do there, or while it is too dangerous.</summary>
         private static Vector2? ToVault(CombatSim sim)
         {
-            if (sim.CrackedWall == null || sim.BossHealth >= 0f) return null;
+            if (sim.CrackedWall == null || sim.BossHealth >= 0f || !sim.VaultIsOpen && !sim.CanBreakWall) return null;
             float health = 0f, full = 0f;
             foreach (Hero hero in sim.Heroes)
             {
@@ -495,6 +495,11 @@ namespace DungeonCrawlers.Tests
             IReadOnlyList<HeroClass> party = null, SimConfig config = null, float maxSeconds = 600f, int floors = 1)
         {
             var sim = new CombatSim(config ?? new SimConfig(), seed, party) { Formation = formation, AutoCast = true };
+            return PlayOn(sim, bot, maxSeconds, floors);
+        }
+
+        public static CombatSim PlayOn(CombatSim sim, Func<CombatSim, Vector2> bot, float maxSeconds, int floors = 1)
+        {
             Vector2 move = Vector2.Zero;
             float nextDecision = 0f;
             while (!sim.IsOver && sim.Time < maxSeconds)

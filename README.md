@@ -13,6 +13,7 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | | Touch | Gamepad | Keyboard |
 | --- | --- | --- | --- |
 | Steer | Drag on the left half of the screen | Left stick or D-pad | WASD or arrows |
+| Scoot | Round button with a winged boot | Right trigger | Space |
 | Change formation | Formation button | Right shoulder | Tab |
 | Signature abilities | Four round buttons | A, B, X, Y | 1, 2, 3, 4 |
 | Auto-cast for one hero | Small Auto button | Left shoulder and their ability button | Shift and 1, 2, 3, 4 |
@@ -21,6 +22,8 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | What a menu button does | Press and hold it | Y | Point at it with the mouse, or I |
 | Pause | Pause button, or the phone's back button | Start | Escape |
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
+
+**Scoot** makes the whole party run 80% faster for 1.5 seconds, to get out of a marked area. It is ready again 15 seconds after it was used. The numbers are in `SimConfig.cs`.
 
 Pick four of eleven classes. Everyone has three abilities: an attack, one on a button, and one that goes off by itself. Most of those wait for enemies to crowd in, and the healing ones for someone to be hurt.
 
@@ -125,6 +128,10 @@ Step out of everything marked red. One charge takes about two thirds of the heal
 
 A boss that charges into a wall or a pillar is dazed for two seconds and takes half again as much damage.
 
+### Loot draws a crowd
+
+The more the party carries, the more monsters come for it. Gold, the sack and items picked up in this run all count, and gold in town does not. Gold is worth less the deeper the dungeon, so a run fills up at about the same pace at every depth. From a haul of 800 on, and with every 400 more, 5% more enemies come, up to twice as many. The number beside the gold shows how many. On the first floor that is about 10% when the boss falls; two floors further down it is about half again. During the escape the extra enemies come at their full rate, while the usual ones hold back. The crowd stays for the rest of the run, so the way to be rid of it is to boogie: get out of the gate and back to town. The numbers are in `SimConfig.cs` beside `HaulPerLevel`.
+
 ### After the boss
 
 A fallen boss heals the party a little and spills its hoard: eight piles of gold around it. A gate opens a long walk away, with an arrow pointing to it, and the dungeon falls apart. Stones come down in the Crypt, eggs hatch in the Spider Caverns, cracks run through the Ember Forge, poison rises in the Rotting Marsh, and the Pale Lich's curse sends rows of shots through the Pale Sanctum.
@@ -133,7 +140,7 @@ The piles go into a sack, which only counts once the party is out. After 25 seco
 
 At the gate there are two ways to go:
 
-- **Climb out** with the sack and win the run.
+- **Boogie** home to town with the sack and win the run.
 - **Go deeper** into the next dungeon, up to four floors in one run. Upgrades stay, fallen heroes get back up, and the next boss arrives after a minute. Each floor has tougher enemies. Its boss doubles the sack and spills a hoard of its own, but a party that falls loses the whole sack.
 
 Beating the first boss opens the next depth, even if the party falls afterwards.
@@ -200,7 +207,7 @@ Something out of the ordinary happens in every run: one surprise at depth 1, and
 
 - **Treasure goblin:** a goblin grabs a chest and runs. Catch it within 16 seconds and the chest opens at once, with the goblin's own coins on top. Otherwise both are gone.
 - **Restless souls:** for 40 seconds, half of the dead leave a soul behind. Walk over it within eight seconds, or it rises as a Wraith. Every twelfth soul laid to rest leaves a boost. A standing Paladin or Cleric reaches souls from further away.
-- **Cracked wall:** a weak spot in the left or right wall takes twelve seconds to break. A Barbarian needs three, and a Fighter helps a little. Behind it lies a vault with a golden chest. Don't stay, because after seven seconds the ceiling starts to come down, harder and harder.
+- **Cracked wall:** a weak spot in the left or right wall that only a Dwarf, a Paladin, a Fighter, a Barbarian or a Druid in bear form can break. One of them needs about eight seconds, a Fighter six and a Barbarian two, and several share the work. Without any of them the wall holds, and the party is told who could break it. Behind it lies a vault with a golden chest. Don't stay, because after seven seconds the ceiling starts to come down, harder and harder.
 - **Darkness:** the lights go out for 45 seconds, and one hero carries a torch that burns down. Each of the four braziers lights it again once. Enemies outside the light are faster, tougher and hit harder, but drop three times the gold and more boosts. If the bearer falls, the closest hero takes the torch.
 - **Waking dungeon:** every kill disturbs the dungeon, and every quiet moment or fallen hero calms it. When it wakes, it sends one or two champions that carry coins and a boost.
 
@@ -217,7 +224,7 @@ Heroes found deeper down join at a higher level, up to 15.
 | --- | --- |
 | Human | 4% more damage, healing and health; learns 15% faster |
 | Elf | Attacks 8% faster |
-| Dwarf | Takes 10% less damage |
+| Dwarf | Takes 10% less damage, and breaks cracked walls |
 | Halfling | 12% more chance of a critical hit |
 | Orc | Up to 25% more damage when wounded |
 | Gnome | Abilities return 15% sooner |
@@ -257,7 +264,7 @@ Every two classes have one together, so any four different classes can learn six
 | **Meteor Volley** | Wizard's Big Blast, Ranger's Split Shot | Burning meteors crash down on enemies all around. |
 | **Sunfire Blade** | Wizard's Hot Flames, Paladin's Heavy Blade | Three rings of holy fire spread out from the party. |
 | **Dawn Aegis** | Cleric's Mending, Paladin's Iron Skin | When the party is hurt, a shield of light heals it and blocks most damage for 3 seconds. |
-| **Sunlance** | Paladin's Long Reach, Ranger's Sharp Arrows | Three beams of light pierce everything in a long line. |
+| **Sunlance** | Paladin's Long Reach, Ranger's Sharp Arrows | A lance of light pierces enemies and ricochets off walls, stronger with every bounce. |
 | **Blessed Barrage** | Cleric's Wide Grace, Ranger's Quick Draw | Holy arrows rain all around the party and mark enemies to take 30% more damage. |
 | **Judgement** | Cleric's Holy Might, Wizard's Quick Casting | Pillars of light strike the strongest enemies nearby. |
 | **Dagger Dance** | Rogue's Quick Hands, Bard's Quick Fingers | Daggers circle the party to the music and cut anyone who comes close. |
@@ -273,9 +280,9 @@ Every two classes have one together, so any four different classes can learn six
 | **Sacred Grove** | Paladin's Iron Skin, Druid's Spreading Reach | Holy roots hold everyone around the party, and their life heals it. |
 | **Eclipse** | Warlock's Soul Hunger, Paladin's Challenge | Rings of light and shadow spread out from the party, burning and cursing enemies. |
 | **Hammers of Dawn** | Barbarian's Earthshaker, Paladin's Long Reach | Golden hammers crash down all around and stop enemies in their tracks. |
-| **Shield Charge** | Fighter's War Cry, Paladin's Challenge | A wall of shields charges the biggest crowd and throws it back. |
+| **Ricochet Shield** | Fighter's War Cry, Paladin's Challenge | A thrown shield bashes through enemies and ricochets off walls, harder with every bounce. |
 | **Battle Hymn** | Paladin's Challenge, Bard's Showstopper | Three waves of song slow enemies, and every blow heals the party. |
-| **Crossfire** | Ranger's Sharp Arrows, Rogue's Weak Spots | Arrows and daggers fly out in six directions at once, again and again. |
+| **Crossfire** | Ranger's Sharp Arrows, Rogue's Weak Spots | Arrows and daggers fly through enemies and ricochet off walls, harder with every bounce. |
 | **Falcon Dive** | Druid's Fast Growth, Ranger's Arrow Storm | A flock of falcons dives at enemies all around and slows them. |
 | **Black Arrow** | Warlock's Soul Hunger, Ranger's Split Shot | A giant cursed arrow flies through everything in a long line. |
 | **Giant Slayer** | Ranger's Arrow Storm, Barbarian's Thick Hide | One enormous shot at the strongest enemy nearby, which throws back everyone beside it. |
@@ -303,7 +310,7 @@ Every two classes have one together, so any four different classes can learn six
 | **Storm Arrow** | Shaman's Forked Lightning, Ranger's Sharp Arrows | An arrow of lightning tears through everything in a long line and slows it. |
 | **Thunderstorm** | Shaman's Ancient Totem, Wizard's Quick Casting | A storm breaks over the party, and lightning strikes all around. |
 | **Spirit Spring** | Shaman's Thunderstruck, Cleric's Wide Grace | A spring wells up where the party stands. It slows enemies, and their life heals the party. |
-| **Ball Lightning** | Shaman's Ancient Totem, Rogue's Quick Hands | A crackling ball of lightning hunts enemies down. |
+| **Ball Lightning** | Shaman's Ancient Totem, Rogue's Quick Hands | A ball of lightning shoots through enemies and ricochets off walls, harder with every bounce. |
 | **Cyclone** | Shaman's Thunderstruck, Druid's Spreading Reach | A cyclone settles on the biggest crowd, slows it and pulls it together. |
 | **Restless Dead** | Warlock's Spite, Shaman's Quick Spirits | Angry spirits rise from under the strongest enemies and curse everyone beside them. |
 | **Fist of Thunder** | Shaman's Thunderstruck, Barbarian's Thick Hide | One thundering blow to the strongest enemy nearby, which stuns everyone beside it. |
@@ -312,7 +319,7 @@ Every two classes have one together, so any four different classes can learn six
 
 ## Music
 
-The Sound button in the main menu and in the pause menu opens a list of songs. Pick a genre, and its songs play in random order, each one once before any comes back. "All genres" mixes everything. Pressing a song plays it right away. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. With all genres mixed, a boss song of the genre that is playing goes first, and otherwise one of any genre. The volume goes down to off. The game remembers the genre and the volume on each device.
+The Sound button in the main menu and in the pause menu opens a list of songs. Every genre and every song has a switch with a tick, and only what is ticked plays, in random order, each song once before any comes back. Everything starts switched on, songs added later too. The first switch turns everything on, or everything off if it was all on; with nothing on, the game is silent. Pressing the name of a genre lists its songs, and pressing the name of a song plays it right away, even one that is switched off. A genre can have songs of its own for boss fights and for the escape: they start with the boss or the escape, and an ordinary song follows. A genre without them just plays on. A boss song of the genre that is playing goes first, and otherwise one of any genre that is on. The volume goes down to off. The game remembers the switches and the volume on each device.
 
 ## Sound effects
 

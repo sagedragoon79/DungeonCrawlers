@@ -29,6 +29,8 @@ namespace DungeonCrawlers.Game
 
         public bool NextFormationPressed { get; private set; }
 
+        public bool ScootPressed { get; private set; }
+
         /// <summary>Changes auto-cast for everyone.</summary>
         public bool AutoCastPressed { get; private set; }
 
@@ -70,6 +72,7 @@ namespace DungeonCrawlers.Game
             Move = move.magnitude < DeadZone ? Vector2.zero : Vector2.ClampMagnitude(move, 1f);
 
             NextFormationPressed = Pressed(pad, GamepadButton.RightShoulder) || Pressed(keys, Key.Tab);
+            ScootPressed = Pressed(pad, GamepadButton.RightTrigger) || Pressed(keys, Key.Space);
             ReadAutoCast(pad, keys);
             // The back button or gesture of an Android phone arrives as Escape.
             bool escape = Pressed(keys, Key.Escape);

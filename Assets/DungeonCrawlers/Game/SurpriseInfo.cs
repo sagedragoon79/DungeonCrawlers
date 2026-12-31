@@ -54,6 +54,8 @@ namespace DungeonCrawlers.Game
         {
             if (sim.VaultIsFalling && sim.PartyIsInVault)
                 return ("The vault is caving in! Get out!", 1f, Eye);
+            if (sim.WallIsTooSolid)
+                return ("Needs a Dwarf, Paladin, Fighter, Barbarian or bear Druid", 1f, Stone);
             if (sim.GoblinFlees)
                 return (sim.Loot != null ? "Catch the goblin with your chest!" : "Catch the goblin!", sim.GoblinTime / sim.Config.GoblinSeconds, Goblin);
             if (sim.IsDark) return ("Your torch", sim.LightRadius / sim.Config.TorchLight, Torch);

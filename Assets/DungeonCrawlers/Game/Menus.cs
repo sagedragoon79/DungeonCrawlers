@@ -114,7 +114,7 @@ namespace DungeonCrawlers.Game
         {
             if (_open == _endScreen) return;
             bool won = sim.Outcome == RunOutcome.Won;
-            SetRibbon(_endTitle, won ? "Victory!" : sim.IsEscaping ? "Lost on the way out" : "The party has fallen");
+            SetRibbon(_endTitle, won ? "You boogied home!" : sim.IsEscaping ? "Fallen mid-boogie" : "The party has fallen");
             PlaySound(won ? SoundKind.Victory : SoundKind.Defeat);
             _endTitle.color = won ? UiKit.Gold : Color.white;
             string boss = sim.Config.BossHere.Name;

@@ -69,7 +69,7 @@ namespace DungeonCrawlers.Game
             else
             {
                 bool isNew = sim.EscapeTime > sim.Config.EscapeSeconds - DangerSeconds;
-                ShowBossBar(isNew ? DescribeDanger(sim.Config.EscapeDanger) : "Reach the gate!",
+                ShowBossBar(isNew ? DescribeDanger(sim.Config.EscapeDanger) : "Boogie to the gate!",
                     sim.EscapeTime / sim.Config.EscapeSeconds, UiKit.Gold);
             }
         }
@@ -99,11 +99,11 @@ namespace DungeonCrawlers.Game
         {
             switch (danger)
             {
-                case EscapeDanger.FallingStones: return "The ceiling is coming down! Get out!";
-                case EscapeDanger.Hatching: return "The eggs are hatching! Get out!";
-                case EscapeDanger.Cracks: return "The floor is cracking open! Get out!";
-                case EscapeDanger.Flood: return "The marsh is rising! Get out!";
-                default: return "The Lich's last curse! Get out!";
+                case EscapeDanger.FallingStones: return "The ceiling is coming down! Boogie!";
+                case EscapeDanger.Hatching: return "The eggs are hatching! Boogie!";
+                case EscapeDanger.Cracks: return "The floor is cracking open! Boogie!";
+                case EscapeDanger.Flood: return "The marsh is rising! Boogie!";
+                default: return "The Lich's last curse! Boogie!";
             }
         }
     }

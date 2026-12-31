@@ -59,6 +59,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>-1 for the left wall, 1 for the right one.</summary>
         public readonly float Side;
 
+        /// <summary>The party has heard that nobody there can break it, and has not left since.</summary>
+        internal bool HasRefused;
+
         public CrackedWall(Vector2 position, float side, float seconds) : base(position, seconds) => Side = side;
     }
 }

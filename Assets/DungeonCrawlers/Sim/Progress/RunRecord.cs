@@ -42,9 +42,15 @@ namespace DungeonCrawlers.Sim
         /// <summary>The boss of the first floor. Runs before 2026-12-30 do not have this.</summary>
         public string Boss = "";
         public int Hoard;
+
+        /// <summary>The share of enemies that the loot drew on top at the end, such as 0.35. Runs before 2026-12-31 do not have this.</summary>
+        public float Crowd;
         public bool WardenCame;
         public bool WardenBeaten;
         public int BoostsTaken;
+
+        /// <summary>How often the party scooted. Runs before 2026-12-31 do not have this.</summary>
+        public int Scoots;
 
         /// <summary>The phoenix raised the party after all of them had fallen.</summary>
         public bool PhoenixRose;
@@ -121,11 +127,13 @@ namespace DungeonCrawlers.Sim
                 DoorsOpened = run.DoorsOpened,
                 Puzzles = run.Puzzles.Select(Describe).ToList(),
                 BoostsTaken = run.BoostsTaken,
+                Scoots = run.Scoots,
                 PhoenixRose = run.SecondChances < run.Config.SecondChances,
                 Floors = run.Floor,
                 BossesBeaten = run.BossesBeaten,
                 Boss = run.FirstBoss.Name,
                 Hoard = (int)run.Sack,
+                Crowd = run.Crowd,
                 WardenCame = run.WardenCame,
                 WardenBeaten = run.WardenBeaten,
                 Blessing = string.Join(", ", run.Blessings.Select(b => b.Name)),

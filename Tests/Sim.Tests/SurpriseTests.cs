@@ -234,30 +234,99 @@ namespace DungeonCrawlers.Tests
 
         // The vault
 
-        private static CombatSim AtWall(HeroClass first, int seed = 3)
+        private static CombatSim AtWall(HeroClass first, int seed = 3) => AtWall(With(first).Select(c => Fresh(c)).ToArray(), seed);
+
+        private static CombatSim AtWall(HeroSetup[] party, int seed = 3)
         {
-            var sim = new CombatSim(Quiet(SurpriseKind.CrackedWall), seed, With(first));
+            var sim = new CombatSim(Quiet(SurpriseKind.CrackedWall), seed, party);
             sim.Step(Vector2.Zero);
             WalkTo(sim, sim.CrackedWall.Position, sim.Config.ChestRadius);
             return sim;
         }
 
-        private static float SecondsToBreak(HeroClass first)
+        /// <param name="isSecond">The hero has taken the prestige class on top of another one.</param>
+        private static HeroSetup Fresh(HeroClass heroClass, Race race = null, string prestige = null, bool isSecond = false)
         {
-            CombatSim sim = AtWall(first);
+            HeroStats stats = Quiet(SurpriseKind.CrackedWall).StatsFor(heroClass);
+            PrestigeClass chosen = PrestigeClass.For(heroClass).FirstOrDefault(p => p.Id == prestige);
+            chosen?.ApplyTo(stats);
+            return new HeroSetup(heroClass, stats, isSecond ? PrestigeClass.For(heroClass).First(p => p != chosen) : chosen) { Race = race };
+        }
+
+        private static float SecondsToBreak(params HeroSetup[] strong)
+        {
+            CombatSim sim = AtWall(strong.Concat(With(HeroClass.Ranger).Select(c => Fresh(c))).Take(4).ToArray());
             float start = sim.Time;
             PlayUntil(sim, () => sim.VaultIsOpen);
             return sim.Time - start;
         }
 
         [Test]
-        public void ABarbarianBreaksWallsAndLockpicksDoNot()
+        public void OnlyTheStrongBreakWallsAndABarbarianIsFastest()
         {
-            Assert.That(SecondsToBreak(HeroClass.Ranger), Is.EqualTo(12f).Within(0.1f));
-            Assert.That(SecondsToBreak(HeroClass.Rogue), Is.EqualTo(12f).Within(0.1f));
-            Assert.That(SecondsToBreak(HeroClass.Wizard), Is.EqualTo(12f).Within(0.1f));
-            Assert.That(SecondsToBreak(HeroClass.Fighter), Is.InRange(8f, 9f));
-            Assert.That(SecondsToBreak(HeroClass.Barbarian), Is.InRange(2f, 3.5f));
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Paladin)), Is.EqualTo(8f).Within(0.1f));
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Wizard, Race.Dwarf)), Is.EqualTo(8f).Within(0.1f), "any Dwarf");
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Druid, prestige: "shapeshifter")), Is.EqualTo(8f).Within(0.1f), "a bear");
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Druid, prestige: "shapeshifter", isSecond: true)), Is.EqualTo(8f).Within(0.1f), "a bear by the second prestige");
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Fighter)), Is.InRange(5f, 6.5f));
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Barbarian)), Is.InRange(1.5f, 3f));
+            Assert.That(SecondsToBreak(Fresh(HeroClass.Paladin), Fresh(HeroClass.Cleric, Race.Dwarf)), Is.EqualTo(4f).Within(0.1f), "they share the work");
+        }
+
+        [Test]
+        public void EveryPrestigeOfAStrongClassBreaksWalls()
+        {
+            foreach (PrestigeClass prestige in PrestigeClass.All)
+            {
+                bool isStrong = prestige.Class is HeroClass.Paladin or HeroClass.Fighter or HeroClass.Barbarian || prestige.Id == "shapeshifter";
+                var sim = new CombatSim(new SimConfig(), 1, new[] { Fresh(prestige.Class, prestige: prestige.Id) }.Concat(With(HeroClass.Ranger).Take(3).Select(c => Fresh(c))).ToArray());
+                Assert.That(sim.Heroes[0].BreaksWalls, Is.EqualTo(isStrong), prestige.Name);
+                Assert.That(sim.CanBreakWall, Is.EqualTo(isStrong), prestige.Name);
+            }
+        }
+
+        [Test]
+        public void AWallHoldsAgainstTheOthersAndSaysSoOnce()
+        {
+            foreach (HeroClass weak in new[] { HeroClass.Ranger, HeroClass.Rogue, HeroClass.Wizard, HeroClass.Cleric, HeroClass.Druid })
+            {
+                var sim = new CombatSim(Quiet(SurpriseKind.CrackedWall), 3, With(weak));
+                int refusals = 0;
+                void Go(Vector2 goal, float seconds)
+                {
+                    for (float until = sim.Time + seconds; sim.Time < until;)
+                    {
+                        Vector2 way = goal - sim.PartyPosition;
+                        sim.Step(way.Length() > 0.3f ? Vector2.Normalize(way) : Vector2.Zero);
+                        foreach (SimEvent e in sim.Events)
+                            if (e.Type == SimEventType.WallTooSolid) refusals++;
+                    }
+                }
+
+                sim.Step(Vector2.Zero);
+                Vector2 front = sim.CrackedWall.Position - new Vector2(sim.CrackedWall.Side * 1.5f, 0f);
+                Go(front, 25f);
+                Assert.That(sim.WallIsTooSolid);
+                Assert.That(sim.CrackedWall.Progress, Is.Zero, weak.ToString());
+                Assert.That(refusals, Is.EqualTo(1));
+                Go(Vector2.Zero, 6f);
+                Assert.That(sim.WallIsTooSolid, Is.False);
+                Go(front, 8f);
+                Assert.That(refusals, Is.EqualTo(2), "it says so again when the party comes back");
+            }
+        }
+
+        [Test]
+        public void AFallenHeroBreaksNoWallButTheWorkStays()
+        {
+            CombatSim sim = AtWall(HeroClass.Paladin);
+            Wait(sim, 4f);
+            float done = sim.CrackedWall.Progress;
+            Assert.That(done, Is.InRange(0.4f, 0.9f));
+            sim.Heroes[0].IsDown = true;
+            sim.Step(Vector2.Zero);
+            Assert.That(sim.WallIsTooSolid);
+            Assert.That(sim.CrackedWall.Progress, Is.EqualTo(done).Within(0.01f));
         }
 
         [Test]
@@ -268,7 +337,7 @@ namespace DungeonCrawlers.Tests
                 SimConfig config = Quiet(SurpriseKind.CrackedWall);
                 config.FirstWaveSpawnsPerSecond = config.SpawnsPerSecondPerWave = 0f;
                 config.CrackedWallSeconds = 0.5f;
-                var sim = new CombatSim(config, seed, Rangers);
+                var sim = new CombatSim(config, seed, With(HeroClass.Paladin));
                 sim.Step(Vector2.Zero);
                 CrackedWall wall = sim.CrackedWall;
                 Assert.That(MathF.Abs(wall.Position.Y) + config.VaultHalfWidth, Is.LessThan(config.RoomHalfSize.Y));

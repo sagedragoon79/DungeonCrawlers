@@ -33,6 +33,18 @@ namespace DungeonCrawlers.Game
             Debug.LogError($"DEMO tips are wrong: {wrong}");
         }
 
+        /// <summary>What the highlighted button says about itself.</summary>
+        private IEnumerator CaptureTip(string label)
+        {
+            // A screen that has just opened highlights its first button a moment later.
+            yield return new WaitForSecondsRealtime(0.2f);
+            _game.Menus.ToggleTip();
+            yield return new WaitForSecondsRealtime(0.2f);
+            if (!_game.Menus.IsTipShown) Debug.LogError($"DEMO {label} is missing");
+            yield return Capture(label);
+            _game.Menus.HideTip();
+        }
+
         private IEnumerator TryTips(Action<string> report)
         {
             Menus menus = _game.Menus;

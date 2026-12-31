@@ -25,6 +25,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>This hero's own numbers, including upgrades.</summary>
         public readonly HeroStats Stats;
 
+        /// <summary>A Druid who fights as a bear.</summary>
+        public bool IsBear => Class == HeroClass.Druid && Stats.Attack == AttackStyle.Sweep;
+
+        /// <summary>Strong enough for a cracked wall. Any prestige class of these will do, but only the bear among the Druids.</summary>
+        public bool BreaksWalls => Class == HeroClass.Paladin || Class == HeroClass.Fighter || Class == HeroClass.Barbarian || IsBear || Race == Race.Dwarf;
+
         public readonly Dictionary<Upgrade, int> Upgrades = new Dictionary<Upgrade, int>();
 
         /// <summary>In this hero's weapon. Often empty.</summary>
@@ -593,6 +599,9 @@ namespace DungeonCrawlers.Sim
         LevelUp,
         HeroLevelUp,
         GemTaken,
+
+        /// <summary>The haul draws clearly more enemies than at the last such event. Subject is the new <see cref="CombatSim.HaulLevel"/>.</summary>
+        CrowdGrew,
         BossArrived,
         BossWarnBurst,
         BossWarnCharge,
@@ -741,6 +750,9 @@ namespace DungeonCrawlers.Sim
         SoulFreed,
         SoulRose,
 
+        /// <summary>The party came to the cracked wall without anyone who can break it.</summary>
+        WallTooSolid,
+
         /// <summary>A hero started to help with the cracked wall.</summary>
         WallHelped,
         WallSmashed,
@@ -848,7 +860,10 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Direction leads to the hero whose ability it was.</summary>
         AbilityCopied,
-        PopperBurst
+        PopperBurst,
+
+        /// <summary>The party runs faster for a moment. Direction is the way it goes.</summary>
+        Scooted
     }
 
     /// <summary>Something the presentation layer may want to show. Cleared at the start of each step.</summary>

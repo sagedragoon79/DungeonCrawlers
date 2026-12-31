@@ -92,7 +92,7 @@ namespace DungeonCrawlers.Sim
             new Quest("snake-dance", "Snake Dance", "Beat a boss in Snake, from its arrival until it falls", 1, 1000,
                 run => run.BossesBeatenInSnake, run => run.LeftSnake) { Title = "the Serpent" },
             Win("nobody-falls", "Nobody Falls", "Win a run in which no hero falls", 1500, run => run.HeroesFallen == 0, "the Unbroken"),
-            new Quest("not-a-coin-left", "Not a Coin Left", "Take every pile of a boss's hoard, then climb out", 1, 1500,
+            new Quest("not-a-coin-left", "Not a Coin Left", "Take every pile of a boss's hoard, then boogie home", 1, 1500,
                 run => run.Outcome == RunOutcome.Won && run.Hoard.Count == 0 ? 1 : 0) { Title = "the Greedy" },
             // The whole hoard of an idol costs three, and a Warlock carries one of them.
             new Quest("cursed-gold", "Cursed Gold", "Win while carrying at least two curses", 1, 1500,
@@ -102,11 +102,11 @@ namespace DungeonCrawlers.Sim
             Win("all-alike", "Four of a Kind", "Win with four heroes of the same class", 2500,
                 run => run.Heroes.All(h => h.Class == run.Heroes[0].Class), "the Stubborn"),
 
-            new Quest("down-we-go", "Down We Go", "Climb out from the second floor of a run, or deeper", 1, 1500,
+            new Quest("down-we-go", "Down We Go", "Boogie home from the second floor of a run, or deeper", 1, 1500,
                 run => run.Outcome == RunOutcome.Won && run.Floor >= 2 ? 1 : 0),
             new Quest("warden", "Grave Business", "Beat the Gravewarden, who comes if you linger", 1, 3000,
                 run => run.WardensBeaten) { Title = "the Deathless" },
-            new Quest("rock-bottom", "Rock Bottom", "Climb out from the fourth floor of a run", 1, 5000,
+            new Quest("rock-bottom", "Rock Bottom", "Boogie home from the fourth floor of a run", 1, 5000,
                 run => run.Outcome == RunOutcome.Won && run.Floor >= 4 ? 1 : 0) { Title = "the Returned" },
             new Quest("champions", "Big Game", "Defeat 50 champions. They appear from depth 6", 50, 3000, run => run.ChampionsSlain)
                 { Title = "the Hunter" },

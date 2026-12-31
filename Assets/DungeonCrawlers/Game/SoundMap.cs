@@ -134,12 +134,14 @@ namespace DungeonCrawlers.Game
                 case SimEventType.AbilityCopied: return SoundKind.Arcane;
                 case SimEventType.PopperBurst: return SoundKind.Blast;
 
+                case SimEventType.Scooted: return SoundKind.Scoot;
                 case SimEventType.HeroHurt: return SoundKind.Hurt;
                 case SimEventType.HeroDowned: return SoundKind.Fallen;
                 case SimEventType.HeroRevived:
                 case SimEventType.DeathCheated: return SoundKind.Revived;
                 case SimEventType.LevelUp: return SoundKind.LevelUp;
 
+                case SimEventType.CrowdGrew: return SoundKind.Alarm;
                 case SimEventType.BossArrived: return SoundKind.BossArrives;
                 case SimEventType.BossWarnBurst:
                 case SimEventType.BossWarnCharge:
@@ -196,6 +198,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.DoorOpened:
                 case SimEventType.WebCut:
                 case SimEventType.CageOpened: return SoundKind.Door;
+                case SimEventType.WallTooSolid:
                 case SimEventType.GateFell:
                 case SimEventType.MirrorTurned:
                 case SimEventType.GateRose: return SoundKind.Gate;
@@ -350,7 +353,7 @@ namespace DungeonCrawlers.Game
                 case TechniqueKind.DawnAegis:
                 case TechniqueKind.AncestralShield:
                 case TechniqueKind.SpiritGuard:
-                case TechniqueKind.ShieldCharge: return SoundKind.Shield;
+                case TechniqueKind.RicochetShield: return SoundKind.Shield;
                 case TechniqueKind.Sunlance:
                 case TechniqueKind.Judgement:
                 case TechniqueKind.HammersOfDawn:

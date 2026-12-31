@@ -176,6 +176,7 @@ namespace DungeonCrawlers.Game
             game.Menus.ShowMusic();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Music");
+            yield return TourSongSwitches();
             game.EnterTown();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("Town");
@@ -185,6 +186,7 @@ namespace DungeonCrawlers.Game
                 game.Menus.OpenPlace(i);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture(places[i]);
+                if (places[i] == "Dungeons") yield return CaptureTip("TipDungeon");
                 if (places[i] != "Blacksmith") continue;
                 game.Menus.ShowSmithPage(1);
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -211,6 +213,7 @@ namespace DungeonCrawlers.Game
             yield return TourDepths();
             yield return TourDesigns();
             yield return TourEnding();
+            yield return TourHaul();
             yield return TourSurprises();
             yield return TourChests();
             _seesShrines = true;
@@ -235,6 +238,7 @@ namespace DungeonCrawlers.Game
             game.Resume();
 
             sim.Formation = Formation.Diamond;
+            yield return CaptureScoot(sim);
             yield return CaptureBoss(BossAction.WarnBurst);
             yield return CaptureBoss(BossAction.WarnCharge);
             yield return CaptureLastMove(BossMove.Rings, "BossRings");
@@ -475,6 +479,11 @@ namespace DungeonCrawlers.Game
                 Profile.SwitchOath(RunRule.Valor);
             }
 
+            // A god tells about the four gifts only before anyone prays to them.
+            _game.Menus.OpenPlace(6);
+            yield return CaptureTip("TipOmen");
+            _game.Menus.OpenPlace(7);
+            yield return CaptureTip("TipGod");
             Switch();
             _game.Menus.OpenPlace(6);
             yield return new WaitForSecondsRealtime(0.5f);
@@ -540,7 +549,7 @@ namespace DungeonCrawlers.Game
                 Invite(technique.First.Class, technique.Second.Class);
                 Invite(technique.Second.Class, technique.First.Class);
                 // With a Bard along, the Paladin's card for this one leads to two techniques.
-                bool isShared = technique.Kind == TechniqueKind.ShieldCharge;
+                bool isShared = technique.Kind == TechniqueKind.RicochetShield;
                 if (isShared) Invite(HeroClass.Bard, technique.First.Class, technique.Second.Class);
                 _game.StartRun();
                 CombatSim sim = _game.Sim;
@@ -1015,6 +1024,37 @@ namespace DungeonCrawlers.Game
             _spot = null;
         }
 
+        /// <summary>The largest crowd that loot can draw, before the boss and on the way out, and how long its frames take.</summary>
+        private IEnumerator TourHaul()
+        {
+            _touring = true;
+            CombatSim sim = StartWithWeakBoss();
+            SimConfig config = sim.Config;
+            // As if the party had carried this much since the start. It gets the crowd of the last wave, and survives it.
+            config.SmallHaul = -config.HaulPerLevel * config.MaxHaulLevel;
+            config.FirstWaveSpawnsPerSecond += config.SpawnsPerSecondPerWave * 8f;
+            config.EnemyDamageScale = 0.05f;
+            // This party would kill them as fast as they come. Its boss still falls to one hit.
+            config.EnemyHealthScale *= 200f;
+            config.BossHealthScale /= 200f;
+            // Long enough on the run to measure it.
+            config.EscapeSeconds = 60f;
+            config.GateReach = 0f;
+            NoMoreLevels(sim);
+            yield return PlayUntil(() => sim.HaulLevel > 0);
+            float told = sim.Time + 1f;
+            yield return PlayUntil(() => sim.Time >= told);
+            yield return Capture("CrowdNews");
+            yield return PlayUntil(() => sim.Time >= config.BossSeconds - 0.5f);
+            yield return Capture("Crowd");
+            _escapes = true;
+            yield return PlayUntil(() => sim.IsEscaping);
+            yield return MeasureFrames($"loot draws {sim.Crowd:P0} more, ");
+            yield return Capture("CrowdEscape");
+            if (sim.EnemyCount < 100) Debug.LogWarning($"DEMO only {sim.EnemyCount} enemies in the largest crowd");
+            _escapes = _touring = false;
+        }
+
         /// <summary>The escape, the gate, the floor below it, and who comes for those who stay too long.</summary>
         private IEnumerator TourEnding()
         {
@@ -1091,6 +1131,7 @@ namespace DungeonCrawlers.Game
             yield return PlayUntil(() => sim.Souls.Count >= 7 || sim.Time >= sim.Config.SoulSeconds);
             yield return Capture("Souls");
 
+            Invite(HeroClass.Paladin);
             sim = StartSurprise(SurpriseKind.CrackedWall);
             yield return PlayUntil(() => sim.CrackedWall != null);
             _goal = sim.CrackedWall;
@@ -1102,6 +1143,16 @@ namespace DungeonCrawlers.Game
             yield return Capture("Vault");
             yield return PlayUntil(() => sim.VaultIsFalling && sim.Hazards.Length > 0);
             yield return Capture("VaultFalling");
+            _goal = null;
+
+            // The same wall, with nobody who can break it.
+            sim = StartWithoutStrength();
+            yield return PlayUntil(() => sim.CrackedWall != null);
+            _goal = sim.CrackedWall;
+            yield return PlayUntil(() => sim.WallIsTooSolid);
+            float refused = sim.Time + 0.8f;
+            yield return PlayUntil(() => sim.Time >= refused);
+            yield return Capture("CrackedWallTooSolid");
             _goal = null;
 
             sim = StartSurprise(SurpriseKind.LightsOut);
@@ -1151,6 +1202,20 @@ namespace DungeonCrawlers.Game
             _surprise = null;
             _game.Sim.AutoCast = true;
             return _game.Sim;
+        }
+
+        /// <summary>A cracked wall, and four heroes who can only look at it.</summary>
+        private CombatSim StartWithoutStrength()
+        {
+            var party = (HeroProgress[])Profile.Party.Clone();
+            HeroClass[] weak = { HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric, HeroClass.Rogue };
+            foreach (HeroClass heroClass in weak) Invite(heroClass, weak);
+            Race[] races = Array.ConvertAll(Profile.Party, h => h.People);
+            foreach (HeroProgress hero in Profile.Party)
+                if (hero.People == Race.Dwarf) hero.People = Race.Human;
+            CombatSim sim = StartSurprise(SurpriseKind.CrackedWall);
+            for (int i = 0; i < party.Length; i++) (Profile.Party[i].People, Profile.Party[i]) = (races[i], party[i]);
+            return sim;
         }
 
         private static bool IsGoblin(Enemy enemy) => enemy.Type == EnemyType.Goblin;
@@ -1250,6 +1315,26 @@ namespace DungeonCrawlers.Game
             yield return PlayUntil(() => _game.Sim.Time >= middle);
             yield return Capture(warning == BossAction.WarnBurst ? "BossBurst" : "BossCharge");
             _meetsBoss = false;
+        }
+
+        /// <summary>The party at full speed, and the button while it recharges. The log says whether they really were faster.</summary>
+        private IEnumerator CaptureScoot(CombatSim sim)
+        {
+            sim.RequestScoot();
+            float limit = sim.Time + 2f;
+            yield return PlayUntil(() => sim.IsScooting || sim.Time >= limit);
+            float start = sim.Time, middle = start + sim.Config.ScootSeconds * 0.5f, fastest = 0f;
+            yield return PlayUntil(() =>
+            {
+                fastest = Mathf.Max(fastest, System.Numerics.Vector2.Distance(sim.PartyPosition, sim.PreviousPartyPosition) / CombatSim.StepSeconds);
+                return sim.Time >= middle;
+            });
+            yield return Capture("Scoot");
+            if (sim.Scoots == 1 && fastest > sim.Config.PartySpeed * 1.4f) Debug.Log($"DEMO scoot works, {fastest:0.0} instead of {sim.Config.PartySpeed:0.0} units a second");
+            else Debug.LogError($"DEMO scoot does not work: {sim.Scoots} scoots, {fastest:0.0} units a second");
+            float recharging = start + 5f;
+            yield return PlayUntil(() => sim.Time >= recharging);
+            yield return Capture("ScootWait");
         }
 
         /// <summary>The second part of a boss fight, with one move out of the five dungeons.</summary>
@@ -1404,6 +1489,22 @@ namespace DungeonCrawlers.Game
             _game.ChooseUpgrade(0);
             // Nobody is here to read about a new technique.
             _game.StopCelebrating();
+        }
+
+        /// <summary>Switches a genre and a song off for a picture. The demo doesn't save it.</summary>
+        private IEnumerator TourSongSwitches()
+        {
+            Playlist playlist = _game.Music.Playlist;
+            Playlist.Song song = playlist.Songs[playlist.Songs.Count - 1];
+            string genre = playlist.Current?.Genre ?? playlist.Genres[0];
+            if (genre == song.Genre) genre = playlist.Genres[0];
+            _game.Music.Switch(genre);
+            _game.Music.Switch(song);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Capture("MusicSwitches");
+            bool isRight = playlist.Current != null && playlist.IsOn(playlist.Current);
+            Debug.Log($"Music switches: {genre} and {song.Title} are off, {playlist.Current?.Title} plays, {(isRight ? "right" : "WRONG")}.");
+            _game.Music.SwitchAll();
         }
 
         /// <summary>The demo is silent, so the log has to say whether the build holds every song.</summary>
