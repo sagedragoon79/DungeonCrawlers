@@ -163,6 +163,13 @@ namespace DungeonCrawlers.Game
             _game = game;
             yield return new WaitForSecondsRealtime(2f);
             yield return Capture("MainMenu");
+            // The bone king looks somewhere else about every two seconds.
+            for (int i = 2; i <= 5; i++)
+            {
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Capture("MainMenu" + i);
+            }
+
             CheckSongs();
             CheckSounds();
             yield return TourSaves();
