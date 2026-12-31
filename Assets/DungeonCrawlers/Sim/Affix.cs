@@ -226,15 +226,6 @@ namespace DungeonCrawlers.Sim
             ResistAll, PartySpeed
         };
 
-        /// <summary>Of these only the strongest in the party counts.</summary>
-        private static readonly HashSet<Affix> Once = new HashSet<Affix>
-        {
-            PartySpeed, SureFooting, PartyPower, PartyGuard, PartyRenewal, PartyRecharge, TornMap
-        };
-
-        /// <summary>True when two heroes with the same bonus are no better off than one.</summary>
-        public bool CountsOnce => Once.Contains(this);
-
         // Who likes what most. A hero who leans towards one of these cares less about the others.
 
         private const float WantedWorth = 1.6f;

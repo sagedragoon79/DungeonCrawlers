@@ -109,7 +109,7 @@ namespace DungeonCrawlers.Sim
             new LegendaryPower(PowerKind.AnyWayBuckle, "any-way-buckle", "Any-Way Buckle", ItemSlot.Belt, "The trinket works in every formation and position, a quarter stronger."),
             new LegendaryPower(PowerKind.DoubleBuckle, "double-buckle", "Double Buckle", ItemSlot.Belt, "Holds a second trinket. Pick it on the Trinkets page."),
             new LegendaryPower(PowerKind.Cornerstone, "cornerstone", "Cornerstone", ItemSlot.Belt, "While the trinket works, this hero does 20% more damage."),
-            new LegendaryPower(PowerKind.Dawnstone, "dawnstone", "Dawnstone", ItemSlot.Neck, "Every 40 seconds, a shield halves all damage to the party for 5 seconds."),
+            new LegendaryPower(PowerKind.Dawnstone, "dawnstone", "Dawnstone", ItemSlot.Neck, "Every 40 seconds, a shield halves all damage to the party for 5 seconds. Two don't add up."),
             new LegendaryPower(PowerKind.WarHorn, "war-horn", "War Horn", ItemSlot.Neck, "Every 40 seconds, everyone attacks 40% faster for 5 seconds."),
             new LegendaryPower(PowerKind.HeartOfTheCompany, "heart-of-the-company", "Heart of the Company", ItemSlot.Neck, "Every 40 seconds, everyone recovers a fifth of their health.")
         };

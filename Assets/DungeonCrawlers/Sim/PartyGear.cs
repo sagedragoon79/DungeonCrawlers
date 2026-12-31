@@ -23,7 +23,7 @@ namespace DungeonCrawlers.Sim
                 {
                     if (item.LegendaryPower?.CountsOnce == true) _powers.Add(item.LegendaryPower.Kind);
                     foreach ((Affix affix, float value) in item.BonusesIn(item.WornIn))
-                        if (affix.CountsOnce) own[affix] = own.GetValueOrDefault(affix) + value;
+                        if (affix.OnlyBestCounts) own[affix] = own.GetValueOrDefault(affix) + value;
                 }
 
                 foreach (KeyValuePair<Affix, float> bonus in own)
@@ -39,6 +39,6 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>Whether an item has anything that only counts once.</summary>
         public static bool Concerns(Item item) =>
-            item != null && (item.LegendaryPower?.CountsOnce == true || item.BonusesIn(item.Slot).Any(b => b.Affix.CountsOnce));
+            item != null && (item.LegendaryPower?.CountsOnce == true || item.BonusesIn(item.Slot).Any(b => b.Affix.OnlyBestCounts));
     }
 }

@@ -156,7 +156,7 @@ namespace DungeonCrawlers.Sim
             // Runes work in the first hand only.
             if (place != ItemSlot.Offhand) worth += SocketWorth * Sockets;
             foreach ((Affix affix, float value) in BonusesIn(place ?? Slot))
-                if (affix.IsFor(heroClass)) worth += affix.WorthOf(others == null || !affix.CountsOnce ? value : value * others.ShareBeyond(affix, TotalOf(affix)), leaning);
+                if (affix.IsFor(heroClass)) worth += affix.WorthOf(others == null || !affix.OnlyBestCounts ? value : value * others.ShareBeyond(affix, TotalOf(affix)), leaning);
             return worth;
         }
 

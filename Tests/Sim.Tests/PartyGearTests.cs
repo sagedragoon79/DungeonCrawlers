@@ -135,9 +135,9 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void WhatCountsOnceIsMarked()
         {
-            Assert.That(NeckBonuses.All(a => a.CountsOnce));
-            Assert.That(Affix.PartySpeed.CountsOnce && Affix.SureFooting.CountsOnce && Affix.TornMap.CountsOnce);
-            Assert.That(new[] { Affix.Power, Affix.Health, Affix.Luck, Affix.TrinketShare, Affix.Protection }.Any(a => a.CountsOnce), Is.False);
+            Assert.That(NeckBonuses.All(a => a.OnlyBestCounts));
+            Assert.That(Affix.PartySpeed.OnlyBestCounts && Affix.SureFooting.OnlyBestCounts && Affix.TornMap.OnlyBestCounts);
+            Assert.That(new[] { Affix.Power, Affix.Health, Affix.Luck, Affix.TrinketShare, Affix.Protection }.Any(a => a.OnlyBestCounts), Is.False);
         }
     }
 }
