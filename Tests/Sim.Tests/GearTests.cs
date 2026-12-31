@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using DungeonCrawlers.Sim;
@@ -261,6 +262,27 @@ namespace DungeonCrawlers.Tests
             Assert.That(reach[1], Is.EqualTo(none[1]).Within(0.001f));
             Assert.That(shares[1], Is.GreaterThan(none[1] + 0.05f));
         }
+
+        /// <summary>The blacksmith says so, and this keeps it true.</summary>
+        [Test]
+        public void OnlyTheBestPartyBonusCounts([ValueSource(nameof(BestOnly))] string id)
+        {
+            string After(params float[] sizes)
+            {
+                CombatSim run = Start(null, 0, c =>
+                {
+                    c.FirstLevelExperience = int.MaxValue;
+                    c.EnemyDamageScale = 0.3f;
+                }, 3);
+                for (int i = 0; i < sizes.Length; i++) Affix.Find(id).ApplyTo(run.Heroes[i].Stats, sizes[i]);
+                for (float t = 0f; t < 40f; t += CombatSim.StepSeconds) run.Step(new Vector2(MathF.Cos(t), MathF.Sin(t)));
+                return $"{run.PartyPosition} {run.Gold} {run.Kills} {string.Join(" ", run.Heroes.Select(h => h.Health + h.DamageDealt))}";
+            }
+
+            Assert.That(After(20f, 20f, 10f), Is.EqualTo(After(20f)));
+        }
+
+        private static IEnumerable<string> BestOnly => Affix.All.Where(a => a.OnlyBestCounts).Select(a => a.Id);
 
         [TestCase(SimEventType.FrogMade)]
         [TestCase(SimEventType.PopperBurst)]
