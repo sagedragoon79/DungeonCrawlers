@@ -29,7 +29,7 @@ namespace DungeonCrawlers.Game
                 case TechniqueKind.SacredGrove: return new Color(0.7f, 1f, 0.5f);
                 case TechniqueKind.Eclipse: return new Color(0.85f, 0.45f, 0.75f);
                 case TechniqueKind.HammersOfDawn: return new Color(1f, 0.8f, 0.25f);
-                case TechniqueKind.ShieldCharge: return new Color(0.5f, 0.7f, 1f);
+                case TechniqueKind.RicochetShield: return new Color(0.5f, 0.7f, 1f);
                 case TechniqueKind.BattleHymn: return new Color(0.75f, 0.8f, 1f);
                 case TechniqueKind.Crossfire: return new Color(0.6f, 1f, 0.75f);
                 case TechniqueKind.FalconDive: return new Color(0.8f, 0.7f, 0.45f);

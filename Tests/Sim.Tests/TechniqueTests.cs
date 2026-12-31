@@ -70,7 +70,7 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void OneCardCanTeachTwoTechniques()
         {
-            Technique charge = Get(TechniqueKind.ShieldCharge), hymn = Get(TechniqueKind.BattleHymn);
+            Technique charge = Get(TechniqueKind.RicochetShield), hymn = Get(TechniqueKind.BattleHymn);
             Assert.That(charge.Second, Is.SameAs(hymn.First), "both need this");
             HeroClass[] party = { HeroClass.Paladin, HeroClass.Fighter, HeroClass.Bard, HeroClass.Cleric };
             var sim = new CombatSim(new SimConfig { FirstLevelExperience = 1, EnemyDamageScale = 0f, BossSeconds = 9999f }, 1, party);
@@ -99,6 +99,75 @@ namespace DungeonCrawlers.Tests
             Assert.That(Near().Average(), Is.LessThan(before));
 
             float[] Near() => sim.Enemies.ToArray().Select(e => Vector2.Distance(e.Position, rift.Position)).ToArray();
+        }
+
+        private static IEnumerable<TechniqueKind> Ricochets => Technique.All.Where(t => t.Shape == TechniqueShape.Ricochet).Select(t => t.Kind);
+
+        /// <summary>Every flight of one use, in order.</summary>
+        private static List<(Vector2 From, Vector2 To, float Dealt)> OneUse(CombatSim sim, TechniqueKind kind)
+        {
+            sim.Learn(Get(kind));
+            TeamTechnique team = sim.Techniques.Single();
+            var flights = new List<(Vector2, Vector2, float)>();
+            for (int i = 0; i < 60 * 20 && !(flights.Count > 0 && !team.IsActive); i++)
+            {
+                float before = team.RunTotal;
+                sim.Step(Vector2.Zero);
+                foreach (SimEvent hit in sim.Events.Where(e => e.Type == SimEventType.TechniqueHit))
+                    flights.Add((hit.Position, hit.Position + hit.Direction, team.RunTotal - before));
+            }
+
+            Assert.That(flights, Is.Not.Empty);
+            return flights;
+        }
+
+        [TestCaseSource(nameof(Ricochets))]
+        public void ARicochetFliesOnFromWhereItBounced(TechniqueKind kind)
+        {
+            Technique technique = Get(kind);
+            CombatSim sim = OnlyTechnique(technique);
+            sim.Config.EnemyHealthScale = 100f;
+            Run(sim, 6f);
+            var flights = OneUse(sim, kind);
+            Assert.That(flights.Count, Is.EqualTo(technique.Beats * technique.Shots));
+            for (int i = technique.Shots; i < flights.Count; i++)
+                Assert.That(Vector2.Distance(flights[i].From, flights[i - technique.Shots].To), Is.LessThan(0.01f), $"flight {i}");
+            Assert.That(flights.All(f => f.Dealt > 0f));
+        }
+
+        [Test]
+        public void ARicochetHitsHarderWithEveryBounceAndSparesNobodyInACrowd()
+        {
+            CombatSim sim = OnlyTechnique(Get(TechniqueKind.ChainLightning));
+            sim.Config.EnemyHealthScale = 100f;
+            Run(sim, 6f);
+            var flights = OneUse(sim, TechniqueKind.ChainLightning);
+            Assert.That(flights.Select(f => f.To), Is.Unique, "it looks for someone new every time");
+            // Others can stand in the way, so only the least a flight does has to grow.
+            Assert.That(flights.Last().Dealt, Is.GreaterThan(flights[0].Dealt * 1.5f));
+        }
+
+        [TestCaseSource(nameof(Ricochets))]
+        public void ARicochetReturnsToALoneEnemyAndNeverCrossesAWall(TechniqueKind kind)
+        {
+            var config = new SimConfig { IsOneRoom = false, BossSeconds = 9999f, FirstLevelExperience = int.MaxValue, EnemyDamageScale = 0f,
+                EnemyHealthScale = 100f, Chests = new ChestStats[0], Surprises = new SurpriseKind[0], Shrines = new ShrineStats[0] };
+            Dungeon.All[0].ApplyTo(config);
+            config.Map.Sleepers = 0;
+            config.MaxEnemies = 1;
+            foreach (HeroClass heroClass in AllClasses)
+            {
+                config.StatsFor(heroClass).Range = -10f;
+                config.StatsFor(heroClass).ThrowRange = 0f;
+                config.StatsFor(heroClass).Auto = AutoAbility.None;
+            }
+
+            var sim = new CombatSim(config, 4, PartyFor(Get(kind)));
+            var flights = OneUse(sim, kind);
+            Assert.That(sim.Map, Is.Not.Null);
+            Assert.That(sim.Enemies.Length, Is.EqualTo(1));
+            Assert.That(flights.Count(f => f.Dealt > 0f), Is.GreaterThan(1));
+            Assert.That(flights.All(f => sim.Map.Sees(f.From, f.To)));
         }
 
         [Test]
