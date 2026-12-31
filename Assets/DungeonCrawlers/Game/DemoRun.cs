@@ -1097,6 +1097,7 @@ namespace DungeonCrawlers.Game
             yield return PlayUntil(() => sim.Souls.Count >= 7 || sim.Time >= sim.Config.SoulSeconds);
             yield return Capture("Souls");
 
+            Invite(HeroClass.Paladin);
             sim = StartSurprise(SurpriseKind.CrackedWall);
             yield return PlayUntil(() => sim.CrackedWall != null);
             _goal = sim.CrackedWall;
@@ -1108,6 +1109,16 @@ namespace DungeonCrawlers.Game
             yield return Capture("Vault");
             yield return PlayUntil(() => sim.VaultIsFalling && sim.Hazards.Length > 0);
             yield return Capture("VaultFalling");
+            _goal = null;
+
+            // The same wall, with nobody who can break it.
+            sim = StartWithoutStrength();
+            yield return PlayUntil(() => sim.CrackedWall != null);
+            _goal = sim.CrackedWall;
+            yield return PlayUntil(() => sim.WallIsTooSolid);
+            float refused = sim.Time + 0.8f;
+            yield return PlayUntil(() => sim.Time >= refused);
+            yield return Capture("CrackedWallTooSolid");
             _goal = null;
 
             sim = StartSurprise(SurpriseKind.LightsOut);
@@ -1157,6 +1168,20 @@ namespace DungeonCrawlers.Game
             _surprise = null;
             _game.Sim.AutoCast = true;
             return _game.Sim;
+        }
+
+        /// <summary>A cracked wall, and four heroes who can only look at it.</summary>
+        private CombatSim StartWithoutStrength()
+        {
+            var party = (HeroProgress[])Profile.Party.Clone();
+            HeroClass[] weak = { HeroClass.Ranger, HeroClass.Wizard, HeroClass.Cleric, HeroClass.Rogue };
+            foreach (HeroClass heroClass in weak) Invite(heroClass, weak);
+            Race[] races = Array.ConvertAll(Profile.Party, h => h.People);
+            foreach (HeroProgress hero in Profile.Party)
+                if (hero.People == Race.Dwarf) hero.People = Race.Human;
+            CombatSim sim = StartSurprise(SurpriseKind.CrackedWall);
+            for (int i = 0; i < party.Length; i++) (Profile.Party[i].People, Profile.Party[i]) = (races[i], party[i]);
+            return sim;
         }
 
         private static bool IsGoblin(Enemy enemy) => enemy.Type == EnemyType.Goblin;

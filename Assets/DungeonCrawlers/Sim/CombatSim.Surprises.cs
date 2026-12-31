@@ -345,28 +345,53 @@ namespace DungeonCrawlers.Sim
                 if (!hero.IsDown) AddEruption(hero.Position, Config.EruptionRadius, damage / PartySize, Config.EruptionWarningSeconds, HurtBy.Dungeon, DamageKind.Physical);
         }
 
+        /// <summary>Whether anyone who stands can break through the wall. The others can't even scratch it.</summary>
+        public bool CanBreakWall
+        {
+            get
+            {
+                foreach (Hero hero in Heroes)
+                    if (!hero.IsDown && hero.BreaksWalls) return true;
+                return false;
+            }
+        }
+
+        /// <summary>The party stands at the wall, but nobody there can break it.</summary>
+        public bool WallIsTooSolid => CrackedWall != null && !CrackedWall.IsOpen && IsAtWall(1f) && !CanBreakWall;
+
+        private bool IsAtWall(float scale) => Vector2.Distance(CrackedWall.Position, PartyPosition) <= Config.ChestRadius * scale;
+
         /// <returns>True when this step broke through.</returns>
         private bool WorkOnWall()
         {
             CrackedWall wall = CrackedWall;
-            if (Vector2.Distance(wall.Position, PartyPosition) > Config.ChestRadius) return false;
-            wall.Work += StepSeconds;
-            bool blow = (wall.NextBlow -= StepSeconds) <= 0f;
-            if (blow) wall.NextBlow += BlowSeconds;
-            for (int i = 0; i < PartySize; i++)
+            // Not again for a party that only shuffles its feet.
+            if (!IsAtWall(2f)) wall.HasRefused = false;
+            if (!IsAtWall(1f)) return false;
+            if (!CanBreakWall)
             {
-                // Lockpicks and spells for locks are no use here.
-                ChestHelp help = Heroes[i].Stats.ChestHelp;
-                if (help != ChestHelp.Smash && help != ChestHelp.Pry || !CanHelp(i)) continue;
-                if (wall.Helpers.Add(i)) Emit(SimEventType.WallHelped, wall.Position, Vector2.Zero, 0f, i);
-                if (help == ChestHelp.Pry) wall.Work += Heroes[i].Stats.ChestPower * StepSeconds;
-                else if (blow)
-                {
-                    wall.Work += Heroes[i].Stats.ChestPower * Config.WallSmash * BlowSeconds;
-                    Emit(SimEventType.WallSmashed, wall.Position, Vector2.Zero, 0f, i);
-                }
+                if (!wall.HasRefused) Emit(SimEventType.WallTooSolid, wall.Position, Vector2.Zero, 0f, 0);
+                wall.HasRefused = true;
+                return false;
             }
 
+            bool blow = (wall.NextBlow -= StepSeconds) <= 0f;
+            if (blow) wall.NextBlow += BlowSeconds;
+            int striker = 0;
+            for (int i = 0; i < PartySize; i++)
+            {
+                Hero hero = Heroes[i];
+                if (hero.IsDown || !hero.BreaksWalls) continue;
+                if (wall.Helpers.Add(i)) Emit(SimEventType.WallHelped, wall.Position, Vector2.Zero, 0f, i);
+                wall.Work += StepSeconds;
+                ChestHelp help = CanHelp(i) ? hero.Stats.ChestHelp : ChestHelp.None;
+                if (help == ChestHelp.Pry) wall.Work += hero.Stats.ChestPower * StepSeconds;
+                else if (help == ChestHelp.Smash && blow) wall.Work += hero.Stats.ChestPower * Config.WallSmash * BlowSeconds;
+                striker = i;
+            }
+
+            // Once for all of them is loud enough.
+            if (blow) Emit(SimEventType.WallSmashed, wall.Position, Vector2.Zero, 0f, striker);
             return wall.Progress >= 1f;
         }
 

@@ -25,6 +25,12 @@ namespace DungeonCrawlers.Sim
         /// <summary>This hero's own numbers, including upgrades.</summary>
         public readonly HeroStats Stats;
 
+        /// <summary>A Druid who fights as a bear.</summary>
+        public bool IsBear => Class == HeroClass.Druid && Stats.Attack == AttackStyle.Sweep;
+
+        /// <summary>Strong enough for a cracked wall. Any prestige class of these will do, but only the bear among the Druids.</summary>
+        public bool BreaksWalls => Class == HeroClass.Paladin || Class == HeroClass.Fighter || Class == HeroClass.Barbarian || IsBear || Race == Race.Dwarf;
+
         public readonly Dictionary<Upgrade, int> Upgrades = new Dictionary<Upgrade, int>();
 
         /// <summary>In this hero's weapon. Often empty.</summary>
@@ -740,6 +746,9 @@ namespace DungeonCrawlers.Sim
         /// <summary>The party laid a soul to rest. Subject is how many that makes.</summary>
         SoulFreed,
         SoulRose,
+
+        /// <summary>The party came to the cracked wall without anyone who can break it.</summary>
+        WallTooSolid,
 
         /// <summary>A hero started to help with the cracked wall.</summary>
         WallHelped,

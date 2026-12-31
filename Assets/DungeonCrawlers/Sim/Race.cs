@@ -47,7 +47,7 @@ namespace DungeonCrawlers.Sim
             "Caelith", "Sylwen", "Ilarion", "Lunara", "Vaelis", "Faelar", "Nythera", "Torael", "Aerin", "Lirael", "Isilme");
 
         public static readonly Race Dwarf = new Race("dwarf", "Dwarf",
-            "Takes 10% less damage.", s => s.DamageTaken *= 0.9f,
+            "Takes 10% less damage. Breaks cracked walls.", s => s.DamageTaken *= 0.9f,
             "Borin", "Dagny", "Orsik", "Helga", "Nabbi", "Mossbeard", "Durgan", "Brunhild", "Thrain", "Kettil", "Hroda");
 
         public static readonly Race Halfling = new Race("halfling", "Halfling",

@@ -151,7 +151,8 @@ namespace DungeonCrawlers.Game
                 Vector2 position = target.Position.ToUnity();
                 _lockRings[i].enabled = !target.IsOpen;
                 Color ring = ColorOf(target);
-                ring.a = 0.35f;
+                // Faint where nobody here can do anything.
+                ring.a = target is CrackedWall && !sim.CanBreakWall ? 0.12f : 0.35f;
                 _lockRings[i].color = ring;
                 _lockRings[i].transform.position = position;
                 _lockRings[i].sprite = _art.Fit(_art.Ring, sim.Config.ChestRadius);
@@ -231,6 +232,7 @@ namespace DungeonCrawlers.Game
             float best = float.MaxValue;
             foreach (Locked target in _locks)
             {
+                if (target is CrackedWall && !sim.CanBreakWall) continue;
                 // Around walls, or the pointer would lead to a chest that is close but a long walk away.
                 float distance = sim.WalkTo(MapInfo.InFrontOf(target, sim));
                 if (target.IsOpen || distance >= best) continue;

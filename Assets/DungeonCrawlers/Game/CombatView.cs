@@ -500,7 +500,7 @@ namespace DungeonCrawlers.Game
                     view.Pose.Update(velocity, ToNearestEnemy(sim, hero), _frameSeconds);
                 }
 
-                bool isBear = hero.Class == HeroClass.Druid && hero.Stats.Attack == AttackStyle.Sweep;
+                bool isBear = hero.IsBear;
                 view.Body.sprite = isBear ? _art.Bear[view.Pose.Step] : view.Frames[view.Pose.Frame];
                 view.Body.flipX = isBear && view.Pose.FacesLeft;
                 bool hurt = Time.time - view.HurtTime < HitFlashSeconds && view.HurtTime > 0f;

@@ -1156,8 +1156,8 @@ namespace DungeonCrawlers.Sim
         public float HolySoulReach = 2.6f;
         public int SoulsPerBoost = 12;
 
-        /// <summary>Seconds to break a cracked wall with nobody who is good at it.</summary>
-        public float CrackedWallSeconds = 12f;
+        /// <summary>Seconds one hero needs to break a cracked wall. Two of them need half as long. See <see cref="Hero.BreaksWalls"/>.</summary>
+        public float CrackedWallSeconds = 8f;
 
         /// <summary>How much harder a Barbarian hits a wall than a chest.</summary>
         public float WallSmash = 3f;

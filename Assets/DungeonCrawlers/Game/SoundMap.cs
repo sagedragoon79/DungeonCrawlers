@@ -196,6 +196,7 @@ namespace DungeonCrawlers.Game
                 case SimEventType.DoorOpened:
                 case SimEventType.WebCut:
                 case SimEventType.CageOpened: return SoundKind.Door;
+                case SimEventType.WallTooSolid:
                 case SimEventType.GateFell:
                 case SimEventType.MirrorTurned:
                 case SimEventType.GateRose: return SoundKind.Gate;

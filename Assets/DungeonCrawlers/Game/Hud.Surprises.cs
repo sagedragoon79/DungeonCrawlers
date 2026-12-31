@@ -28,8 +28,11 @@ namespace DungeonCrawlers.Game
                     if (simEvent.Subject % sim.Config.SoulsPerBoost != 0) return true;
                     Call("The souls thank you", SurpriseKind.RestlessSouls, sim);
                     return true;
+                case SimEventType.WallTooSolid:
+                    ShowSurprise(SurpriseKind.CrackedWall, "Too solid! Nobody here can break this wall.");
+                    return true;
                 case SimEventType.WallHelped:
-                    ShowNews(simEvent.Subject, sim.Heroes[simEvent.Subject].Stats.ChestHelp == ChestHelp.Smash ? "Smash!" : "Prying stones");
+                    ShowNews(simEvent.Subject, DescribeWork(sim.Heroes[simEvent.Subject]));
                     return true;
                 case SimEventType.WallBroken:
                     ShowSurprise(SurpriseKind.CrackedWall, "A vault! Take the treasure and get out!");
@@ -45,6 +48,16 @@ namespace DungeonCrawlers.Game
                     return true;
                 default:
                     return false;
+            }
+        }
+
+        private static string DescribeWork(Hero hero)
+        {
+            switch (hero.Stats.ChestHelp)
+            {
+                case ChestHelp.Smash: return "Smash!";
+                case ChestHelp.Pry: return "Prying stones";
+                default: return "Breaking through";
             }
         }
 

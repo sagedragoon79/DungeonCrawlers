@@ -200,7 +200,7 @@ Something out of the ordinary happens in every run: one surprise at depth 1, and
 
 - **Treasure goblin:** a goblin grabs a chest and runs. Catch it within 16 seconds and the chest opens at once, with the goblin's own coins on top. Otherwise both are gone.
 - **Restless souls:** for 40 seconds, half of the dead leave a soul behind. Walk over it within eight seconds, or it rises as a Wraith. Every twelfth soul laid to rest leaves a boost. A standing Paladin or Cleric reaches souls from further away.
-- **Cracked wall:** a weak spot in the left or right wall takes twelve seconds to break. A Barbarian needs three, and a Fighter helps a little. Behind it lies a vault with a golden chest. Don't stay, because after seven seconds the ceiling starts to come down, harder and harder.
+- **Cracked wall:** a weak spot in the left or right wall that only a Dwarf, a Paladin, a Fighter, a Barbarian or a Druid in bear form can break. One of them needs about eight seconds, a Fighter six and a Barbarian two, and several share the work. Without any of them the wall holds, and the party is told who could break it. Behind it lies a vault with a golden chest. Don't stay, because after seven seconds the ceiling starts to come down, harder and harder.
 - **Darkness:** the lights go out for 45 seconds, and one hero carries a torch that burns down. Each of the four braziers lights it again once. Enemies outside the light are faster, tougher and hit harder, but drop three times the gold and more boosts. If the bearer falls, the closest hero takes the torch.
 - **Waking dungeon:** every kill disturbs the dungeon, and every quiet moment or fallen hero calms it. When it wakes, it sends one or two champions that carry coins and a boost.
 
@@ -217,7 +217,7 @@ Heroes found deeper down join at a higher level, up to 15.
 | --- | --- |
 | Human | 4% more damage, healing and health; learns 15% faster |
 | Elf | Attacks 8% faster |
-| Dwarf | Takes 10% less damage |
+| Dwarf | Takes 10% less damage, and breaks cracked walls |
 | Halfling | 12% more chance of a critical hit |
 | Orc | Up to 25% more damage when wounded |
 | Gnome | Abilities return 15% sooner |
