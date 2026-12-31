@@ -13,6 +13,7 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | | Touch | Gamepad | Keyboard |
 | --- | --- | --- | --- |
 | Steer | Drag on the left half of the screen | Left stick or D-pad | WASD or arrows |
+| Scoot | Round button with a winged boot | Right trigger | Space |
 | Change formation | Formation button | Right shoulder | Tab |
 | Signature abilities | Four round buttons | A, B, X, Y | 1, 2, 3, 4 |
 | Auto-cast for one hero | Small Auto button | Left shoulder and their ability button | Shift and 1, 2, 3, 4 |
@@ -21,6 +22,8 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | What a menu button does | Press and hold it | Y | Point at it with the mouse, or I |
 | Pause | Pause button, or the phone's back button | Start | Escape |
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
+
+**Scoot** makes the whole party run 80% faster for 1.5 seconds, to get out of a marked area. It is ready again 15 seconds after it was used. The numbers are in `SimConfig.cs`.
 
 Pick four of eleven classes. Everyone has three abilities: an attack, one on a button, and one that goes off by itself. Most of those wait for enemies to crowd in, and the healing ones for someone to be hurt.
 
