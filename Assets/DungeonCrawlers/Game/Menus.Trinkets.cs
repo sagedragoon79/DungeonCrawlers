@@ -48,7 +48,7 @@ namespace DungeonCrawlers.Game
         private Button _buyTrinket;
         private Button _useTrinket;
 
-        private Trinket ShownTrinket => _trinket ?? _profile.WornTrinket(_chosen) ?? Trinket.All[0];
+        public Trinket ShownTrinket => _trinket ?? _profile.WornTrinket(_chosen) ?? Trinket.All[0];
 
         private void BuildTrinketPage(Transform body)
         {
@@ -136,6 +136,13 @@ namespace DungeonCrawlers.Game
         {
             _trinket = trinket;
             RefreshTown();
+        }
+
+        /// <summary>Where its button is, in pixels of the screen.</summary>
+        public Vector2 MiddleOf(Trinket trinket)
+        {
+            var button = (RectTransform)_trinkets[(int)trinket.Kind].Button.transform;
+            return button.TransformPoint(button.rect.center);
         }
 
         /// <summary>From 0, or -1 for someone who stays in town.</summary>

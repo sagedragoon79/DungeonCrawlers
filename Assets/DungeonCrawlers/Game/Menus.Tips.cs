@@ -16,6 +16,8 @@ namespace DungeonCrawlers.Game
         /// <summary>Set by the game, because the hint has to name the right button.</summary>
         public bool HasGamepad { get; set; }
 
+        public bool IsTipShown => _tips.IsShown;
+
         /// <summary>Explains the button that is highlighted, or stops explaining.</summary>
         public void ToggleTip()
         {
