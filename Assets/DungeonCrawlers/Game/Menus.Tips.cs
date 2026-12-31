@@ -91,6 +91,7 @@ namespace DungeonCrawlers.Game
             string place = ItemInfo.NameOf(slot).ToLowerInvariant();
             Item worn = _profile.WornBy(_chosen, slot);
             string better = _profile.UpgradesFor(_chosen).Contains(slot) ? "\n" + InColor("The bag has something better.", UiKit.Gold) : "";
+            if (Profile.IsSlotLocked(_chosen, slot)) better += "\n" + InColor("This slot is locked.", UiKit.Gold);
             if (worn != null) return $"{TellItem(worn)}{better}\nPress to change it.";
             if (slot == ItemSlot.Offhand && _profile.WornBy(_chosen, ItemSlot.Weapon)?.Kind.IsTwoHanded == true)
                 return "The weapon needs both hands. Wearing something here swaps it for a one-handed one.";

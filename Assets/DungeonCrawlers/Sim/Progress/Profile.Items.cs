@@ -162,13 +162,13 @@ namespace DungeonCrawlers.Sim
         /// <summary>
         /// What no hero would put on, neither those in the party nor those at home. Legendary items and set pieces are left for
         /// the player to decide, and so is what is unique, locked or part of an outfit. The party can change, so what is only of no
-        /// use because someone else has the same bonus is kept as well.
+        /// use because someone else has the same bonus is kept as well, and so is what only a locked place keeps out.
         /// </summary>
         public IReadOnlyList<Item> Leftovers
         {
             get
             {
-                var wanted = new HashSet<Item>(Known.SelectMany(h => BestOutfitFor(h).Concat(BestOutfitFor(h, null))).Select(c => c.Item));
+                var wanted = new HashSet<Item>(Known.SelectMany(h => BestOutfitFor(h).Concat(BestOutfitFor(h, null, false))).Select(c => c.Item));
                 HashSet<int> kept = InOutfits;
                 return Bag.Where(i => i.Quality < Rarity.Legendary && !i.IsLocked && !i.Kind.IsUnique && !kept.Contains(i.Serial) && !wanted.Contains(i)).ToArray();
             }

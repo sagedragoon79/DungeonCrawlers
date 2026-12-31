@@ -151,34 +151,36 @@ namespace DungeonCrawlers.Sim
         /// <returns>What the hero should put on from the bag. Nothing when they wear their best already.</returns>
         private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero) => BestOutfitFor(hero, OthersOf(hero));
 
-        private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero, PartyGear others)
+        private IReadOnlyList<(ItemSlot Place, Item Item)> BestOutfitFor(HeroProgress hero, PartyGear others, bool mindsLocks = true)
         {
             Item[] choices = Data.Bag.Where(i => !i.IsLocked && CanWear(hero, i) && !i.Kind.IsUnique).ToArray();
             if (choices.Length == 0) return Array.Empty<(ItemSlot, Item)>();
             Item[] worn = OutfitOf(hero), best = worn.ToArray();
             foreach (ItemSlot place in new[] { ItemSlot.Gloves, ItemSlot.Boots, ItemSlot.Belt, ItemSlot.Back })
-                best[(int)place] = BestIn(hero, others, place, worn, choices);
-            ChooseHands(hero, worn, choices, best);
+                best[(int)place] = BestIn(hero, others, mindsLocks, place, worn, choices);
+            ChooseHands(hero, mindsLocks, worn, choices, best);
             ItemSet[] sets = SetsOf(hero).Where(s => choices.Any(i => i.Set == s.Id) || worn.Any(i => i?.Set == s.Id)).ToArray();
-            ChooseTogether(hero, others, ItemSet.Suit, sets.Where(s => s.Group != SetGroup.Role), worn, choices, best);
-            ChooseTogether(hero, others, ItemSet.Jewelry, sets.Where(s => s.Group == SetGroup.Role), worn, choices, best);
+            ChooseTogether(hero, others, mindsLocks, ItemSet.Suit, sets.Where(s => s.Group != SetGroup.Role), worn, choices, best);
+            ChooseTogether(hero, others, mindsLocks, ItemSet.Jewelry, sets.Where(s => s.Group == SetGroup.Role), worn, choices, best);
             return AllSlots.Where(s => best[(int)s] != null && best[(int)s] != worn[(int)s]).Select(s => (s, best[(int)s])).ToArray();
         }
 
         /// <summary>One big weapon, or the best pair of smaller things.</summary>
-        private static void ChooseHands(HeroProgress hero, Item[] worn, Item[] choices, Item[] best)
+        private static void ChooseHands(HeroProgress hero, bool mindsLocks, Item[] worn, Item[] choices, Item[] best)
         {
             Item weapon = worn[(int)ItemSlot.Weapon], other = worn[(int)ItemSlot.Offhand];
             // They depend on each other, so a lock on one keeps both.
             if (weapon?.IsLocked == true || other?.IsLocked == true) return;
             float Worth(Item one, Item two) => WorthOf(hero, one) + WorthOf(hero, two, ItemSlot.Offhand);
+            bool LetsIn(ItemSlot place, Item now, Item item) => !mindsLocks || Profile.LetsIn(hero, place, now, item);
             float most = Worth(weapon, other) + 0.001f;
-            Item[] others = choices.Append(weapon).Append(other).Where(i => i != null && i.Kind.Fits(ItemSlot.Offhand, hero.Type))
+            Item[] others = choices.Append(weapon).Append(other).Where(i => i != null && i.Kind.Fits(ItemSlot.Offhand, hero.Type) && LetsIn(ItemSlot.Offhand, other, i))
                 .OrderByDescending(i => WorthOf(hero, i, ItemSlot.Offhand)).ToArray();
             foreach (Item one in choices.Append(weapon).Append(other))
             {
-                if (one == null || one.Slot != ItemSlot.Weapon) continue;
+                if (one == null || one.Slot != ItemSlot.Weapon || !LetsIn(ItemSlot.Weapon, weapon, one)) continue;
                 Item two = one.Kind.IsTwoHanded ? null : others.FirstOrDefault(i => i != one && GoTogether(one, i));
+                if (!LetsIn(ItemSlot.Offhand, other, two)) continue;
                 float worth = Worth(one, two);
                 if (worth <= most) continue;
                 most = worth;
@@ -188,8 +190,8 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <summary>Tries every way to mix pieces of a set with the best of everything else, in the three places a set is for.</summary>
-        private void ChooseTogether(HeroProgress hero, PartyGear others, IReadOnlyList<ItemSlot> places, IEnumerable<ItemSet> sets, Item[] worn,
-            Item[] choices, Item[] best)
+        private void ChooseTogether(HeroProgress hero, PartyGear others, bool mindsLocks, IReadOnlyList<ItemSlot> places, IEnumerable<ItemSet> sets,
+            Item[] worn, Item[] choices, Item[] best)
         {
             float Worth(Item[] outfit) => SetWorthOf(hero, outfit) + places.Sum(p => WorthOf(hero, outfit[(int)p], p, others));
             var now = new Item[AllSlots.Length];
@@ -204,7 +206,7 @@ namespace DungeonCrawlers.Sim
                 foreach (int i in order)
                 {
                     bool ofSet = (plan & 1 << i) != 0;
-                    outfit[(int)places[i]] = BestIn(hero, others, places[i], worn, choices, outfit, item => set == null || item.Set == set.Id == ofSet);
+                    outfit[(int)places[i]] = BestIn(hero, others, mindsLocks, places[i], worn, choices, outfit, item => set == null || item.Set == set.Id == ofSet);
                 }
 
                 float worth = Worth(outfit);
@@ -215,11 +217,13 @@ namespace DungeonCrawlers.Sim
         }
 
         /// <param name="taken">What has been chosen for other places.</param>
-        private static Item BestIn(HeroProgress hero, PartyGear others, ItemSlot place, Item[] worn, Item[] choices, Item[] taken = null, Func<Item, bool> suits = null)
+        private static Item BestIn(HeroProgress hero, PartyGear others, bool mindsLocks, ItemSlot place, Item[] worn, Item[] choices, Item[] taken = null,
+            Func<Item, bool> suits = null)
         {
             Item now = worn[(int)place], best = null;
             // Whoever wears the Uno Loop had a reason to put it on.
             if (now != null && (now.IsLocked || now.Kind.IsUnique)) return now;
+            if (mindsLocks && IsSlotLocked(hero, place)) suits = item => LetsIn(hero, place, now, item);
             float most = 0f;
             // What the hero wears comes first, so it stays when nothing is better. A ring stays on its own finger.
             foreach (Item item in choices.Prepend(now))

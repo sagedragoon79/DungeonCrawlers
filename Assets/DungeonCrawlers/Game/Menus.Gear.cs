@@ -51,6 +51,7 @@ namespace DungeonCrawlers.Game
             public Image Icon;
             public Text Empty;
             public Image Dot;
+            public Image Lock;
         }
 
         private readonly WornSquare[] _worn = new WornSquare[Slots.Length];
@@ -75,6 +76,7 @@ namespace DungeonCrawlers.Game
         private Button _disenchant;
         private Button _improve;
         private Button _lock;
+        private Button _slotLock;
         private Button _outfit;
         private Button _dressHero;
         private Button _mystery;
@@ -165,6 +167,13 @@ namespace DungeonCrawlers.Game
             _sell = WithTip(ItemAction(panel, 1, 1, 1, SellItem), "Sells the item for gold. There is no way to get it back. Rare and better ones ask first.");
             _disenchant = WithTip(ItemAction(panel, 1, 2, 1, DisenchantItem), () => ShownItem?.Kind.IsUnique == true ? "There is only one of these, so it can't be destroyed."
                 : "Destroys the item for essence, which pays for better levels and new bonuses." + (ShownItem?.ItemSet == null ? "" : $" A set piece also leaves a relic shard, and {Profile.ShardsForPiece} shards make a missing piece."));
+            // What is worn can't be sold, which leaves room here.
+            _slotLock = ItemAction(panel, 1, 1, 2, () =>
+            {
+                Profile.SwitchSlotLock(_chosen, _itemSlot);
+                Work(true);
+            });
+            WithTip(_slotLock, "Dressing this hero or the whole party leaves a locked slot alone. Only a stronger copy of the same set piece or legendary item still goes in. You can always change it by hand.");
             _lock = ItemAction(panel, 2, 0, 1, () =>
             {
                 Item item = ShownItem;
@@ -221,7 +230,8 @@ namespace DungeonCrawlers.Game
                 Ground = _kit.Box(button.transform, "Rarity", Color.clear),
                 Icon = _kit.Portrait(button.transform, "Icon"),
                 Empty = _kit.Label(button.transform, 17, TextAnchor.MiddleCenter, true),
-                Dot = _kit.Badge(button.transform, TopRight, new Vector2(-3f, -3f))
+                Dot = _kit.Badge(button.transform, TopRight, new Vector2(-3f, -3f)),
+                Lock = _kit.Icon(button.transform, "Lock", new Vector2(0f, 1f), new Vector2(3f, -3f), 22f)
             };
             UiKit.Place(square.Ground.rectTransform, Centre, Vector2.zero, Vector2.one * (SquareSize - 12f));
             UiKit.Place(square.Icon.rectTransform, Centre, Vector2.zero, Vector2.one * 64f);
@@ -402,6 +412,7 @@ namespace DungeonCrawlers.Game
                 // A two-handed weapon is in both hands, and only a shadow of it shows in the second.
                 Item shown = worn ?? (slot == ItemSlot.Offhand && bothHands ? _profile.WornBy(_chosen, ItemSlot.Weapon) : null);
                 square.Frame.color = slot == _itemSlot ? Color.white : Color.clear;
+                square.Lock.enabled = Profile.IsSlotLocked(_chosen, slot);
                 square.Dot.enabled = upgrades.Contains(slot);
                 square.Icon.enabled = shown != null;
                 if (shown != null) square.Icon.sprite = _kit.Art.Items[shown.Base];
@@ -470,6 +481,10 @@ namespace DungeonCrawlers.Game
             bool isWorn = item != null && _item == null;
             foreach (Button button in new[] { _wear, _improve, _lock }) button.gameObject.SetActive(item != null);
             foreach (Button button in new[] { _sell, _disenchant }) button.gameObject.SetActive(item != null && !isWorn && !item.IsLocked);
+            _slotLock.gameObject.SetActive(_item == null);
+            bool isSlotLocked = Profile.IsSlotLocked(_chosen, _itemSlot);
+            SetAction(_slotLock, !isSlotLocked ? "Lock this slot" : "Slot locked:\n" + (item == null ? "stays empty" : item.IsLocked || !Profile.HasCopies(item) ? "nothing replaces this"
+                : "only a better copy gets in"), isSlotLocked ? UiKit.Gold : Color.white);
             _itemKind.text = item == null ? "Pick one from the bag, or buy a mystery item." : ItemInfo.Describe(item) + (isWorn ? ", worn" : item.IsBound ? $", {Profile.NameOf(_chosen)}'s" : "");
             _itemIcon.enabled = item != null;
             if (item != null) _itemIcon.sprite = _kit.Art.Items[item.Base];
@@ -496,7 +511,7 @@ namespace DungeonCrawlers.Game
             }
 
             if (item == null) return;
-            SetAction(_lock, item.IsLocked ? "Locked:\nalways kept" : "Lock", item.IsLocked ? UiKit.Gold : Color.white);
+            SetAction(_lock, item.IsLocked ? "Item locked:\nalways kept" : "Lock\nthis item", item.IsLocked ? UiKit.Gold : Color.white);
             SetAction(_wear, isWorn ? "Take off" : item.IsBound ? "Wear" : "Wear\nand bind", !isWorn && _profile.GainFrom(_chosen, item, _itemSlot) > 0f ? UiKit.Gold : Color.white);
             SetAction(_sell, _selling == (object)item ? "Sell\nfor good?" : $"Sell\n{Profile.SellPrice(item):N0} gold", Color.white);
             SetAction(_disenchant, item.Kind.IsUnique ? "Can't be\ndisenchanted" : _selling == (object)_disenchant ? "Destroy\nfor good?" : $"Disenchant\n{Profile.EssenceFrom(item):N0} {(item.ItemSet == null ? "essence" : "ess., shard")}", item.Kind.IsUnique ? UiKit.Muted : Color.white);
