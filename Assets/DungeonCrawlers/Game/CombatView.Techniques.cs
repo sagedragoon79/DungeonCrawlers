@@ -297,8 +297,7 @@ namespace DungeonCrawlers.Game
                     break;
 
                 case TechniqueKind.ChainLightning:
-                    Bolt(position, direction, 0.35f);
-                    Play(Fx.Burst(Element.Storm), position + direction, 0.25f);
+                    Bolt(position, direction, 0.3f);
                     Play(_note, position + direction + new Vector2(0f, 0.4f), 0.45f, velocity: new Vector2(0f, 1.2f), tint: color);
                     break;
 
