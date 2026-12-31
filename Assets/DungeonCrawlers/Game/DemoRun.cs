@@ -185,6 +185,7 @@ namespace DungeonCrawlers.Game
                 game.Menus.OpenPlace(i);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture(places[i]);
+                if (places[i] == "Dungeons") yield return CaptureTip("TipDungeon");
                 if (places[i] != "Blacksmith") continue;
                 game.Menus.ShowSmithPage(1);
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -475,6 +476,11 @@ namespace DungeonCrawlers.Game
                 Profile.SwitchOath(RunRule.Valor);
             }
 
+            // A god tells about the four gifts only before anyone prays to them.
+            _game.Menus.OpenPlace(6);
+            yield return CaptureTip("TipOmen");
+            _game.Menus.OpenPlace(7);
+            yield return CaptureTip("TipGod");
             Switch();
             _game.Menus.OpenPlace(6);
             yield return new WaitForSecondsRealtime(0.5f);
