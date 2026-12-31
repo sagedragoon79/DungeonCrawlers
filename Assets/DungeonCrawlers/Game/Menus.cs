@@ -15,7 +15,7 @@ namespace DungeonCrawlers.Game
         private const float GuardSeconds = 0.4f;
 
         private const int CardCount = 3;
-        private static readonly string[] Places = { "Front", "Left", "Back", "Right" };
+        private static readonly string[] Places = { "Front", "Left", "Right", "Back" };
         private static readonly string[] TotalColumns = { "", "Damage", "Healed", "Blocked", "Frozen", "Level" };
         private static readonly Vector2 Centre = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
@@ -75,6 +75,7 @@ namespace DungeonCrawlers.Game
             BuildTechniqueScreens();
             BuildTraitScreen();
             BuildMusicScreen();
+            BuildTips();
         }
 
         public void ShowUpgrades(CombatSim sim)
@@ -152,6 +153,7 @@ namespace DungeonCrawlers.Game
         public void Close()
         {
             if (_open == null) return;
+            _tips.Hide();
             _open.SetActive(false);
             _open = null;
             EventSystem.current.SetSelectedGameObject(null);
@@ -160,6 +162,7 @@ namespace DungeonCrawlers.Game
         private void Open(GameObject screen, Button first, float guardSeconds, bool waitsForKeys = false)
         {
             if (_open != null) _open.SetActive(false);
+            _tips.Hide();
             EventSystem.current.SetSelectedGameObject(null);
             _open = screen;
             _open.SetActive(true);

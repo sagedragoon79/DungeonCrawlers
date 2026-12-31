@@ -56,6 +56,10 @@ namespace DungeonCrawlers.Sim
         private static Affix Charm(string id, string effect, float best, float worth, Action<HeroStats, float> apply, float unit = 1f) =>
             new Affix(id, effect, "", "", best, worth, apply, unit, SteadyShare);
 
+        /// <summary>Of several heroes who bring this to the party, only the one with the most counts.</summary>
+        public bool OnlyBestCounts => this == PartyPower || this == PartyGuard || this == PartyRenewal || this == PartyRecharge
+            || this == PartySpeed || this == SureFooting || this == TornMap;
+
         /// <summary>The best roll at an item level, in units.</summary>
         private float BestAt(int level) => _best / _unit * (_first + (1f - _first) * (level - 1) / (Item.MaxLevel - 1));
 
@@ -164,7 +168,7 @@ namespace DungeonCrawlers.Sim
 
         public static readonly Affix TrinketPower = new Affix("trinket-power", "Strength of the trinket", "Buckled", "Craft", 40f, 0.2f,
             (s, by) => s.TrinketPower += by, 1f, SteadyShare);
-        public static readonly Affix TrinketReach = new Affix("trinket-reach", "In the wrong position the trinket keeps {0}% of its strength", "Loose", "the Wanderer",
+        public static readonly Affix TrinketReach = new Affix("trinket-reach", "Out of position the trinket works at {0}%", "Loose", "the Wanderer",
             50f, 0.14f, (s, by) => s.TrinketReach += by, 1f, SteadyShare);
         public static readonly Affix TrinketShare = new Affix("trinket-share", "The other heroes get {0}% of what the trinket does", "Generous", "Fellowship",
             20f, 0.4f, (s, by) => s.TrinketShare += by, 1f, SteadyShare);

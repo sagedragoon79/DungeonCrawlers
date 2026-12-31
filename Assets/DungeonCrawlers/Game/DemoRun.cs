@@ -178,6 +178,7 @@ namespace DungeonCrawlers.Game
                 game.Menus.OpenPlace(i);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture(places[i]);
+                if (places[i] == "Dungeons") yield return CaptureTip("TipDungeon");
                 if (places[i] != "Blacksmith") continue;
                 game.Menus.ShowSmithPage(1);
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -185,6 +186,7 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(2);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("Trinkets");
+                yield return CheckTips();
                 game.Menus.ShowSmithPage(3);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Capture("ClassSet");
@@ -360,10 +362,19 @@ namespace DungeonCrawlers.Game
             Profile.ChangeLeaning(veteran);
             Item helm = Profile.WornBy(veteran, ItemSlot.Helm);
             if (helm != null) helm.IsLocked = true;
+            Profile.SwitchSlotLock(veteran, ItemSlot.Helm);
             _game.Menus.ChooseSlot(ItemSlot.Helm);
             yield return CheckGearFocus();
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Capture("GearOutfit");
+            Profile.SwitchSlotLock(veteran, ItemSlot.Helm);
+            Profile.SwitchSlotLock(veteran, ItemSlot.Chest);
+            Profile.SwitchSlotLock(veteran, ItemSlot.Legs);
+            _game.Menus.ChooseSlot(ItemSlot.Chest);
+            _game.Menus.CloseBag();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Capture("GearLocked");
+            veteran.LockedSlots.Clear();
             Item weapon = ItemRoller.Make(random, 10, veteran.Type, ItemSlot.Weapon, Rarity.Legendary);
             Profile.Data.Bag.Add(weapon);
             _game.Menus.ChooseSlot(ItemSlot.Weapon);
@@ -458,6 +469,11 @@ namespace DungeonCrawlers.Game
                 Profile.SwitchOath(RunRule.Valor);
             }
 
+            // A god tells about the four gifts only before anyone prays to them.
+            _game.Menus.OpenPlace(6);
+            yield return CaptureTip("TipOmen");
+            _game.Menus.OpenPlace(7);
+            yield return CaptureTip("TipGod");
             Switch();
             _game.Menus.OpenPlace(6);
             yield return new WaitForSecondsRealtime(0.5f);

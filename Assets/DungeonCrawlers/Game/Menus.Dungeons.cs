@@ -28,6 +28,7 @@ namespace DungeonCrawlers.Game
                 Dungeon dungeon = Dungeon.All[i];
                 Card card = _dungeonCards[i] = AddCard(_dungeonScreen.transform, 0f, size, 20, () => PickDungeon(dungeon));
                 UiKit.Place((RectTransform)card.Button.transform, Top, new Vector2((i - 2) * 244f, -118f), size);
+                WithTip(card.Button, () => TellDungeon(dungeon));
                 card.Title.fontSize = 25;
                 card.Title.text = dungeon.Name;
             }
@@ -62,9 +63,13 @@ namespace DungeonCrawlers.Game
             }
 
             _dungeonNews.text = _profile.NextLocked is Dungeon locked
-                ? $"Beat depth {Depths.OpensNext} of {InSentence(_profile.NewestDungeon)} to find the way into {InSentence(locked)}."
+                ? WayInto(locked)
                 : "The same depth is equally hard in every dungeon, and pays the same.";
         }
+
+        /// <param name="locked">The next one to open.</param>
+        private string WayInto(Dungeon locked) =>
+            $"Beat depth {Depths.OpensNext} of {InSentence(_profile.NewestDungeon)} to find the way into {InSentence(locked)}.";
 
         private static string Facts(Dungeon dungeon)
         {

@@ -316,36 +316,55 @@ PlayerSettings:
   androidAdaptiveIconVectorDrawableMonochrome: {fileID: 0}
   androidAdaptiveBannerVectorDrawableBackground: {fileID: 0}
   androidAdaptiveBannerVectorDrawableForeground: {fileID: 0}
-  m_BuildTargetIcons: []
+  m_BuildTargetIcons:
+  - m_BuildTarget: 
+    m_Icons:
+    - serializedVersion: 2
+      m_Icon: {fileID: 2800000, guid: 713b6b78a57048ad962733b6a285947b, type: 3}
+      m_Width: 128
+      m_Height: 128
+      m_Kind: 0
   m_BuildTargetPlatformIcons:
   - m_BuildTarget: Android
     m_Icons:
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: cc39101d07de47f39ef8dd279ae60846, type: 3}
+      - {fileID: 2800000, guid: 8f76685e29a14873921eee89f2e2607f, type: 3}
       m_Width: 432
       m_Height: 432
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: cc39101d07de47f39ef8dd279ae60846, type: 3}
+      - {fileID: 2800000, guid: 8f76685e29a14873921eee89f2e2607f, type: 3}
       m_Width: 324
       m_Height: 324
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: cc39101d07de47f39ef8dd279ae60846, type: 3}
+      - {fileID: 2800000, guid: 8f76685e29a14873921eee89f2e2607f, type: 3}
       m_Width: 216
       m_Height: 216
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: cc39101d07de47f39ef8dd279ae60846, type: 3}
+      - {fileID: 2800000, guid: 8f76685e29a14873921eee89f2e2607f, type: 3}
       m_Width: 162
       m_Height: 162
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: cc39101d07de47f39ef8dd279ae60846, type: 3}
+      - {fileID: 2800000, guid: 8f76685e29a14873921eee89f2e2607f, type: 3}
       m_Width: 108
       m_Height: 108
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: cc39101d07de47f39ef8dd279ae60846, type: 3}
+      - {fileID: 2800000, guid: 8f76685e29a14873921eee89f2e2607f, type: 3}
       m_Width: 81
       m_Height: 81
       m_Kind: 2

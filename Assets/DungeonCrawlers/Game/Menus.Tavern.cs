@@ -27,6 +27,7 @@ namespace DungeonCrawlers.Game
                 var size = new Vector2(350f, 400f);
                 _offers[i] = AddCard(_tavernScreen.transform, 0f, size, 20, () => Hire(index));
                 UiKit.Place((RectTransform)_offers[i].Button.transform, Top, new Vector2((i - 1) * 372f, -104f), size);
+                WithTip(_offers[i].Button, () => index < _profile.Data.Offers.Count ? $"Hires {Profile.NameOf(_profile.Data.Offers[index])} for good. They wait at the dungeon gate." : "");
                 _offerTraits[i] = AddTraitNames(_offers[i], size.x);
                 _offerPrices[i] = _kit.Label(_offers[i].Button.transform, 28, TextAnchor.MiddleCenter);
                 UiKit.Place(_offerPrices[i].rectTransform, Bottom, new Vector2(0f, 14f), new Vector2(320f, 40f));
@@ -36,6 +37,7 @@ namespace DungeonCrawlers.Game
             _tavernDetails.color = UiKit.Muted;
             UiKit.Place(_tavernDetails.rectTransform, Bottom, new Vector2(0f, 128f), new Vector2(1100f, 64f));
             Button round = TextButton(_tavernScreen.transform, "", new Vector2(0f, 32f), 560f, () => Try(_profile.BuyNewOffers()));
+            WithTip(round, "Three other heroes take the seats. Nobody is hired by that.");
             _round = round.GetComponentInChildren<Text>();
         }
 

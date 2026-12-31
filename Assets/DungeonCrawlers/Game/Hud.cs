@@ -113,7 +113,6 @@ namespace DungeonCrawlers.Game
         private Text _formation;
         private Image _formationIcon;
         private Text _autoCast;
-        private Text _fillRoom;
         private PixelFrame _experience;
         private GameObject _bossBar;
         private Text _bossName;
@@ -125,7 +124,6 @@ namespace DungeonCrawlers.Game
         public event Action FormationClicked;
         public event Action AutoCastClicked;
         public event Action<int> HeroAutoCastClicked;
-        public event Action FillRoomClicked;
         public event Action PauseClicked;
         public event Action<int> AbilityClicked;
 
@@ -359,7 +357,6 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _heroLevels.Length; i++) _heroLevels[i].text = $"Level {sim.Heroes[i].Level}";
             _performance.text = $"{1000f / Mathf.Max(0.01f, _frames.AverageMilliseconds):0} fps, slow frames {_frames.SlowMilliseconds:0.0} ms\n" +
                                 $"{sim.EnemyCount} enemies";
-            _fillRoom.text = sim.FillRoom ? "Stress test\non" : "Stress test\noff";
             _formation.text = $"Formation\n{sim.Formation}";
             _formationIcon.sprite = _kit.Ui.Icon(sim.Formation.ToString());
             _autoCast.text = isSilent ? "Silenced"
@@ -572,8 +569,6 @@ namespace DungeonCrawlers.Game
             Text pause = CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-20f, -24f), new Vector2(76f, 60f), 24,
                 () => PauseClicked?.Invoke()));
             _kit.Icon(pause.transform.parent, "Pause", Vector2.one * 0.5f, new Vector2(0f, 1f));
-            _fillRoom = CoverButton(_kit.FightButton(_fight.transform, Vector2.one, new Vector2(-104f, -24f), new Vector2(140f, 60f), 18,
-                () => FillRoomClicked?.Invoke()));
         }
 
         /// <summary>An icon and the number that belongs to it.</summary>

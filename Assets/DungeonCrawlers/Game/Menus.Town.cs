@@ -144,6 +144,7 @@ namespace DungeonCrawlers.Game
 
         private void RefreshTown()
         {
+            RefreshTipHints();
             if (_profile != null) _goldShown = _profile.Data.Gold;
             if (_open == _townScreen) RefreshPlaces();
             else if (_open == _dungeonScreen) RefreshDungeons();
@@ -230,6 +231,7 @@ namespace DungeonCrawlers.Game
         {
             _gateScreen = Room("Gate screen", "Choose your party");
             BackButton(_gateScreen, OpenDungeons);
+            AddTipHint(_gateScreen);
             _gateGold = AddPurse(_gateScreen);
             for (int i = 0; i < _slots.Length; i++)
             {
@@ -238,6 +240,7 @@ namespace DungeonCrawlers.Game
                 _slotFrames[i] = ChosenFrame(_gateScreen.transform, "Chosen slot");
                 UiKit.Place(_slotFrames[i].rectTransform, Top, new Vector2(x, -94f), new Vector2(268f, 212f));
                 _slots[i] = AddCard(_gateScreen.transform, 0f, new Vector2(256f, 200f), 19, () => ChooseSlot(index));
+                WithTip(_slots[i].Button, () => $"Place {index + 1} of the party. Press it, then a class below, to put someone else here.\n{Where(index)}");
                 UiKit.Place((RectTransform)_slots[i].Button.transform, Top, new Vector2(x, -100f), new Vector2(256f, 200f));
                 _slotTraits[i] = AddTraitNames(_slots[i], 256f);
                 // A race and a prestige class together need the full width in small letters.
@@ -247,18 +250,26 @@ namespace DungeonCrawlers.Game
 
             _gateClasses = AddHeroButtons(_gateScreen.transform, AllClasses.Length, false, new Vector2(0f, -320f), new Vector2(108f, 120f),
                 index => PickClass(AllClasses[index]));
+            for (int i = 0; i < _gateClasses.Length; i++)
+            {
+                int index = i;
+                WithTip(_gateClasses[i].Button, () => TellClass(index));
+            }
+
             _gateSummary = _kit.Label(_gateScreen.transform, 21, TextAnchor.UpperCenter, true);
             UiKit.Place(_gateSummary.rectTransform, Top, new Vector2(0f, -446f), new Vector2(910f, 110f));
-            _gateOutfit = SmallButton(_gateScreen.transform, Top, "", new Vector2(542f, -448f), new Vector2(160f, 84f), () =>
+            _gateOutfit = WithTip(SmallButton(_gateScreen.transform, Top, "", new Vector2(542f, -448f), new Vector2(160f, 84f), () =>
             {
                 HeroProgress hero = _profile.Party[_slot];
                 Try(_profile.ChangeOutfit(hero, (Profile.OutfitNumber(hero) + 1) % Profile.OutfitCount));
-            }).GetComponentInChildren<Text>();
+            }), TellOutfit).GetComponentInChildren<Text>();
 
             _shallower = IconButton(_gateScreen.transform, Bottom, "Left", new Vector2(-548f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(-1));
             _deeper = IconButton(_gateScreen.transform, Bottom, "Right", new Vector2(-276f, 32f), new Vector2(64f, 84f),
                 () => ChangeDepth(1));
+            WithTip(_shallower, "One depth up, where enemies are weaker and leave less.");
+            WithTip(_deeper, "One depth down. Enemies are stronger, and gold, experience and loot are better.");
             _depth = _kit.Label(_gateScreen.transform, 30, TextAnchor.MiddleCenter);
             UiKit.Place(_depth.rectTransform, Bottom, new Vector2(-412f, 82f), new Vector2(200f, 36f));
             _depthDetails = _kit.Label(_gateScreen.transform, 19, TextAnchor.UpperCenter);
@@ -270,13 +281,17 @@ namespace DungeonCrawlers.Game
             _start = TextButton(_gateScreen.transform, "Enter the dungeon", new Vector2(-98f, 32f), 268f,
                 () => StartClicked?.Invoke(), _kit.Ui.Primary);
             _start.GetComponentInChildren<Text>().fontSize = 28;
-            _techniqueCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(126f, 32f), new Vector2(164f, 84f),
-                    () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start)))
+            WithTip(_start, "Starts a run with this party, at this depth.");
+            _techniqueCount = WithTip(SmallButton(_gateScreen.transform, Bottom, "", new Vector2(126f, 32f), new Vector2(164f, 84f),
+                    () => ShowTechniques(_profile.Party.Select(h => h.Type).ToArray(), null, () => Show(_gateScreen, _start))),
+                    "Attacks that two heroes do together. They are learned in a run, once both have a maxed upgrade. Shows which ones this party can get.")
                 .GetComponentInChildren<Text>();
-            SmallButton(_gateScreen.transform, Bottom, "Party\ntraits", new Vector2(298f, 32f), new Vector2(164f, 84f),
-                () => ShowTraits(TraitsInTown, () => Show(_gateScreen, _start)));
-            _oathCount = SmallButton(_gateScreen.transform, Bottom, "", new Vector2(470f, 32f), new Vector2(164f, 84f),
-                () => OpenRules(_oathScreen, _oaths[0].Row.Button)).GetComponentInChildren<Text>();
+            WithTip(SmallButton(_gateScreen.transform, Bottom, "Party\ntraits", new Vector2(298f, 32f), new Vector2(164f, 84f),
+                () => ShowTraits(TraitsInTown, () => Show(_gateScreen, _start))),
+                "Bonuses for bringing different classes and races together. Shows which ones this party has.");
+            _oathCount = WithTip(SmallButton(_gateScreen.transform, Bottom, "", new Vector2(470f, 32f), new Vector2(164f, 84f),
+                () => OpenRules(_oathScreen, _oaths[0].Row.Button)), () => _profile.RulesAreOpen
+                ? "Promises that make runs harder and pay more gold." : "Promises that make runs harder and pay more gold. Beat the first boss to open them.").GetComponentInChildren<Text>();
         }
 
         private void ChooseSlot(int slot)
@@ -376,13 +391,14 @@ namespace DungeonCrawlers.Game
 
         private void BuildTrainingScreen()
         {
-            _training = AddHeroPanel("Training hall");
+            _training = AddHeroPanel("Training hall", "This hero has something to learn.");
             Transform body = _training.Body;
             var size = new Vector2(364f, 82f);
             for (int i = 0; i < _skills.Length; i++)
             {
                 Skill skill = Skill.All[i];
                 _skills[i] = AddRow(body, new Vector2(320f, -192f - i * 86f), size, 20, 17, () => Try(_profile.Learn(_chosen, skill)));
+                WithTip(_skills[i].Button, "Costs a skill point. A hero gets one with every level. More ranks open at level " + HeroLevels.MasteryLevel + ". \"Forget skills\" gives all points back.");
             }
 
             for (int i = 0; i < _talents.Length; i++)
@@ -390,6 +406,7 @@ namespace DungeonCrawlers.Game
                 int index = i;
                 _talents[i] = AddRow(body, new Vector2(696f, -192f - i * 86f), size, 20, 17,
                     () => Try(_profile.LearnTalent(_chosen, Profile.Talents(_chosen.Type).ElementAt(index))));
+                WithTip(_talents[i].Button, $"The hero starts every run with this upgrade instead of having to find it. Costs {Skill.TalentPoints} skill points, from level {Skill.TalentLevel} on.");
             }
 
             _prestigeTitle = _kit.Label(body, 20, TextAnchor.UpperLeft);
@@ -400,13 +417,14 @@ namespace DungeonCrawlers.Game
                 int index = i;
                 _prestiges[i] = AddRow(body, new Vector2(320f, -562f), new Vector2(PrestigeWidth, 142f), 20, 17,
                     () => ClickPrestige(PrestigeClass.For(_chosen.Type)[index]));
+                WithTip(_prestiges[i].Button, () => TellPrestige(index));
             }
 
-            SmallButton(body, TopLeft, "Forget skills", new Vector2(890f, -108f), new Vector2(170f, 48f), () =>
+            WithTip(SmallButton(body, TopLeft, "Forget skills", new Vector2(890f, -108f), new Vector2(170f, 48f), () =>
             {
                 _profile.ForgetSkills(_chosen);
                 Try(true);
-            });
+            }), "Gives all skill points of this hero back, to spend them differently. It is free. The prestige class stays.");
         }
 
         private void RefreshTraining()
@@ -549,7 +567,8 @@ namespace DungeonCrawlers.Game
             label.color = UiKit.Muted;
         }
 
-        private HeroPanel AddHeroPanel(string title)
+        /// <param name="news">What a golden dot beside a hero means here.</param>
+        private HeroPanel AddHeroPanel(string title, string news)
         {
             GameObject screen = Room(title + " screen", title);
             Text gold = AddHeader(screen);
@@ -558,6 +577,12 @@ namespace DungeonCrawlers.Game
 
             var panel = new HeroPanel { Screen = screen, Body = body, Gold = gold };
             panel.Heroes = AddHeroButtons(body, HeroRows, true, new Vector2(-390f, -96f), new Vector2(284f, 67f), ClickHero);
+            for (int i = 0; i < panel.Heroes.Length; i++)
+            {
+                int row = i;
+                WithTip(panel.Heroes[i].Button, () => TellHero(panel.Heroes, row, news));
+            }
+
             panel.First = panel.Heroes[0].Button;
 
             panel.Name = _kit.Label(body, 32, TextAnchor.UpperLeft);

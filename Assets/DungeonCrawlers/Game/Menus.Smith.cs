@@ -6,8 +6,7 @@ using UnityEngine.UI;
 
 namespace DungeonCrawlers.Game
 {
-    // The blacksmith: items, runes for the weapon, and trinkets that work in one place of the formation. Items, sets and the bag
-    // have their own files.
+    // The blacksmith: items, runes for the weapon, trinkets, sets and the bag. All but the runes have their own files.
     public sealed partial class Menus
     {
         private const float SmithLeft = 320f;
@@ -19,7 +18,16 @@ namespace DungeonCrawlers.Game
 
         private static readonly string[] SmithPages = { "Gear", "Runes", "Trinkets", "Sets", "Bag" };
 
-        /// <summary>A rune or trinket to buy, with a button beside it to use it or put it away.</summary>
+        private static readonly string[] SmithPageTips =
+        {
+            "What the hero wears in twelve places, and what the smith can do with each item.",
+            "Runes make a weapon do something extra every few seconds. Bosses leave the stones for them.",
+            "A trinket gives a bonus while its hero stands in the right place of the formation.",
+            "Pieces that do more when two or three of them are worn together.",
+            "Dress, sell or disenchant everything at once."
+        };
+
+        /// <summary>A rune or set piece to make, with a button beside it to use it or put it away.</summary>
         private sealed class EquipmentRow
         {
             public Row Buy;
@@ -29,14 +37,13 @@ namespace DungeonCrawlers.Game
         }
 
         private readonly EquipmentRow[] _runes = new EquipmentRow[Rune.All.Count];
-        private readonly EquipmentRow[] _trinkets = new EquipmentRow[Trinket.All.Count];
         private readonly Text[] _smithTabs = new Text[SmithPages.Length];
         private readonly Image[] _smithDots = new Image[SmithPages.Length];
         private readonly GameObject[] _smithBodies = new GameObject[SmithPages.Length];
         private HeroPanel _smith;
         private int _smithPage;
 
-        /// <summary>Shows items, runes or trinkets at the blacksmith.</summary>
+        /// <summary>Shows one of the pages of the blacksmith.</summary>
         public void ShowSmithPage(int page)
         {
             _smithPage = page;
@@ -48,7 +55,7 @@ namespace DungeonCrawlers.Game
 
         private void BuildSmithScreen()
         {
-            _smith = AddHeroPanel("Blacksmith");
+            _smith = AddHeroPanel("Blacksmith", "The bag, the runes or the trinkets have something for this hero.");
             // Levels don't matter here, and the lists need the room.
             _smith.Experience.transform.parent.gameObject.SetActive(false);
             _smith.Name.rectTransform.anchoredPosition += new Vector2(0f, 6f);
@@ -59,6 +66,7 @@ namespace DungeonCrawlers.Game
                 int page = i;
                 Button tab = SmallButton(_smith.Body, TopLeft, SmithPages[i], new Vector2(SmithLeft + i * width, -160f),
                     new Vector2(width - 6f, 72f), () => ShowSmithPage(page));
+                WithTip(tab, SmithPageTips[i]);
                 _smithTabs[i] = tab.GetComponentInChildren<Text>();
                 _smithDots[i] = _kit.Badge(tab.transform, new Vector2(1f, 0.5f), new Vector2(-14f, 16f));
                 RectTransform body = _kit.Box(_smith.Body, SmithPages[i], Color.clear).rectTransform;
@@ -67,21 +75,24 @@ namespace DungeonCrawlers.Game
             }
 
             BuildGearPage(_smithBodies[0].transform);
+            BuildTrinketPage(_smithBodies[2].transform);
             BuildSetPage(_smithBodies[3].transform);
             BuildBagPage(_smithBodies[4].transform);
             for (int i = 0; i < _runes.Length; i++)
             {
                 Rune rune = Rune.All[i];
-                _runes[i] = AddEquipmentRow(1, i, _kit.Art.Runes[i], () => Try(_profile.Carve(_chosen, rune)),
-                    () => Try(_profile.SwitchRune(_chosen, rune)));
+                int index = i;
+                _runes[i] = AddEquipmentRow(1, i, _kit.Art.Runes[i], () => CarveRune(rune), () => Work(_profile.SwitchRune(_chosen, rune)));
+                WithTip(_runes[i].Buy.Button, () => TellRune(index));
+                WithTip(_runes[i].Use, () => _profile.SetRunes(_chosen).Contains(rune) ? "Takes the rune out of the weapon. It is not lost, and changing is free."
+                    : "Puts the rune into the weapon. If there is no room, it replaces another one, which is not lost. Changing is free.");
             }
+        }
 
-            for (int i = 0; i < _trinkets.Length; i++)
-            {
-                Trinket trinket = Trinket.All[i];
-                _trinkets[i] = AddEquipmentRow(2, i, _kit.Art.Trinkets[i], () => Try(_profile.BuyTrinket(_chosen, trinket)),
-                    () => Try(_profile.SwitchTrinket(_chosen, trinket)));
-            }
+        /// <summary>The first press only asks, because someone may just want to know more about the rune.</summary>
+        private void CarveRune(Rune rune)
+        {
+            if (_profile.CanCarve(_chosen, rune) && IsSure(rune)) Work(_profile.Carve(_chosen, rune));
         }
 
         private EquipmentRow AddEquipmentRow(int page, int index, Sprite icon, Action buy, Action use, float height = 74f)
@@ -140,30 +151,11 @@ namespace DungeonCrawlers.Game
                 row.Title.text = $"{rune.Name} {rank}/{Rune.MaxRank}";
                 row.Body.text = rune.Describe(rank);
                 bool isFinished = rank >= Rune.MaxRank;
-                ShowCost(row.Cost, isFinished, $"{stones}/{needed} stones, {Rune.CostAfter(rank):N0} gold", _profile.CanCarve(_chosen, rune));
+                string price = _selling == rune ? $"Press again: {Rune.CostAfter(rank):N0} gold" : $"{stones}/{needed} stones, {Rune.CostAfter(rank):N0} gold";
+                ShowCost(row.Cost, isFinished, price, _profile.CanCarve(_chosen, rune));
                 // A rune nobody has found yet stays dark.
                 _runes[i].Icon.color = rank > 0 || stones > 0 ? Color.white : new Color(0.3f, 0.3f, 0.35f);
                 ShowUse(_runes[i], rank > 0 && _profile.Sockets(_chosen) > 0, _profile.SetRunes(_chosen).Contains(rune));
-            }
-        }
-
-        private void RefreshTrinkets()
-        {
-            Trinket worn = _profile.WornTrinket(_chosen);
-            int slot = Array.IndexOf(_profile.Party, _chosen);
-            Trinket second = _profile.SecondTrinket(_chosen);
-            _smith.Details.text = worn != null && second == null && _profile.HoldsTwoTrinkets(_chosen) ? "The Double Buckle has room for one more trinket."
-                : worn == null ? "A hero wears one. It works only in the right place of the formation."
-                : EquipmentInfo.WhereItWorks(worn, slot);
-            for (int i = 0; i < _trinkets.Length; i++)
-            {
-                Trinket trinket = Trinket.All[i];
-                int rank = _profile.TrinketRank(_chosen, trinket);
-                Row row = _trinkets[i].Buy;
-                row.Title.text = rank == 0 ? trinket.Name : $"{trinket.Name} {rank}/{Trinket.MaxRank}";
-                row.Body.text = trinket.Describe(rank);
-                ShowGoldCost(row.Cost, rank >= Trinket.MaxRank, Trinket.CostAfter(rank));
-                ShowUse(_trinkets[i], rank > 0, trinket == worn || trinket == second);
             }
         }
 

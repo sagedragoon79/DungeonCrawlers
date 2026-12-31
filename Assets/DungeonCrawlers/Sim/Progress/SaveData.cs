@@ -139,6 +139,9 @@ namespace DungeonCrawlers.Sim
         public List<Outfit> Outfits = new List<Outfit>();
         public int Outfit;
 
+        /// <summary>Names of each <see cref="ItemSlot"/> that is left alone when gear is picked for the hero.</summary>
+        public List<string> LockedSlots = new List<string>();
+
         /// <summary>Names of run upgrades the hero always starts with, twice for one that starts at its second level.</summary>
         public List<string> Talents = new List<string>();
 

@@ -25,6 +25,13 @@ namespace DungeonCrawlers.Game
             {
                 int piece = i;
                 _pieces[i] = AddEquipmentRow(3, i, null, () => MakePiece(piece), () => UsePiece(piece), 80f);
+                WithTip(_pieces[i].Buy.Button, () => TellPiece(piece));
+                WithTip(_pieces[i].Use, () => _pieces[piece].UseLabel.text switch
+                {
+                    "Make" => $"Makes the piece from {Profile.ShardsForPiece} relic shards. The first press only asks.",
+                    "Worn" => "Takes the piece off. It goes into the bag.",
+                    _ => "Puts the piece on. What it replaces goes into the bag."
+                });
             }
 
             for (int i = 0; i < _setTabs.Length; i++)
@@ -33,9 +40,11 @@ namespace DungeonCrawlers.Game
                 _setTabs[i] = SmallButton(body, TopLeft, "", Vector2.zero, new Vector2(100f, 72f), () =>
                 {
                     _set = _profile.SetsOf(_chosen)[index];
+                    _selling = null;
                     RefreshTown();
                 });
                 _setTabs[i].GetComponentInChildren<Text>().fontSize = 16;
+                WithTip(_setTabs[i], () => index < _profile.SetsOf(_chosen).Count ? TellSet(_profile.SetsOf(_chosen)[index]) : "");
             }
 
             PixelFrame panel = _kit.Frame(body, "Set", _kit.Ui.Panel);
@@ -54,6 +63,10 @@ namespace DungeonCrawlers.Game
             ShowSmithPage(3);
         }
 
+        private static string TellSet(ItemSet set) =>
+            $"Shows {set.Name}, " + (set.Group == SetGroup.Role ? $"the {set.Owner.ToLowerInvariant()} set, which every class can wear" : $"the set for a {set.Owner}") +
+            ". Two pieces give the first bonus, three the second.";
+
         private Text SetLine(Transform panel, int size, float y, float height)
         {
             Text label = _kit.Label(panel, size, TextAnchor.UpperLeft);
@@ -61,7 +74,12 @@ namespace DungeonCrawlers.Game
             return label;
         }
 
-        private void MakePiece(int index) => Try(_profile.MakePiece(_chosen, ShownSet, ShownSet.Places[index]) != null);
+        /// <summary>The first press only asks.</summary>
+        private void MakePiece(int index)
+        {
+            ItemSlot place = ShownSet.Places[index];
+            if (_profile.CanMakePiece(_chosen, ShownSet, place) && IsSure(_pieces[index])) Work(_profile.MakePiece(_chosen, ShownSet, place) != null);
+        }
 
         /// <summary>The button beside a piece makes it, puts it on or takes it off.</summary>
         private void UsePiece(int index)
@@ -69,7 +87,7 @@ namespace DungeonCrawlers.Game
             ItemSlot place = ShownSet.Places[index];
             Item piece = _profile.PieceFor(_chosen, ShownSet, place);
             if (piece == null) MakePiece(index);
-            else Try(_chosen.Items.Contains(piece) ? _profile.TakeOff(_chosen, piece.WornIn) : _profile.WearPiece(_chosen, ShownSet, place));
+            else Work(_chosen.Items.Contains(piece) ? _profile.TakeOff(_chosen, piece.WornIn) : _profile.WearPiece(_chosen, ShownSet, place));
         }
 
         private ItemSet ShownSet
@@ -111,7 +129,7 @@ namespace DungeonCrawlers.Game
                 row.Title.color = piece != null ? ItemInfo.ColorOf(Rarity.Set) : UiKit.Muted;
                 row.Body.text = piece == null ? $"Bosses drop it from depth {from} on. Shards can make it too."
                     : $"{ItemInfo.Describe(piece)}, {(isWorn ? "worn" : "in the bag")}";
-                row.Cost.text = piece != null ? "" : $"{_profile.RelicShards}/{Profile.ShardsForPiece} shards";
+                row.Cost.text = piece != null ? "" : _selling == _pieces[i] ? $"Press again: {Profile.ShardsForPiece} shards" : $"{_profile.RelicShards}/{Profile.ShardsForPiece} shards";
                 bool canMake = _profile.CanMakePiece(_chosen, set, place);
                 row.Cost.color = canMake ? UiKit.Gold : CannotAfford;
                 _pieces[i].Use.gameObject.SetActive(piece != null || canMake);

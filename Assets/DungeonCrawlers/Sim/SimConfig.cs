@@ -684,15 +684,24 @@ namespace DungeonCrawlers.Sim
         public float HeroSpeed = 6.5f;
         public float HeroRadius = 0.35f;
 
+        /// <summary>How far a hero with a Firewalker's Anklet runs ahead of their place while the ground under it is dangerous.</summary>
+        public float SprintLead = 2.4f;
+
+        /// <summary>How much faster they are meanwhile.</summary>
+        public float SprintSpeed = 1.4f;
+
+        /// <summary>No trinket makes the ground harmless.</summary>
+        public float LeastGroundDamage = 0.2f;
+
         /// <summary>
-        /// Slot offsets with the party facing +X, indexed by place: front, left, back, right.
+        /// Slot offsets with the party facing +X, indexed by place: front, left, right, back. The last hero stands opposite the first.
         /// </summary>
         public Vector2[] DiamondSlots =
         {
             new Vector2(0.95f, 0f),
             new Vector2(0f, 0.85f),
-            new Vector2(-0.95f, 0f),
-            new Vector2(0f, -0.85f)
+            new Vector2(0f, -0.85f),
+            new Vector2(-0.95f, 0f)
         };
 
         public Vector2[] SquareSlots =

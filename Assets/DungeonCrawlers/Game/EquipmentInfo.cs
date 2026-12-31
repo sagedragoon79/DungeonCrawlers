@@ -8,7 +8,7 @@ namespace DungeonCrawlers.Game
     /// <summary>How runes and trinkets are coloured and explained on screen.</summary>
     public static class EquipmentInfo
     {
-        private static readonly Formation[] Formations = { Formation.Diamond, Formation.Square, Formation.Snake };
+        public static readonly IReadOnlyList<Formation> Formations = new[] { Formation.Diamond, Formation.Square, Formation.Snake };
 
         public static Color ColorOf(RuneKind kind)
         {
@@ -29,12 +29,21 @@ namespace DungeonCrawlers.Game
 
         /// <summary>Tells the player in which formations a trinket works, from the place its hero has in the party.</summary>
         /// <param name="slot">The hero's place in the party, or -1 for someone who stays in town.</param>
-        public static string WhereItWorks(Trinket trinket, int slot)
+        public static string WhereItWorks(Trinket trinket, int slot, string hero)
         {
-            if (slot < 0) return "This hero is not in the party now.";
+            if (slot < 0) return $"{hero} is not in the party now. The lit places are where it works.";
             var config = new SimConfig();
             string[] names = Formations.Where(f => trinket.WorksIn(config, f, slot)).Select(f => f.ToString()).ToArray();
-            return names.Length == 0 ? $"{trinket.Name}: never works from this hero's place." : $"{trinket.Name}: works in {UiKit.ListOf(names)}.";
+            return names.Length == 0 ? $"Never works for {hero}, who is number {slot + 1} in the party."
+                : names.Length == Formations.Count ? $"Works for {hero} in every formation."
+                : $"Works for {hero} in {UiKit.ListOf(names)}.";
+        }
+
+        /// <param name="slot">The hero's place in the party.</param>
+        public static bool WorksAnywhere(Trinket trinket, int slot)
+        {
+            var config = new SimConfig();
+            return Formations.Any(f => trinket.WorksIn(config, f, slot));
         }
     }
 }

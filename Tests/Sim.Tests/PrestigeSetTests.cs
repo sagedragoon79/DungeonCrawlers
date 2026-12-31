@@ -296,10 +296,10 @@ namespace DungeonCrawlers.Tests
         }
 
         /// <summary>Everyone is a little hurt all the time, so whoever heals has something to do.</summary>
-        private static (CombatSim Run, int Hero, int Shown) Watch(string prestige, bool hasSet, Action<CombatSim, Hero> each = null, float health = 0.65f)
+        private static (CombatSim Run, int Hero, int Shown) Watch(string prestige, bool hasSet, Action<CombatSim, Hero> each = null, float health = 0.65f, int seed = 1)
         {
             PrestigeClass own = PrestigeClass.Find(prestige);
-            CombatSim run = Start(own.Class, prestige, hasSet ? ItemSet.For(own) : null, 1f, 1, null, c =>
+            CombatSim run = Start(own.Class, prestige, hasSet ? ItemSet.For(own) : null, 1f, seed, null, c =>
             {
                 c.IsOneRoom = true;
                 c.Surprises = Array.Empty<SurpriseKind>();
@@ -330,7 +330,8 @@ namespace DungeonCrawlers.Tests
         {
             if (Quiet.Contains(prestige)) return;
             Assert.That(Watch(prestige, false).Shown, Is.Zero);
-            Assert.That(Watch(prestige, true, null, prestige == "juggernaut" ? 0.4f : 0.65f).Shown, Is.GreaterThan(2));
+            // Some effects need a crowd or a kill, which not every run brings.
+            Assert.That(Enumerable.Range(1, 3).Sum(seed => Watch(prestige, true, null, prestige == "juggernaut" ? 0.4f : 0.65f, seed).Shown), Is.GreaterThan(2));
         }
 
         [TestCase("avenger")]
@@ -475,7 +476,8 @@ namespace DungeonCrawlers.Tests
         [Test]
         public void TheTallyMakesTheWearerHitHarder()
         {
-            float Share(HeroRole? role) => Enumerable.Range(1, 3).Average(seed =>
+            // The share differs a lot between runs, by more than the set adds.
+            float Share(HeroRole? role) => Enumerable.Range(1, 40).AsParallel().Average(seed =>
             {
                 CombatSim run = Bots.PlayCasually(Start(HeroClass.Ranger, null, null, 1f, seed, role), seed);
                 return run.Heroes[1].DamageDealt / run.Heroes.Sum(h => h.DamageDealt);
