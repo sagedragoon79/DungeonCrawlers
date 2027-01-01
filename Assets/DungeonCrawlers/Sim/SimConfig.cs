@@ -1082,6 +1082,9 @@ namespace DungeonCrawlers.Sim
         public int ExtraExperiencePerLevel = 7;
         public int ChoicesPerLevel = 3;
 
+        /// <summary>How many times the cards of one level can be swapped for others. Doing it this often costs all gold of the run.</summary>
+        public int RerollsPerOffer = 3;
+
         /// <summary>Upgrade cards to choose before the run begins.</summary>
         public int FreeCards;
 

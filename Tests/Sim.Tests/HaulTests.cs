@@ -128,6 +128,40 @@ namespace DungeonCrawlers.Tests
             Assert.That(worth, Is.Ordered.And.All.GreaterThan(0f));
         }
 
+        [Test, Explicit("Shows what the crowd does to a party that has played for a while, around the depth it has reached. Used to tune it.")]
+        public void LeveledHaulReport([Values(0f, 0.05f)] float crowd, [Values(0)] int deeper, [Values(1, 2)] int floors)
+        {
+            var results = Enumerable.Range(1, 8).AsParallel().SelectMany(player =>
+            {
+                var profile = new Profile();
+                for (int i = 1; i <= 12; i++)
+                {
+                    CombatSim run = Bots.PlayCasually(profile.StartRun(new SimConfig { CrowdPerHaulLevel = 0f }, player * 100 + i), i);
+                    profile.Keep(run);
+                    if (run.Outcome == RunOutcome.Won) profile.ChangeDepth(1);
+                    ProfileTests.SpendEverything(profile);
+                }
+
+                profile.ChangeDepth(deeper);
+                return Enumerable.Range(1, 5).Select(i =>
+                {
+                    CombatSim sim = profile.StartRun(new SimConfig { CrowdPerHaulLevel = crowd }, player * 1000 + i);
+                    sim.AutoCast = true;
+                    var alive = new List<int>[] { new List<int>(), new List<int>() };
+                    Bots.PlayOn(sim, s =>
+                    {
+                        alive[s.IsEscaping ? 1 : 0].Add(s.EnemyCount);
+                        return Bots.Kite(s);
+                    }, 700f * floors, floors);
+                    return (sim, alive);
+                }).ToArray();
+            }).ToArray();
+            float Alive(int part) => (float)results.Where(r => r.alive[part].Count > 0).Select(r => r.alive[part].Average()).DefaultIfEmpty().Average();
+            TestContext.WriteLine($"LEVELED crowd {crowd} depth {results.Average(r => r.sim.Config.Depth):0.0} floors {floors}: won {results.Count(r => r.sim.Outcome == RunOutcome.Won)} of {results.Length}, " +
+                $"bosses {results.Average(r => r.sim.BossesBeaten):0.00}, {results.Average(r => r.sim.Time):0}s, kills {results.Average(r => r.sim.Kills):0}, haul level {results.Average(r => r.sim.HaulLevel):0.0}, " +
+                $"alive {Alive(0):0.0}, on the way out {Alive(1):0.0}, most {results.Max(r => r.alive.Max(a => a.DefaultIfEmpty().Max()))}");
+        }
+
         [Test, Explicit("Shows how the haul grows over a run and what the crowd does to it. Used to tune it.")]
         public void HaulReport([Values(3)] int floors, [Values(0f, 0.05f)] float crowd, [Values(1f)] float scale)
         {

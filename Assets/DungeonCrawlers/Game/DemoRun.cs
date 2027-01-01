@@ -45,6 +45,7 @@ namespace DungeonCrawlers.Game
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
+        private bool _shownReroll;
         private bool _touring;
         private float _leastHealth = 0.6f;
         private bool _takesCards = true;
@@ -1034,6 +1035,9 @@ namespace DungeonCrawlers.Game
             config.SmallHaul = -config.HaulPerLevel * config.MaxHaulLevel;
             config.FirstWaveSpawnsPerSecond += config.SpawnsPerSecondPerWave * 8f;
             config.EnemyDamageScale = 0.05f;
+            // This party would kill them as fast as they come. Its boss still falls to one hit.
+            config.EnemyHealthScale *= 200f;
+            config.BossHealthScale /= 200f;
             // Long enough on the run to measure it.
             config.EscapeSeconds = 60f;
             config.GateReach = 0f;
@@ -1048,6 +1052,7 @@ namespace DungeonCrawlers.Game
             yield return PlayUntil(() => sim.IsEscaping);
             yield return MeasureFrames($"loot draws {sim.Crowd:P0} more, ");
             yield return Capture("CrowdEscape");
+            if (sim.EnemyCount < 100) Debug.LogWarning($"DEMO only {sim.EnemyCount} enemies in the largest crowd");
             _escapes = _touring = false;
         }
 
@@ -1406,6 +1411,7 @@ namespace DungeonCrawlers.Game
             yield return WaitForOffer(sim);
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture(label + "Cards");
+            if (sim.Offer != null) yield return CheckCards(label + "Cards", label + "CardPointedAt");
             _takesCards = true;
             _goal = null;
         }
@@ -1469,6 +1475,13 @@ namespace DungeonCrawlers.Game
                         _shownCards = true;
                         yield return new WaitForSecondsRealtime(1f);
                         yield return Capture("Upgrades");
+                        yield return CheckCards("Cards", "CardPointedAt");
+                    }
+
+                    if (!_shownReroll && sim.CanReroll && sim.RerollCost >= 10f)
+                    {
+                        _shownReroll = true;
+                        yield return CheckReroll(sim);
                     }
 
                     TakeFirstCard();

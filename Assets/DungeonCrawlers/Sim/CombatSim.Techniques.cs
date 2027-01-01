@@ -12,8 +12,11 @@ namespace DungeonCrawlers.Sim
         private const float ChargeStep = 1.5f;
         private const float ChaseSpeed = 5f;
 
-        /// <summary>A ricochet can use walls this close to the party.</summary>
-        private const float WallReach = 16f;
+        /// <summary>Further than across any room, so a ricochet always finds a wall.</summary>
+        private const float WallReach = 60f;
+
+        /// <summary>A ricochet looks for enemies this close to the party.</summary>
+        private const float RicochetReach = 16f;
 
         /// <summary>Walls further away than this are off the screen, so it takes them only if there are no others.</summary>
         private const float WallInSight = 9f;
@@ -309,23 +312,15 @@ namespace DungeonCrawlers.Sim
 
         /// <summary>
         /// One flight of a ricochet: through every enemy in its way to the next wall, and off it at an angle.
-        /// Only where no wall is near does it turn at an enemy.
         /// </summary>
         private void Bounce(TeamTechnique team, int index, int shot, float damage)
         {
             Vector2 from = team.Shots[shot], way = team.Ways[shot];
-            _grid.Query(PartyPosition, WallReach + MaxEnemyRadius, _nearby);
+            _grid.Query(PartyPosition, RicochetReach + MaxEnemyRadius, _nearby);
             // From a wall it goes on at about the angle it came in. If it would hit nobody that way, any other will do.
             Vector2 to = from;
             bool finds = way != Vector2.Zero && FindFlight(team, from, way, 0.1f, ref to);
             if (!finds) FindFlight(team, from, way == Vector2.Zero ? Vector2.UnitX : way, 0.5f, ref to);
-            if (to == from)
-            {
-                int target = NearestEnemy(from, team.Technique.Reach);
-                if (target < 0) return;
-                to = _enemies[target].Position;
-            }
-
             Vector2 along = to - from;
             if (along.LengthSquared() < 0.01f) return;
             Line(team, index, from, along, damage);
@@ -351,7 +346,7 @@ namespace DungeonCrawlers.Sim
                 // The straightest way wins if nobody is there.
                 float score = 0.5f - turn;
                 bool hits = false;
-                bool isFar = Vector2.Distance(wall, PartyPosition) > WallInSight;
+                bool isPoor = Vector2.Distance(wall, PartyPosition) > WallInSight || Slides(from, wall);
                 foreach (int i in _nearby)
                 {
                     ref Enemy enemy = ref _enemies[i];
@@ -360,14 +355,30 @@ namespace DungeonCrawlers.Sim
                     hits = true;
                 }
 
-                if (isFar) score *= 0.01f;
+                if (isPoor) score *= 0.01f;
                 if (score <= best) continue;
                 best = score;
                 to = wall;
-                finds = hits;
+                finds = hits && !isPoor;
             }
 
             return finds;
+        }
+
+        /// <summary>True for a flight that would hug a wall for half of its way or more, which does not look like a bounce.</summary>
+        private bool Slides(Vector2 from, Vector2 to)
+        {
+            const int points = 8;
+            const float gap = 0.6f;
+            Vector2 way = DirectionTo(from, to), side = new Vector2(-way.Y, way.X) * gap;
+            int close = 0;
+            for (int i = 1; i <= points; i++)
+            {
+                Vector2 at = Vector2.Lerp(from, to, i / (points + 1f));
+                if (IsOutside(at + side) || IsOutside(at - side)) close++;
+            }
+
+            return close * 2 >= points;
         }
 
         private static bool IsInLine(in Enemy enemy, Vector2 from, Vector2 along, float radius)

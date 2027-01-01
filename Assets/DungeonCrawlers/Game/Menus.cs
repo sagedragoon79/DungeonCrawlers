@@ -31,6 +31,7 @@ namespace DungeonCrawlers.Game
 
             /// <summary>Only used by the upgrade and shrine cards.</summary>
             public Text Hint;
+            public CardMotion Motion;
         }
 
         private readonly Card[] _upgrades = new Card[CardCount];
@@ -53,13 +54,17 @@ namespace DungeonCrawlers.Game
         /// <summary>No button is highlighted until a stick or key is used, because it would look like a hint.</summary>
         private bool _waitsForKeys;
         private float _guardUntil;
-        private int _shownLevel;
+        private int _shownDeal;
 
         public event Action StartClicked;
         public event Action<int> UpgradeChosen;
+        public event Action RerollClicked;
         public event Action TownClicked;
 
         public bool IsOpen => _open != null;
+
+        /// <summary>False for a moment after a menu has popped up.</summary>
+        public bool TakesPresses => _group.interactable;
 
         public void Build(UiKit kit)
         {
@@ -80,9 +85,9 @@ namespace DungeonCrawlers.Game
 
         public void ShowUpgrades(CombatSim sim)
         {
-            if (_open == _upgradeScreen && _shownLevel == sim.Level && _shownShrine == null) return;
+            if (_open == _upgradeScreen && _shownDeal == sim.CardsDealt && _shownShrine == null) return;
             _shownShrine = null;
-            _shownLevel = sim.Level;
+            _shownDeal = sim.CardsDealt;
             SetRibbon(_upgradeTitle, "Choose an upgrade for this run");
             for (int i = 0; i < _upgrades.Length; i++)
             {
@@ -107,7 +112,8 @@ namespace DungeonCrawlers.Game
                 DescribeTechnique(_upgrades[i], choice, sim);
             }
 
-            Open(_upgradeScreen, _upgrades[0].Button, GuardSeconds);
+            RefreshReroll(sim);
+            DealCards();
         }
 
         public void ShowEnd(CombatSim sim, Profile profile, string opened)
@@ -161,12 +167,14 @@ namespace DungeonCrawlers.Game
 
         private void Open(GameObject screen, Button first, float guardSeconds, bool waitsForKeys = false)
         {
-            if (_open != null) _open.SetActive(false);
+            // Cards that replace others stay under the pointer, which would not be noticed again.
+            if (_open != null && _open != screen) _open.SetActive(false);
             _tips.Hide();
             EventSystem.current.SetSelectedGameObject(null);
             _open = screen;
             _open.SetActive(true);
             _firstButton = first;
+            _followed = null;
             _waitsForKeys = waitsForKeys;
             _guardUntil = Time.unscaledTime + guardSeconds;
             _group.interactable = guardSeconds <= 0f;
@@ -176,6 +184,12 @@ namespace DungeonCrawlers.Game
         {
             if (_open == null || Time.unscaledTime < _guardUntil) return;
             _group.interactable = true;
+            if (_open == _upgradeScreen)
+            {
+                _waitsForKeys = !UsesGamepad;
+                FocusPointed();
+            }
+
             // Tapping the background clears the selection, which would leave a gamepad with nothing to move.
             if (!_waitsForKeys && EventSystem.current.currentSelectedGameObject == null) _firstButton.Select();
         }
@@ -196,7 +210,11 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 int index = i;
-                _upgrades[i] = AddCard(_upgradeScreen.transform, (i - 1) * 372f, new Vector2(350f, 400f), 26,
+                var size = new Vector2(350f, 400f);
+                // It is solid, so it lies behind the card.
+                PixelFrame edge = ChosenFrame(_upgradeScreen.transform, "Golden edge");
+                UiKit.Place(edge.rectTransform, Centre, Vector2.zero, size + Vector2.one * 8f);
+                _upgrades[i] = AddCard(_upgradeScreen.transform, (i - 1) * 372f, size, 26,
                     () =>
                     {
                         PlaySound(SoundKind.Choose);
@@ -205,7 +223,12 @@ namespace DungeonCrawlers.Game
                 Text hint = _kit.Label(_upgrades[i].Button.transform, 22, TextAnchor.LowerCenter);
                 UiKit.Place(hint.rectTransform, Bottom, new Vector2(0f, 20f), new Vector2(314f, 60f));
                 _upgrades[i].Hint = hint;
+                _upgrades[i].Motion = _upgrades[i].Button.gameObject.AddComponent<CardMotion>();
+                _upgrades[i].Motion.Build(edge.rectTransform);
+                _upgrades[i].Button.gameObject.AddComponent<FocusOnPoint>().Menus = this;
             }
+
+            AddRerollButton();
         }
 
         private void BuildEndScreen()

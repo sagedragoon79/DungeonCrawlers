@@ -548,7 +548,7 @@ namespace DungeonCrawlers.Game
             _bossName = _kit.Label(bossBack.transform, 22, TextAnchor.UpperCenter);
             UiKit.Place(_bossName.rectTransform, top, new Vector2(0f, -3f), new Vector2(BossBarWidth, 28f));
             _bossFill = _kit.Bar(bossBack.transform, "Boss health", BossRed);
-            UiKit.Place((RectTransform)_bossFill.transform.parent, Vector2.zero, new Vector2(8f, 7f), new Vector2(BossBarWidth, 20f));
+            UiKit.Place((RectTransform)_bossFill.transform.parent, new Vector2(0.5f, 0f), new Vector2(0f, 7f), new Vector2(BossBarWidth, 20f));
 
             // Just below the boss bar.
             _boostsBack = _kit.Frame(_fight.transform, "Boosts back", _kit.Ui.Plate, PlateBack);

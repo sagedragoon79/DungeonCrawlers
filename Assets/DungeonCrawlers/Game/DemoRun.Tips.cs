@@ -57,10 +57,7 @@ namespace DungeonCrawlers.Game
             menus.ShowSmithPage(2);
             menus.ShowTrinket(shown);
 
-            // The mouse of the computer would get in the way.
-            InputDevice[] real = InputSystem.devices.Where(d => d is Pointer && d.enabled).ToArray();
-            foreach (InputDevice device in real) InputSystem.DisableDevice(device);
-            AddTestDevices();
+            InputDevice[] real = SwitchToTestDevices();
             try
             {
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -104,21 +101,30 @@ namespace DungeonCrawlers.Game
             }
             finally
             {
-                InputSystem.RemoveDevice(_testMouse);
-                InputSystem.RemoveDevice(_testScreen);
-                foreach (InputDevice device in real.Where(d => d.added)) InputSystem.EnableDevice(device);
+                SwitchBack(real);
                 menus.HideTip();
             }
         }
 
-        /// <summary>Devices that are added while another window has the focus are switched off, unless the focus doesn't matter.</summary>
-        private void AddTestDevices()
+        /// <returns>The mouse of the computer and the like, which would get in the way and are off for now.</returns>
+        private InputDevice[] SwitchToTestDevices()
         {
+            InputDevice[] real = InputSystem.devices.Where(d => (d is Pointer || d is Gamepad) && d.enabled).ToArray();
+            foreach (InputDevice device in real) InputSystem.DisableDevice(device);
+            // Devices that are added while another window has the focus are switched off, unless the focus doesn't matter.
             InputSettings.BackgroundBehavior before = InputSystem.settings.backgroundBehavior;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             _testMouse = InputSystem.AddDevice<Mouse>("Demo mouse");
             _testScreen = InputSystem.AddDevice<Touchscreen>("Demo screen");
             InputSystem.settings.backgroundBehavior = before;
+            return real;
+        }
+
+        private void SwitchBack(InputDevice[] real)
+        {
+            InputSystem.RemoveDevice(_testMouse);
+            InputSystem.RemoveDevice(_testScreen);
+            foreach (InputDevice device in real.Where(d => d.added)) InputSystem.EnableDevice(device);
         }
 
         private void PointAt(Vector2 position) => InputSystem.QueueStateEvent(_testMouse, new MouseState { position = position });

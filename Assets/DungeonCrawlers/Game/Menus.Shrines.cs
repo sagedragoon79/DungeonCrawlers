@@ -27,7 +27,8 @@ namespace DungeonCrawlers.Game
                 else ShowBargain(_upgrades[i], sim, i - 1);
             }
 
-            Open(_upgradeScreen, _upgrades[0].Button, GuardSeconds);
+            _reroll.gameObject.SetActive(false);
+            DealCards();
         }
 
         private void ShowBlessing(Card card, Blessing blessing) =>
