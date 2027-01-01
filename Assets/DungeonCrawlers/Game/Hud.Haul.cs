@@ -16,7 +16,7 @@ namespace DungeonCrawlers.Game
         {
             Image plate = _kit.Frame(_fight.transform, "Crowd", _kit.Ui.Plate, PlateBack);
             // Right beside the clock, the kills and the gold.
-            UiKit.Place(plate.rectTransform, new Vector2(0.5f, 1f), new Vector2(282f, -20f), new Vector2(124f, 44f));
+            UiKit.Place(plate.rectTransform, new Vector2(0.5f, 1f), new Vector2(292f, -20f), new Vector2(144f, 44f));
             _covers.Add(plate);
             _crowd = AddNumber(plate.transform, "Crowd", 10f);
             _crowd.color = CrowdRed;
