@@ -111,9 +111,12 @@ namespace DungeonCrawlers.Game
                 yield return Capture(pointedLabel);
                 yield return new WaitForSecondsRealtime(0.1f);
 
-                // The mouse stays where it is.
                 pad = AddTestGamepad();
                 yield return new WaitForSecondsRealtime(0.2f);
+                // Unity forgets a resting mouse when a device is added, until it moves again. From then on it stays where it is.
+                PointAt(middles[wordiest] + Vector2.one * 3f);
+                yield return new WaitForSecondsRealtime(0.3f);
+                Check(OnlyStandsOut(wordiest), "no card stands out under the mouse before the gamepad is used");
                 int next = wordiest == 2 ? 1 : wordiest + 1;
                 _story.Clear();
                 yield return PressPad(pad, next > wordiest ? GamepadButton.DpadRight : GamepadButton.DpadLeft);
