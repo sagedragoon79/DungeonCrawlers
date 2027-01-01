@@ -31,6 +31,7 @@ namespace DungeonCrawlers.Game
 
             /// <summary>Only used by the upgrade and shrine cards.</summary>
             public Text Hint;
+            public CardMotion Motion;
         }
 
         private readonly Card[] _upgrades = new Card[CardCount];
@@ -60,6 +61,9 @@ namespace DungeonCrawlers.Game
         public event Action TownClicked;
 
         public bool IsOpen => _open != null;
+
+        /// <summary>False for a moment after a menu has popped up.</summary>
+        public bool TakesPresses => _group.interactable;
 
         public void Build(UiKit kit)
         {
@@ -107,7 +111,22 @@ namespace DungeonCrawlers.Game
                 DescribeTechnique(_upgrades[i], choice, sim);
             }
 
-            Open(_upgradeScreen, _upgrades[0].Button, GuardSeconds);
+            DealCards();
+        }
+
+        /// <summary>Opens the screen with the cards on offer, which come in one after the other.</summary>
+        private void DealCards()
+        {
+            float startX = ((RectTransform)transform).rect.width * 0.5f + Overhang;
+            int dealt = 0;
+            foreach (Card card in _upgrades)
+            {
+                if (card.Button.gameObject.activeSelf) card.Motion.Deal(dealt++, startX);
+                else card.Motion.Hide();
+            }
+
+            // All of them can be seen before one can be chosen. Without a gamepad no card stands out until someone points at it.
+            Open(_upgradeScreen, _upgrades[0].Button, Mathf.Max(GuardSeconds, CardMotion.SecondsFor(dealt)), !HasGamepad);
         }
 
         public void ShowEnd(CombatSim sim, Profile profile, string opened)
@@ -196,7 +215,11 @@ namespace DungeonCrawlers.Game
             for (int i = 0; i < _upgrades.Length; i++)
             {
                 int index = i;
-                _upgrades[i] = AddCard(_upgradeScreen.transform, (i - 1) * 372f, new Vector2(350f, 400f), 26,
+                var size = new Vector2(350f, 400f);
+                // It is solid, so it lies behind the card.
+                PixelFrame edge = ChosenFrame(_upgradeScreen.transform, "Golden edge");
+                UiKit.Place(edge.rectTransform, Centre, Vector2.zero, size + Vector2.one * 8f);
+                _upgrades[i] = AddCard(_upgradeScreen.transform, (i - 1) * 372f, size, 26,
                     () =>
                     {
                         PlaySound(SoundKind.Choose);
@@ -205,6 +228,8 @@ namespace DungeonCrawlers.Game
                 Text hint = _kit.Label(_upgrades[i].Button.transform, 22, TextAnchor.LowerCenter);
                 UiKit.Place(hint.rectTransform, Bottom, new Vector2(0f, 20f), new Vector2(314f, 60f));
                 _upgrades[i].Hint = hint;
+                _upgrades[i].Motion = _upgrades[i].Button.gameObject.AddComponent<CardMotion>();
+                _upgrades[i].Motion.Build(this, edge.rectTransform);
             }
         }
 

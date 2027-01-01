@@ -18,7 +18,7 @@ This is milestone 2: full runs in five dungeons, and a town to grow stronger in 
 | Signature abilities | Four round buttons | A, B, X, Y | 1, 2, 3, 4 |
 | Auto-cast for one hero | Small Auto button | Left shoulder and their ability button | Shift and 1, 2, 3, 4 |
 | Auto-cast for everyone | Auto-cast button | Left shoulder | C |
-| Menus and upgrade cards | Tap | D-pad and A | Arrows and Enter |
+| Menus and upgrade cards | Tap | D-pad and A | Mouse, or arrows and Enter |
 | What a menu button does | Press and hold it | Y | Point at it with the mouse, or I |
 | Pause | Pause button, or the phone's back button | Start | Escape |
 | Go back in menus | On-screen buttons, or the phone's back button | B | Escape |
