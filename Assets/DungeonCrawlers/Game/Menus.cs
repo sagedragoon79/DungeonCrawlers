@@ -55,8 +55,6 @@ namespace DungeonCrawlers.Game
         private bool _waitsForKeys;
         private float _guardUntil;
         private int _shownDeal;
-        private Button _reroll;
-        private Text _rerollLabel;
 
         public event Action StartClicked;
         public event Action<int> UpgradeChosen;
@@ -67,12 +65,6 @@ namespace DungeonCrawlers.Game
 
         /// <summary>False for a moment after a menu has popped up.</summary>
         public bool TakesPresses => _group.interactable;
-
-        /// <summary>The upgrade or shrine cards on offer, from left to right.</summary>
-        public CardMotion[] DealtCards => _upgrades.Where(c => c.Button.gameObject.activeSelf).Select(c => c.Motion).ToArray();
-
-        /// <summary>Where the re-roll button is, in pixels of the screen.</summary>
-        public Vector2 MiddleOfReroll => _reroll.transform.TransformPoint(((RectTransform)_reroll.transform).rect.center);
 
         public void Build(UiKit kit)
         {
@@ -120,24 +112,8 @@ namespace DungeonCrawlers.Game
                 DescribeTechnique(_upgrades[i], choice, sim);
             }
 
-            _reroll.gameObject.SetActive(sim.CanReroll);
-            _rerollLabel.text = $"Re-roll for {Mathf.RoundToInt(sim.RerollCost):N0} gold\n<size=20>{sim.RerollsLeft} left for this level</size>";
+            RefreshReroll(sim);
             DealCards();
-        }
-
-        /// <summary>Opens the screen with the cards on offer, which come in one after the other.</summary>
-        private void DealCards()
-        {
-            float startX = ((RectTransform)transform).rect.width * 0.5f + Overhang;
-            int dealt = 0;
-            foreach (Card card in _upgrades)
-            {
-                if (card.Button.gameObject.activeSelf) card.Motion.Deal(dealt++, startX);
-                else card.Motion.Hide();
-            }
-
-            // All of them can be seen before one can be chosen. Without a gamepad no card stands out until someone points at it.
-            Open(_upgradeScreen, _upgrades[0].Button, Mathf.Max(GuardSeconds, CardMotion.SecondsFor(dealt)), !HasGamepad);
         }
 
         public void ShowEnd(CombatSim sim, Profile profile, string opened)
@@ -191,12 +167,14 @@ namespace DungeonCrawlers.Game
 
         private void Open(GameObject screen, Button first, float guardSeconds, bool waitsForKeys = false)
         {
-            if (_open != null) _open.SetActive(false);
+            // Cards that replace others stay under the pointer, which would not be noticed again.
+            if (_open != null && _open != screen) _open.SetActive(false);
             _tips.Hide();
             EventSystem.current.SetSelectedGameObject(null);
             _open = screen;
             _open.SetActive(true);
             _firstButton = first;
+            _followed = null;
             _waitsForKeys = waitsForKeys;
             _guardUntil = Time.unscaledTime + guardSeconds;
             _group.interactable = guardSeconds <= 0f;
@@ -206,6 +184,12 @@ namespace DungeonCrawlers.Game
         {
             if (_open == null || Time.unscaledTime < _guardUntil) return;
             _group.interactable = true;
+            if (_open == _upgradeScreen)
+            {
+                _waitsForKeys = !UsesGamepad;
+                FocusPointed();
+            }
+
             // Tapping the background clears the selection, which would leave a gamepad with nothing to move.
             if (!_waitsForKeys && EventSystem.current.currentSelectedGameObject == null) _firstButton.Select();
         }
@@ -240,15 +224,11 @@ namespace DungeonCrawlers.Game
                 UiKit.Place(hint.rectTransform, Bottom, new Vector2(0f, 20f), new Vector2(314f, 60f));
                 _upgrades[i].Hint = hint;
                 _upgrades[i].Motion = _upgrades[i].Button.gameObject.AddComponent<CardMotion>();
-                _upgrades[i].Motion.Build(this, edge.rectTransform);
+                _upgrades[i].Motion.Build(edge.rectTransform);
+                _upgrades[i].Button.gameObject.AddComponent<FocusOnPoint>().Menus = this;
             }
 
-            _reroll = TextButton(_upgradeScreen.transform, "", new Vector2(0f, 36f), 380f, () =>
-            {
-                PlaySound(SoundKind.Buy);
-                RerollClicked?.Invoke();
-            });
-            _rerollLabel = _reroll.GetComponentInChildren<Text>();
+            AddRerollButton();
         }
 
         private void BuildEndScreen()

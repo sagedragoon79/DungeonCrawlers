@@ -35,9 +35,9 @@ namespace DungeonCrawlers.Game
         {
             Menus menus = _game.Menus;
             CardMotion[] cards = menus.DealtCards;
-            if (cards.Length != 3 || cards.Any(c => c.Travelled < 1f))
+            if (cards.Length != 3 || cards.Any(c => !c.HasArrived))
             {
-                report($"{cards.Length} cards instead of three that have arrived");
+                report($"{cards.Count(c => c.HasArrived)} of {cards.Length} cards are at their places instead of three");
                 yield break;
             }
 
@@ -76,7 +76,7 @@ namespace DungeonCrawlers.Game
                 Check(isQuiet, "one stands out too early");
                 for (int i = 1; i < cards.Length; i++)
                     Check(Mathf.Abs(setOff[i] - setOff[i - 1] - CardMotion.SecondsApart) < 0.1f, $"card {i + 1} sets off {setOff[i] - setOff[i - 1]:0.00} seconds after the one before");
-                Check(cards.All(c => c.Travelled == 1f), "they don't end at their places");
+                Check(cards.All(c => c.HasArrived), "they don't end at their places");
                 yield return new WaitForSecondsRealtime(0.3f);
                 Check(OnlyStandsOut(1), "a resting mouse does not pick the card that slid under it");
 
@@ -99,8 +99,7 @@ namespace DungeonCrawlers.Game
 
                 PointAt(elsewhere);
                 yield return new WaitForSecondsRealtime(0.3f);
-                // A gamepad that is only switched off still counts as being there, and then one card stays focused.
-                if (!menus.HasGamepad) Check(cards.All(c => c.IsUsual), "a card stays large when the mouse leaves");
+                Check(cards.All(c => c.IsUsual), "a card stays large when the mouse leaves");
                 PointAt(middles[0]);
                 yield return new WaitForSecondsRealtime(0.3f);
                 Check(OnlyStandsOut(0), "the first card does not stand out alone");
@@ -121,6 +120,17 @@ namespace DungeonCrawlers.Game
                 InputSystem.QueueStateEvent(pad, new GamepadState());
                 yield return new WaitForSecondsRealtime(0.5f);
                 Check(OnlyStandsOut(next), "a gamepad does not move to the next card, or the resting mouse takes it back");
+                yield return DealAgain(menus);
+                yield return new WaitForSecondsRealtime(CardMotion.SecondsFor(cards.Length) + 0.3f);
+                Check(OnlyStandsOut(0), "a gamepad does not start on the first card");
+                PointAt(elsewhere);
+                yield return new WaitForSecondsRealtime(0.3f);
+                Check(cards.All(c => c.IsUsual), "a card stays large when the mouse takes over from a gamepad");
+                PointAt(middles[wordiest]);
+                yield return new WaitForSecondsRealtime(0.3f);
+                PointAt(menus.MiddleOfReroll);
+                yield return new WaitForSecondsRealtime(0.3f);
+                Check(cards.All(c => c.IsUsual), "a card stays large when the mouse moves below it");
                 Check(picked == 0, "a card was picked");
             }
             finally
@@ -136,15 +146,17 @@ namespace DungeonCrawlers.Game
         {
             Menus menus = _game.Menus;
             InputDevice[] real = SwitchToTestDevices();
+            bool isFocused = true;
             float cost = sim.RerollCost, gold = sim.Gold;
             int count = sim.RerollsLeft, dealt = sim.CardsDealt;
             try
             {
                 for (int i = 1; i <= count; i++)
                 {
-                    yield return new WaitForSecondsRealtime(CardMotion.SecondsFor(sim.Choices.Count) + 0.3f);
-                    PointAt(menus.MiddleOfReroll);
-                    yield return new WaitForSecondsRealtime(0.2f);
+                    // The mouse goes there once and stays.
+                    if (i == 1) PointAt(menus.MiddleOfReroll);
+                    yield return new WaitForSecondsRealtime(CardMotion.SecondsFor(sim.Choices.Count) + 0.4f);
+                    isFocused &= menus.IsRerollFocused && menus.DealtCards.All(c => c.IsUsual);
                     yield return Capture("Reroll" + i);
                     PressAt(menus.MiddleOfReroll, true);
                     yield return new WaitForSecondsRealtime(0.05f);
@@ -160,8 +172,8 @@ namespace DungeonCrawlers.Game
                 SwitchBack(real);
             }
 
-            if (sim.CardsDealt == dealt + count && sim.Gold == 0f && sim.IsChoosing) Debug.Log($"DEMO re-rolls work, {count} for {cost:0} gold each");
-            else Debug.LogError($"DEMO re-rolls do not work: {sim.CardsDealt - dealt} of {count}, {gold:0} gold became {sim.Gold:0}");
+            if (sim.CardsDealt == dealt + count && sim.Gold == 0f && sim.IsChoosing && isFocused) Debug.Log($"DEMO re-rolls work, {count} for {cost:0} gold each");
+            else Debug.LogError($"DEMO re-rolls do not work: {sim.CardsDealt - dealt} of {count}, {gold:0} gold became {sim.Gold:0}" + (isFocused ? "" : ", and the button under the mouse is not the only one that stands out"));
         }
 
         /// <summary>The game opens the cards again in the next frame, because a choice is still to be made.</summary>

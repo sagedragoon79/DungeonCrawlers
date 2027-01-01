@@ -3,8 +3,8 @@ using UnityEngine.EventSystems;
 
 namespace DungeonCrawlers.Game
 {
-    /// <summary>Slides a card in from the right, and lets the focused one stand out. Pointing at a card focuses it.</summary>
-    public sealed class CardMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    /// <summary>Slides a card in from the right, and lets the focused one stand out.</summary>
+    public sealed class CardMotion : MonoBehaviour
     {
         /// <summary>From one card setting off to the next.</summary>
         public const float SecondsApart = 0.25f;
@@ -16,7 +16,6 @@ namespace DungeonCrawlers.Game
         private const float Growth = 0.07f;
 
         private RectTransform _rect;
-        private Menus _menus;
         private RectTransform _edge;
         private float _restX;
         private float _startX;
@@ -24,7 +23,9 @@ namespace DungeonCrawlers.Game
 
         /// <summary>From 0, like the other cards, to 1, as large as it gets.</summary>
         private float _grown;
-        private bool _isPointedAt;
+
+        /// <summary>Unity may skip the very last step to its place, which is far less than a pixel.</summary>
+        public bool HasArrived => Mathf.Abs(_rect.anchoredPosition.x - _restX) < 0.1f;
 
         /// <summary>From 0, out of sight, to 1, at its place.</summary>
         public float Travelled => Mathf.InverseLerp(_startX, _restX, _rect.anchoredPosition.x);
@@ -38,16 +39,9 @@ namespace DungeonCrawlers.Game
         /// <summary>When the last of this many cards has arrived.</summary>
         public static float SecondsFor(int cards) => (cards - 1) * SecondsApart + SlideSeconds;
 
-        private static GameObject Focused
-        {
-            get => EventSystem.current.currentSelectedGameObject;
-            set => EventSystem.current.SetSelectedGameObject(value);
-        }
-
         /// <param name="edge">Lies behind the card, and shows only while it stands out.</param>
-        public void Build(Menus menus, RectTransform edge)
+        public void Build(RectTransform edge)
         {
-            _menus = menus;
             _edge = edge;
             _rect = (RectTransform)transform;
             _restX = _rect.anchoredPosition.x;
@@ -66,28 +60,9 @@ namespace DungeonCrawlers.Game
         /// <summary>For a card that is not on offer.</summary>
         public void Hide() => _edge.gameObject.SetActive(false);
 
-        public void OnPointerEnter(PointerEventData eventData) => _isPointedAt = true;
-
-        public void OnPointerExit(PointerEventData eventData)
-        {
-            _isPointedAt = false;
-            // A gamepad always needs a card to start from.
-            if (!_menus.HasGamepad && Focused == gameObject) Focused = null;
-        }
-
-        /// <summary>Nobody tells a hidden card that the pointer has left.</summary>
-        private void OnDisable() => _isPointedAt = false;
-
         private void Update()
         {
-            // Only once, so that a resting mouse doesn't hold on to the focus when a gamepad moves it.
-            if (_isPointedAt && _menus.TakesPresses)
-            {
-                _isPointedAt = false;
-                Focused = gameObject;
-            }
-
-            _grown = Mathf.MoveTowards(_grown, Focused == gameObject ? 1f : 0f, Time.unscaledDeltaTime / GrowSeconds);
+            _grown = Mathf.MoveTowards(_grown, EventSystem.current.currentSelectedGameObject == gameObject ? 1f : 0f, Time.unscaledDeltaTime / GrowSeconds);
             Move();
         }
 

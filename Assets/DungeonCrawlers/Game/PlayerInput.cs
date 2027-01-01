@@ -17,12 +17,19 @@ namespace DungeonCrawlers.Game
         // One per hero, in party order.
         private static readonly GamepadButton[] CastButtons =
             { GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North };
+        private static readonly GamepadButton[] AnyButton =
+        {
+            GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North, GamepadButton.LeftShoulder, GamepadButton.RightShoulder,
+            GamepadButton.LeftTrigger, GamepadButton.RightTrigger, GamepadButton.Start, GamepadButton.Select,
+            GamepadButton.DpadUp, GamepadButton.DpadDown, GamepadButton.DpadLeft, GamepadButton.DpadRight
+        };
         private static readonly Key[] CastKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
 
         private int _pointer = NoPointer;
         private ThumbStick _stick;
         private bool _changesAutoCast;
         private bool _shoulderUsed;
+        private Vector2 _pointerPosition;
 
         /// <summary>Steering direction, at most 1 long.</summary>
         public Vector2 Move { get; private set; }
@@ -43,6 +50,9 @@ namespace DungeonCrawlers.Game
         /// <summary>A finger or the mouse has just come down somewhere.</summary>
         public bool PointerPressed { get; private set; }
         public bool HasGamepad => Gamepad.current != null;
+
+        /// <summary>A gamepad was used after the mouse, the screen or the keyboard. One that only lies there doesn't count.</summary>
+        public bool UsesGamepad { get; private set; }
 
         /// <summary>True while a finger or the mouse is steering. Positions are in screen pixels.</summary>
         public bool StickVisible => _pointer != NoPointer;
@@ -80,6 +90,25 @@ namespace DungeonCrawlers.Game
             ExplainPressed = Pressed(pad, GamepadButton.North) || Pressed(keys, Key.I);
             PointerPressed = Pointer.current?.press.wasPressedThisFrame == true;
             BackPressed = escape || Pressed(pad, GamepadButton.East);
+            ReadLastUsed(pad, keys);
+        }
+
+        private void ReadLastUsed(Gamepad pad, Keyboard keys)
+        {
+            Pointer pointer = Pointer.current;
+            Vector2 position = pointer == null ? _pointerPosition : pointer.position.ReadValue();
+            bool isPointing = PointerPressed || (position - _pointerPosition).sqrMagnitude > 1f;
+            _pointerPosition = position;
+            if (pad == null || isPointing || keys?.anyKey.wasPressedThisFrame == true) UsesGamepad = false;
+            if (pad != null && IsUsed(pad)) UsesGamepad = true;
+        }
+
+        private static bool IsUsed(Gamepad pad)
+        {
+            if (pad.leftStick.ReadValue().magnitude > DeadZone || pad.rightStick.ReadValue().magnitude > DeadZone) return true;
+            foreach (GamepadButton button in AnyButton)
+                if (pad[button].isPressed) return true;
+            return false;
         }
 
         public bool CastPressed(int heroIndex) => !_changesAutoCast && AbilityPressed(heroIndex);
