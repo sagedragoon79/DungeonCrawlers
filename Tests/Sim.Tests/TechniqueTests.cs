@@ -152,6 +152,32 @@ namespace DungeonCrawlers.Tests
             return new CombatSim(config, seed, PartyFor(Get(kind)));
         }
 
+        [Test]
+        public void NothingFliesOrRunsThroughAWall()
+        {
+            TechniqueShape[] shapes = { TechniqueShape.Beam, TechniqueShape.Star, TechniqueShape.Spin, TechniqueShape.Charge };
+            int cut = 0;
+            foreach (Technique technique in Technique.All.Where(t => shapes.Contains(t.Shape)))
+            for (int seed = 1; seed <= 2; seed++)
+            {
+                CombatSim sim = InDungeon(technique.Kind, seed, 25);
+                sim.Learn(technique);
+                for (int i = 0; i < 60 * 20; i++)
+                {
+                    sim.Step(Bots.Kite(sim));
+                    foreach (SimEvent hit in sim.Events.Where(e => e.Type == SimEventType.TechniqueHit))
+                    {
+                        Vector2 end = hit.Position + hit.Direction;
+                        Assert.That(IsFloor(sim, end), $"{technique.Name} ends in a wall at {end}");
+                        Assert.That(sim.Map.Sees(technique.Shape == TechniqueShape.Charge ? sim.PartyPosition : hit.Position, end), technique.Name);
+                        if (technique.Shape != TechniqueShape.Charge && hit.Direction.Length() < technique.Reach - 0.01f) cut++;
+                    }
+                }
+            }
+
+            Assert.That(cut, Is.GreaterThan(20), "walls were in the way");
+        }
+
         private static bool IsFloor(CombatSim sim, Vector2 at) => sim.Map.IsFloor((int)MathF.Floor(at.X - sim.Map.Corner.X), (int)MathF.Floor(at.Y - sim.Map.Corner.Y));
 
         [TestCaseSource(nameof(Ricochets))]

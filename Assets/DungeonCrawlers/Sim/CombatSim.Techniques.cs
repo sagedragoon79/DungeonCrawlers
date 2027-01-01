@@ -270,7 +270,8 @@ namespace DungeonCrawlers.Sim
                     return 0f;
 
                 case TechniqueShape.Charge:
-                    Blast(team, index, team.Position, radius, damage);
+                    // It comes out of a wall behind the party, but does not go on through one.
+                    if (Sees(PartyPosition, team.Position) && !IsOutside(team.Position)) Blast(team, index, team.Position, radius, damage);
                     team.Position += team.Direction * ChargeStep;
                     return 0f;
 
@@ -417,6 +418,7 @@ namespace DungeonCrawlers.Sim
         private void Line(TeamTechnique team, int index, Vector2 from, Vector2 along, float damage)
         {
             Technique technique = team.Technique;
+            along = UpToWall(from, along);
             Emit(SimEventType.TechniqueHit, from, along, technique.Radius, index);
             float length = along.Length();
             Vector2 direction = along / length;
@@ -430,6 +432,16 @@ namespace DungeonCrawlers.Sim
                 if (technique.Push != 0f) Push(ref enemy, from, technique.Push);
                 DamageEnemy(i, damage, team.First);
             }
+        }
+
+        /// <summary>As much of a line as there is before the first wall.</summary>
+        private Vector2 UpToWall(Vector2 from, Vector2 along)
+        {
+            const float step = 0.1f;
+            float length = along.Length();
+            for (float distance = step; distance < length; distance += step)
+                if (IsOutside(from + along * (distance / length)) || !Sees(from, from + along * (distance / length))) return along * (MathF.Max(step, distance - step) / length);
+            return along;
         }
 
         /// <param name="rounds">1 is all the way round.</param>
