@@ -115,11 +115,10 @@ namespace DungeonCrawlers.Game
                 pad = AddTestGamepad();
                 yield return new WaitForSecondsRealtime(0.2f);
                 int next = wordiest == 2 ? 1 : wordiest + 1;
-                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(next > wordiest ? GamepadButton.DpadRight : GamepadButton.DpadLeft));
-                yield return new WaitForSecondsRealtime(0.1f);
-                InputSystem.QueueStateEvent(pad, new GamepadState());
-                yield return new WaitForSecondsRealtime(0.5f);
-                Check(OnlyStandsOut(next), "a gamepad does not move to the next card, or the resting mouse takes it back");
+                _story.Clear();
+                yield return PressPad(pad, next > wordiest ? GamepadButton.DpadRight : GamepadButton.DpadLeft);
+                bool padMoves = OnlyStandsOut(next);
+                Check(padMoves, "a gamepad does not move to the next card, or the resting mouse takes it back");
                 yield return DealAgain(menus);
                 yield return new WaitForSecondsRealtime(CardMotion.SecondsFor(cards.Length) + 0.3f);
                 Check(OnlyStandsOut(0), "a gamepad does not start on the first card");
@@ -132,6 +131,7 @@ namespace DungeonCrawlers.Game
                 yield return new WaitForSecondsRealtime(0.3f);
                 Check(cards.All(c => c.IsUsual), "a card stays large when the mouse moves below it");
                 Check(picked == 0, "a card was picked");
+                if (!padMoves) yield return TellStory(cards[0].GetComponent<Selectable>());
             }
             finally
             {

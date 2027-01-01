@@ -205,6 +205,7 @@ namespace DungeonCrawlers.Game
                 game.Menus.ShowSmithPage(0);
             }
 
+            yield return CheckPadInTown();
             yield return TourMastery();
             yield return TourGear();
             yield return TourRules();
@@ -217,6 +218,7 @@ namespace DungeonCrawlers.Game
             yield return TourHaul();
             yield return TourSurprises();
             yield return TourChests();
+            yield return CapturePoorReroll();
             _seesShrines = true;
             game.StartRun();
             _seesShrines = false;
