@@ -54,16 +54,25 @@ namespace DungeonCrawlers.Game
         /// <summary>No button is highlighted until a stick or key is used, because it would look like a hint.</summary>
         private bool _waitsForKeys;
         private float _guardUntil;
-        private int _shownLevel;
+        private int _shownDeal;
+        private Button _reroll;
+        private Text _rerollLabel;
 
         public event Action StartClicked;
         public event Action<int> UpgradeChosen;
+        public event Action RerollClicked;
         public event Action TownClicked;
 
         public bool IsOpen => _open != null;
 
         /// <summary>False for a moment after a menu has popped up.</summary>
         public bool TakesPresses => _group.interactable;
+
+        /// <summary>The upgrade or shrine cards on offer, from left to right.</summary>
+        public CardMotion[] DealtCards => _upgrades.Where(c => c.Button.gameObject.activeSelf).Select(c => c.Motion).ToArray();
+
+        /// <summary>Where the re-roll button is, in pixels of the screen.</summary>
+        public Vector2 MiddleOfReroll => _reroll.transform.TransformPoint(((RectTransform)_reroll.transform).rect.center);
 
         public void Build(UiKit kit)
         {
@@ -84,9 +93,9 @@ namespace DungeonCrawlers.Game
 
         public void ShowUpgrades(CombatSim sim)
         {
-            if (_open == _upgradeScreen && _shownLevel == sim.Level && _shownShrine == null) return;
+            if (_open == _upgradeScreen && _shownDeal == sim.CardsDealt && _shownShrine == null) return;
             _shownShrine = null;
-            _shownLevel = sim.Level;
+            _shownDeal = sim.CardsDealt;
             SetRibbon(_upgradeTitle, "Choose an upgrade for this run");
             for (int i = 0; i < _upgrades.Length; i++)
             {
@@ -111,6 +120,8 @@ namespace DungeonCrawlers.Game
                 DescribeTechnique(_upgrades[i], choice, sim);
             }
 
+            _reroll.gameObject.SetActive(sim.CanReroll);
+            _rerollLabel.text = $"Re-roll for {Mathf.RoundToInt(sim.RerollCost):N0} gold\n<size=20>{sim.RerollsLeft} left for this level</size>";
             DealCards();
         }
 
@@ -231,6 +242,13 @@ namespace DungeonCrawlers.Game
                 _upgrades[i].Motion = _upgrades[i].Button.gameObject.AddComponent<CardMotion>();
                 _upgrades[i].Motion.Build(this, edge.rectTransform);
             }
+
+            _reroll = TextButton(_upgradeScreen.transform, "", new Vector2(0f, 36f), 380f, () =>
+            {
+                PlaySound(SoundKind.Buy);
+                RerollClicked?.Invoke();
+            });
+            _rerollLabel = _reroll.GetComponentInChildren<Text>();
         }
 
         private void BuildEndScreen()

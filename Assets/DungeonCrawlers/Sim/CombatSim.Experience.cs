@@ -18,7 +18,7 @@ namespace DungeonCrawlers.Sim
         public int Experience { get; private set; }
         public int ExperienceForNextLevel => Config.FirstLevelExperience + Config.ExtraExperiencePerLevel * (Level - 1);
 
-        /// <summary>Gold earned so far. The party keeps it whether it wins or loses.</summary>
+        /// <summary>Gold earned so far, without what went into <see cref="Rerolls"/>. The party keeps it whether it wins or loses.</summary>
         public float Gold { get; private set; }
 
         public int GemCount { get; private set; }
@@ -132,29 +132,6 @@ namespace DungeonCrawlers.Sim
             Level++;
             Emit(SimEventType.LevelUp, PartyPosition, Vector2.Zero, 2f, 0);
             OfferChoices();
-        }
-
-        private void OfferChoices()
-        {
-            _available.Clear();
-            for (int h = 0; h < PartySize; h++)
-            {
-                foreach (Upgrade upgrade in Upgrade.All)
-                {
-                    if (upgrade.Class != Heroes[h].Class || upgrade.IsQuestCard && !Config.UnlockedCards.Contains(upgrade)) continue;
-                    Heroes[h].Upgrades.TryGetValue(upgrade, out int level);
-                    if (level < Upgrade.MaxLevel) _available.Add(new UpgradeChoice(h, upgrade, level + 1));
-                }
-            }
-
-            while (_choices.Count < Config.ChoicesPerLevel && _available.Count > 0)
-            {
-                int pick = (int)(_random.Next() * _available.Count);
-                _choices.Add(_available[pick]);
-                _available.RemoveAt(pick);
-            }
-
-            OfferPatronCard(OfferTechniqueCard());
         }
     }
 }

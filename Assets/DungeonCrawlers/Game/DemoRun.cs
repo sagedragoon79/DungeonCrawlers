@@ -45,6 +45,7 @@ namespace DungeonCrawlers.Game
         private readonly FrameStats _frames = new FrameStats();
         private CombatGame _game;
         private bool _shownCards;
+        private bool _shownReroll;
         private bool _touring;
         private float _leastHealth = 0.6f;
         private bool _takesCards = true;
@@ -1410,6 +1411,7 @@ namespace DungeonCrawlers.Game
             yield return WaitForOffer(sim);
             yield return new WaitForSecondsRealtime(1f);
             yield return Capture(label + "Cards");
+            if (sim.Offer != null) yield return CheckCards(label + "Cards", label + "CardPointedAt");
             _takesCards = true;
             _goal = null;
         }
@@ -1473,6 +1475,13 @@ namespace DungeonCrawlers.Game
                         _shownCards = true;
                         yield return new WaitForSecondsRealtime(1f);
                         yield return Capture("Upgrades");
+                        yield return CheckCards("Cards", "CardPointedAt");
+                    }
+
+                    if (!_shownReroll && sim.CanReroll && sim.RerollCost >= 10f)
+                    {
+                        _shownReroll = true;
+                        yield return CheckReroll(sim);
                     }
 
                     TakeFirstCard();

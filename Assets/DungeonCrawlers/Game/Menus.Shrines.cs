@@ -27,6 +27,7 @@ namespace DungeonCrawlers.Game
                 else ShowBargain(_upgrades[i], sim, i - 1);
             }
 
+            _reroll.gameObject.SetActive(false);
             DealCards();
         }
 

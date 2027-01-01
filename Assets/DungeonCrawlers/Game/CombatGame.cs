@@ -85,6 +85,7 @@ namespace DungeonCrawlers.Game
             _hud.Menus.ProfileChanged += Save;
             _hud.Menus.StartClicked += StartRun;
             _hud.Menus.UpgradeChosen += ChooseUpgrade;
+            _hud.Menus.RerollClicked += () => Sim.Reroll();
             _hud.Menus.LeaveDungeonClicked += LeaveDungeon;
             _hud.Menus.GoDeeperClicked += GoDeeper;
             _hud.Menus.TechniqueSeen += CelebrateNext;

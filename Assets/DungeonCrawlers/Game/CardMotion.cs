@@ -7,7 +7,7 @@ namespace DungeonCrawlers.Game
     public sealed class CardMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         /// <summary>From one card setting off to the next.</summary>
-        private const float SecondsApart = 0.25f;
+        public const float SecondsApart = 0.25f;
 
         private const float SlideSeconds = 0.3f;
         private const float GrowSeconds = 0.1f;
@@ -25,6 +25,15 @@ namespace DungeonCrawlers.Game
         /// <summary>From 0, like the other cards, to 1, as large as it gets.</summary>
         private float _grown;
         private bool _isPointedAt;
+
+        /// <summary>From 0, out of sight, to 1, at its place.</summary>
+        public float Travelled => Mathf.InverseLerp(_startX, _restX, _rect.anchoredPosition.x);
+
+        public bool IsEnlarged => _rect.localScale.x >= 1f + Growth - 0.001f && _edge.gameObject.activeSelf;
+        public bool IsUsual => _rect.localScale == Vector3.one && !_edge.gameObject.activeSelf;
+
+        /// <summary>In pixels of the screen.</summary>
+        public Vector2 Middle => _rect.TransformPoint(_rect.rect.center);
 
         /// <summary>When the last of this many cards has arrived.</summary>
         public static float SecondsFor(int cards) => (cards - 1) * SecondsApart + SlideSeconds;

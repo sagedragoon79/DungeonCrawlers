@@ -257,6 +257,10 @@ Hero cards at the dungeon gate and in the tavern show both traits beside the por
 
 When two heroes each raise the right upgrade to level 5 in the same run, they learn a shared attack. It works by itself every few seconds, for as long as both are standing, and grows with their level, skills and gear. Upgrade cards show which techniques they lead to. Once a technique is begun, one card on every level-up leads to it. Techniques last until the run ends.
 
+### Re-rolls
+
+A button below the upgrade cards swaps them for others. Each re-roll costs a third of the gold the run had when the cards came up. The price stays the same until a card is taken, so three re-rolls take all of it. Gold in town is never touched. Cards that were passed over only come back when there are no others, or when one leads to a technique that is already begun. The crowd that the gold has drawn stays, but it doesn't grow again until the haul is bigger than before. `RerollsPerOffer` in `SimConfig.cs` sets how many there are.
+
 Every two classes have one together, so any four different classes can learn six. One upgrade can lead to more than one of them. The pause menu and the dungeon gate list the ones a party can learn.
 
 | Technique | Upgrades | What it does |
